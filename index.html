@@ -836,4 +836,1680 @@
         syncGateVisibility();
     </script>
 </body>
+</html><!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+    <title>ACCA Mosset – Espace Chasseurs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+        }
+        body {
+            font-family: 'Manrope', system-ui, sans-serif;
+            background: #eaf0ec;
+            color: #10231b;
+        }
+        .in {
+            width: 100%;
+            border: 1.5px solid #d6e0d9;
+            border-radius: 12px;
+            padding: 9px 11px;
+            background: #fff;
+            font-size: 14px;
+            transition: .15s;
+        }
+        .in:focus {
+            outline: 0;
+            border-color: #2d6a4f;
+            box-shadow: 0 0 0 3px #2d6a4f22;
+        }
+        .btn {
+            color: #fff;
+            font-weight: 800;
+            padding: 10px 14px;
+            border-radius: 12px;
+            box-shadow: 0 3px 8px #0f2e2430;
+            transition: transform .1s;
+        }
+        .btn:active {
+            transform: scale(.97);
+        }
+        .card {
+            background: #fff;
+            border: 2px solid transparent;
+            border-radius: 20px;
+            padding: 13px;
+            box-shadow: 0 1px 2px #0f2e2410, 0 8px 22px #0f2e2412;
+        }
+        summary {
+            cursor: pointer;
+        }
+        .catalan-badge {
+            background: repeating-linear-gradient(
+                to bottom,
+                #facc15 0px,
+                #facc15 5px,
+                #dc2626 5px,
+                #dc2626 10px
+            );
+            border: 2.5px solid rgba(255, 255, 255, 0.92);
+            box-shadow: 0 5px 16px rgba(0, 0, 0, 0.42);
+        }
+        .hunt-day-input {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.35), rgba(16, 185, 129, 0.35)) !important;
+            border-color: #fde047 !important;
+            box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35);
+        }
+        .pm {
+            transform: translate(-50%, -100%);
+            width: max-content;
+            text-align: center;
+        }
+        .pm b {
+            display: block;
+            padding: 4px 10px;
+            border-radius: 99px;
+            color: #fff;
+            border: 2px solid #fff;
+            font: 800 12px Manrope, sans-serif;
+            box-shadow: 0 4px 12px #0007;
+        }
+        .pm i {
+            display: block;
+            margin-top: 3px;
+            background: #0f2e24ee;
+            color: #fde68a;
+            font: 700 10px Manrope, sans-serif;
+            padding: 2px 7px;
+            border-radius: 7px;
+        }
+        .lf {
+            background: none !important;
+            border: 0 !important;
+        }
+        #nav::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="flex flex-col text-sm" style="height:100dvh">
+    <!-- Écran bloquant tant que l'utilisateur n'est pas authentifié -->
+    <div id="lock-screen" class="fixed inset-0 flex items-center justify-center p-4" style="z-index:4000;background:linear-gradient(160deg,#0f2e24 0%,#1b4332 55%,#2d6a4f 100%)">
+        <div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex flex-col items-center text-center gap-2">
+                <div class="catalan-badge w-16 h-16 rounded-2xl flex items-center justify-center text-4xl">
+                    <span class="drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]">🐗</span>
+                </div>
+                <div>
+                    <h1 id="lock-ttl" class="font-extrabold text-xl text-green-950">ACCA MOSSET</h1>
+                    <p class="text-xs font-bold text-slate-500 mt-0.5">Accès réservé aux membres identifiés</p>
+                </div>
+            </div>
+
+            <form onsubmit="submitGateLogin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1">Nom ou identifiant</label>
+                    <input id="gate-user" type="text" required autocomplete="username" placeholder="Ex. Dupont ou jean.dupont" class="in">
+                </div>
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1">Mot de passe</label>
+                    <input id="gate-pass" type="password" required autocomplete="current-password" placeholder="Votre mot de passe" class="in">
+                </div>
+                <div id="gate-error" class="hidden text-xs font-extrabold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></div>
+                <button type="submit" class="btn bg-green-900 w-full py-3 text-sm">🔓 Déverrouiller l'application</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Application (masquée tant que verrouillée) -->
+    <div id="app-shell" class="hidden flex-col flex-1 min-h-0" style="height:100dvh">
+        <header class="relative w-full px-4 sm:px-7 py-3.5 sm:py-4 text-white flex items-center justify-between gap-3 sm:gap-5 shrink-0" style="background:linear-gradient(135deg,#0f2e24,#2d6a4f);border-radius:0 0 26px 26px;box-shadow:0 8px 24px #0f2e2455;z-index:5">
+            <div class="flex items-center gap-3.5 sm:gap-4 flex-1 min-w-0">
+                <div class="catalan-badge w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-3xl sm:text-4xl shrink-0">
+                    <span class="drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]">🐗</span>
+                </div>
+                <div class="flex-1 min-w-0 pr-1">
+                    <h1 id="ttl" class="font-extrabold text-xl sm:text-2xl leading-snug tracking-tight">ACCA MOSSET</h1>
+                    <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                        <button id="auth-btn" onclick="openProfileModal()" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-950 shadow transition">👤 Compte</button>
+                        <button onclick="logoutHunter()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white transition">🔒 Verrouiller</button>
+                    </div>
+                </div>
+            </div>
+            <div class="flex flex-col items-end gap-1 shrink-0">
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <span id="fb-badge" class="hidden md:inline-block text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-white/15 text-emerald-100 whitespace-nowrap">● Lecture</span>
+                    <input type="date" id="dt" class="rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-extrabold bg-white/15 border border-white/25 w-[124px] sm:w-auto transition" style="color:#fff;color-scheme:dark">
+                    <select id="ses-sel" title="Moment de la journée (bascule auto à 12h)" class="rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-extrabold bg-amber-500/30 border border-amber-300/40" style="color:#fef08a;width:auto" onchange="setSession(this.value, true)">
+                        <option value="1" class="text-slate-900">Matin</option>
+                        <option value="2" class="text-slate-900">Après-midi</option>
+                    </select>
+                </div>
+                <div id="dt-hunt-pill" class="text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full"></div>
+            </div>
+        </header>
+
+        <main class="flex-1 relative overflow-hidden min-h-0">
+            <section id="v-carte" class="absolute inset-0">
+                <div id="map" class="w-full h-full"></div>
+                <div class="absolute top-2 left-2 right-2 flex flex-wrap gap-1" style="z-index:1000">
+                    <select onchange="base(this.value)" class="in" style="width:auto">
+                        <option value="hyb">Hybride</option>
+                        <option value="sat">Satellite</option>
+                        <option value="topo">Topo</option>
+                    </select>
+                    <select id="map-zone-sel" onchange="selectDayZone(this.value)" class="in" style="width:auto;max-width:185px;font-weight:800"></select>
+                    <button id="btn-mosset" class="btn bg-red-600 shadow" onclick="toggleMosset()">🔴 Mosset</button>
+                    <button class="btn bg-blue-800 shadow" onclick="loc()">📍 GPS</button>
+                </div>
+            </section>
+
+            <section id="v-battue" class="absolute inset-0 overflow-y-auto p-3 space-y-2 hidden"></section>
+            <section id="v-gibier" class="absolute inset-0 overflow-y-auto p-3 space-y-2 hidden"></section>
+            <section id="v-histo" class="absolute inset-0 overflow-y-auto p-3 space-y-2 hidden"></section>
+        </main>
+
+        <nav id="nav" class="flex gap-1 mx-2 mb-2 mt-1 p-1.5 rounded-3xl bg-white overflow-x-auto shrink-0" style="box-shadow:0 6px 24px #0f2e2430;scrollbar-width:none"></nav>
+    </div>
+
+    <div id="modal" onclick="if(event.target===this)closeM()" class="fixed inset-0 hidden bg-black/60 flex items-end justify-center" style="z-index:2000">
+        <div id="mc" class="bg-white w-full max-w-md overflow-y-auto rounded-t-3xl p-4 space-y-2" style="max-height:85dvh"></div>
+    </div>
+
+    <div id="lb" onclick="this.classList.add('hidden')" class="fixed inset-0 hidden bg-black/90 flex items-center justify-center p-3" style="z-index:3000">
+        <img id="lbi" class="max-w-full max-h-full">
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBEI7Iy5cLlb3A7j4TalMH9QkDMf89JbPM",
+            authDomain: "acca-mosset.firebaseapp.com",
+            databaseURL: "https://acca-mosset-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "acca-mosset",
+            storageBucket: "acca-mosset.firebasestorage.app",
+            messagingSenderId: "770999440642",
+            appId: "1:770999440642:web:180a579994d341b14d1e1b",
+            measurementId: "G-231WR0K18S"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const fbRef = db.ref('acca_mosset_v3_live');
+
+        const $ = i => document.getElementById(i);
+        const E = t => String(t ?? '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+
+        const now = new Date();
+        const yr = now.getFullYear();
+        const getTimeBasedSession = (refDate = new Date()) => (refDate.getHours() >= 12 ? '2' : '1');
+        let manualSessionLock = false;
+
+        const AUTH_KEY = 'acca_mosset_hunter_auth';
+        let loggedHunterId = localStorage.getItem(AUTH_KEY) || '';
+        let mapInitialized = false;
+
+        const pad2 = n => String(n).padStart(2, '0');
+        const toIsoDate = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+        const parseIsoDate = iso => {
+            const [y, m, dayNum] = String(iso || '').split('-').map(Number);
+            return new Date(y || yr, (m || 1) - 1, dayNum || 1);
+        };
+
+        function getEasterSunday(year) {
+            const a = year % 19; const b = Math.floor(year / 100); const c = year % 100;
+            const d = Math.floor(b / 4); const e = b % 4; const f = Math.floor((b + 8) / 25);
+            const g = Math.floor((b - f + 1) / 3); const h = (19 * a + b - d - g + 15) % 30;
+            const i = Math.floor(c / 4); const k = c % 4; const l = (32 + 2 * e + 2 * i - h - k) % 7;
+            const m = Math.floor((a + 11 * h + 22 * l) / 451);
+            const month = Math.floor((h + l - 7 * m + 114) / 31);
+            const day = ((h + l - 7 * m + 114) % 31) + 1;
+            return new Date(year, month - 1, day);
+        }
+
+        function getFrenchHolidaysSet(year) {
+            const set = new Set([
+                `${year}-01-01`, `${year}-05-01`, `${year}-05-08`, `${year}-07-14`,
+                `${year}-08-15`, `${year}-11-01`, `${year}-11-11`, `${year}-12-25`
+            ]);
+            const easter = getEasterSunday(year);
+            const addDays = (baseDate, offset) => {
+                const x = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + offset);
+                set.add(toIsoDate(x));
+            };
+            addDays(easter, 1); addDays(easter, 39); addDays(easter, 50);
+            return set;
+        }
+
+        const holidayCache = {};
+        function isFrenchHoliday(iso) {
+            const y = parseIsoDate(iso).getFullYear();
+            if (!holidayCache[y]) holidayCache[y] = getFrenchHolidaysSet(y);
+            return holidayCache[y].has(iso);
+        }
+
+        const DAY_NAMES_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+
+        function getHuntDayInfo(iso) {
+            const dtObj = parseIsoDate(iso);
+            const dow = dtObj.getDay();
+            const holiday = isFrenchHoliday(iso);
+            const isWedSatSun = dow === 3 || dow === 6 || dow === 0;
+            const isHuntDay = isWedSatSun || holiday;
+            const reasons = [];
+            if (isWedSatSun) reasons.push(DAY_NAMES_FR[dow]);
+            if (holiday) reasons.push('Jour férié');
+            return {
+                isHuntDay, holiday, dayName: DAY_NAMES_FR[dow],
+                label: isHuntDay ? `🎯 Jour de chasse · ${reasons.join(' + ')}` : `Hors chasse (${DAY_NAMES_FR[dow]})`
+            };
+        }
+
+        function getUpcomingHuntDays(fromIso, count = 6) {
+            const out = [];
+            const start = parseIsoDate(fromIso);
+            for (let i = 0; i < 60 && out.length < count; i++) {
+                const candidate = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+                const iso = toIsoDate(candidate);
+                const info = getHuntDayInfo(iso);
+                if (info.isHuntDay) out.push({ iso, info });
+            }
+            return out;
+        }
+
+        const BR = [
+            ['CEM', 'Cerf (mâle adulte)'], ['CEF', 'Biche (femelle adulte)'], ['CEJ', 'Jeune cerf (daguet / faon)'],
+            ['CEI', 'Cerf élaphe indéterminé'], ['CHI', 'Chevreuil']
+        ];
+
+        const MOS = [
+            [42.6948, 2.3155], [42.7075, 2.3010], [42.7115, 2.2740], [42.6960, 2.2510],
+            [42.6730, 2.2440], [42.6515, 2.2535], [42.6415, 2.2810], [42.6425, 2.3160],
+            [42.6475, 2.3480], [42.6530, 2.3755], [42.6675, 2.3845], [42.6845, 2.3760],
+            [42.6935, 2.3495]
+        ];
+
+        let s = {
+            name: 'ACCA MOSSET',
+            season: (now.getMonth() >= 7 ? yr : yr - 1) + '-09-01',
+            showMosset: true, showAllZones: false, filterBySelectedZone: true, hideUntilZoneSelected: true,
+            mossetPts: MOS.map(p => [...p]), postes: [], zones: [], hunters: [], battues: {},
+            tags: BR.map(([c, l]) => ({ c, l, q: 0, o: 0 })), boarSeasonTotal: 0, kills: []
+        };
+
+        function normalizeState(raw) {
+            if (!raw || typeof raw !== 'object') return s;
+            const next = { ...s, ...raw };
+            next.postes = Array.isArray(raw.postes) ? raw.postes.filter(Boolean) : [];
+            next.zones = Array.isArray(raw.zones) ? raw.zones.filter(Boolean).map(z => ({
+                ...z,
+                pts: Array.isArray(z.pts) && !Array.isArray(z.pts[0]) ? Object.values(z.pts) : (z.pts || [])
+            })) : [];
+            next.hunters = Array.isArray(raw.hunters) ? raw.hunters.filter(Boolean) : [];
+            next.battues = (raw.battues && typeof raw.battues === 'object') ? raw.battues : {};
+            next.tags = Array.isArray(raw.tags) ? raw.tags : BR.map(([c, l]) => ({ c, l, q: 0, o: 0 }));
+            next.kills = Array.isArray(raw.kills) ? raw.kills.filter(Boolean) : [];
+            next.boarSeasonTotal = Math.max(0, Number(raw.boarSeasonTotal) || 0);
+            if (!Array.isArray(next.mossetPts) || next.mossetPts.length < 3) next.mossetPts = MOS.map(p => [...p]);
+            return next;
+        }
+
+        let D = new Date(Date.now() - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+        let SESS = getTimeBasedSession(now);
+        let map, cur, BL, ML, TL, ZL, mosPoly, tab = 'carte', gs = 'A', hunterSearch = '';
+
+        const setFbBadge = (txt, err) => {
+            const b = $('fb-badge');
+            if (!b) return;
+            b.textContent = txt;
+            b.className = 'hidden md:inline-block text-[10px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap ' + (err ? 'bg-red-500/80 text-white' : 'bg-white/15 text-emerald-100');
+        };
+
+        fbRef.on('value', snap => {
+            const remote = snap.val();
+            if (remote && typeof remote === 'object') {
+                s = normalizeState(remote);
+                const rec = ensureDayRecord(D);
+                if (!manualSessionLock) SESS = rec.activeSession || getTimeBasedSession(new Date());
+                if ($('lock-ttl')) $('lock-ttl').textContent = s.name;
+                setFbBadge('● En direct', false);
+                syncGateVisibility();
+                if (getCurrentHunter()) {
+                    syncMossetLayer();
+                    zones();
+                    render();
+                }
+            } else {
+                setFbBadge('● Lecture directe', false);
+            }
+        }, () => setFbBadge('⚠ Hors-ligne', true));
+
+        function ensureDayRecord(d = D) {
+            const defaultSess = getTimeBasedSession(new Date());
+            const rec = s.battues[d] || {};
+            const sessions = rec.sessions || {};
+            const empty = { zoneId: '', secteur: '', consignes: '', as: {}, trackers: [] };
+            return {
+                activeSession: rec.activeSession || defaultSess,
+                sessions: {
+                    '1': { ...empty, ...(sessions['1'] || (!sessions['1'] && !sessions['2'] ? rec : {})) },
+                    '2': { ...empty, ...(sessions['2'] || {}) }
+                }
+            };
+        }
+
+        const day = (d = D, sess = SESS) => ensureDayRecord(d).sessions[sess];
+        const sessLabel = (sn = SESS) => sn == '2' ? 'Après-midi' : 'Matin';
+        const H = id => s.hunters.find(h => h.id == id);
+        const hn = h => h ? (h.prenom + ' ' + h.nom).trim() : '';
+        const fd = d => d.split('-').reverse().join('/');
+        const posteZones = p => {
+            if (!p) return [];
+            const list = [];
+            if (Array.isArray(p.zoneIds)) p.zoneIds.forEach(id => { if (id && !list.includes(id)) list.push(id); });
+            if (p.zoneId && !list.includes(p.zoneId)) list.unshift(p.zoneId);
+            if (p.zone2Id && !list.includes(p.zone2Id)) list.push(p.zone2Id);
+            return list.slice(0, 2);
+        };
+
+        function visiblePostes() {
+            const zid = day().zoneId;
+            if (!zid) return s.hideUntilZoneSelected ? [] : s.postes;
+            if (!s.filterBySelectedZone) return s.postes;
+            return s.postes.filter(p => posteZones(p).includes(zid));
+        }
+
+        function visibleTrackers() {
+            const zid = day().zoneId;
+            const list = day().trackers || [];
+            if (!zid) return s.hideUntilZoneSelected ? [] : list;
+            if (!s.filterBySelectedZone) return list;
+            return list.filter(t => !t.zoneId || t.zoneId == zid);
+        }
+
+        function setSession(v, isManual = true) {
+            SESS = v == '2' ? '2' : '1';
+            if (isManual) manualSessionLock = true;
+            zones();
+            render();
+        }
+
+        function syncSessionWithClock() {
+            manualSessionLock = false;
+            SESS = getTimeBasedSession(new Date());
+            zones();
+            render();
+        }
+
+        setInterval(() => {
+            if (!getCurrentHunter() || manualSessionLock) return;
+            const rec = ensureDayRecord(D);
+            const nextSess = rec.activeSession || getTimeBasedSession(new Date());
+            if (nextSess !== SESS) {
+                SESS = nextSess;
+                if ($('ses-sel')) $('ses-sel').value = SESS;
+                zones();
+                render();
+            }
+        }, 30000);
+
+        function selectDayZone(zid) {
+            day().zoneId = zid || '';
+            if (zid && map && tab == 'carte') {
+                const z = s.zones.find(x => x.id == zid);
+                if (z && Array.isArray(z.pts) && z.pts.length >= 3) {
+                    setTimeout(() => {
+                        if (map) {
+                            map.invalidateSize();
+                            map.fitBounds(L.latLngBounds(z.pts), { padding: [24, 24] });
+                        }
+                    }, 80);
+                }
+            }
+            zones();
+            render();
+        }
+
+        function applyDateChange(newIso) {
+            if (!newIso) return;
+            D = newIso;
+            if ($('dt')) $('dt').value = D;
+            const rec = ensureDayRecord(D);
+            SESS = manualSessionLock ? SESS : (rec.activeSession || getTimeBasedSession(new Date()));
+            if ($('ses-sel')) $('ses-sel').value = SESS;
+            updateHeaderDateHighlight();
+            zones();
+            render();
+        }
+
+        function updateHeaderDateHighlight() {
+            const inp = $('dt');
+            const pill = $('dt-hunt-pill');
+            if (!inp || !pill) return;
+            const info = getHuntDayInfo(D);
+            inp.classList.toggle('hunt-day-input', info.isHuntDay);
+            if (info.isHuntDay) {
+                pill.textContent = info.label;
+                pill.className = 'text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 shadow';
+            } else {
+                pill.textContent = info.label;
+                pill.className = 'text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-emerald-100';
+            }
+        }
+
+        /* ---------- CONNEXION BLOQUANTE (NOM + MOT DE PASSE) ---------- */
+        const normTxt = v => String(v || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim()
+            .toLowerCase();
+
+        function getCurrentHunter() {
+            if (!loggedHunterId) return null;
+            const found = H(loggedHunterId);
+            if (!found) return null;
+            return found;
+        }
+
+        function syncGateVisibility() {
+            const unlocked = !!(loggedHunterId && s.hunters.some(h => h.id == loggedHunterId));
+            const lockEl = $('lock-screen');
+            const shellEl = $('app-shell');
+            if (!lockEl || !shellEl) return;
+            if (unlocked) {
+                lockEl.classList.add('hidden');
+                shellEl.classList.remove('hidden');
+                shellEl.classList.add('flex');
+                if (!mapInitialized) {
+                    initMap();
+                    mapInitialized = true;
+                }
+                go(tab || 'carte');
+            } else {
+                lockEl.classList.remove('hidden');
+                shellEl.classList.add('hidden');
+                shellEl.classList.remove('flex');
+            }
+        }
+
+        function submitGateLogin(e) {
+            e.preventDefault();
+            const userVal = normTxt($('gate-user').value);
+            const passVal = String($('gate-pass').value || '').trim();
+            const errEl = $('gate-error');
+
+            const match = s.hunters.find(h => {
+                const matchLogin = normTxt(h.identifiant) === userVal;
+                const matchNom = normTxt(h.nom) === userVal;
+                const matchFull = normTxt(`${h.prenom || ''} ${h.nom || ''}`) === userVal;
+                const matchPass = String(h.pin || '').trim() === passVal;
+                return (matchLogin || matchNom || matchFull) && matchPass;
+            });
+
+            if (!match) {
+                if (errEl) {
+                    errEl.textContent = s.hunters.length
+                        ? 'Nom ou mot de passe incorrect. Vérifiez vos accès auprès de l’administrateur.'
+                        : 'Aucun compte chasseur n’est encore configuré dans l’application.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            if (errEl) errEl.classList.add('hidden');
+            $('gate-pass').value = '';
+            loggedHunterId = match.id;
+            localStorage.setItem(AUTH_KEY, match.id);
+            syncGateVisibility();
+        }
+
+        function logoutHunter() {
+            loggedHunterId = '';
+            localStorage.removeItem(AUTH_KEY);
+            closeM();
+            syncGateVisibility();
+        }
+
+        function updateAuthButton() {
+            const btn = $('auth-btn');
+            const me = getCurrentHunter();
+            if (!btn || !me) return;
+            btn.textContent = `👤 ${hn(me)} · Mon poste`;
+        }
+
+        function openProfileModal() {
+            const me = getCurrentHunter();
+            if (!me) {
+                syncGateVisibility();
+                return;
+            }
+            const as = day().as || {};
+            const myPid = Object.keys(as).find(pid => as[pid] == me.id) || '';
+            const myPost = myPid ? s.postes.find(p => p.id == myPid) : null;
+            M(`<div class="flex items-center justify-between">
+                <h3 class="font-extrabold text-base text-green-950">👤 ${E(hn(me))}</h3>
+                <button class="text-xs font-extrabold text-red-600" onclick="logoutHunter()">🔒 Verrouiller</button>
+            </div>
+            <div class="text-xs text-slate-600">Identifiant : <b>${E(me.identifiant || '')}</b> · Rôle : <b>${E(me.role)}</b></div>
+            <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+                <div class="text-xs font-extrabold text-emerald-950">🎯 Mon affectation (${fd(D)} · ${sessLabel(SESS)})</div>
+                ${myPost
+                    ? `<div class="text-sm font-extrabold text-orange-800">📍 ${E(myPost.numero)} ${E(myPost.nom)}</div>
+                       ${myPost.notes ? `<div class="text-xs font-bold text-amber-950 bg-amber-100 rounded-xl p-2">⚠️ ${E(myPost.notes)}</div>` : ''}
+                       <button class="btn bg-green-900 w-full text-xs mt-1" onclick="closeM();focusPostOnMap('${myPost.id}')">Voir mon poste sur la carte</button>`
+                    : `<div class="text-xs text-slate-600">Aucun poste attribué sur cette session.</div>`}
+            </div>
+            <button class="btn bg-slate-800 w-full" onclick="closeM()">Fermer</button>`);
+        }
+
+        function focusPostOnMap(pid) {
+            const p = s.postes.find(x => x.id == pid);
+            if (!p) return;
+            const zList = posteZones(p);
+            if (zList[0] && !day().zoneId) day().zoneId = zList[0];
+            go('carte');
+            setTimeout(() => {
+                if (!map) return;
+                map.invalidateSize();
+                map.flyTo([p.lat, p.lng], 16);
+                showPostInfo(p.id);
+            }, 120);
+        }
+
+        const M = h => { $('mc').innerHTML = h; $('modal').classList.remove('hidden'); };
+        const closeM = () => $('modal').classList.add('hidden');
+        const big = src => { $('lbi').src = src; $('lb').classList.remove('hidden'); };
+
+        const TABS = [
+            ['carte', '<path d="M9 3 3 5.5v15L9 18l6 3 6-2.5v-15L15 6zM9 3v15M15 6v15"/>', 'Carte'],
+            ['battue', '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h6"/>', 'Battue'],
+            ['gibier', '<path d="M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4z"/><circle cx="7" cy="7" r="1.5"/>', 'Gibier'],
+            ['histo', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>', 'Historique']
+        ];
+
+        function go(t) {
+            tab = t;
+            TABS.forEach(([k]) => $('v-' + k).classList.toggle('hidden', k != t));
+            $('nav').innerHTML = TABS.map(([k, i, l]) => {
+                const on = k == t;
+                return `<button onclick="go('${k}')" class="flex items-center justify-center gap-1 rounded-2xl py-2.5 font-extrabold text-[11px] shrink-0 ${on ? 'px-3 text-white' : 'px-2 text-slate-400'}" style="min-width:${on ? '86px' : '38px'};transition:all .2s;${on ? 'background:linear-gradient(135deg,#1b4332,#2d6a4f);box-shadow:0 4px 12px #1b433260' : ''}"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${i}</svg>${on ? `<span>${l}</span>` : ''}</button>`;
+            }).join('');
+            render();
+            if (t == 'carte' && map) setTimeout(() => map.invalidateSize(), 100);
+        }
+
+        function syncMapZoneSelect() {
+            const sel = $('map-zone-sel');
+            if (!sel) return;
+            const curZ = day().zoneId || '';
+            sel.innerHTML = `<option value="">— Choisir une zone —</option>` + s.zones.map(z => `<option value="${E(z.id)}" ${z.id == curZ ? 'selected' : ''}>${E(z.nom)}</option>`).join('');
+        }
+
+        function initMap() {
+            if (typeof L === 'undefined') return;
+            map = L.map('map', { zoomControl: false }).setView([42.675, 2.314], 12);
+            L.control.zoom({ position: 'bottomright' }).addTo(map);
+            const g = l => L.tileLayer('https://mt1.google.com/vt/lyrs=' + l + '&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: '© Google' });
+            BL = {
+                hyb: g('y'), sat: g('s'),
+                topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenTopoMap' })
+            };
+            cur = BL.hyb.addTo(map);
+            mosPoly = L.polygon(s.mossetPts, {
+                color: '#DC2626', weight: 4, opacity: 0.95, fillColor: '#DC2626', fillOpacity: 0.06, interactive: false
+            });
+            syncMossetLayer();
+            ZL = L.layerGroup().addTo(map);
+            TL = L.layerGroup().addTo(map);
+            ML = L.layerGroup().addTo(map);
+            zones();
+            setTimeout(() => map.invalidateSize(), 200);
+        }
+
+        function base(k) {
+            if (!map) return;
+            map.removeLayer(cur);
+            cur = BL[k].addTo(map);
+        }
+
+        function loc() {
+            if (!map) return;
+            map.locate({ setView: true, maxZoom: 16 });
+            map.once('locationfound', e => L.circleMarker(e.latlng, { radius: 8, color: '#fff', fillColor: '#2563EB', fillOpacity: 1 }).addTo(map));
+        }
+
+        function syncMossetLayer() {
+            if (!map || !mosPoly) return;
+            mosPoly.setLatLngs(s.mossetPts);
+            if (s.showMosset) mosPoly.addTo(map);
+            else map.removeLayer(mosPoly);
+            const btn = $('btn-mosset');
+            if (btn) btn.className = s.showMosset ? 'btn bg-red-600 shadow' : 'btn bg-slate-500 shadow';
+        }
+
+        function toggleMosset() {
+            s.showMosset = !s.showMosset;
+            syncMossetLayer();
+            if (s.showMosset && mosPoly && map) {
+                map.invalidateSize();
+                map.fitBounds(mosPoly.getBounds(), { padding: [20, 20] });
+            }
+        }
+
+        function zones() {
+            if (!ZL) return;
+            ZL.clearLayers();
+            const activeZoneId = day().zoneId;
+            const list = s.showAllZones ? s.zones : (activeZoneId ? s.zones.filter(z => z.id == activeZoneId) : []);
+            list.forEach(z => L.polygon(z.pts, { color: z.col, weight: 3, fillOpacity: .2 })
+                .bindTooltip(E(z.nom), { sticky: true }).addTo(ZL));
+        }
+
+        function markers() {
+            if (!ML || !TL) return;
+            ML.clearLayers();
+            TL.clearLayers();
+            const me = getCurrentHunter();
+            visibleTrackers().forEach(tr => {
+                const h = H(tr.hunterId);
+                const rad = Math.max(20, Math.min(2000, +tr.radius || 150));
+                L.circle([tr.lat, tr.lng], {
+                    radius: rad, color: '#1d4ed8', weight: 2.5, dashArray: '5 4', fillColor: '#2563eb', fillOpacity: 0.18, interactive: false
+                }).addTo(TL);
+                L.marker([tr.lat, tr.lng], {
+                    icon: L.divIcon({
+                        className: 'lf', iconSize: [0, 0],
+                        html: `<div class="pm"><b style="background:#1d4ed8">🐕 ${E(hn(h) || 'Traqueur')}</b><i>Rayon ${rad} m</i></div>`
+                    })
+                }).addTo(TL);
+            });
+            visiblePostes().forEach(p => {
+                const hid = day().as[p.id];
+                const h = H(hid);
+                const isMine = !!(me && hid == me.id);
+                L.marker([p.lat, p.lng], {
+                    icon: L.divIcon({
+                        className: 'lf', iconSize: [0, 0],
+                        html: `<div class="pm"><b style="background:${isMine ? '#B91C1C' : (h ? '#EA580C' : '#2D6A4F')}">${isMine ? '⭐ ' : ''}${E(p.numero)}${p.photo ? ' 📷' : ''}</b>${h ? `<i>${E(hn(h))}</i>` : ''}</div>`
+                    })
+                }).on('click', () => showPostInfo(p.id)).addTo(ML);
+            });
+        }
+
+        function showPostInfo(pid) {
+            const p = s.postes.find(x => x.id == pid);
+            if (!p) return;
+            const hid = day().as[p.id];
+            const h = H(hid);
+            M(`<h3 class="font-extrabold text-base">${E(p.numero)} ${E(p.nom)}</h3>
+            <div class="text-xs text-slate-600">Chasseur (${sessLabel(SESS)}) : <b>${E(hn(h) || 'Libre')}</b></div>
+            ${p.notes ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-950">⚠️ ${E(p.notes)}</div>` : ''}
+            ${p.photo ? `<img src="${p.photo}" onclick="big(this.src)" class="w-full h-44 object-cover rounded-xl">` : ''}
+            <button class="btn bg-slate-800 w-full mt-2" onclick="closeM()">Fermer</button>`);
+        }
+
+        const kcard = k => `<div class="flex gap-2 items-center bg-slate-50 border rounded-xl p-1.5">${k.photo ? `<img src="${k.photo}" onclick="big(this.src)" class="w-14 h-14 object-cover rounded">` : '<div class="w-14 h-14 bg-slate-200 rounded flex items-center justify-center">🦌</div>'}<div class="flex-1 text-xs"><b>${E(k.sp)}</b> <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md ${k.src == 'O' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${k.src == 'O' ? 'ONF' : 'ACCA'}</span> ${k.code ? '(' + E(k.code) + ')' : ''}${k.br ? ' n°' + E(k.br) : ''}<br>${fd(k.date)} · ${E(k.poste)} · ${E(k.tireur)}${k.w ? ' · ' + E(k.w) + ' kg' : ''}</div></div>`;
+
+        const R = {
+            battue() {
+                const b = day();
+                const ps = visiblePostes();
+                const huntInfo = getHuntDayInfo(D);
+                const upcomingHunt = getUpcomingHuntDays(D, 6);
+                const me = getCurrentHunter();
+                const myPid = me ? (Object.keys(b.as || {}).find(pid => b.as[pid] == me.id) || '') : '';
+                const myPost = myPid ? s.postes.find(p => p.id == myPid) : null;
+                const q = hunterSearch.trim().toLowerCase();
+                const rows = ps.map(p => ({ p, h: H(b.as[p.id]) })).filter(({ p, h }) => {
+                    if (!q) return true;
+                    return (`${p.numero} ${p.nom} ${hn(h)}`).toLowerCase().includes(q);
+                });
+                const zOpts = `<option value="">— Choisir une zone —</option>` + s.zones.map(z => `<option value="${E(z.id)}" ${z.id == b.zoneId ? 'selected' : ''}>${E(z.nom)}</option>`).join('');
+                const myCard = me ? `<div class="card border-amber-400 bg-amber-50/90 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-[11px] font-extrabold text-amber-900">👤 Connecté : ${E(hn(me))} (${E(me.identifiant || '')})</div>
+                        <div class="text-sm font-extrabold text-slate-900 mt-0.5">${myPost ? `📍 Mon poste : ${E(myPost.numero)} ${E(myPost.nom)}` : 'Aucun poste attribué sur cette session'}</div>
+                    </div>
+                    ${myPost ? `<button class="btn bg-green-900 text-xs shrink-0" onclick="focusPostOnMap('${myPost.id}')">Carte</button>` : `<button class="btn bg-slate-700 text-xs shrink-0" onclick="openProfileModal()">Compte</button>`}
+                </div>` : '';
+                $('v-battue').innerHTML = `<div class="flex items-center justify-between gap-2">
+                    <h2 class="font-extrabold text-sm sm:text-base">${E(s.name)} – ${fd(D)}</h2>
+                    <div class="flex gap-1">
+                        <button onclick="setSession('1', true)" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold ${SESS == '1' ? 'bg-orange-600 text-white' : 'bg-white text-slate-700'}">Matin</button>
+                        <button onclick="setSession('2', true)" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold ${SESS == '2' ? 'bg-orange-600 text-white' : 'bg-white text-slate-700'}">Après-midi</button>
+                        <button onclick="syncSessionWithClock()" class="px-2 py-1.5 rounded-xl text-xs font-extrabold ${!manualSessionLock ? 'bg-amber-400 text-slate-950' : 'bg-white text-slate-600'}" title="Bascule automatique Après-midi à partir de 12h">Auto 12h</button>
+                    </div>
+                </div>
+                ${myCard}
+                <div class="card py-2.5 px-3 space-y-2 ${huntInfo.isHuntDay ? 'border-amber-400 bg-amber-50/80' : 'border-slate-200'}">
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="font-extrabold ${huntInfo.isHuntDay ? 'text-amber-900' : 'text-slate-600'}">${E(huntInfo.label)}</span>
+                        <span class="text-[11px] font-bold text-slate-500">Mer · Sam · Dim · Fériés</span>
+                    </div>
+                    <div class="flex gap-1.5 overflow-x-auto pb-0.5">
+                        ${upcomingHunt.map(item => {
+                            const active = item.iso === D;
+                            return `<button type="button" onclick="applyDateChange('${item.iso}')" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 transition ${active ? 'bg-amber-500 text-slate-950 shadow ring-2 ring-amber-300' : 'bg-white text-amber-900 border border-amber-300'}">${E(item.info.dayName.slice(0, 3))} ${fd(item.iso).slice(0, 5)}${item.info.holiday ? ' · Férié' : ''}</button>`;
+                        }).join('')}
+                    </div>
+                </div>
+                <div class="card space-y-2">
+                    <select class="in font-bold" onchange="selectDayZone(this.value)">${zOpts}</select>
+                    <div class="text-xs">Moment : <b>${sessLabel(SESS)}</b> · Secteur : <b>${E(b.secteur || 'Non précisé')}</b></div>
+                    <div class="text-xs p-2.5 rounded-xl bg-amber-50 border border-amber-200 font-bold text-amber-950">⚠️ ${E(b.consignes || 'Aucune consigne particulière')}</div>
+                    <input id="ch-search" type="search" value="${E(hunterSearch)}" oninput="hunterSearch=this.value;R.battue();setTimeout(()=>{const el=$('ch-search');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}},0)" placeholder="🔍 Rechercher mon nom ou un poste..." class="in">
+                </div>`
+                    + (rows.length ? rows.map(({ p, h }) => {
+                        const isMine = !!(me && h && h.id == me.id);
+                        return `<div class="card flex items-center justify-between gap-2 ${isMine ? '!border-amber-400 bg-amber-50/40' : (h ? 'border-orange-300' : '')}">
+                            <div>
+                                <b>${E(p.numero)}</b> ${E(p.nom)}
+                                ${p.notes ? `<div class="text-[11px] text-amber-800 font-bold mt-0.5">⚠️ ${E(p.notes)}</div>` : ''}
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${isMine ? 'bg-amber-400 text-slate-950' : (h ? 'bg-orange-100 text-orange-900' : 'bg-slate-100 text-slate-500')}">${isMine ? '⭐ ' : ''}${E(hn(h) || 'Libre')}</span>
+                            </div>
+                        </div>`;
+                    }).join('') : '<div class="card text-center text-slate-500 py-5">Aucun poste visible pour cette sélection.</div>');
+            },
+            gibier() {
+                const o = gs == 'O';
+                const f = o ? 'o' : 'q';
+                const nm = o ? 'ONF' : 'ACCA';
+                const kl = s.kills.filter(k => k.date >= s.season && k.src == gs).sort((a, b) => b.date.localeCompare(a.date));
+                $('v-gibier').innerHTML = `<div class="flex p-1 rounded-2xl bg-white" style="box-shadow:0 2px 10px #0f2e2418">${[['A', 'ACCA'], ['O', 'ONF']].map(([k, l]) => `<button onclick="gs='${k}';R.gibier()" class="flex-1 py-2.5 rounded-xl font-extrabold ${gs == k ? 'text-white' : 'text-slate-500'}" style="${gs == k ? 'background:linear-gradient(135deg,#1b4332,#2d6a4f);box-shadow:0 3px 10px #1b433255' : ''}">${l}</button>`).join('')}</div>
+                <div class="card border-amber-300 bg-amber-50/70 flex items-center justify-between">
+                    <div>
+                        <div class="text-[11px] font-extrabold uppercase text-amber-800">🐗 Sangliers · Sans bracelet</div>
+                        <div class="font-extrabold text-sm text-slate-900">Saison depuis le ${fd(s.season)}</div>
+                    </div>
+                    <div class="text-4xl font-extrabold text-amber-800">${Number(s.boarSeasonTotal) || 0}</div>
+                </div>
+                <h2 class="font-extrabold text-base">Bracelets ${nm} restants</h2>
+                <div class="grid grid-cols-2 gap-2">` + s.tags.map(t => {
+                    const q = t[f];
+                    const k = s.kills.filter(x => x.code == t.c && x.src == gs && x.date >= s.season).length;
+                    const r = q - k;
+                    return `<div class="card ${q && r <= 0 ? 'bg-red-50 border-red-300' : ''}"><div class="text-xs font-bold text-slate-500">${E(t.c)}</div><div class="font-bold text-xs">${E(t.l)}</div><div class="text-4xl font-extrabold ${q && r <= 0 ? 'text-red-600' : 'text-green-800'}">${r}</div><div class="text-[11px] font-bold text-slate-500">restant(s) · ${k} tiré(s)</div></div>`;
+                }).join('') + `</div>
+                <h2 class="font-extrabold text-base pt-2">Prélèvements ${nm} (${kl.length})</h2>` + (kl.map(kcard).join('') || '<p class="text-slate-500 text-center p-3">Aucun prélèvement enregistré.</p>');
+            },
+            histo() {
+                const ds = [...new Set(Object.keys(s.battues).concat(s.kills.map(k => k.date)))].sort().reverse();
+                $('v-histo').innerHTML = `<h2 class="font-extrabold text-base">Historique des jours de chasse</h2>` + (ds.map(d => {
+                    const rec = ensureDayRecord(d);
+                    const s1 = rec.sessions['1'];
+                    const s2 = rec.sessions['2'];
+                    const ks = s.kills.filter(k => k.date == d);
+                    return `<details class="card"><summary class="font-bold">${fd(d)} – ${E(s1.secteur || s2.secteur || 'Battue')} <span class="font-normal text-xs text-slate-500">${ks.length} prélèvement(s)</span></summary><div class="mt-2 text-xs space-y-2">${ks.map(kcard).join('') || '<div class="text-slate-400">Aucun prélèvement ce jour.</div>'}</div></details>`;
+                }).join('') || '<p class="text-slate-500 text-center p-4">Aucune battue enregistrée.</p>');
+            }
+        };
+
+        function render() {
+            if (!getCurrentHunter()) return;
+            if ($('ses-sel')) $('ses-sel').value = SESS;
+            updateAuthButton();
+            updateHeaderDateHighlight();
+            syncMapZoneSelect();
+            if (R[tab]) R[tab]();
+            $('ttl').textContent = s.name;
+            markers();
+        }
+
+        $('dt').value = D;
+        updateHeaderDateHighlight();
+        $('dt').onchange = e => { if (e.target.value) applyDateChange(e.target.value); };
+        syncGateVisibility();
+    </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+    <title>ACCA Mosset – Espace Chasseurs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+        }
+        body {
+            font-family: 'Manrope', system-ui, sans-serif;
+            background: #eaf0ec;
+            color: #10231b;
+        }
+        .in {
+            width: 100%;
+            border: 1.5px solid #d6e0d9;
+            border-radius: 12px;
+            padding: 9px 11px;
+            background: #fff;
+            font-size: 14px;
+            transition: .15s;
+        }
+        .in:focus {
+            outline: 0;
+            border-color: #2d6a4f;
+            box-shadow: 0 0 0 3px #2d6a4f22;
+        }
+        .btn {
+            color: #fff;
+            font-weight: 800;
+            padding: 10px 14px;
+            border-radius: 12px;
+            box-shadow: 0 3px 8px #0f2e2430;
+            transition: transform .1s;
+        }
+        .btn:active {
+            transform: scale(.97);
+        }
+        .card {
+            background: #fff;
+            border: 2px solid transparent;
+            border-radius: 20px;
+            padding: 13px;
+            box-shadow: 0 1px 2px #0f2e2410, 0 8px 22px #0f2e2412;
+        }
+        summary {
+            cursor: pointer;
+        }
+        .catalan-badge {
+            background: repeating-linear-gradient(
+                to bottom,
+                #facc15 0px,
+                #facc15 5px,
+                #dc2626 5px,
+                #dc2626 10px
+            );
+            border: 2.5px solid rgba(255, 255, 255, 0.92);
+            box-shadow: 0 5px 16px rgba(0, 0, 0, 0.42);
+        }
+        .hunt-day-input {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.35), rgba(16, 185, 129, 0.35)) !important;
+            border-color: #fde047 !important;
+            box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35);
+        }
+        .pm {
+            transform: translate(-50%, -100%);
+            width: max-content;
+            text-align: center;
+        }
+        .pm b {
+            display: block;
+            padding: 4px 10px;
+            border-radius: 99px;
+            color: #fff;
+            border: 2px solid #fff;
+            font: 800 12px Manrope, sans-serif;
+            box-shadow: 0 4px 12px #0007;
+        }
+        .pm i {
+            display: block;
+            margin-top: 3px;
+            background: #0f2e24ee;
+            color: #fde68a;
+            font: 700 10px Manrope, sans-serif;
+            padding: 2px 7px;
+            border-radius: 7px;
+        }
+        .lf {
+            background: none !important;
+            border: 0 !important;
+        }
+        #nav::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="flex flex-col text-sm" style="height:100dvh">
+    <!-- Écran bloquant tant que l'utilisateur n'est pas authentifié -->
+    <div id="lock-screen" class="fixed inset-0 flex items-center justify-center p-4" style="z-index:4000;background:linear-gradient(160deg,#0f2e24 0%,#1b4332 55%,#2d6a4f 100%)">
+        <div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex flex-col items-center text-center gap-2">
+                <div class="catalan-badge w-16 h-16 rounded-2xl flex items-center justify-center text-4xl">
+                    <span class="drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]">🐗</span>
+                </div>
+                <div>
+                    <h1 id="lock-ttl" class="font-extrabold text-xl text-green-950">ACCA MOSSET</h1>
+                    <p class="text-xs font-bold text-slate-500 mt-0.5">Accès réservé aux membres identifiés</p>
+                </div>
+            </div>
+
+            <form onsubmit="submitGateLogin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1">Nom ou identifiant</label>
+                    <input id="gate-user" type="text" required autocomplete="username" placeholder="Ex. Dupont ou jean.dupont" class="in">
+                </div>
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1">Mot de passe</label>
+                    <input id="gate-pass" type="password" required autocomplete="current-password" placeholder="Votre mot de passe" class="in">
+                </div>
+                <div id="gate-error" class="hidden text-xs font-extrabold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></div>
+                <button type="submit" class="btn bg-green-900 w-full py-3 text-sm">🔓 Déverrouiller l'application</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Application (masquée tant que verrouillée) -->
+    <div id="app-shell" class="hidden flex-col flex-1 min-h-0" style="height:100dvh">
+        <header class="relative w-full px-4 sm:px-7 py-3.5 sm:py-4 text-white flex items-center justify-between gap-3 sm:gap-5 shrink-0" style="background:linear-gradient(135deg,#0f2e24,#2d6a4f);border-radius:0 0 26px 26px;box-shadow:0 8px 24px #0f2e2455;z-index:5">
+            <div class="flex items-center gap-3.5 sm:gap-4 flex-1 min-w-0">
+                <div class="catalan-badge w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-3xl sm:text-4xl shrink-0">
+                    <span class="drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]">🐗</span>
+                </div>
+                <div class="flex-1 min-w-0 pr-1">
+                    <h1 id="ttl" class="font-extrabold text-xl sm:text-2xl leading-snug tracking-tight">ACCA MOSSET</h1>
+                    <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                        <button id="auth-btn" onclick="openProfileModal()" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-950 shadow transition">👤 Compte</button>
+                        <button onclick="logoutHunter()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white transition">🔒 Verrouiller</button>
+                    </div>
+                </div>
+            </div>
+            <div class="flex flex-col items-end gap-1 shrink-0">
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <span id="fb-badge" class="hidden md:inline-block text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-white/15 text-emerald-100 whitespace-nowrap">● Lecture</span>
+                    <input type="date" id="dt" class="rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-extrabold bg-white/15 border border-white/25 w-[124px] sm:w-auto transition" style="color:#fff;color-scheme:dark">
+                    <select id="ses-sel" title="Moment de la journée (bascule auto à 12h)" class="rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-extrabold bg-amber-500/30 border border-amber-300/40" style="color:#fef08a;width:auto" onchange="setSession(this.value, true)">
+                        <option value="1" class="text-slate-900">Matin</option>
+                        <option value="2" class="text-slate-900">Après-midi</option>
+                    </select>
+                </div>
+                <div id="dt-hunt-pill" class="text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full"></div>
+            </div>
+        </header>
+
+        <main class="flex-1 relative overflow-hidden min-h-0">
+            <section id="v-carte" class="absolute inset-0">
+                <div id="map" class="w-full h-full"></div>
+                <div class="absolute top-2 left-2 right-2 flex flex-wrap gap-1" style="z-index:1000">
+                    <select onchange="base(this.value)" class="in" style="width:auto">
+                        <option value="hyb">Hybride</option>
+                        <option value="sat">Satellite</option>
+                        <option value="topo">Topo</option>
+                    </select>
+                    <select id="map-zone-sel" onchange="selectDayZone(this.value)" class="in" style="width:auto;max-width:185px;font-weight:800"></select>
+                    <button id="btn-mosset" class="btn bg-red-600 shadow" onclick="toggleMosset()">🔴 Mosset</button>
+                    <button class="btn bg-blue-800 shadow" onclick="loc()">📍 GPS</button>
+                </div>
+            </section>
+
+            <section id="v-battue" class="absolute inset-0 overflow-y-auto p-3 space-y-2 hidden"></section>
+            <section id="v-gibier" class="absolute inset-0 overflow-y-auto p-3 space-y-2 hidden"></section>
+            <section id="v-histo" class="absolute inset-0 overflow-y-auto p-3 space-y-2 hidden"></section>
+        </main>
+
+        <nav id="nav" class="flex gap-1 mx-2 mb-2 mt-1 p-1.5 rounded-3xl bg-white overflow-x-auto shrink-0" style="box-shadow:0 6px 24px #0f2e2430;scrollbar-width:none"></nav>
+    </div>
+
+    <div id="modal" onclick="if(event.target===this)closeM()" class="fixed inset-0 hidden bg-black/60 flex items-end justify-center" style="z-index:2000">
+        <div id="mc" class="bg-white w-full max-w-md overflow-y-auto rounded-t-3xl p-4 space-y-2" style="max-height:85dvh"></div>
+    </div>
+
+    <div id="lb" onclick="this.classList.add('hidden')" class="fixed inset-0 hidden bg-black/90 flex items-center justify-center p-3" style="z-index:3000">
+        <img id="lbi" class="max-w-full max-h-full">
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBEI7Iy5cLlb3A7j4TalMH9QkDMf89JbPM",
+            authDomain: "acca-mosset.firebaseapp.com",
+            databaseURL: "https://acca-mosset-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "acca-mosset",
+            storageBucket: "acca-mosset.firebasestorage.app",
+            messagingSenderId: "770999440642",
+            appId: "1:770999440642:web:180a579994d341b14d1e1b",
+            measurementId: "G-231WR0K18S"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const fbRef = db.ref('acca_mosset_v3_live');
+
+        const $ = i => document.getElementById(i);
+        const E = t => String(t ?? '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+
+        const now = new Date();
+        const yr = now.getFullYear();
+        const getTimeBasedSession = (refDate = new Date()) => (refDate.getHours() >= 12 ? '2' : '1');
+        let manualSessionLock = false;
+
+        const AUTH_KEY = 'acca_mosset_hunter_auth';
+        let loggedHunterId = localStorage.getItem(AUTH_KEY) || '';
+        let mapInitialized = false;
+
+        const pad2 = n => String(n).padStart(2, '0');
+        const toIsoDate = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+        const parseIsoDate = iso => {
+            const [y, m, dayNum] = String(iso || '').split('-').map(Number);
+            return new Date(y || yr, (m || 1) - 1, dayNum || 1);
+        };
+
+        function getEasterSunday(year) {
+            const a = year % 19; const b = Math.floor(year / 100); const c = year % 100;
+            const d = Math.floor(b / 4); const e = b % 4; const f = Math.floor((b + 8) / 25);
+            const g = Math.floor((b - f + 1) / 3); const h = (19 * a + b - d - g + 15) % 30;
+            const i = Math.floor(c / 4); const k = c % 4; const l = (32 + 2 * e + 2 * i - h - k) % 7;
+            const m = Math.floor((a + 11 * h + 22 * l) / 451);
+            const month = Math.floor((h + l - 7 * m + 114) / 31);
+            const day = ((h + l - 7 * m + 114) % 31) + 1;
+            return new Date(year, month - 1, day);
+        }
+
+        function getFrenchHolidaysSet(year) {
+            const set = new Set([
+                `${year}-01-01`, `${year}-05-01`, `${year}-05-08`, `${year}-07-14`,
+                `${year}-08-15`, `${year}-11-01`, `${year}-11-11`, `${year}-12-25`
+            ]);
+            const easter = getEasterSunday(year);
+            const addDays = (baseDate, offset) => {
+                const x = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + offset);
+                set.add(toIsoDate(x));
+            };
+            addDays(easter, 1); addDays(easter, 39); addDays(easter, 50);
+            return set;
+        }
+
+        const holidayCache = {};
+        function isFrenchHoliday(iso) {
+            const y = parseIsoDate(iso).getFullYear();
+            if (!holidayCache[y]) holidayCache[y] = getFrenchHolidaysSet(y);
+            return holidayCache[y].has(iso);
+        }
+
+        const DAY_NAMES_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+
+        function getHuntDayInfo(iso) {
+            const dtObj = parseIsoDate(iso);
+            const dow = dtObj.getDay();
+            const holiday = isFrenchHoliday(iso);
+            const isWedSatSun = dow === 3 || dow === 6 || dow === 0;
+            const isHuntDay = isWedSatSun || holiday;
+            const reasons = [];
+            if (isWedSatSun) reasons.push(DAY_NAMES_FR[dow]);
+            if (holiday) reasons.push('Jour férié');
+            return {
+                isHuntDay, holiday, dayName: DAY_NAMES_FR[dow],
+                label: isHuntDay ? `🎯 Jour de chasse · ${reasons.join(' + ')}` : `Hors chasse (${DAY_NAMES_FR[dow]})`
+            };
+        }
+
+        function getUpcomingHuntDays(fromIso, count = 6) {
+            const out = [];
+            const start = parseIsoDate(fromIso);
+            for (let i = 0; i < 60 && out.length < count; i++) {
+                const candidate = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+                const iso = toIsoDate(candidate);
+                const info = getHuntDayInfo(iso);
+                if (info.isHuntDay) out.push({ iso, info });
+            }
+            return out;
+        }
+
+        const BR = [
+            ['CEM', 'Cerf (mâle adulte)'], ['CEF', 'Biche (femelle adulte)'], ['CEJ', 'Jeune cerf (daguet / faon)'],
+            ['CEI', 'Cerf élaphe indéterminé'], ['CHI', 'Chevreuil']
+        ];
+
+        const MOS = [
+            [42.6948, 2.3155], [42.7075, 2.3010], [42.7115, 2.2740], [42.6960, 2.2510],
+            [42.6730, 2.2440], [42.6515, 2.2535], [42.6415, 2.2810], [42.6425, 2.3160],
+            [42.6475, 2.3480], [42.6530, 2.3755], [42.6675, 2.3845], [42.6845, 2.3760],
+            [42.6935, 2.3495]
+        ];
+
+        let s = {
+            name: 'ACCA MOSSET',
+            season: (now.getMonth() >= 7 ? yr : yr - 1) + '-09-01',
+            showMosset: true, showAllZones: false, filterBySelectedZone: true, hideUntilZoneSelected: true,
+            mossetPts: MOS.map(p => [...p]), postes: [], zones: [], hunters: [], battues: {},
+            tags: BR.map(([c, l]) => ({ c, l, q: 0, o: 0 })), boarSeasonTotal: 0, kills: []
+        };
+
+        function normalizeState(raw) {
+            if (!raw || typeof raw !== 'object') return s;
+            const next = { ...s, ...raw };
+            next.postes = Array.isArray(raw.postes) ? raw.postes.filter(Boolean) : [];
+            next.zones = Array.isArray(raw.zones) ? raw.zones.filter(Boolean).map(z => ({
+                ...z,
+                pts: Array.isArray(z.pts) && !Array.isArray(z.pts[0]) ? Object.values(z.pts) : (z.pts || [])
+            })) : [];
+            next.hunters = Array.isArray(raw.hunters) ? raw.hunters.filter(Boolean) : [];
+            next.battues = (raw.battues && typeof raw.battues === 'object') ? raw.battues : {};
+            next.tags = Array.isArray(raw.tags) ? raw.tags : BR.map(([c, l]) => ({ c, l, q: 0, o: 0 }));
+            next.kills = Array.isArray(raw.kills) ? raw.kills.filter(Boolean) : [];
+            next.boarSeasonTotal = Math.max(0, Number(raw.boarSeasonTotal) || 0);
+            if (!Array.isArray(next.mossetPts) || next.mossetPts.length < 3) next.mossetPts = MOS.map(p => [...p]);
+            return next;
+        }
+
+        let D = new Date(Date.now() - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+        let SESS = getTimeBasedSession(now);
+        let map, cur, BL, ML, TL, ZL, mosPoly, tab = 'carte', gs = 'A', hunterSearch = '';
+
+        const setFbBadge = (txt, err) => {
+            const b = $('fb-badge');
+            if (!b) return;
+            b.textContent = txt;
+            b.className = 'hidden md:inline-block text-[10px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap ' + (err ? 'bg-red-500/80 text-white' : 'bg-white/15 text-emerald-100');
+        };
+
+        fbRef.on('value', snap => {
+            const remote = snap.val();
+            if (remote && typeof remote === 'object') {
+                s = normalizeState(remote);
+                const rec = ensureDayRecord(D);
+                if (!manualSessionLock) SESS = rec.activeSession || getTimeBasedSession(new Date());
+                if ($('lock-ttl')) $('lock-ttl').textContent = s.name;
+                setFbBadge('● En direct', false);
+                syncGateVisibility();
+                if (getCurrentHunter()) {
+                    syncMossetLayer();
+                    zones();
+                    render();
+                }
+            } else {
+                setFbBadge('● Lecture directe', false);
+            }
+        }, () => setFbBadge('⚠ Hors-ligne', true));
+
+        function ensureDayRecord(d = D) {
+            const defaultSess = getTimeBasedSession(new Date());
+            const rec = s.battues[d] || {};
+            const sessions = rec.sessions || {};
+            const empty = { zoneId: '', secteur: '', consignes: '', as: {}, trackers: [] };
+            return {
+                activeSession: rec.activeSession || defaultSess,
+                sessions: {
+                    '1': { ...empty, ...(sessions['1'] || (!sessions['1'] && !sessions['2'] ? rec : {})) },
+                    '2': { ...empty, ...(sessions['2'] || {}) }
+                }
+            };
+        }
+
+        const day = (d = D, sess = SESS) => ensureDayRecord(d).sessions[sess];
+        const sessLabel = (sn = SESS) => sn == '2' ? 'Après-midi' : 'Matin';
+        const H = id => s.hunters.find(h => h.id == id);
+        const hn = h => h ? (h.prenom + ' ' + h.nom).trim() : '';
+        const fd = d => d.split('-').reverse().join('/');
+        const posteZones = p => {
+            if (!p) return [];
+            const list = [];
+            if (Array.isArray(p.zoneIds)) p.zoneIds.forEach(id => { if (id && !list.includes(id)) list.push(id); });
+            if (p.zoneId && !list.includes(p.zoneId)) list.unshift(p.zoneId);
+            if (p.zone2Id && !list.includes(p.zone2Id)) list.push(p.zone2Id);
+            return list.slice(0, 2);
+        };
+
+        function visiblePostes() {
+            const zid = day().zoneId;
+            if (!zid) return s.hideUntilZoneSelected ? [] : s.postes;
+            if (!s.filterBySelectedZone) return s.postes;
+            return s.postes.filter(p => posteZones(p).includes(zid));
+        }
+
+        function visibleTrackers() {
+            const zid = day().zoneId;
+            const list = day().trackers || [];
+            if (!zid) return s.hideUntilZoneSelected ? [] : list;
+            if (!s.filterBySelectedZone) return list;
+            return list.filter(t => !t.zoneId || t.zoneId == zid);
+        }
+
+        function setSession(v, isManual = true) {
+            SESS = v == '2' ? '2' : '1';
+            if (isManual) manualSessionLock = true;
+            zones();
+            render();
+        }
+
+        function syncSessionWithClock() {
+            manualSessionLock = false;
+            SESS = getTimeBasedSession(new Date());
+            zones();
+            render();
+        }
+
+        setInterval(() => {
+            if (!getCurrentHunter() || manualSessionLock) return;
+            const rec = ensureDayRecord(D);
+            const nextSess = rec.activeSession || getTimeBasedSession(new Date());
+            if (nextSess !== SESS) {
+                SESS = nextSess;
+                if ($('ses-sel')) $('ses-sel').value = SESS;
+                zones();
+                render();
+            }
+        }, 30000);
+
+        function selectDayZone(zid) {
+            day().zoneId = zid || '';
+            if (zid && map && tab == 'carte') {
+                const z = s.zones.find(x => x.id == zid);
+                if (z && Array.isArray(z.pts) && z.pts.length >= 3) {
+                    setTimeout(() => {
+                        if (map) {
+                            map.invalidateSize();
+                            map.fitBounds(L.latLngBounds(z.pts), { padding: [24, 24] });
+                        }
+                    }, 80);
+                }
+            }
+            zones();
+            render();
+        }
+
+        function applyDateChange(newIso) {
+            if (!newIso) return;
+            D = newIso;
+            if ($('dt')) $('dt').value = D;
+            const rec = ensureDayRecord(D);
+            SESS = manualSessionLock ? SESS : (rec.activeSession || getTimeBasedSession(new Date()));
+            if ($('ses-sel')) $('ses-sel').value = SESS;
+            updateHeaderDateHighlight();
+            zones();
+            render();
+        }
+
+        function updateHeaderDateHighlight() {
+            const inp = $('dt');
+            const pill = $('dt-hunt-pill');
+            if (!inp || !pill) return;
+            const info = getHuntDayInfo(D);
+            inp.classList.toggle('hunt-day-input', info.isHuntDay);
+            if (info.isHuntDay) {
+                pill.textContent = info.label;
+                pill.className = 'text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 shadow';
+            } else {
+                pill.textContent = info.label;
+                pill.className = 'text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-emerald-100';
+            }
+        }
+
+        /* ---------- CONNEXION BLOQUANTE (NOM + MOT DE PASSE) ---------- */
+        const normTxt = v => String(v || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim()
+            .toLowerCase();
+
+        function getCurrentHunter() {
+            if (!loggedHunterId) return null;
+            const found = H(loggedHunterId);
+            if (!found) return null;
+            return found;
+        }
+
+        function syncGateVisibility() {
+            const unlocked = !!(loggedHunterId && s.hunters.some(h => h.id == loggedHunterId));
+            const lockEl = $('lock-screen');
+            const shellEl = $('app-shell');
+            if (!lockEl || !shellEl) return;
+            if (unlocked) {
+                lockEl.classList.add('hidden');
+                shellEl.classList.remove('hidden');
+                shellEl.classList.add('flex');
+                if (!mapInitialized) {
+                    initMap();
+                    mapInitialized = true;
+                }
+                go(tab || 'carte');
+            } else {
+                lockEl.classList.remove('hidden');
+                shellEl.classList.add('hidden');
+                shellEl.classList.remove('flex');
+            }
+        }
+
+        function submitGateLogin(e) {
+            e.preventDefault();
+            const userVal = normTxt($('gate-user').value);
+            const passVal = String($('gate-pass').value || '').trim();
+            const errEl = $('gate-error');
+
+            const match = s.hunters.find(h => {
+                const matchLogin = normTxt(h.identifiant) === userVal;
+                const matchNom = normTxt(h.nom) === userVal;
+                const matchFull = normTxt(`${h.prenom || ''} ${h.nom || ''}`) === userVal;
+                const matchPass = String(h.pin || '').trim() === passVal;
+                return (matchLogin || matchNom || matchFull) && matchPass;
+            });
+
+            if (!match) {
+                if (errEl) {
+                    errEl.textContent = s.hunters.length
+                        ? 'Nom ou mot de passe incorrect. Vérifiez vos accès auprès de l’administrateur.'
+                        : 'Aucun compte chasseur n’est encore configuré dans l’application.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            if (errEl) errEl.classList.add('hidden');
+            $('gate-pass').value = '';
+            loggedHunterId = match.id;
+            localStorage.setItem(AUTH_KEY, match.id);
+            syncGateVisibility();
+        }
+
+        function logoutHunter() {
+            loggedHunterId = '';
+            localStorage.removeItem(AUTH_KEY);
+            closeM();
+            syncGateVisibility();
+        }
+
+        function updateAuthButton() {
+            const btn = $('auth-btn');
+            const me = getCurrentHunter();
+            if (!btn || !me) return;
+            btn.textContent = `👤 ${hn(me)} · Mon poste`;
+        }
+
+        function openProfileModal() {
+            const me = getCurrentHunter();
+            if (!me) {
+                syncGateVisibility();
+                return;
+            }
+            const as = day().as || {};
+            const myPid = Object.keys(as).find(pid => as[pid] == me.id) || '';
+            const myPost = myPid ? s.postes.find(p => p.id == myPid) : null;
+            M(`<div class="flex items-center justify-between">
+                <h3 class="font-extrabold text-base text-green-950">👤 ${E(hn(me))}</h3>
+                <button class="text-xs font-extrabold text-red-600" onclick="logoutHunter()">🔒 Verrouiller</button>
+            </div>
+            <div class="text-xs text-slate-600">Identifiant : <b>${E(me.identifiant || '')}</b> · Rôle : <b>${E(me.role)}</b></div>
+            <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+                <div class="text-xs font-extrabold text-emerald-950">🎯 Mon affectation (${fd(D)} · ${sessLabel(SESS)})</div>
+                ${myPost
+                    ? `<div class="text-sm font-extrabold text-orange-800">📍 ${E(myPost.numero)} ${E(myPost.nom)}</div>
+                       ${myPost.notes ? `<div class="text-xs font-bold text-amber-950 bg-amber-100 rounded-xl p-2">⚠️ ${E(myPost.notes)}</div>` : ''}
+                       <button class="btn bg-green-900 w-full text-xs mt-1" onclick="closeM();focusPostOnMap('${myPost.id}')">Voir mon poste sur la carte</button>`
+                    : `<div class="text-xs text-slate-600">Aucun poste attribué sur cette session.</div>`}
+            </div>
+            <button class="btn bg-slate-800 w-full" onclick="closeM()">Fermer</button>`);
+        }
+
+        function focusPostOnMap(pid) {
+            const p = s.postes.find(x => x.id == pid);
+            if (!p) return;
+            const zList = posteZones(p);
+            if (zList[0] && !day().zoneId) day().zoneId = zList[0];
+            go('carte');
+            setTimeout(() => {
+                if (!map) return;
+                map.invalidateSize();
+                map.flyTo([p.lat, p.lng], 16);
+                showPostInfo(p.id);
+            }, 120);
+        }
+
+        const M = h => { $('mc').innerHTML = h; $('modal').classList.remove('hidden'); };
+        const closeM = () => $('modal').classList.add('hidden');
+        const big = src => { $('lbi').src = src; $('lb').classList.remove('hidden'); };
+
+        const TABS = [
+            ['carte', '<path d="M9 3 3 5.5v15L9 18l6 3 6-2.5v-15L15 6zM9 3v15M15 6v15"/>', 'Carte'],
+            ['battue', '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h6"/>', 'Battue'],
+            ['gibier', '<path d="M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4z"/><circle cx="7" cy="7" r="1.5"/>', 'Gibier'],
+            ['histo', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>', 'Historique']
+        ];
+
+        function go(t) {
+            tab = t;
+            TABS.forEach(([k]) => $('v-' + k).classList.toggle('hidden', k != t));
+            $('nav').innerHTML = TABS.map(([k, i, l]) => {
+                const on = k == t;
+                return `<button onclick="go('${k}')" class="flex items-center justify-center gap-1 rounded-2xl py-2.5 font-extrabold text-[11px] shrink-0 ${on ? 'px-3 text-white' : 'px-2 text-slate-400'}" style="min-width:${on ? '86px' : '38px'};transition:all .2s;${on ? 'background:linear-gradient(135deg,#1b4332,#2d6a4f);box-shadow:0 4px 12px #1b433260' : ''}"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${i}</svg>${on ? `<span>${l}</span>` : ''}</button>`;
+            }).join('');
+            render();
+            if (t == 'carte' && map) setTimeout(() => map.invalidateSize(), 100);
+        }
+
+        function syncMapZoneSelect() {
+            const sel = $('map-zone-sel');
+            if (!sel) return;
+            const curZ = day().zoneId || '';
+            sel.innerHTML = `<option value="">— Choisir une zone —</option>` + s.zones.map(z => `<option value="${E(z.id)}" ${z.id == curZ ? 'selected' : ''}>${E(z.nom)}</option>`).join('');
+        }
+
+        function initMap() {
+            if (typeof L === 'undefined') return;
+            map = L.map('map', { zoomControl: false }).setView([42.675, 2.314], 12);
+            L.control.zoom({ position: 'bottomright' }).addTo(map);
+            const g = l => L.tileLayer('https://mt1.google.com/vt/lyrs=' + l + '&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: '© Google' });
+            BL = {
+                hyb: g('y'), sat: g('s'),
+                topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenTopoMap' })
+            };
+            cur = BL.hyb.addTo(map);
+            mosPoly = L.polygon(s.mossetPts, {
+                color: '#DC2626', weight: 4, opacity: 0.95, fillColor: '#DC2626', fillOpacity: 0.06, interactive: false
+            });
+            syncMossetLayer();
+            ZL = L.layerGroup().addTo(map);
+            TL = L.layerGroup().addTo(map);
+            ML = L.layerGroup().addTo(map);
+            zones();
+            setTimeout(() => map.invalidateSize(), 200);
+        }
+
+        function base(k) {
+            if (!map) return;
+            map.removeLayer(cur);
+            cur = BL[k].addTo(map);
+        }
+
+        function loc() {
+            if (!map) return;
+            map.locate({ setView: true, maxZoom: 16 });
+            map.once('locationfound', e => L.circleMarker(e.latlng, { radius: 8, color: '#fff', fillColor: '#2563EB', fillOpacity: 1 }).addTo(map));
+        }
+
+        function syncMossetLayer() {
+            if (!map || !mosPoly) return;
+            mosPoly.setLatLngs(s.mossetPts);
+            if (s.showMosset) mosPoly.addTo(map);
+            else map.removeLayer(mosPoly);
+            const btn = $('btn-mosset');
+            if (btn) btn.className = s.showMosset ? 'btn bg-red-600 shadow' : 'btn bg-slate-500 shadow';
+        }
+
+        function toggleMosset() {
+            s.showMosset = !s.showMosset;
+            syncMossetLayer();
+            if (s.showMosset && mosPoly && map) {
+                map.invalidateSize();
+                map.fitBounds(mosPoly.getBounds(), { padding: [20, 20] });
+            }
+        }
+
+        function zones() {
+            if (!ZL) return;
+            ZL.clearLayers();
+            const activeZoneId = day().zoneId;
+            const list = s.showAllZones ? s.zones : (activeZoneId ? s.zones.filter(z => z.id == activeZoneId) : []);
+            list.forEach(z => L.polygon(z.pts, { color: z.col, weight: 3, fillOpacity: .2 })
+                .bindTooltip(E(z.nom), { sticky: true }).addTo(ZL));
+        }
+
+        function markers() {
+            if (!ML || !TL) return;
+            ML.clearLayers();
+            TL.clearLayers();
+            const me = getCurrentHunter();
+            visibleTrackers().forEach(tr => {
+                const h = H(tr.hunterId);
+                const rad = Math.max(20, Math.min(2000, +tr.radius || 150));
+                L.circle([tr.lat, tr.lng], {
+                    radius: rad, color: '#1d4ed8', weight: 2.5, dashArray: '5 4', fillColor: '#2563eb', fillOpacity: 0.18, interactive: false
+                }).addTo(TL);
+                L.marker([tr.lat, tr.lng], {
+                    icon: L.divIcon({
+                        className: 'lf', iconSize: [0, 0],
+                        html: `<div class="pm"><b style="background:#1d4ed8">🐕 ${E(hn(h) || 'Traqueur')}</b><i>Rayon ${rad} m</i></div>`
+                    })
+                }).addTo(TL);
+            });
+            visiblePostes().forEach(p => {
+                const hid = day().as[p.id];
+                const h = H(hid);
+                const isMine = !!(me && hid == me.id);
+                L.marker([p.lat, p.lng], {
+                    icon: L.divIcon({
+                        className: 'lf', iconSize: [0, 0],
+                        html: `<div class="pm"><b style="background:${isMine ? '#B91C1C' : (h ? '#EA580C' : '#2D6A4F')}">${isMine ? '⭐ ' : ''}${E(p.numero)}${p.photo ? ' 📷' : ''}</b>${h ? `<i>${E(hn(h))}</i>` : ''}</div>`
+                    })
+                }).on('click', () => showPostInfo(p.id)).addTo(ML);
+            });
+        }
+
+        function showPostInfo(pid) {
+            const p = s.postes.find(x => x.id == pid);
+            if (!p) return;
+            const hid = day().as[p.id];
+            const h = H(hid);
+            M(`<h3 class="font-extrabold text-base">${E(p.numero)} ${E(p.nom)}</h3>
+            <div class="text-xs text-slate-600">Chasseur (${sessLabel(SESS)}) : <b>${E(hn(h) || 'Libre')}</b></div>
+            ${p.notes ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-950">⚠️ ${E(p.notes)}</div>` : ''}
+            ${p.photo ? `<img src="${p.photo}" onclick="big(this.src)" class="w-full h-44 object-cover rounded-xl">` : ''}
+            <button class="btn bg-slate-800 w-full mt-2" onclick="closeM()">Fermer</button>`);
+        }
+
+        const kcard = k => `<div class="flex gap-2 items-center bg-slate-50 border rounded-xl p-1.5">${k.photo ? `<img src="${k.photo}" onclick="big(this.src)" class="w-14 h-14 object-cover rounded">` : '<div class="w-14 h-14 bg-slate-200 rounded flex items-center justify-center">🦌</div>'}<div class="flex-1 text-xs"><b>${E(k.sp)}</b> <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md ${k.src == 'O' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${k.src == 'O' ? 'ONF' : 'ACCA'}</span> ${k.code ? '(' + E(k.code) + ')' : ''}${k.br ? ' n°' + E(k.br) : ''}<br>${fd(k.date)} · ${E(k.poste)} · ${E(k.tireur)}${k.w ? ' · ' + E(k.w) + ' kg' : ''}</div></div>`;
+
+        const R = {
+            battue() {
+                const b = day();
+                const ps = visiblePostes();
+                const huntInfo = getHuntDayInfo(D);
+                const upcomingHunt = getUpcomingHuntDays(D, 6);
+                const me = getCurrentHunter();
+                const myPid = me ? (Object.keys(b.as || {}).find(pid => b.as[pid] == me.id) || '') : '';
+                const myPost = myPid ? s.postes.find(p => p.id == myPid) : null;
+                const q = hunterSearch.trim().toLowerCase();
+                const rows = ps.map(p => ({ p, h: H(b.as[p.id]) })).filter(({ p, h }) => {
+                    if (!q) return true;
+                    return (`${p.numero} ${p.nom} ${hn(h)}`).toLowerCase().includes(q);
+                });
+                const zOpts = `<option value="">— Choisir une zone —</option>` + s.zones.map(z => `<option value="${E(z.id)}" ${z.id == b.zoneId ? 'selected' : ''}>${E(z.nom)}</option>`).join('');
+                const myCard = me ? `<div class="card border-amber-400 bg-amber-50/90 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-[11px] font-extrabold text-amber-900">👤 Connecté : ${E(hn(me))} (${E(me.identifiant || '')})</div>
+                        <div class="text-sm font-extrabold text-slate-900 mt-0.5">${myPost ? `📍 Mon poste : ${E(myPost.numero)} ${E(myPost.nom)}` : 'Aucun poste attribué sur cette session'}</div>
+                    </div>
+                    ${myPost ? `<button class="btn bg-green-900 text-xs shrink-0" onclick="focusPostOnMap('${myPost.id}')">Carte</button>` : `<button class="btn bg-slate-700 text-xs shrink-0" onclick="openProfileModal()">Compte</button>`}
+                </div>` : '';
+                $('v-battue').innerHTML = `<div class="flex items-center justify-between gap-2">
+                    <h2 class="font-extrabold text-sm sm:text-base">${E(s.name)} – ${fd(D)}</h2>
+                    <div class="flex gap-1">
+                        <button onclick="setSession('1', true)" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold ${SESS == '1' ? 'bg-orange-600 text-white' : 'bg-white text-slate-700'}">Matin</button>
+                        <button onclick="setSession('2', true)" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold ${SESS == '2' ? 'bg-orange-600 text-white' : 'bg-white text-slate-700'}">Après-midi</button>
+                        <button onclick="syncSessionWithClock()" class="px-2 py-1.5 rounded-xl text-xs font-extrabold ${!manualSessionLock ? 'bg-amber-400 text-slate-950' : 'bg-white text-slate-600'}" title="Bascule automatique Après-midi à partir de 12h">Auto 12h</button>
+                    </div>
+                </div>
+                ${myCard}
+                <div class="card py-2.5 px-3 space-y-2 ${huntInfo.isHuntDay ? 'border-amber-400 bg-amber-50/80' : 'border-slate-200'}">
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="font-extrabold ${huntInfo.isHuntDay ? 'text-amber-900' : 'text-slate-600'}">${E(huntInfo.label)}</span>
+                        <span class="text-[11px] font-bold text-slate-500">Mer · Sam · Dim · Fériés</span>
+                    </div>
+                    <div class="flex gap-1.5 overflow-x-auto pb-0.5">
+                        ${upcomingHunt.map(item => {
+                            const active = item.iso === D;
+                            return `<button type="button" onclick="applyDateChange('${item.iso}')" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 transition ${active ? 'bg-amber-500 text-slate-950 shadow ring-2 ring-amber-300' : 'bg-white text-amber-900 border border-amber-300'}">${E(item.info.dayName.slice(0, 3))} ${fd(item.iso).slice(0, 5)}${item.info.holiday ? ' · Férié' : ''}</button>`;
+                        }).join('')}
+                    </div>
+                </div>
+                <div class="card space-y-2">
+                    <select class="in font-bold" onchange="selectDayZone(this.value)">${zOpts}</select>
+                    <div class="text-xs">Moment : <b>${sessLabel(SESS)}</b> · Secteur : <b>${E(b.secteur || 'Non précisé')}</b></div>
+                    <div class="text-xs p-2.5 rounded-xl bg-amber-50 border border-amber-200 font-bold text-amber-950">⚠️ ${E(b.consignes || 'Aucune consigne particulière')}</div>
+                    <input id="ch-search" type="search" value="${E(hunterSearch)}" oninput="hunterSearch=this.value;R.battue();setTimeout(()=>{const el=$('ch-search');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}},0)" placeholder="🔍 Rechercher mon nom ou un poste..." class="in">
+                </div>`
+                    + (rows.length ? rows.map(({ p, h }) => {
+                        const isMine = !!(me && h && h.id == me.id);
+                        return `<div class="card flex items-center justify-between gap-2 ${isMine ? '!border-amber-400 bg-amber-50/40' : (h ? 'border-orange-300' : '')}">
+                            <div>
+                                <b>${E(p.numero)}</b> ${E(p.nom)}
+                                ${p.notes ? `<div class="text-[11px] text-amber-800 font-bold mt-0.5">⚠️ ${E(p.notes)}</div>` : ''}
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${isMine ? 'bg-amber-400 text-slate-950' : (h ? 'bg-orange-100 text-orange-900' : 'bg-slate-100 text-slate-500')}">${isMine ? '⭐ ' : ''}${E(hn(h) || 'Libre')}</span>
+                            </div>
+                        </div>`;
+                    }).join('') : '<div class="card text-center text-slate-500 py-5">Aucun poste visible pour cette sélection.</div>');
+            },
+            gibier() {
+                const o = gs == 'O';
+                const f = o ? 'o' : 'q';
+                const nm = o ? 'ONF' : 'ACCA';
+                const kl = s.kills.filter(k => k.date >= s.season && k.src == gs).sort((a, b) => b.date.localeCompare(a.date));
+                $('v-gibier').innerHTML = `<div class="flex p-1 rounded-2xl bg-white" style="box-shadow:0 2px 10px #0f2e2418">${[['A', 'ACCA'], ['O', 'ONF']].map(([k, l]) => `<button onclick="gs='${k}';R.gibier()" class="flex-1 py-2.5 rounded-xl font-extrabold ${gs == k ? 'text-white' : 'text-slate-500'}" style="${gs == k ? 'background:linear-gradient(135deg,#1b4332,#2d6a4f);box-shadow:0 3px 10px #1b433255' : ''}">${l}</button>`).join('')}</div>
+                <div class="card border-amber-300 bg-amber-50/70 flex items-center justify-between">
+                    <div>
+                        <div class="text-[11px] font-extrabold uppercase text-amber-800">🐗 Sangliers · Sans bracelet</div>
+                        <div class="font-extrabold text-sm text-slate-900">Saison depuis le ${fd(s.season)}</div>
+                    </div>
+                    <div class="text-4xl font-extrabold text-amber-800">${Number(s.boarSeasonTotal) || 0}</div>
+                </div>
+                <h2 class="font-extrabold text-base">Bracelets ${nm} restants</h2>
+                <div class="grid grid-cols-2 gap-2">` + s.tags.map(t => {
+                    const q = t[f];
+                    const k = s.kills.filter(x => x.code == t.c && x.src == gs && x.date >= s.season).length;
+                    const r = q - k;
+                    return `<div class="card ${q && r <= 0 ? 'bg-red-50 border-red-300' : ''}"><div class="text-xs font-bold text-slate-500">${E(t.c)}</div><div class="font-bold text-xs">${E(t.l)}</div><div class="text-4xl font-extrabold ${q && r <= 0 ? 'text-red-600' : 'text-green-800'}">${r}</div><div class="text-[11px] font-bold text-slate-500">restant(s) · ${k} tiré(s)</div></div>`;
+                }).join('') + `</div>
+                <h2 class="font-extrabold text-base pt-2">Prélèvements ${nm} (${kl.length})</h2>` + (kl.map(kcard).join('') || '<p class="text-slate-500 text-center p-3">Aucun prélèvement enregistré.</p>');
+            },
+            histo() {
+                const ds = [...new Set(Object.keys(s.battues).concat(s.kills.map(k => k.date)))].sort().reverse();
+                $('v-histo').innerHTML = `<h2 class="font-extrabold text-base">Historique des jours de chasse</h2>` + (ds.map(d => {
+                    const rec = ensureDayRecord(d);
+                    const s1 = rec.sessions['1'];
+                    const s2 = rec.sessions['2'];
+                    const ks = s.kills.filter(k => k.date == d);
+                    return `<details class="card"><summary class="font-bold">${fd(d)} – ${E(s1.secteur || s2.secteur || 'Battue')} <span class="font-normal text-xs text-slate-500">${ks.length} prélèvement(s)</span></summary><div class="mt-2 text-xs space-y-2">${ks.map(kcard).join('') || '<div class="text-slate-400">Aucun prélèvement ce jour.</div>'}</div></details>`;
+                }).join('') || '<p class="text-slate-500 text-center p-4">Aucune battue enregistrée.</p>');
+            }
+        };
+
+        function render() {
+            if (!getCurrentHunter()) return;
+            if ($('ses-sel')) $('ses-sel').value = SESS;
+            updateAuthButton();
+            updateHeaderDateHighlight();
+            syncMapZoneSelect();
+            if (R[tab]) R[tab]();
+            $('ttl').textContent = s.name;
+            markers();
+        }
+
+        $('dt').value = D;
+        updateHeaderDateHighlight();
+        $('dt').onchange = e => { if (e.target.value) applyDateChange(e.target.value); };
+        syncGateVisibility();
+    </script>
+</body>
 </html>
