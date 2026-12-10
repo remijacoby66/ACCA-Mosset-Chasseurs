@@ -109,13 +109,14 @@
             </div>
             <div class="flex-1 min-w-0 pr-1">
                 <h1 id="ttl" class="font-extrabold text-xl sm:text-2xl leading-snug tracking-tight">ACCA MOSSET</h1>
+                <button id="auth-btn" onclick="openLoginModal()" class="mt-0.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-white/15 hover:bg-white/25 text-amber-200 transition">🔑 S'identifier</button>
             </div>
         </div>
         <div class="flex flex-col items-end gap-1 shrink-0">
             <div class="flex items-center gap-1.5 sm:gap-2">
                 <span id="fb-badge" class="hidden md:inline-block text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-white/15 text-emerald-100 whitespace-nowrap">● Lecture</span>
                 <input type="date" id="dt" class="rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-extrabold bg-white/15 border border-white/25 w-[124px] sm:w-auto transition" style="color:#fff;color-scheme:dark">
-                <select id="ses-sel" title="Moment de la journée" class="rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-extrabold bg-amber-500/30 border border-amber-300/40" style="color:#fef08a;width:auto" onchange="setSession(this.value)">
+                <select id="ses-sel" title="Moment de la journée (bascule auto à 12h)" class="rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-extrabold bg-amber-500/30 border border-amber-300/40" style="color:#fef08a;width:auto" onchange="setSession(this.value, true)">
                     <option value="1" class="text-slate-900">Matin</option>
                     <option value="2" class="text-slate-900">Après-midi</option>
                 </select>
@@ -175,15 +176,17 @@
 
         const $ = i => document.getElementById(i);
         const E = t => String(t ?? '').replace(/[&<>"']/g, c => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#39;'
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         }[c]));
 
         const now = new Date();
         const yr = now.getFullYear();
+        const getTimeBasedSession = (refDate = new Date()) => (refDate.getHours() >= 12 ? '2' : '1');
+        let manualSessionLock = false;
+
+        const AUTH_KEY = 'acca_mosset_hunter_auth';
+        let loggedHunterId = localStorage.getItem(AUTH_KEY) || '';
+
         const pad2 = n => String(n).padStart(2, '0');
         const toIsoDate = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
         const parseIsoDate = iso => {
@@ -192,17 +195,10 @@
         };
 
         function getEasterSunday(year) {
-            const a = year % 19;
-            const b = Math.floor(year / 100);
-            const c = year % 100;
-            const d = Math.floor(b / 4);
-            const e = b % 4;
-            const f = Math.floor((b + 8) / 25);
-            const g = Math.floor((b - f + 1) / 3);
-            const h = (19 * a + b - d - g + 15) % 30;
-            const i = Math.floor(c / 4);
-            const k = c % 4;
-            const l = (32 + 2 * e + 2 * i - h - k) % 7;
+            const a = year % 19; const b = Math.floor(year / 100); const c = year % 100;
+            const d = Math.floor(b / 4); const e = b % 4; const f = Math.floor((b + 8) / 25);
+            const g = Math.floor((b - f + 1) / 3); const h = (19 * a + b - d - g + 15) % 30;
+            const i = Math.floor(c / 4); const k = c % 4; const l = (32 + 2 * e + 2 * i - h - k) % 7;
             const m = Math.floor((a + 11 * h + 22 * l) / 451);
             const month = Math.floor((h + l - 7 * m + 114) / 31);
             const day = ((h + l - 7 * m + 114) % 31) + 1;
@@ -219,9 +215,7 @@
                 const x = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + offset);
                 set.add(toIsoDate(x));
             };
-            addDays(easter, 1);
-            addDays(easter, 39);
-            addDays(easter, 50);
+            addDays(easter, 1); addDays(easter, 39); addDays(easter, 50);
             return set;
         }
 
@@ -244,9 +238,7 @@
             if (isWedSatSun) reasons.push(DAY_NAMES_FR[dow]);
             if (holiday) reasons.push('Jour férié');
             return {
-                isHuntDay,
-                holiday,
-                dayName: DAY_NAMES_FR[dow],
+                isHuntDay, holiday, dayName: DAY_NAMES_FR[dow],
                 label: isHuntDay ? `🎯 Jour de chasse · ${reasons.join(' + ')}` : `Hors chasse (${DAY_NAMES_FR[dow]})`
             };
         }
@@ -264,11 +256,8 @@
         }
 
         const BR = [
-            ['CEM', 'Cerf (mâle adulte)'],
-            ['CEF', 'Biche (femelle adulte)'],
-            ['CEJ', 'Jeune cerf (daguet / faon)'],
-            ['CEI', 'Cerf élaphe indéterminé'],
-            ['CHI', 'Chevreuil']
+            ['CEM', 'Cerf (mâle adulte)'], ['CEF', 'Biche (femelle adulte)'], ['CEJ', 'Jeune cerf (daguet / faon)'],
+            ['CEI', 'Cerf élaphe indéterminé'], ['CHI', 'Chevreuil']
         ];
 
         const MOS = [
@@ -281,18 +270,9 @@
         let s = {
             name: 'ACCA MOSSET',
             season: (now.getMonth() >= 7 ? yr : yr - 1) + '-09-01',
-            showMosset: true,
-            showAllZones: false,
-            filterBySelectedZone: true,
-            hideUntilZoneSelected: true,
-            mossetPts: MOS.map(p => [...p]),
-            postes: [],
-            zones: [],
-            hunters: [],
-            battues: {},
-            tags: BR.map(([c, l]) => ({ c, l, q: 0, o: 0 })),
-            boarSeasonTotal: 0,
-            kills: []
+            showMosset: true, showAllZones: false, filterBySelectedZone: true, hideUntilZoneSelected: true,
+            mossetPts: MOS.map(p => [...p]), postes: [], zones: [], hunters: [], battues: {},
+            tags: BR.map(([c, l]) => ({ c, l, q: 0, o: 0 })), boarSeasonTotal: 0, kills: []
         };
 
         function normalizeState(raw) {
@@ -313,7 +293,7 @@
         }
 
         let D = new Date(Date.now() - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-        let SESS = '1';
+        let SESS = getTimeBasedSession(now);
         let map, cur, BL, ML, TL, ZL, mosPoly, tab = 'carte', gs = 'A', hunterSearch = '';
 
         const setFbBadge = (txt, err) => {
@@ -327,7 +307,9 @@
             const remote = snap.val();
             if (remote && typeof remote === 'object') {
                 s = normalizeState(remote);
-                setFbBadge('● Lecture directe', false);
+                const rec = ensureDayRecord(D);
+                if (!manualSessionLock) SESS = rec.activeSession || getTimeBasedSession(new Date());
+                setFbBadge('● En direct', false);
                 syncMossetLayer();
                 zones();
                 render();
@@ -337,11 +319,12 @@
         }, () => setFbBadge('⚠ Hors-ligne', true));
 
         function ensureDayRecord(d = D) {
+            const defaultSess = getTimeBasedSession(new Date());
             const rec = s.battues[d] || {};
             const sessions = rec.sessions || {};
             const empty = { zoneId: '', secteur: '', consignes: '', as: {}, trackers: [] };
             return {
-                activeSession: rec.activeSession || '1',
+                activeSession: rec.activeSession || defaultSess,
                 sessions: {
                     '1': { ...empty, ...(sessions['1'] || (!sessions['1'] && !sessions['2'] ? rec : {})) },
                     '2': { ...empty, ...(sessions['2'] || {}) }
@@ -378,15 +361,34 @@
             return list.filter(t => !t.zoneId || t.zoneId == zid);
         }
 
-        function setSession(v) {
+        function setSession(v, isManual = true) {
             SESS = v == '2' ? '2' : '1';
+            if (isManual) manualSessionLock = true;
             zones();
             render();
         }
 
+        function syncSessionWithClock() {
+            manualSessionLock = false;
+            SESS = getTimeBasedSession(new Date());
+            zones();
+            render();
+        }
+
+        setInterval(() => {
+            if (manualSessionLock) return;
+            const rec = ensureDayRecord(D);
+            const nextSess = rec.activeSession || getTimeBasedSession(new Date());
+            if (nextSess !== SESS) {
+                SESS = nextSess;
+                if ($('ses-sel')) $('ses-sel').value = SESS;
+                zones();
+                render();
+            }
+        }, 30000);
+
         function selectDayZone(zid) {
-            const b = day();
-            b.zoneId = zid || '';
+            day().zoneId = zid || '';
             if (zid && map && tab == 'carte') {
                 const z = s.zones.find(x => x.id == zid);
                 if (z && Array.isArray(z.pts) && z.pts.length >= 3) {
@@ -407,7 +409,7 @@
             D = newIso;
             if ($('dt')) $('dt').value = D;
             const rec = ensureDayRecord(D);
-            SESS = rec.activeSession || '1';
+            SESS = manualSessionLock ? SESS : (rec.activeSession || getTimeBasedSession(new Date()));
             if ($('ses-sel')) $('ses-sel').value = SESS;
             updateHeaderDateHighlight();
             zones();
@@ -429,15 +431,120 @@
             }
         }
 
-        const M = h => {
-            $('mc').innerHTML = h;
-            $('modal').classList.remove('hidden');
-        };
+        /* ---------- CONNEXION PAR IDENTIFIANT + CODE PIN ---------- */
+        function getCurrentHunter() {
+            if (!loggedHunterId) return null;
+            const found = H(loggedHunterId);
+            if (!found) {
+                loggedHunterId = '';
+                localStorage.removeItem(AUTH_KEY);
+                return null;
+            }
+            return found;
+        }
+
+        function updateAuthButton() {
+            const btn = $('auth-btn');
+            if (!btn) return;
+            const me = getCurrentHunter();
+            if (me) {
+                btn.textContent = `👤 ${hn(me)} · Mon poste`;
+                btn.className = 'mt-0.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-950 shadow transition';
+            } else {
+                btn.textContent = `🔑 S'identifier`;
+                btn.className = 'mt-0.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-white/15 hover:bg-white/25 text-amber-200 transition';
+            }
+        }
+
+        function openLoginModal() {
+            const me = getCurrentHunter();
+            if (me) {
+                const as = day().as || {};
+                const myPid = Object.keys(as).find(pid => as[pid] == me.id) || '';
+                const myPost = myPid ? s.postes.find(p => p.id == myPid) : null;
+                M(`<div class="flex items-center justify-between">
+                    <h3 class="font-extrabold text-base text-green-950">👤 ${E(hn(me))}</h3>
+                    <button class="text-xs font-extrabold text-red-600" onclick="logoutHunter()">Se déconnecter</button>
+                </div>
+                <div class="text-xs text-slate-600">Identifiant : <b>${E(me.identifiant || '')}</b> · Rôle : <b>${E(me.role)}</b></div>
+                <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+                    <div class="text-xs font-extrabold text-emerald-950">🎯 Mon affectation (${fd(D)} · ${sessLabel(SESS)})</div>
+                    ${myPost
+                        ? `<div class="text-sm font-extrabold text-orange-800">📍 ${E(myPost.numero)} ${E(myPost.nom)}</div>
+                           ${myPost.notes ? `<div class="text-xs font-bold text-amber-950 bg-amber-100 rounded-xl p-2">⚠️ ${E(myPost.notes)}</div>` : ''}
+                           <button class="btn bg-green-900 w-full text-xs mt-1" onclick="closeM();focusPostOnMap('${myPost.id}')">Voir mon poste sur la carte</button>`
+                        : `<div class="text-xs text-slate-600">Aucun poste attribué sur cette session.</div>`}
+                </div>
+                <button class="btn bg-slate-800 w-full" onclick="closeM()">Fermer</button>`);
+                return;
+            }
+            M(`<h3 class="font-extrabold text-base text-green-950">🔑 Connexion Chasseur</h3>
+            <p class="text-xs text-slate-500">Saisissez votre identifiant (ex. <b>prenom.nom</b>) et votre code PIN transmis par le chef de battue.</p>
+            <form onsubmit="submitHunterLogin(event)" class="space-y-2.5 pt-1">
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-600 mb-1">Identifiant</label>
+                    <input id="lg-id" required placeholder="ex. jean.dupont" class="in">
+                </div>
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-600 mb-1">Code PIN</label>
+                    <input id="lg-pin" type="password" inputmode="numeric" required placeholder="4 chiffres" class="in">
+                </div>
+                <div id="lg-err" class="text-xs font-extrabold text-red-600 hidden"></div>
+                <div class="flex gap-2 pt-1">
+                    <button type="button" class="btn bg-slate-200 !text-slate-800" onclick="closeM()">Visiteur</button>
+                    <button type="submit" class="btn bg-green-900 flex-1">Se connecter</button>
+                </div>
+            </form>`);
+        }
+
+        function submitHunterLogin(e) {
+            e.preventDefault();
+            const loginInput = ($('lg-id').value || '').trim().toLowerCase();
+            const pinInput = ($('lg-pin').value || '').trim();
+            const errEl = $('lg-err');
+            const match = s.hunters.find(h =>
+                String(h.identifiant || '').trim().toLowerCase() === loginInput &&
+                String(h.pin || '').trim() === pinInput
+            );
+            if (!match) {
+                if (errEl) {
+                    errEl.textContent = 'Identifiant ou code PIN incorrect.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+            loggedHunterId = match.id;
+            localStorage.setItem(AUTH_KEY, match.id);
+            closeM();
+            updateAuthButton();
+            render();
+        }
+
+        function logoutHunter() {
+            loggedHunterId = '';
+            localStorage.removeItem(AUTH_KEY);
+            closeM();
+            updateAuthButton();
+            render();
+        }
+
+        function focusPostOnMap(pid) {
+            const p = s.postes.find(x => x.id == pid);
+            if (!p) return;
+            const zList = posteZones(p);
+            if (zList[0] && !day().zoneId) day().zoneId = zList[0];
+            go('carte');
+            setTimeout(() => {
+                if (!map) return;
+                map.invalidateSize();
+                map.flyTo([p.lat, p.lng], 16);
+                showPostInfo(p.id);
+            }, 120);
+        }
+
+        const M = h => { $('mc').innerHTML = h; $('modal').classList.remove('hidden'); };
         const closeM = () => $('modal').classList.add('hidden');
-        const big = src => {
-            $('lbi').src = src;
-            $('lb').classList.remove('hidden');
-        };
+        const big = src => { $('lbi').src = src; $('lb').classList.remove('hidden'); };
 
         const TABS = [
             ['carte', '<path d="M9 3 3 5.5v15L9 18l6 3 6-2.5v-15L15 6zM9 3v15M15 6v15"/>', 'Carte'],
@@ -470,18 +577,12 @@
             L.control.zoom({ position: 'bottomright' }).addTo(map);
             const g = l => L.tileLayer('https://mt1.google.com/vt/lyrs=' + l + '&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: '© Google' });
             BL = {
-                hyb: g('y'),
-                sat: g('s'),
+                hyb: g('y'), sat: g('s'),
                 topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenTopoMap' })
             };
             cur = BL.hyb.addTo(map);
             mosPoly = L.polygon(s.mossetPts, {
-                color: '#DC2626',
-                weight: 4,
-                opacity: 0.95,
-                fillColor: '#DC2626',
-                fillOpacity: 0.06,
-                interactive: false
+                color: '#DC2626', weight: 4, opacity: 0.95, fillColor: '#DC2626', fillOpacity: 0.06, interactive: false
             });
             syncMossetLayer();
             ZL = L.layerGroup().addTo(map);
@@ -527,30 +628,23 @@
             const activeZoneId = day().zoneId;
             const list = s.showAllZones ? s.zones : (activeZoneId ? s.zones.filter(z => z.id == activeZoneId) : []);
             list.forEach(z => L.polygon(z.pts, { color: z.col, weight: 3, fillOpacity: .2 })
-                .bindTooltip(E(z.nom), { sticky: true })
-                .addTo(ZL));
+                .bindTooltip(E(z.nom), { sticky: true }).addTo(ZL));
         }
 
         function markers() {
             if (!ML || !TL) return;
             ML.clearLayers();
             TL.clearLayers();
+            const me = getCurrentHunter();
             visibleTrackers().forEach(tr => {
                 const h = H(tr.hunterId);
                 const rad = Math.max(20, Math.min(2000, +tr.radius || 150));
                 L.circle([tr.lat, tr.lng], {
-                    radius: rad,
-                    color: '#1d4ed8',
-                    weight: 2.5,
-                    dashArray: '5 4',
-                    fillColor: '#2563eb',
-                    fillOpacity: 0.18,
-                    interactive: false
+                    radius: rad, color: '#1d4ed8', weight: 2.5, dashArray: '5 4', fillColor: '#2563eb', fillOpacity: 0.18, interactive: false
                 }).addTo(TL);
                 L.marker([tr.lat, tr.lng], {
                     icon: L.divIcon({
-                        className: 'lf',
-                        iconSize: [0, 0],
+                        className: 'lf', iconSize: [0, 0],
                         html: `<div class="pm"><b style="background:#1d4ed8">🐕 ${E(hn(h) || 'Traqueur')}</b><i>Rayon ${rad} m</i></div>`
                     })
                 }).addTo(TL);
@@ -558,11 +652,11 @@
             visiblePostes().forEach(p => {
                 const hid = day().as[p.id];
                 const h = H(hid);
+                const isMine = !!(me && hid == me.id);
                 L.marker([p.lat, p.lng], {
                     icon: L.divIcon({
-                        className: 'lf',
-                        iconSize: [0, 0],
-                        html: `<div class="pm"><b style="background:${h ? '#EA580C' : '#2D6A4F'}">${E(p.numero)}${p.photo ? ' 📷' : ''}</b>${h ? `<i>${E(hn(h))}</i>` : ''}</div>`
+                        className: 'lf', iconSize: [0, 0],
+                        html: `<div class="pm"><b style="background:${isMine ? '#B91C1C' : (h ? '#EA580C' : '#2D6A4F')}">${isMine ? '⭐ ' : ''}${E(p.numero)}${p.photo ? ' 📷' : ''}</b>${h ? `<i>${E(hn(h))}</i>` : ''}</div>`
                     })
                 }).on('click', () => showPostInfo(p.id)).addTo(ML);
             });
@@ -588,19 +682,31 @@
                 const ps = visiblePostes();
                 const huntInfo = getHuntDayInfo(D);
                 const upcomingHunt = getUpcomingHuntDays(D, 6);
+                const me = getCurrentHunter();
+                const myPid = me ? (Object.keys(b.as || {}).find(pid => b.as[pid] == me.id) || '') : '';
+                const myPost = myPid ? s.postes.find(p => p.id == myPid) : null;
                 const q = hunterSearch.trim().toLowerCase();
                 const rows = ps.map(p => ({ p, h: H(b.as[p.id]) })).filter(({ p, h }) => {
                     if (!q) return true;
                     return (`${p.numero} ${p.nom} ${hn(h)}`).toLowerCase().includes(q);
                 });
                 const zOpts = `<option value="">— Choisir une zone —</option>` + s.zones.map(z => `<option value="${E(z.id)}" ${z.id == b.zoneId ? 'selected' : ''}>${E(z.nom)}</option>`).join('');
+                const myCard = me ? `<div class="card border-amber-400 bg-amber-50/90 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-[11px] font-extrabold text-amber-900">👤 Connecté : ${E(hn(me))} (${E(me.identifiant || '')})</div>
+                        <div class="text-sm font-extrabold text-slate-900 mt-0.5">${myPost ? `📍 Mon poste : ${E(myPost.numero)} ${E(myPost.nom)}` : 'Aucun poste attribué sur cette session'}</div>
+                    </div>
+                    ${myPost ? `<button class="btn bg-green-900 text-xs shrink-0" onclick="focusPostOnMap('${myPost.id}')">Carte</button>` : `<button class="btn bg-slate-700 text-xs shrink-0" onclick="openLoginModal()">Compte</button>`}
+                </div>` : '';
                 $('v-battue').innerHTML = `<div class="flex items-center justify-between gap-2">
                     <h2 class="font-extrabold text-sm sm:text-base">${E(s.name)} – ${fd(D)}</h2>
                     <div class="flex gap-1">
-                        <button onclick="setSession('1')" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold ${SESS == '1' ? 'bg-orange-600 text-white' : 'bg-white text-slate-700'}">Matin</button>
-                        <button onclick="setSession('2')" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold ${SESS == '2' ? 'bg-orange-600 text-white' : 'bg-white text-slate-700'}">Après-midi</button>
+                        <button onclick="setSession('1', true)" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold ${SESS == '1' ? 'bg-orange-600 text-white' : 'bg-white text-slate-700'}">Matin</button>
+                        <button onclick="setSession('2', true)" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold ${SESS == '2' ? 'bg-orange-600 text-white' : 'bg-white text-slate-700'}">Après-midi</button>
+                        <button onclick="syncSessionWithClock()" class="px-2 py-1.5 rounded-xl text-xs font-extrabold ${!manualSessionLock ? 'bg-amber-400 text-slate-950' : 'bg-white text-slate-600'}" title="Bascule automatique Après-midi à partir de 12h">Auto 12h</button>
                     </div>
                 </div>
+                ${myCard}
                 <div class="card py-2.5 px-3 space-y-2 ${huntInfo.isHuntDay ? 'border-amber-400 bg-amber-50/80' : 'border-slate-200'}">
                     <div class="flex items-center justify-between gap-2 text-xs">
                         <span class="font-extrabold ${huntInfo.isHuntDay ? 'text-amber-900' : 'text-slate-600'}">${E(huntInfo.label)}</span>
@@ -615,19 +721,22 @@
                 </div>
                 <div class="card space-y-2">
                     <select class="in font-bold" onchange="selectDayZone(this.value)">${zOpts}</select>
-                    <div class="text-xs">Secteur : <b>${E(b.secteur || 'Non précisé')}</b></div>
+                    <div class="text-xs">Moment : <b>${sessLabel(SESS)}</b> · Secteur : <b>${E(b.secteur || 'Non précisé')}</b></div>
                     <div class="text-xs p-2.5 rounded-xl bg-amber-50 border border-amber-200 font-bold text-amber-950">⚠️ ${E(b.consignes || 'Aucune consigne particulière')}</div>
                     <input id="ch-search" type="search" value="${E(hunterSearch)}" oninput="hunterSearch=this.value;R.battue();setTimeout(()=>{const el=$('ch-search');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}},0)" placeholder="🔍 Rechercher mon nom ou un poste..." class="in">
                 </div>`
-                    + (rows.length ? rows.map(({ p, h }) => `<div class="card flex items-center justify-between gap-2 ${h ? 'border-orange-300' : ''}">
-                        <div>
-                            <b>${E(p.numero)}</b> ${E(p.nom)}
-                            ${p.notes ? `<div class="text-[11px] text-amber-800 font-bold mt-0.5">⚠️ ${E(p.notes)}</div>` : ''}
-                        </div>
-                        <div class="text-right shrink-0">
-                            <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${h ? 'bg-orange-100 text-orange-900' : 'bg-slate-100 text-slate-500'}">${E(hn(h) || 'Libre')}</span>
-                        </div>
-                    </div>`).join('') : '<div class="card text-center text-slate-500 py-5">Aucun poste visible pour cette sélection.</div>');
+                    + (rows.length ? rows.map(({ p, h }) => {
+                        const isMine = !!(me && h && h.id == me.id);
+                        return `<div class="card flex items-center justify-between gap-2 ${isMine ? '!border-amber-400 bg-amber-50/40' : (h ? 'border-orange-300' : '')}">
+                            <div>
+                                <b>${E(p.numero)}</b> ${E(p.nom)}
+                                ${p.notes ? `<div class="text-[11px] text-amber-800 font-bold mt-0.5">⚠️ ${E(p.notes)}</div>` : ''}
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${isMine ? 'bg-amber-400 text-slate-950' : (h ? 'bg-orange-100 text-orange-900' : 'bg-slate-100 text-slate-500')}">${isMine ? '⭐ ' : ''}${E(hn(h) || 'Libre')}</span>
+                            </div>
+                        </div>`;
+                    }).join('') : '<div class="card text-center text-slate-500 py-5">Aucun poste visible pour cette sélection.</div>');
             },
             gibier() {
                 const o = gs == 'O';
@@ -665,6 +774,7 @@
 
         function render() {
             if ($('ses-sel')) $('ses-sel').value = SESS;
+            updateAuthButton();
             updateHeaderDateHighlight();
             syncMapZoneSelect();
             if (R[tab]) R[tab]();
@@ -673,10 +783,9 @@
         }
 
         $('dt').value = D;
+        updateAuthButton();
         updateHeaderDateHighlight();
-        $('dt').onchange = e => {
-            if (e.target.value) applyDateChange(e.target.value);
-        };
+        $('dt').onchange = e => { if (e.target.value) applyDateChange(e.target.value); };
         initMap();
         go('carte');
     </script>
