@@ -187,12 +187,18 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-1.5 bg-[#eef4f0] p-1 rounded-2xl border border-[#d5e0d8]">
-                <button type="button" id="role-tab-hunter" onclick="setLoginRoleMode('hunter')" class="py-2 rounded-xl text-xs font-extrabold bg-[#1b4332] text-white">Chasseur</button>
-                <button type="button" id="role-tab-chief" onclick="setLoginRoleMode('chief')" class="py-2 rounded-xl text-xs font-extrabold text-[#163829]">Chef de battue</button>
-            </div>
-
             <form onsubmit="handleLogin(event)" class="space-y-2">
+                <label>Lieu de chasse (66)</label>
+                <select id="login-place-sel" class="in font-bold" onchange="onSelectLoginPlace(this.value)">
+                    <option value="Mosset">Mosset (66500)</option>
+                </select>
+
+                <label class="!mt-2">Profil</label>
+                <div class="grid grid-cols-2 gap-1.5 bg-[#eef4f0] p-1 rounded-2xl border border-[#d5e0d8]">
+                    <button type="button" id="role-tab-hunter" onclick="setLoginRoleMode('hunter')" class="py-2 rounded-xl text-xs font-extrabold bg-[#1b4332] text-white">Chasseur</button>
+                    <button type="button" id="role-tab-chief" onclick="setLoginRoleMode('chief')" class="py-2 rounded-xl text-xs font-extrabold text-[#163829]">Chef de battue</button>
+                </div>
+
                 <label id="login-id-lbl">Identifiant ou chasseur</label>
                 <select id="login-hunter-sel" class="in" onchange="onSelectLoginHunter()">
                     <option value="">— Choisir ou saisir identifiant —</option>
@@ -338,6 +344,15 @@
         }[c]));
         const stripAccents = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
+        let COMMUNES_66 = [
+            { code: '66144', nom: 'Mosset', cp: '66500', lat: 42.675, lng: 2.314 },
+            { code: '66136', nom: 'Perpignan', cp: '66000', lat: 42.6986, lng: 2.8956 },
+            { code: '66037', nom: 'Canet-en-Roussillon', cp: '66140', lat: 42.7056, lng: 3.0083 },
+            { code: '66008', nom: 'Argelès-sur-Mer', cp: '66700', lat: 42.5472, lng: 3.0219 },
+            { code: '66049', nom: 'Céret', cp: '66400', lat: 42.4858, lng: 2.7486 },
+            { code: '66149', nom: 'Prades', cp: '66500', lat: 42.6175, lng: 2.4239 }
+        ];
+
         const MOS = [
             [42.6948, 2.3155], [42.7075, 2.3010], [42.7115, 2.2740], [42.6960, 2.2510],
             [42.6730, 2.2440], [42.6515, 2.2535], [42.6415, 2.2810], [42.6425, 2.3160],
@@ -369,8 +384,8 @@
         let D = toIsoLocal(now);
         let SESS = now.getHours() >= 12 ? '2' : '1';
         let tab = 'carte';
-        let loginRoleMode = 'hunter'; // 'hunter' | 'chief'
-        let loggedRoleType = 'hunter'; // 'hunter' | 'chief'
+        let loginRoleMode = 'hunter';
+        let loggedRoleType = 'hunter';
         let loggedChiefAccount = null;
         let selectedZoneFilter = '';
         let eqFilter = '';
@@ -438,6 +453,63 @@
             if (!rawName || stripAccents(rawName) === 'acca mosset') return 'Battue – Mosset';
             if (stripAccents(rawName).startsWith('battue')) return rawName;
             return `Battue – ${rawName}`;
+        }
+
+        function findCommuneByNameOrCode(val) {
+            const q = stripAccents(val);
+            if (!q) return null;
+            return COMMUNES_66.find(c => stripAccents(c.nom) === q || stripAccents(c.code) === q) || null;
+        }
+
+        function populateLoginPlaces() {
+            const sel = $('login-place-sel');
+            if (!sel) return;
+            const currentName = String(s.name || 'Mosset').trim() || 'Mosset';
+            const list = [...COMMUNES_66];
+            if (!list.some(c => stripAccents(c.nom) === stripAccents(currentName))) {
+                list.unshift({ code: s.activeCommune || '66144', nom: currentName, cp: '', lat: 42.675, lng: 2.314 });
+            }
+            sel.innerHTML = list.map(c =>
+                `<option value="${E(c.nom)}" ${stripAccents(c.nom) === stripAccents(currentName) ? 'selected' : ''}>${E(c.nom)}${c.cp ? ' (' + E(c.cp) + ')' : ''}</option>`
+            ).join('');
+        }
+
+        function onSelectLoginPlace(placeName) {
+            const cleanName = String(placeName || '').trim() || 'Mosset';
+            s.name = cleanName;
+            const comm = findCommuneByNameOrCode(cleanName);
+            if (comm) {
+                s.activeCommune = comm.code;
+                if (map && comm.lat && comm.lng) {
+                    map.setView([comm.lat, comm.lng], 13);
+                }
+            }
+            saveState();
+            const titleStr = getVillageTitle();
+            document.title = titleStr;
+            if ($('ttl')) $('ttl').textContent = titleStr;
+            if ($('login-club')) $('login-club').textContent = titleStr;
+        }
+
+        async function loadCommunes66() {
+            try {
+                const res = await fetch('https://geo.api.gouv.fr/departements/66/communes?fields=nom,codesPostaux,centre&format=json');
+                if (!res.ok) return;
+                const data = await res.json();
+                if (Array.isArray(data) && data.length) {
+                    COMMUNES_66 = data
+                        .filter(c => c && c.nom && c.centre && Array.isArray(c.centre.coordinates))
+                        .map(c => ({
+                            code: c.code,
+                            nom: c.nom,
+                            cp: Array.isArray(c.codesPostaux) ? c.codesPostaux[0] || '' : '',
+                            lng: c.centre.coordinates[0],
+                            lat: c.centre.coordinates[1]
+                        }))
+                        .sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }));
+                    populateLoginPlaces();
+                }
+            } catch (e) {}
         }
 
         function isChiefLoggedIn() {
@@ -685,6 +757,58 @@
             saveState();
             renderAll();
             alert(`Message collectif envoyé (${targets.length} chasseur(s)).`);
+        }
+
+        function addHunterByChief(e) {
+            e.preventDefault();
+            if (!isChiefLoggedIn()) return;
+            const nom = ($('chief-h-nom')?.value || '').trim();
+            const prenom = ($('chief-h-pre')?.value || '').trim();
+            const telephone = ($('chief-h-tel')?.value || '').trim();
+            const permis = ($('chief-h-perm')?.value || '').trim();
+            const role = ($('chief-h-role')?.value || 'Traqueur et posté').trim();
+            if (!nom || !prenom) return;
+
+            const placeName = String(s.name || 'Mosset').trim() || 'Mosset';
+            const slug = stripAccents(`${prenom}.${nom}`).replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '') || ('chasseur.' + Math.floor(100 + Math.random() * 900));
+            const pin = String(Math.floor(1000 + Math.random() * 9000));
+            const newId = 'h' + Date.now();
+
+            if (!Array.isArray(s.hunters)) s.hunters = [];
+            s.hunters.push({
+                id: newId,
+                nom,
+                prenom,
+                telephone,
+                permis,
+                role,
+                commune: placeName,
+                identifiant: slug,
+                pin,
+                present: true
+            });
+
+            const sd = getSessionData(D, SESS);
+            const zObj = (s.zones || []).find(z => String(z.id) === String(sd.zoneId));
+            const zoneName = zObj ? zObj.nom : (sd.secteur || placeName);
+            if (!s.hunterNotifications || typeof s.hunterNotifications !== 'object') s.hunterNotifications = {};
+            s.hunterNotifications[newId] = [{
+                id: `welcome_${D}_${SESS}_${newId}`,
+                date: D,
+                dateFr: fd(D),
+                sessionLabel: sessLabel(SESS),
+                zone: zoneName,
+                post: role,
+                message: `Affilié à ${placeName} · ID : ${slug} · PIN : ${pin}`,
+                createdAt: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+            }];
+
+            e.target.reset();
+            saveState();
+            renderAll();
+            if ($('chief-h-msg')) {
+                $('chief-h-msg').textContent = `✓ ${prenom} ${nom} ajouté et affilié à ${placeName} (ID: ${slug} · PIN: ${pin}).`;
+            }
         }
 
         function persistHunterSession(h) {
@@ -1001,6 +1125,7 @@
                     mossetPts: Array.isArray(remote.mossetPts) && remote.mossetPts.length >= 3 ? remote.mossetPts : MOS.map(p => [...p])
                 };
                 try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
+                populateLoginPlaces();
                 renderLoginSelect();
                 syncMapLayers();
                 renderAll();
@@ -1066,7 +1191,9 @@
         }
 
         function renderLoginSelect() {
-            if ($('login-club')) $('login-club').textContent = getVillageTitle();
+            populateLoginPlaces();
+            const titleStr = getVillageTitle();
+            if ($('login-club')) $('login-club').textContent = titleStr;
             const sel = $('login-hunter-sel');
             if (!sel) return;
             const cur = sel.value;
@@ -1129,6 +1256,9 @@
 
         function handleLogin(e) {
             e.preventDefault();
+            const chosenPlace = ($('login-place-sel')?.value || s.name || 'Mosset').trim() || 'Mosset';
+            onSelectLoginPlace(chosenPlace);
+
             const rawId = $('login-id').value.trim();
             const selId = $('login-hunter-sel').value.trim();
             const pin = $('login-pin').value.trim();
@@ -1149,6 +1279,14 @@
                 if (expectedPass && pin !== expectedPass) {
                     errEl.textContent = 'Mot de passe ou code Chef de battue incorrect.';
                     return;
+                }
+                if (Array.isArray(matchedChief.communes) && matchedChief.communes.length) {
+                    const cObj = findCommuneByNameOrCode(matchedChief.communes[0]);
+                    if (cObj && cObj.nom) {
+                        s.name = cObj.nom;
+                        s.activeCommune = cObj.code;
+                        saveState();
+                    }
                 }
                 persistChiefSession(matchedChief);
                 errEl.textContent = '';
@@ -1737,7 +1875,8 @@
 
         function initMap() {
             if (typeof L === 'undefined') return;
-            map = L.map('map', { zoomControl: false }).setView([42.675, 2.314], 12);
+            const startComm = findCommuneByNameOrCode(s.name) || COMMUNES_66[0] || { lat: 42.675, lng: 2.314 };
+            map = L.map('map', { zoomControl: false }).setView([startComm.lat, startComm.lng], 12);
             L.control.zoom({ position: 'bottomright' }).addTo(map);
             const g = l => L.tileLayer('https://mt1.google.com/vt/lyrs=' + l + '&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: '© Google' });
             BL = {
@@ -1991,6 +2130,7 @@
                 <button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
             </div>
             <div class="p-3 rounded-2xl bg-[#f4f8f5] border border-[#dce6df] space-y-1 text-xs">
+                <div><b>Lieu / Commune :</b> ${E(h.commune || s.name || 'Mosset')}</div>
                 <div><b>Saison ${E(s.seasonLabel || '')} :</b> ${seasonKills.length} gibier(s)</div>
                 <div><b>Battues effectuées :</b> ${battues.length}</div>
                 <div><b>Poste du jour (${sessLabel(SESS)}) :</b> ${postObj ? `${E(postObj.numero)} ${E(postObj.nom || '')}` : 'Non posté'}</div>
@@ -2132,9 +2272,9 @@
                     ${isChief ? `
                         <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1">
                             <div><b>Profil :</b> <b class="text-[#9a5b13]">Chef de battue</b> · ${E(hn(loggedChiefAccount))}</div>
-                            <div><b>Commune :</b> <b>${E(s.name || 'Mosset')}</b></div>
+                            <div><b>Lieu :</b> <b>${E(s.name || 'Mosset')}</b></div>
                         </div>
-                        <button class="btn btn-accent w-full text-xs py-2" onclick="go('chef')">Ouvrir le pilotage Chef de battue</button>
+                        <button class="btn btn-accent w-full text-xs py-2" onclick="go('chef')">Ouvrir l’espace Chef de battue</button>
                     ` : (me ? `
                         <div class="p-2.5 rounded-xl bg-[#f4f8f5] border border-[#dce6df] text-xs space-y-1">
                             <div><b>Chasseur :</b> ${E(hn(me))} (${E(me.role || 'Chasseur')})</div>
@@ -2384,14 +2524,33 @@
             if (isChief && $('v-chef')) {
                 $('v-chef').innerHTML = `
                     <div class="card space-y-2">
-                        <div class="font-extrabold text-base text-[#9a5b13]">🛡️ Espace Chef de battue · ${E(s.name || 'Mosset')}</div>
+                        <div class="font-extrabold text-base text-[#9a5b13]">🛡️ Pilotage Chef de battue · ${E(s.name || 'Mosset')}</div>
                         <div class="text-xs text-slate-600">Connecté : <b>${E(hn(loggedChiefAccount))}</b> (${E(loggedChiefAccount.identifiant)}) · ${fd(D)} · ${sessLabel(SESS)}</div>
                         <label>Consigne de sécurité de la séance</label>
                         <input class="in" value="${E(sd.consignes || '')}" oninput="getSessionData(D,SESS).consignes=this.value;saveState();renderAll()">
                         <label>Message collectif vers les chasseurs</label>
-                        <textarea id="chief-alert-msg" rows="3" class="in text-xs">${E(`⚠️ ${getVillageTitle()} (${fd(D)} · ${sessLabel(SESS)}) — Zone : ${zoneLabel}\n${safetyText}`)}</textarea>
+                        <textarea id="chief-alert-msg" rows="3" class="in text-xs">${E(`⚠️ ${titleStr} (${fd(D)} · ${sessLabel(SESS)}) — Zone : ${zoneLabel}\n${safetyText}`)}</textarea>
                         <button type="button" class="btn btn-accent w-full text-xs" onclick="sendChiefAlertFromApp()">Envoyer le message collectif</button>
                     </div>
+
+                    <form onsubmit="addHunterByChief(event)" class="card space-y-2">
+                        <div class="font-extrabold text-sm text-[#10231b]">➕ Ajouter un chasseur affilié à ${E(s.name || 'Mosset')}</div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input id="chief-h-pre" required placeholder="Prénom" class="in">
+                            <input id="chief-h-nom" required placeholder="Nom" class="in">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input id="chief-h-tel" type="tel" placeholder="Téléphone" class="in">
+                            <input id="chief-h-perm" placeholder="N° de permis" class="in">
+                        </div>
+                        <select id="chief-h-role" class="in">
+                            <option value="Traqueur et posté" selected>Traqueur et posté</option>
+                            <option value="Posté">Posté</option>
+                            <option value="Traqueur">Traqueur</option>
+                        </select>
+                        <button type="submit" class="btn w-full text-xs">Ajouter et affilier à ${E(s.name || 'Mosset')}</button>
+                        <div id="chief-h-msg" class="text-xs font-extrabold text-[#1b4332]"></div>
+                    </form>
                 `;
             }
 
@@ -2406,7 +2565,7 @@
                             <button type="button" onclick="logoutHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">Déconnexion</button>
                         </div>
                         <div><b>Identifiant :</b> ${E(loggedChiefAccount.identifiant || '—')}</div>
-                        <div><b>Commune :</b> ${E(s.name || 'Mosset')}</div>
+                        <div><b>Lieu / Commune :</b> ${E(s.name || 'Mosset')}</div>
                     </div>
                 `;
             } else if (!me) {
@@ -2505,11 +2664,13 @@
             }
         };
         syncSessionForDate(D);
+        populateLoginPlaces();
         setLoginRoleMode(loggedRoleType === 'chief' ? 'chief' : 'hunter');
         renderLoginSelect();
         updateLoginVisibility();
         initMap();
         go('carte');
+        loadCommunes66();
     </script>
 </body>
 </html>
