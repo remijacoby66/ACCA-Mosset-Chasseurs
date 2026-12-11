@@ -321,13 +321,21 @@
             ['Chevrillard', 'CHI']
         ];
 
+        const DAY_NAMES_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
         const now = new Date();
         const pad2 = n => String(n).padStart(2, '0');
-        let D = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+        const toIsoLocal = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+        const parseIsoLocal = iso => {
+            const [y, m, dayNum] = String(iso || '').split('-').map(Number);
+            return new Date(y || now.getFullYear(), (m || 1) - 1, dayNum || 1);
+        };
+
+        let D = toIsoLocal(now);
         let SESS = now.getHours() >= 12 ? '2' : '1';
         let tab = 'carte';
         let selectedZoneFilter = '';
         let eqFilter = '';
+        let eqScope = 'all';
         let photoData = '';
         let permitPhotoDraft = '';
         let loggedHunterId = '';
@@ -345,6 +353,7 @@
             zones: [],
             hunters: [],
             battues: {},
+            tags: [],
             boarSeasonTotal: 0,
             kills: []
         };
@@ -358,6 +367,72 @@
             const savedSess = JSON.parse(localStorage.getItem(SESSION_HUNTER_KEY) || sessionStorage.getItem(SESSION_HUNTER_KEY) || 'null');
             if (savedSess && savedSess.hunterId) loggedHunterId = String(savedSess.hunterId);
         } catch (e) {}
+
+        function syncSessionForDate(dateIso) {
+            const rec = s.battues && s.battues[dateIso];
+            if (rec && (rec.activeSession === '1' || rec.activeSession === '2')) {
+                SESS = rec.activeSession;
+            }
+        }
+
+        function getEasterSunday(year) {
+            const a = year % 19;
+            const b = Math.floor(year / 100);
+            const c = year % 100;
+            const d = Math.floor(b / 4);
+            const e = b % 4;
+            const f = Math.floor((b + 8) / 25);
+            const g = Math.floor((b - f + 1) / 3);
+            const h = (19 * a + b - d - g + 15) % 30;
+            const i = Math.floor(c / 4);
+            const k = c % 4;
+            const l = (32 + 2 * e + 2 * i - h - k) % 7;
+            const m = Math.floor((a + 11 * h + 22 * l) / 451);
+            const month = Math.floor((h + l - 7 * m + 114) / 31);
+            const day = ((h + l - 7 * m + 114) % 31) + 1;
+            return new Date(year, month - 1, day);
+        }
+
+        function isFrenchHoliday(iso) {
+            const dt = parseIsoLocal(iso);
+            const y = dt.getFullYear();
+            const set = new Set([
+                `${y}-01-01`, `${y}-05-01`, `${y}-05-08`, `${y}-07-14`,
+                `${y}-08-15`, `${y}-11-01`, `${y}-11-11`, `${y}-12-25`
+            ]);
+            const easter = getEasterSunday(y);
+            [1, 39, 50].forEach(offset => {
+                set.add(toIsoLocal(new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + offset)));
+            });
+            return set.has(iso);
+        }
+
+        function getHuntDayInfo(iso) {
+            const dt = parseIsoLocal(iso);
+            const dow = dt.getDay();
+            const holiday = isFrenchHoliday(iso);
+            const isWedSatSun = dow === 3 || dow === 6 || dow === 0;
+            const reasons = [];
+            if (isWedSatSun) reasons.push(DAY_NAMES_FR[dow]);
+            if (holiday) reasons.push('Férié');
+            return {
+                isHuntDay: isWedSatSun || holiday,
+                dayName: DAY_NAMES_FR[dow],
+                label: (isWedSatSun || holiday) ? `${DAY_NAMES_FR[dow]} · ${reasons.join(' + ')}` : DAY_NAMES_FR[dow]
+            };
+        }
+
+        function getUpcomingHuntDays(fromIso, count = 5) {
+            const out = [];
+            const start = parseIsoLocal(fromIso);
+            for (let i = 0; i < 45 && out.length < count; i++) {
+                const candidate = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+                const iso = toIsoLocal(candidate);
+                const info = getHuntDayInfo(iso);
+                if (info.isHuntDay) out.push({ iso, info });
+            }
+            return out;
+        }
 
         function getBiometricStore() {
             try {
@@ -561,6 +636,7 @@
                     zones: Array.isArray(remote.zones) ? remote.zones.filter(Boolean) : [],
                     hunters: Array.isArray(remote.hunters) ? remote.hunters.filter(Boolean) : [],
                     kills: Array.isArray(remote.kills) ? remote.kills.filter(Boolean) : [],
+                    tags: Array.isArray(remote.tags) ? remote.tags.filter(Boolean) : [],
                     battues: remote.battues && typeof remote.battues === 'object' ? remote.battues : {},
                     mossetPts: Array.isArray(remote.mossetPts) && remote.mossetPts.length >= 3 ? remote.mossetPts : MOS.map(p => [...p])
                 };
@@ -580,6 +656,11 @@
 
         function getCurrentHunter() {
             return (s.hunters || []).find(h => String(h.id) === String(loggedHunterId)) || null;
+        }
+
+        function getChiefPhone() {
+            const chiefs = (s.hunters || []).filter(h => stripAccents(h.role || '').includes('chef') && h.telephone);
+            return chiefs[0]?.telephone || '';
         }
 
         function getPermitInfo(h) {
@@ -805,11 +886,12 @@
             return hasAdminZone && meAssigned;
         }
 
-        function openSeasonBoardModal() {
+        function openSeasonBoardModal(filterSp = '') {
             const start = s.season || '1900-01-01';
             const end = s.seasonEnd || '2999-12-31';
-            const list = (s.kills || [])
-                .filter(k => k && k.date >= start && k.date <= end)
+            const allSeason = (s.kills || []).filter(k => k && k.date >= start && k.date <= end);
+            const speciesList = [...new Set(allSeason.map(k => k.sp).filter(Boolean))];
+            const list = (filterSp ? allSeason.filter(k => k.sp === filterSp) : allSeason)
                 .slice()
                 .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
@@ -817,9 +899,13 @@
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <h3 class="font-extrabold text-lg text-[#10231b]">Tableau de chasse · Saison ${E(s.seasonLabel || '2026-2027')}</h3>
-                        <div class="text-xs font-bold text-[#2d6a4f]">${list.length} prélèvement(s) sur l’année</div>
+                        <div class="text-xs font-bold text-[#2d6a4f]">${list.length} prélèvement(s) affiché(s)</div>
                     </div>
                     <button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
+                </div>
+                <div class="flex gap-1.5 overflow-x-auto pb-1">
+                    <button type="button" onclick="openSeasonBoardModal('')" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 ${!filterSp ? 'bg-[#1b4332] text-white' : 'bg-[#eef4f0] text-[#163829]'}">Tout (${allSeason.length})</button>
+                    ${speciesList.map(sp => `<button type="button" onclick="openSeasonBoardModal('${E(sp)}')" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 ${filterSp === sp ? 'bg-[#1b4332] text-white' : 'bg-[#eef4f0] text-[#163829]'}">${E(sp)} (${allSeason.filter(x => x.sp === sp).length})</button>`).join('')}
                 </div>
                 <div class="space-y-1.5 max-h-72 overflow-y-auto pt-1">
                     ${list.length ? list.map(k => {
@@ -828,7 +914,7 @@
                         const where = k.poste || 'Lieu non précisé';
                         return `<div class="p-2.5 rounded-xl bg-[#f4f8f5] border border-[#dce6df] text-xs flex items-center justify-between gap-2">
                             <div class="min-w-0">
-                                <div class="font-extrabold text-[#10231b]">${E(k.sp || 'Gibier')}${k.br ? ` · Bague n°${E(k.br)}` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
+                                <div class="font-extrabold text-[#10231b]">${E(k.sp || 'Gibier')}${k.code ? ` (${E(k.code)})` : ''}${k.br ? ` · Bague n°${E(k.br)}` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
                                 <div class="text-slate-600 truncate"><b>${E(shooter)}</b> · ${E(where)}</div>
                             </div>
                             <div class="text-right shrink-0 font-extrabold text-[#163829]">
@@ -861,8 +947,10 @@
                 <div class="p-3 rounded-2xl bg-[#f4f8f5] border border-[#dce6df] space-y-1 text-xs">
                     <div><b>Chasseur affecté :</b> ${h ? E(hn(h)) : 'Libre'}</div>
                     <div><b>Zone(s) :</b> ${zList.length ? E(zList.join(' / ')) : 'Non précisée'}</div>
+                    ${p.notes ? `<div><b>Consignes du poste :</b> ${E(p.notes)}</div>` : ''}
                     ${p.consignes ? `<div><b>Repère / note :</b> ${E(p.consignes)}</div>` : ''}
                 </div>
+                ${p.photo ? `<img src="${E(p.photo)}" onclick="openLb(this.src)" class="w-full h-40 object-cover rounded-xl border cursor-pointer">` : ''}
             `;
             $('modal').classList.remove('hidden');
         }
@@ -1225,6 +1313,7 @@
                 <div><b>Battues effectuées :</b> ${battues.length}</div>
                 <div><b>Poste du jour (${sessLabel(SESS)}) :</b> ${postObj ? `${E(postObj.numero)} ${E(postObj.nom || '')}` : 'Non posté'}</div>
                 <div><b>Permis :</b> ${permit.numero ? E(permit.numero) : (permit.photo ? 'Document joint' : 'Non renseigné')}</div>
+                ${h.telephone ? `<div><b>Téléphone :</b> <a href="tel:${E(h.telephone)}" class="underline font-bold text-[#1b4332]">${E(h.telephone)}</a></div>` : ''}
             </div>
             <div class="space-y-1 max-h-56 overflow-y-auto">
                 <div class="text-xs font-extrabold text-[#163829]">Historique des battues</div>
@@ -1259,9 +1348,10 @@
             const safetyText = sd.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
             const myPost = me ? getMyTodayPost(me.id, sd) : null;
             const isTrackerToday = me ? (sd.trackers || []).some(t => String(t.hunterId) === String(me.id)) : false;
+            const dayInfo = getHuntDayInfo(D);
 
             const whoTxt = me ? `${hn(me)} · ` : '';
-            $('sub-info').textContent = `${whoTxt}${fd(D)} · ${sessLabel(SESS)} · ${zoneLabel}`;
+            $('sub-info').textContent = `${whoTxt}${fd(D)} (${dayInfo.label}) · ${sessLabel(SESS)} · ${zoneLabel}`;
             if ($('map-zone-lbl')) $('map-zone-lbl').textContent = zoneLabel;
             if ($('map-safety-txt')) $('map-safety-txt').textContent = safetyText;
 
@@ -1276,6 +1366,19 @@
             const seasonKillsAll = (s.kills || []).filter(k => k && k.date >= (s.season || '1900-01-01') && k.date <= (s.seasonEnd || '2999-12-31'));
             const boarCount = Number(s.boarSeasonTotal) || seasonKillsAll.filter(k => k.sp === 'Sanglier').length;
             const ringCount = seasonKillsAll.filter(k => k.sp && k.sp !== 'Sanglier').length;
+            const chiefPhone = getChiefPhone();
+            const upcomingDays = getUpcomingHuntDays(D, 5);
+
+            const tagsSummary = Array.isArray(s.tags) && s.tags.length
+                ? s.tags.map(t => {
+                    const qA = Number(t.q) || 0;
+                    const qO = Number(t.o) || 0;
+                    const kA = seasonKillsAll.filter(x => x.code === t.c && x.src !== 'O' && x.sp !== 'Sanglier').length;
+                    const kO = seasonKillsAll.filter(x => x.code === t.c && x.src === 'O' && x.sp !== 'Sanglier').length;
+                    const rem = Math.max(0, qA - kA) + Math.max(0, qO - kO);
+                    return `<span class="px-2 py-0.5 rounded-lg bg-[#f4f8f5] border border-[#dce6df] text-[11px] font-bold text-[#10231b]">${E(t.c)} : <b>${rem}</b> rest.</span>`;
+                }).join('')
+                : '';
 
             $('v-infos').innerHTML = `
                 <div class="card !border-[#9f2a2a]/50 !bg-[#fdf6f6] space-y-2">
@@ -1283,8 +1386,13 @@
                         <span class="font-extrabold text-base text-[#9f2a2a]">⚠️ Consignes de sécurité du jour</span>
                         <span class="text-xs font-extrabold text-[#163829]">${fd(D)} · ${sessLabel(SESS)}</span>
                     </div>
-                    <div class="text-xs font-bold text-slate-600">Secteur : ${E(zoneLabel)}</div>
+                    <div class="text-xs font-bold text-slate-600">Secteur : ${E(zoneLabel)} · ${E(dayInfo.label)}</div>
                     <div class="p-3 rounded-xl bg-white border border-[#9f2a2a]/25 font-extrabold text-sm text-[#10231b]">${E(safetyText)}</div>
+                    <div class="flex flex-wrap gap-1.5 pt-0.5">
+                        <a href="tel:112" class="btn btn-soft text-xs py-1.5 px-2.5">Urgences 112</a>
+                        ${chiefPhone ? `<a href="tel:${E(chiefPhone)}" class="btn btn-soft text-xs py-1.5 px-2.5">Appeler Chef</a>` : ''}
+                        ${chiefPhone ? `<a href="sms:${E(chiefPhone)}" class="btn btn-soft text-xs py-1.5 px-2.5">SMS Chef</a>` : ''}
+                    </div>
                 </div>
 
                 <div class="card space-y-2">
@@ -1296,6 +1404,7 @@
                         <div class="p-2.5 rounded-xl bg-[#f4f8f5] border border-[#dce6df] text-xs space-y-1">
                             <div><b>Chasseur :</b> ${E(hn(me))} (${E(me.role || 'Chasseur')})</div>
                             <div><b>Affectation :</b> ${myPost ? `<b class="text-[#1b4332]">Poste ${E(myPost.numero)} ${E(myPost.nom || '')}</b>` : (isTrackerToday ? '<b class="text-blue-700">Traqueur du jour</b>' : 'Non posté sur cette séance')}</div>
+                            ${myPost && myPost.notes ? `<div class="text-slate-600"><b>Note poste :</b> ${E(myPost.notes)}</div>` : ''}
                         </div>
                         <div class="flex gap-2">
                             ${myPost ? `<button class="btn btn-soft flex-1 text-xs py-2" onclick="go('carte');setTimeout(()=>focusMyPost(),120)">Voir mon poste sur la carte</button>` : ''}
@@ -1319,6 +1428,24 @@
                     </button>
                 </div>
 
+                ${tagsSummary ? `<div class="card space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-xs text-[#163829]">Bagues restantes (Saison ${E(s.seasonLabel || '')})</span>
+                        <button type="button" onclick="openSeasonBoardModal()" class="text-[11px] font-extrabold text-[#9a5b13] underline">Voir bilan</button>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">${tagsSummary}</div>
+                </div>` : ''}
+
+                <div class="card space-y-1.5">
+                    <div class="font-extrabold text-xs text-[#163829]">Prochains jours de chasse (Mer. / Sam. / Dim. / Fériés)</div>
+                    <div class="flex gap-1.5 overflow-x-auto pb-0.5">
+                        ${upcomingDays.map(item => {
+                            const active = item.iso === D;
+                            return `<button type="button" onclick="D='${E(item.iso)}';syncSessionForDate(D);renderAll()" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 ${active ? 'bg-[#1b4332] text-white' : 'bg-[#eef4f0] text-[#163829]'}">${E(item.info.dayName.slice(0, 3))} ${fd(item.iso).slice(0, 5)}</button>`;
+                        }).join('')}
+                    </div>
+                </div>
+
                 <div class="card space-y-1.5">
                     <div class="font-extrabold text-sm text-[#163829]">Traqueurs &amp; rappels utiles</div>
                     <div class="text-xs text-slate-700"><b>Traqueurs (${trackersNames.length}) :</b> ${trackersNames.length ? E(trackersNames.join(', ')) : 'Aucun renseigné'}</div>
@@ -1329,7 +1456,11 @@
 
             const todayKills = (s.kills || []).filter(k => k && k.date === D).slice().reverse();
             $('v-prelevement').innerHTML = `<div class="card space-y-2">
-                <div class="font-extrabold text-base text-[#10231b]">Déclarer un prélèvement</div>
+                <div class="flex items-center justify-between gap-2">
+                    <div class="font-extrabold text-base text-[#10231b]">Déclarer un prélèvement</div>
+                    <span class="text-xs font-extrabold text-[#2d6a4f]">${fd(D)} · ${sessLabel(SESS)}</span>
+                </div>
+                <div class="text-xs text-slate-500">Secteur : <b>${E(zoneLabel)}</b>${myPost ? ` · Ton poste : <b>${E(myPost.numero)}</b>` : ''}</div>
                 ${renderKillFormHtml('tab_', myPost ? myPost.id : '', me ? me.id : '', Boolean(myPost), Boolean(me))}
             </div>
             <div class="card space-y-2">
@@ -1338,7 +1469,7 @@
                     ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-11 h-11 object-cover rounded-lg shrink-0">` : ''}
                     <div class="min-w-0 flex-1">
                         <div class="font-extrabold text-[#10231b]">${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors ACCA / ONF' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
-                        <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
+                        <div class="text-slate-600 truncate">${E(sessLabel(k.session || '1'))}${k.tireur ? ` · ${E(k.tireur)}` : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
                     </div>
                 </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement aujourd’hui.</div>'}
             </div>`;
@@ -1347,14 +1478,25 @@
             const hunters = (s.hunters || [])
                 .slice()
                 .sort((a, b) => (a.nom || '').localeCompare(b.nom || '', 'fr', { sensitivity: 'base' }) || (a.prenom || '').localeCompare(b.prenom || '', 'fr', { sensitivity: 'base' }))
-                .filter(h => !q || stripAccents(`${h.nom || ''} ${h.prenom || ''} ${h.role || ''}`).includes(q));
+                .filter(h => {
+                    const postObj = getMyTodayPost(h.id, sd);
+                    if (eqScope === 'present' && !h.present) return false;
+                    if (eqScope === 'posted' && !postObj) return false;
+                    if (!q) return true;
+                    return stripAccents(`${h.nom || ''} ${h.prenom || ''} ${h.role || ''} ${postObj ? postObj.numero + ' ' + (postObj.nom || '') : ''}`).includes(q);
+                });
 
             $('v-equipe').innerHTML = `<div class="card space-y-2">
                 <div class="flex items-center justify-between gap-2">
                     <b class="text-base">Équipe de chasse (${hunters.length})</b>
                     <span class="text-xs text-slate-500">Touchez un chasseur pour sa fiche</span>
                 </div>
-                <input id="eq-search" type="search" class="in" value="${E(eqFilter)}" placeholder="Rechercher..." oninput="eqFilter=this.value;renderAll();setTimeout(()=>{const el=$('eq-search');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}},0)">
+                <input id="eq-search" type="search" class="in" value="${E(eqFilter)}" placeholder="Rechercher nom, rôle ou poste..." oninput="eqFilter=this.value;renderAll();setTimeout(()=>{const el=$('eq-search');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}},0)">
+                <div class="flex gap-1.5">
+                    <button type="button" onclick="eqScope='all';renderAll()" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold ${eqScope === 'all' ? 'bg-[#1b4332] text-white' : 'bg-[#eef4f0] text-[#163829]'}">Tous</button>
+                    <button type="button" onclick="eqScope='present';renderAll()" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold ${eqScope === 'present' ? 'bg-[#1b4332] text-white' : 'bg-[#eef4f0] text-[#163829]'}">Présents (${presentCount})</button>
+                    <button type="button" onclick="eqScope='posted';renderAll()" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold ${eqScope === 'posted' ? 'bg-[#1b4332] text-white' : 'bg-[#eef4f0] text-[#163829]'}">Postés (${assignedCount})</button>
+                </div>
             </div>` + (hunters.length ? hunters.map(h => {
                 const postObj = getMyTodayPost(h.id, sd);
                 const killsCount = getHunterSeasonKills(h).length;
@@ -1459,10 +1601,17 @@
             syncMapLayers();
         }
 
-        $('dt').onchange = e => { if (e.target.value) { D = e.target.value; renderAll(); } };
+        $('dt').onchange = e => {
+            if (e.target.value) {
+                D = e.target.value;
+                syncSessionForDate(D);
+                renderAll();
+            }
+        };
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
             setFbBadge('Hors-ligne', false);
         }
+        syncSessionForDate(D);
         renderLoginSelect();
         updateLoginVisibility();
         initMap();
