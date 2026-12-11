@@ -9,10 +9,12 @@
     <meta name="apple-mobile-web-app-title" content="ACCA Mosset – Chasseurs">
     <title>ACCA Mosset – Espace Chasseur</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
     <style>
         html, body {
-            min-height: 100%;
+            height: 100%;
             margin: 0;
         }
         body {
@@ -90,16 +92,62 @@
             font-size: 12px;
             font-weight: 800;
         }
+        .pm {
+            transform: translate(-50%, -100%);
+            width: max-content;
+            text-align: center;
+        }
+        .pm b {
+            display: block;
+            padding: 4px 10px;
+            border-radius: 99px;
+            color: #fff;
+            border: 2px solid #fff;
+            font: 800 12px Manrope, sans-serif;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+        }
+        .pm i {
+            display: block;
+            margin-top: 3px;
+            background: rgba(15, 46, 36, 0.92);
+            color: #f3ead8;
+            font: 700 10px Manrope, sans-serif;
+            padding: 2px 7px;
+            border-radius: 7px;
+        }
+        .zone-lbl {
+            transform: translate(-50%, -50%);
+            width: max-content;
+            pointer-events: none;
+        }
+        .zone-lbl span {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: rgba(15, 46, 36, 0.88);
+            color: #fff;
+            font: 800 11px Manrope, sans-serif;
+            border: 1.5px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+            white-space: nowrap;
+        }
+        .lf {
+            background: none !important;
+            border: 0 !important;
+        }
         #mc {
             border-radius: 24px 24px 0 0 !important;
             box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.25);
         }
+        #nav::-webkit-scrollbar {
+            display: none;
+        }
     </style>
 </head>
-<body class="flex flex-col text-sm pb-8">
-    <header class="w-full px-4 sm:px-6 py-3.5 text-white flex items-center justify-between gap-3" style="background:linear-gradient(135deg,#0f2e24,#2d6a4f);border-radius:0 0 24px 24px;box-shadow:0 6px 20px rgba(15, 46, 36, 0.22)">
+<body class="flex flex-col text-sm" style="height:100dvh">
+    <header class="relative w-full px-4 sm:px-6 py-3.5 text-white flex items-center justify-between gap-3 shrink-0" style="background:linear-gradient(135deg,#0f2e24,#2d6a4f);border-radius:0 0 24px 24px;box-shadow:0 6px 20px rgba(15, 46, 36, 0.22);z-index:5">
         <div class="flex items-center gap-3 min-w-0">
-            <div class="catalan-badge w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0">
+            <div class="catalan-badge w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl shrink-0">
                 <span>🐗</span>
             </div>
             <div class="min-w-0">
@@ -108,7 +156,8 @@
             </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-            <span id="sync-badge" class="top-ctrl">● Direct</span>
+            <span id="fb-badge" class="hidden md:inline-block top-ctrl">● Direct</span>
+            <input type="date" id="dt" class="top-ctrl w-[124px] sm:w-auto" style="color-scheme:dark">
             <select id="ses-sel" class="top-ctrl" onchange="SESS=this.value;renderAll()">
                 <option value="1" class="text-slate-900">Matin</option>
                 <option value="2" class="text-slate-900">Après-midi</option>
@@ -116,95 +165,34 @@
         </div>
     </header>
 
-    <main class="w-full max-w-2xl mx-auto px-3 pt-3 space-y-3">
-        <div class="flex p-1 rounded-2xl bg-white border border-[#e2eae4] gap-1">
-            <button id="tab-sec" onclick="switchView('sec')" class="flex-1 py-2 rounded-xl font-extrabold text-xs bg-[#1b4332] text-white">Sécurité &amp; Prélèvement</button>
-            <button id="tab-eq" onclick="switchView('eq')" class="flex-1 py-2 rounded-xl font-extrabold text-xs text-slate-500">Équipe &amp; Fiches</button>
-        </div>
-
-        <section id="view-sec" class="space-y-3">
-            <div class="card !border-[#9f2a2a]/50 !bg-[#fdf6f6] space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="font-extrabold text-sm text-[#9f2a2a]">⚠️ Consignes de sécurité du jour</span>
-                    <span id="zone-pill" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-white border border-[#9f2a2a]/30 text-[#9f2a2a]"></span>
-                </div>
-                <div id="safety-text" class="font-bold text-sm text-[#10231b]"></div>
-                <div id="battue-meta" class="text-xs text-slate-600"></div>
-            </div>
-
-            <form onsubmit="submitKill(event)" class="card space-y-2">
-                <div class="font-extrabold text-base text-[#10231b]">Déclarer un prélèvement</div>
-
-                <label>Espèce</label>
-                <select id="k-sp" class="in" onchange="toggleRingFields()">
-                    <option value="Sanglier" data-code="">Sanglier (sans bague · hors ACCA / ONF)</option>
-                    <option value="Cerf" data-code="CEM">Cerf (CEM)</option>
-                    <option value="Biche" data-code="CEF">Biche (CEF)</option>
-                    <option value="Daguet" data-code="CEJ">Daguet (CEJ)</option>
-                    <option value="Faon" data-code="CEJ">Faon (CEJ)</option>
-                    <option value="Cerf élaphe indéterminé" data-code="CEI">Cerf élaphe indéterminé (CEI)</option>
-                    <option value="Brocard" data-code="CHI">Brocard (CHI)</option>
-                    <option value="Chevrette" data-code="CHI">Chevrette (CHI)</option>
-                    <option value="Chevrillard" data-code="CHI">Chevrillard (CHI)</option>
+    <main class="flex-1 relative overflow-hidden min-h-0">
+        <section id="v-carte" class="absolute inset-0">
+            <div id="map" class="w-full h-full"></div>
+            <div class="absolute top-2 left-2 right-2 flex flex-wrap gap-1.5" style="z-index:1000">
+                <select onchange="setBaseLayer(this.value)" class="in !py-2 !px-2.5 !text-xs" style="width:auto">
+                    <option value="hyb">Hybride</option>
+                    <option value="sat">Satellite</option>
+                    <option value="topo">Topo</option>
                 </select>
-
-                <div id="ring-fields" class="hidden grid grid-cols-2 gap-2">
-                    <div>
-                        <label>Plan de chasse</label>
-                        <select id="k-src" class="in">
-                            <option value="A">ACCA</option>
-                            <option value="O">ONF</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label>N° de bague</label>
-                        <input id="k-br" class="in" placeholder="Ex. 1042">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div>
-                        <label>Chasseur (tireur)</label>
-                        <select id="k-hunter" class="in" onchange="autoFillPostFromHunter()"></select>
-                    </div>
-                    <div>
-                        <label>Poste</label>
-                        <select id="k-post" class="in"></select>
-                    </div>
-                </div>
-
-                <div>
-                    <label>Poids (kg, facultatif)</label>
-                    <input id="k-w" type="number" min="0" step="0.5" class="in" placeholder="Ex. 65">
-                </div>
-
-                <div>
-                    <label>Photo (facultatif)</label>
-                    <input type="file" accept="image/*" class="text-xs" onchange="loadPhoto(this)">
-                    <img id="k-img" onclick="openLightbox(this.src)" class="hidden w-full h-40 object-cover rounded-xl mt-1.5 border">
-                </div>
-
-                <button type="submit" class="btn btn-accent w-full mt-2">Enregistrer le prélèvement</button>
-                <div id="k-msg" class="text-xs font-extrabold text-[#1b4332]"></div>
-            </form>
-
-            <div class="card space-y-2">
-                <div class="font-extrabold text-sm text-[#163829]">Prélèvements enregistrés aujourd’hui</div>
-                <div id="today-kills" class="space-y-1.5"></div>
+                <select id="map-zone-sel" onchange="selectZoneFilter(this.value)" class="in !py-2 !px-2.5 !text-xs font-extrabold" style="width:auto;max-width:170px"></select>
+                <button class="btn btn-soft !py-2 !px-2.5 !text-xs" onclick="locateMe()">GPS</button>
+                <button class="btn btn-accent !py-2 !px-2.5 !text-xs ml-auto" onclick="openKillModal()">+ Prélèvement</button>
             </div>
-        </section>
-
-        <section id="view-eq" class="space-y-2.5 hidden">
-            <div class="card space-y-2">
+            <div class="absolute bottom-3 left-2 right-2 bg-[#fdf6f6]/95 border border-[#9f2a2a]/50 rounded-2xl p-2.5 shadow-lg" style="z-index:1000">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="font-extrabold text-sm text-[#10231b]">Équipe de chasse</span>
-                    <span id="team-count" class="text-xs font-bold text-slate-500"></span>
+                    <span class="text-xs font-extrabold text-[#9f2a2a]">⚠️ Consignes de sécurité</span>
+                    <span id="map-zone-lbl" class="text-[11px] font-extrabold text-[#163829]"></span>
                 </div>
-                <input id="eq-q" type="search" class="in" placeholder="Rechercher un chasseur ou un rôle..." oninput="renderTeam()">
+                <div id="map-safety-txt" class="text-xs font-bold text-[#10231b] mt-0.5 truncate"></div>
             </div>
-            <div id="team-list" class="space-y-2"></div>
         </section>
+
+        <section id="v-securite" class="absolute inset-0 overflow-y-auto p-3 space-y-2.5 hidden"></section>
+        <section id="v-prelevement" class="absolute inset-0 overflow-y-auto p-3 space-y-2.5 hidden"></section>
+        <section id="v-equipe" class="absolute inset-0 overflow-y-auto p-3 space-y-2.5 hidden"></section>
     </main>
+
+    <nav id="nav" class="flex gap-1 mx-2 mb-2 mt-1 p-1.5 rounded-3xl bg-white overflow-x-auto shrink-0 border border-[#e2eae4]" style="box-shadow:0 4px 18px rgba(15, 46, 36, 0.12);scrollbar-width:none"></nav>
 
     <div id="modal" class="fixed inset-0 hidden bg-black/55 flex items-end justify-center" style="z-index:2000" onclick="if(event.target===this)closeModal()">
         <div id="mc" class="bg-white w-full max-w-md overflow-y-auto p-4 space-y-2" style="max-height:88dvh"></div>
@@ -239,17 +227,43 @@
         }[c]));
         const stripAccents = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+        const MOS = [
+            [42.6948, 2.3155], [42.7075, 2.3010], [42.7115, 2.2740], [42.6960, 2.2510],
+            [42.6730, 2.2440], [42.6515, 2.2535], [42.6415, 2.2810], [42.6425, 2.3160],
+            [42.6475, 2.3480], [42.6530, 2.3755], [42.6675, 2.3845], [42.6845, 2.3760],
+            [42.6935, 2.3495]
+        ];
+
+        const ANI = [
+            ['Sanglier', ''],
+            ['Cerf', 'CEM'],
+            ['Biche', 'CEF'],
+            ['Daguet', 'CEJ'],
+            ['Faon', 'CEJ'],
+            ['Cerf élaphe indéterminé', 'CEI'],
+            ['Brocard', 'CHI'],
+            ['Chevrette', 'CHI'],
+            ['Chevrillard', 'CHI']
+        ];
+
         const now = new Date();
         const pad2 = n => String(n).padStart(2, '0');
-        const D = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+        let D = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
         let SESS = now.getHours() >= 12 ? '2' : '1';
+        let tab = 'carte';
+        let selectedZoneFilter = '';
+        let eqFilter = '';
         let photoData = '';
+        let map, curBase, BL, ZL, TL, ML, mosPoly;
 
-        let state = {
+        let s = {
             name: 'ACCA MOSSET',
-            seasonLabel: '',
-            season: '1900-01-01',
-            seasonEnd: '2999-12-31',
+            seasonLabel: '2026-2027',
+            season: '2026-09-13',
+            seasonEnd: '2027-02-28',
+            showMosset: true,
+            showAllZones: false,
+            mossetPts: MOS.map(p => [...p]),
             postes: [],
             zones: [],
             hunters: [],
@@ -260,133 +274,263 @@
 
         try {
             const local = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-            if (local && typeof local === 'object') state = { ...state, ...local };
+            if (local && typeof local === 'object') s = { ...s, ...local };
         } catch (e) {}
 
-        function setBadge(txt, isErr = false) {
-            const b = $('sync-badge');
+        function setFbBadge(txt, err = false) {
+            const b = $('fb-badge');
             if (!b) return;
             b.textContent = txt;
-            b.className = 'top-ctrl ' + (isErr ? '!bg-[#9f2a2a]/85 !border-white/40' : '');
+            b.className = 'hidden md:inline-block top-ctrl ' + (err ? '!bg-[#9f2a2a]/85 !border-white/40' : '');
         }
 
         function saveState() {
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
             if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                setBadge('Hors-ligne', false);
+                setFbBadge('Hors-ligne', false);
                 return;
             }
-            setBadge('Synchro...', false);
-            fbRef.set(state)
-                .then(() => setBadge('● Direct', false))
-                .catch(() => setBadge('Hors-ligne', false));
+            setFbBadge('Synchro...', false);
+            fbRef.set(s)
+                .then(() => setFbBadge('● Direct', false))
+                .catch(() => setFbBadge('Hors-ligne', false));
         }
 
         fbRef.on('value', snap => {
             const remote = snap.val();
             if (remote && typeof remote === 'object') {
-                state = {
-                    ...state,
+                s = {
+                    ...s,
                     ...remote,
                     postes: Array.isArray(remote.postes) ? remote.postes.filter(Boolean) : [],
                     zones: Array.isArray(remote.zones) ? remote.zones.filter(Boolean) : [],
                     hunters: Array.isArray(remote.hunters) ? remote.hunters.filter(Boolean) : [],
                     kills: Array.isArray(remote.kills) ? remote.kills.filter(Boolean) : [],
-                    battues: remote.battues && typeof remote.battues === 'object' ? remote.battues : {}
+                    battues: remote.battues && typeof remote.battues === 'object' ? remote.battues : {},
+                    mossetPts: Array.isArray(remote.mossetPts) && remote.mossetPts.length >= 3 ? remote.mossetPts : MOS.map(p => [...p])
                 };
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-                setBadge('● Direct', false);
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
+                setFbBadge('● Direct', false);
+                syncMapLayers();
                 renderAll();
             } else {
-                setBadge('● Direct', false);
+                setFbBadge('● Direct', false);
             }
-        }, () => setBadge('Hors-ligne', false));
+        }, () => setFbBadge('Hors-ligne', false));
 
-        function sessLabel(sn = SESS) {
-            return sn == '2' ? 'Après-midi' : 'Matin';
-        }
-
-        function fd(iso) {
-            return iso ? iso.split('-').reverse().join('/') : '';
-        }
+        const sessLabel = (sn = SESS) => sn == '2' ? 'Après-midi' : 'Matin';
+        const fd = iso => iso ? iso.split('-').reverse().join('/') : '';
+        const hn = h => h ? `${h.prenom || ''} ${h.nom || ''}`.trim() : '';
 
         function getSessionData(d = D, sn = SESS) {
-            const rec = state.battues && state.battues[d];
-            if (!rec) return { zoneId: '', secteur: '', consignes: '', as: {}, trackers: [] };
+            const rec = s.battues && s.battues[d];
+            if (!rec) return { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [] };
             if (rec.sessions && rec.sessions[sn]) {
-                const sObj = rec.sessions[sn];
+                const obj = rec.sessions[sn];
                 return {
-                    zoneId: sObj.zoneId || '',
-                    secteur: sObj.secteur || '',
-                    consignes: sObj.consignes || '',
-                    as: sObj.as && typeof sObj.as === 'object' ? sObj.as : {},
-                    trackers: Array.isArray(sObj.trackers) ? sObj.trackers : []
+                    zoneId: obj.zoneId || '',
+                    secteur: obj.secteur || '',
+                    consignes: obj.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste',
+                    as: obj.as && typeof obj.as === 'object' ? obj.as : {},
+                    trackers: Array.isArray(obj.trackers) ? obj.trackers : []
                 };
             }
             return {
                 zoneId: rec.zoneId || '',
                 secteur: rec.secteur || '',
-                consignes: rec.consignes || '',
+                consignes: rec.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste',
                 as: rec.as && typeof rec.as === 'object' ? rec.as : {},
                 trackers: Array.isArray(rec.trackers) ? rec.trackers : []
             };
         }
 
-        function hunterName(h) {
-            return h ? `${h.prenom || ''} ${h.nom || ''}`.trim() : '';
+        function posteZones(p) {
+            if (!p) return [];
+            const arr = [];
+            if (Array.isArray(p.zoneIds)) p.zoneIds.forEach(id => { if (id && !arr.includes(id)) arr.push(id); });
+            if (p.zoneId && !arr.includes(p.zoneId)) arr.unshift(p.zoneId);
+            if (p.zone2Id && !arr.includes(p.zone2Id)) arr.push(p.zone2Id);
+            return arr.slice(0, 2);
         }
 
         function getHunterSeasonKills(h) {
             if (!h) return [];
-            const start = state.season || '1900-01-01';
-            const end = state.seasonEnd || '2999-12-31';
-            const fullNorm = stripAccents(hunterName(h));
-            return (state.kills || []).filter(k => {
+            const start = s.season || '1900-01-01';
+            const end = s.seasonEnd || '2999-12-31';
+            const fullNorm = stripAccents(hn(h));
+            return (s.kills || []).filter(k => {
                 if (!k || k.date < start || k.date > end) return false;
                 if (k.hunterId && k.hunterId == h.id) return true;
                 return !k.hunterId && fullNorm && stripAccents(k.tireur || '') == fullNorm;
             });
         }
 
-        function getHunterBattues(hid) {
-            const items = [];
-            const dates = Object.keys(state.battues || {}).sort().reverse();
+        function getHunterBattuesHistory(hid) {
+            const out = [];
+            const dates = Object.keys(s.battues || {}).sort().reverse();
             dates.forEach(d => {
                 ['1', '2'].forEach(sn => {
                     const sd = getSessionData(d, sn);
                     const pid = Object.keys(sd.as || {}).find(k => sd.as[k] == hid);
                     const isTr = (sd.trackers || []).some(t => t.hunterId == hid);
                     if (pid || isTr) {
-                        const p = (state.postes || []).find(x => x.id == pid);
-                        const z = (state.zones || []).find(x => x.id == sd.zoneId);
-                        items.push({
+                        const pObj = (s.postes || []).find(x => x.id == pid);
+                        const zObj = (s.zones || []).find(x => x.id == sd.zoneId);
+                        out.push({
                             date: d,
                             dateFr: fd(d),
                             session: sessLabel(sn),
-                            zone: z ? z.nom : (sd.secteur || ''),
-                            post: p ? `${p.numero} ${p.nom}`.trim() : (isTr ? 'Traqueur' : '')
+                            zone: zObj ? zObj.nom : (sd.secteur || ''),
+                            post: pObj ? `${pObj.numero} ${pObj.nom || ''}`.trim() : (isTr ? 'Traqueur' : '')
                         });
                     }
                 });
             });
-            return items;
+            return out;
         }
 
-        function switchView(v) {
-            const isSec = v === 'sec';
-            $('view-sec').classList.toggle('hidden', !isSec);
-            $('view-eq').classList.toggle('hidden', isSec);
-            $('tab-sec').className = `flex-1 py-2 rounded-xl font-extrabold text-xs ${isSec ? 'bg-[#1b4332] text-white' : 'text-slate-500'}`;
-            $('tab-eq').className = `flex-1 py-2 rounded-xl font-extrabold text-xs ${!isSec ? 'bg-[#1b4332] text-white' : 'text-slate-500'}`;
-            if (!isSec) renderTeam();
+        const TABS = [
+            ['carte', '<path d="M9 3 3 5.5v15L9 18l6 3 6-2.5v-15L15 6zM9 3v15M15 6v15"/>', 'Carte'],
+            ['securite', '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>', 'Sécurité'],
+            ['prelevement', '<path d="M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4z"/><circle cx="7" cy="7" r="1.5"/>', 'Prélèvement'],
+            ['equipe', '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>', 'Équipe']
+        ];
+
+        function go(t) {
+            tab = t;
+            TABS.forEach(([k]) => $('v-' + k).classList.toggle('hidden', k != t));
+            $('nav').innerHTML = TABS.map(([k, i, l]) => {
+                const on = k == t;
+                return `<button onclick="go('${k}')" class="flex items-center justify-center gap-1 rounded-2xl py-2.5 font-extrabold text-[11px] shrink-0 ${on ? 'px-3 text-white' : 'px-2 text-slate-500'}" style="min-width:${on ? '86px' : '38px'};transition:all .2s;${on ? 'background:linear-gradient(135deg,#1b4332,#2d6a4f);box-shadow:0 3px 10px rgba(27,67,50,0.28)' : ''}"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${i}</svg>${on ? `<span>${l}</span>` : ''}</button>`;
+            }).join('');
+            renderAll();
+            if (t == 'carte' && map) setTimeout(() => map.invalidateSize(), 100);
         }
 
-        function toggleRingFields() {
-            const sp = $('k-sp').value;
-            $('ring-fields').classList.toggle('hidden', sp === 'Sanglier');
+        function initMap() {
+            if (typeof L === 'undefined') return;
+            map = L.map('map', { zoomControl: false }).setView([42.675, 2.314], 12);
+            L.control.zoom({ position: 'bottomright' }).addTo(map);
+            const g = l => L.tileLayer('https://mt1.google.com/vt/lyrs=' + l + '&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: '© Google' });
+            BL = {
+                hyb: g('y'),
+                sat: g('s'),
+                topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenTopoMap' })
+            };
+            curBase = BL.hyb.addTo(map);
+            mosPoly = L.polygon(s.mossetPts, { color: '#1b4332', weight: 3.5, opacity: 0.9, fillColor: '#2d6a4f', fillOpacity: 0.06, interactive: false });
+            ZL = L.layerGroup().addTo(map);
+            TL = L.layerGroup().addTo(map);
+            ML = L.layerGroup().addTo(map);
+            syncMapLayers();
+            setTimeout(() => map.invalidateSize(), 200);
         }
 
-        function loadPhoto(inp) {
+        function setBaseLayer(k) {
+            if (!map || !BL || !BL[k]) return;
+            map.removeLayer(curBase);
+            curBase = BL[k].addTo(map);
+        }
+
+        function locateMe() {
+            if (!map) return;
+            map.locate({ setView: true, maxZoom: 16 });
+            map.once('locationfound', e => L.circleMarker(e.latlng, { radius: 8, color: '#fff', fillColor: '#1b4332', fillOpacity: 1 }).addTo(map));
+            map.once('locationerror', () => alert('GPS indisponible.'));
+        }
+
+        function selectZoneFilter(zid) {
+            selectedZoneFilter = zid || '';
+            syncMapLayers();
+            const z = (s.zones || []).find(x => x.id == selectedZoneFilter);
+            if (z && Array.isArray(z.pts) && z.pts.length >= 3 && map) {
+                map.fitBounds(L.latLngBounds(z.pts), { padding: [24, 24] });
+            }
+        }
+
+        function getPolygonCenter(pts) {
+            if (!Array.isArray(pts) || !pts.length) return [42.675, 2.314];
+            let sumLat = 0, sumLng = 0;
+            pts.forEach(pt => { sumLat += Number(pt[0]) || 0; sumLng += Number(pt[1]) || 0; });
+            return [+(sumLat / pts.length).toFixed(6), +(sumLng / pts.length).toFixed(6)];
+        }
+
+        function syncMapLayers() {
+            if (!map || !ZL || !TL || !ML || !mosPoly) return;
+            mosPoly.setLatLngs(s.mossetPts);
+            if (s.showMosset) mosPoly.addTo(map);
+            else map.removeLayer(mosPoly);
+
+            ZL.clearLayers();
+            const sd = getSessionData(D, SESS);
+            const activeZ = selectedZoneFilter || sd.zoneId || '';
+            const zonesToShow = s.showAllZones ? (s.zones || []) : (activeZ ? (s.zones || []).filter(z => z.id == activeZ) : []);
+
+            zonesToShow.forEach(z => {
+                if (!Array.isArray(z.pts) || z.pts.length < 3) return;
+                L.polygon(z.pts, { color: z.col || '#16a34a', weight: 3, fillOpacity: 0.18, interactive: false }).addTo(ZL);
+                const ctr = getPolygonCenter(z.pts);
+                L.marker(ctr, {
+                    interactive: false,
+                    icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="zone-lbl"><span>${E(z.nom)}</span></div>` })
+                }).addTo(ZL);
+            });
+
+            TL.clearLayers();
+            (sd.trackers || []).forEach(tr => {
+                if (activeZ && tr.zoneId && tr.zoneId != activeZ) return;
+                const h = (s.hunters || []).find(x => x.id == tr.hunterId);
+                const rad = Math.max(20, Math.min(2000, +tr.radius || 150));
+                L.circle([tr.lat, tr.lng], { radius: rad, color: '#2563eb', weight: 2, dashArray: '5 4', fillColor: '#2563eb', fillOpacity: 0.14, interactive: false }).addTo(TL);
+                L.marker([tr.lat, tr.lng], {
+                    interactive: false,
+                    icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="pm"><b style="background:#2563eb">${E(hn(h) || 'Traqueur')}</b><i>${rad} m</i></div>` })
+                }).addTo(TL);
+            });
+
+            ML.clearLayers();
+            const postsToShow = activeZ
+                ? (s.postes || []).filter(p => posteZones(p).includes(activeZ))
+                : (s.postes || []);
+
+            postsToShow.forEach(p => {
+                const hid = (sd.as || {})[p.id];
+                const h = (s.hunters || []).find(x => x.id == hid);
+                const bg = h ? '#ea580c' : '#16a34a';
+                L.marker([p.lat, p.lng], {
+                    icon: L.divIcon({
+                        className: 'lf',
+                        iconSize: [0, 0],
+                        html: `<div class="pm"><b style="background:${bg}">${E(p.numero)}</b>${h ? `<i>${E(hn(h))}</i>` : ''}</div>`
+                    })
+                }).on('click', () => openKillModal(p.id, hid)).addTo(ML);
+            });
+        }
+
+        function renderKillFormHtml(prefix = '', prePid = '', preHid = '') {
+            const sd = getSessionData(D, SESS);
+            const resolvedHid = preHid || (prePid ? ((sd.as || {})[prePid] || '') : '');
+            return `<form onsubmit="submitKillForm(event,'${prefix}')" class="space-y-2">
+                <label>Espèce</label>
+                <select id="${prefix}sp" class="in" onchange="const isBoar=this.value=='Sanglier';$('${prefix}ring').classList.toggle('hidden',isBoar)">
+                    ${ANI.map(([n, c]) => `<option value="${E(n)}" data-code="${E(c)}">${E(n)}${c ? ' (' + E(c) + ')' : ' (sans bague · hors ACCA / ONF)'}</option>`).join('')}
+                </select>
+                <div id="${prefix}ring" class="hidden grid grid-cols-2 gap-2">
+                    <div><label>Plan de chasse</label><select id="${prefix}src" class="in"><option value="A">ACCA</option><option value="O">ONF</option></select></div>
+                    <div><label>N° de bague</label><input id="${prefix}br" class="in" placeholder="Ex. 1042"></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div><label>Tireur</label><select id="${prefix}h" class="in" onchange="const pid=Object.keys((getSessionData(D,SESS).as||{})).find(k=>getSessionData(D,SESS).as[k]==this.value);if(pid&&$('${prefix}p'))$('${prefix}p').value=pid"><option value="">— Choisir —</option>${(s.hunters || []).map(h => `<option value="${E(h.id)}" ${h.id == resolvedHid ? 'selected' : ''}>${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}</option>`).join('')}</select></div>
+                    <div><label>Poste</label><select id="${prefix}p" class="in"><option value="">— Aucun poste —</option>${(s.postes || []).map(p => `<option value="${E(p.id)}" ${p.id == prePid ? 'selected' : ''}>${E(p.numero)} ${E(p.nom || '')}</option>`).join('')}</select></div>
+                </div>
+                <div><label>Poids (kg, facultatif)</label><input id="${prefix}w" type="number" min="0" step="0.5" class="in" placeholder="Ex. 65"></div>
+                <div><label>Photo (facultatif)</label><input type="file" accept="image/*" class="text-xs" onchange="loadKillPhoto(this,'${prefix}img')"><img id="${prefix}img" onclick="openLb(this.src)" class="hidden w-full h-36 object-cover rounded-xl mt-1.5 border"></div>
+                <button type="submit" class="btn btn-accent w-full mt-2">Enregistrer le prélèvement</button>
+                <div id="${prefix}msg" class="text-xs font-extrabold text-[#1b4332]"></div>
+            </form>`;
+        }
+
+        function loadKillPhoto(inp, imgId) {
             const f = inp.files && inp.files[0];
             if (!f) return;
             const r = new FileReader();
@@ -399,121 +543,79 @@
                     c.height = Math.round(img.height * ratio);
                     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
                     photoData = c.toDataURL('image/jpeg', 0.68);
-                    const el = $('k-img');
-                    el.src = photoData;
-                    el.classList.remove('hidden');
+                    const el = $(imgId);
+                    if (el) { el.src = photoData; el.classList.remove('hidden'); }
                 };
                 img.src = ev.target.result;
             };
             r.readAsDataURL(f);
         }
 
-        function openLightbox(src) {
-            if (!src) return;
-            $('lbi').src = src;
-            $('lb').classList.remove('hidden');
-        }
-
-        function autoFillPostFromHunter() {
-            const hid = $('k-hunter').value;
-            if (!hid) return;
-            const sd = getSessionData(D, SESS);
-            const pid = Object.keys(sd.as || {}).find(k => sd.as[k] == hid);
-            if (pid && $('k-post')) $('k-post').value = pid;
-        }
-
-        function populateSelects() {
-            const hSel = $('k-hunter');
-            const curH = hSel.value;
-            hSel.innerHTML = `<option value="">— Choisir —</option>` + (state.hunters || [])
-                .map(h => `<option value="${E(h.id)}">${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}${h.present ? ' · Présent' : ''}</option>`)
-                .join('');
-            if (curH) hSel.value = curH;
-
-            const pSel = $('k-post');
-            const curP = pSel.value;
-            pSel.innerHTML = `<option value="">— Aucun poste —</option>` + (state.postes || [])
-                .map(p => `<option value="${E(p.id)}">${E(p.numero)} ${E(p.nom || '')}</option>`)
-                .join('');
-            if (curP) pSel.value = curP;
-        }
-
-        function submitKill(e) {
+        function submitKillForm(e, prefix) {
             e.preventDefault();
-            const sp = $('k-sp').value;
+            const spEl = $(prefix + 'sp');
+            const sp = spEl ? spEl.value : 'Sanglier';
+            const code = spEl?.selectedOptions?.[0]?.dataset?.code || '';
             const isBoar = sp === 'Sanglier';
-            const code = $('k-sp').selectedOptions[0]?.dataset?.code || '';
-            const src = isBoar ? '' : ($('k-src').value || 'A');
-            const br = isBoar ? '' : $('k-br').value.trim();
-            const hid = $('k-hunter').value;
-            const pid = $('k-post').value;
-            const w = $('k-w').value.trim();
+            const src = isBoar ? '' : ($(prefix + 'src')?.value || 'A');
+            const br = isBoar ? '' : ($(prefix + 'br')?.value.trim() || '');
+            const hid = $(prefix + 'h')?.value || '';
+            const pid = $(prefix + 'p')?.value || '';
+            const w = $(prefix + 'w')?.value.trim() || '';
+            const h = (s.hunters || []).find(x => x.id == hid);
+            const p = (s.postes || []).find(x => x.id == pid);
 
-            const h = (state.hunters || []).find(x => x.id == hid);
-            const p = (state.postes || []).find(x => x.id == pid);
-
-            if (!Array.isArray(state.kills)) state.kills = [];
-            state.kills.push({
+            if (!Array.isArray(s.kills)) s.kills = [];
+            s.kills.push({
                 id: 'k' + Date.now(),
                 date: D,
                 session: SESS,
                 src,
                 sp,
                 code,
-                posteId: pid || '',
-                hunterId: hid || '',
+                posteId: pid,
+                hunterId: hid,
                 poste: p ? `${p.numero} ${p.nom || ''}`.trim() : '',
-                tireur: hunterName(h),
+                tireur: hn(h),
                 w,
                 br,
                 photo: photoData
             });
 
-            if (isBoar && D >= (state.season || '1900-01-01') && D <= (state.seasonEnd || '2999-12-31')) {
-                state.boarSeasonTotal = (Number(state.boarSeasonTotal) || 0) + 1;
+            if (isBoar && D >= (s.season || '1900-01-01') && D <= (s.seasonEnd || '2999-12-31')) {
+                s.boarSeasonTotal = (Number(s.boarSeasonTotal) || 0) + 1;
             }
 
-            $('k-br').value = '';
-            $('k-w').value = '';
             photoData = '';
-            $('k-img').classList.add('hidden');
-            $('k-img').src = '';
-            $('k-msg').textContent = `Prélèvement enregistré (${sp}).`;
             saveState();
             renderAll();
+            if ($(prefix + 'msg')) $(prefix + 'msg').textContent = `Prélèvement enregistré (${sp}).`;
         }
 
-        function renderTodayKills() {
-            const list = (state.kills || []).filter(k => k && k.date === D).slice().reverse();
-            $('today-kills').innerHTML = list.length
-                ? list.map(k => `<div class="flex items-center gap-2.5 bg-[#f4f8f5] border border-[#dce6df] rounded-xl p-2 text-xs">
-                    ${k.photo ? `<img src="${E(k.photo)}" onclick="openLightbox(this.src)" class="w-11 h-11 object-cover rounded-lg shrink-0">` : '<div class="w-11 h-11 rounded-lg bg-white border flex items-center justify-center font-extrabold text-slate-400 shrink-0">Gibier</div>'}
-                    <div class="min-w-0 flex-1">
-                        <div class="font-extrabold text-[#10231b]">${E(k.sp)}${!k.sp || k.sp === 'Sanglier' ? ' · Hors ACCA/ONF' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
-                        <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : 'Tireur non précisé'}${k.poste ? ` · ${E(k.poste)}` : ''} · ${sessLabel(k.session || '1')}</div>
-                    </div>
-                </div>`).join('')
-                : '<div class="text-xs text-slate-400">Aucun prélèvement enregistré pour aujourd’hui.</div>';
+        function openKillModal(prePid = '', preHid = '') {
+            photoData = '';
+            $('mc').innerHTML = `<div class="flex items-center justify-between"><h3 class="font-extrabold text-base">Déclarer un prélèvement</h3><button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>` + renderKillFormHtml('m_', prePid, preHid);
+            $('modal').classList.remove('hidden');
         }
 
-        function openHunterModal(hid) {
-            const h = (state.hunters || []).find(x => x.id == hid);
+        function openHunterProfile(hid) {
+            const h = (s.hunters || []).find(x => x.id == hid);
             if (!h) return;
             const sd = getSessionData(D, SESS);
             const pid = Object.keys(sd.as || {}).find(k => sd.as[k] == h.id);
-            const postObj = pid ? (state.postes || []).find(x => x.id == pid) : null;
-            const kills = getHunterSeasonKills(h);
-            const battues = getHunterBattues(h.id);
+            const postObj = pid ? (s.postes || []).find(x => x.id == pid) : null;
+            const seasonKills = getHunterSeasonKills(h);
+            const battues = getHunterBattuesHistory(h.id);
 
             $('mc').innerHTML = `<div class="flex items-start justify-between gap-2">
                 <div>
                     <h3 class="font-extrabold text-lg text-[#10231b]">${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}</h3>
                     <div class="text-xs font-bold text-[#2d6a4f]">${E(h.role || 'Chasseur')} · ${h.present ? 'Présent aujourd’hui' : 'Absent aujourd’hui'}</div>
                 </div>
-                <button type="button" class="btn btn-soft py-1 px-2.5 text-xs" onclick="closeModal()">Fermer</button>
+                <button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
             </div>
             <div class="p-3 rounded-2xl bg-[#f4f8f5] border border-[#dce6df] space-y-1 text-xs">
-                <div><b>Saison en cours :</b> ${kills.length} gibier(s)</div>
+                <div><b>Saison ${E(s.seasonLabel || '')} :</b> ${seasonKills.length} gibier(s)</div>
                 <div><b>Battues effectuées :</b> ${battues.length}</div>
                 <div><b>Poste du jour (${sessLabel(SESS)}) :</b> ${postObj ? `${E(postObj.numero)} ${E(postObj.nom || '')}` : 'Non posté'}</div>
             </div>
@@ -531,59 +633,92 @@
             $('modal').classList.add('hidden');
         }
 
-        function renderTeam() {
-            const q = stripAccents(($('eq-q') ? $('eq-q').value : '').trim());
+        function openLb(src) {
+            if (!src) return;
+            $('lbi').src = src;
+            $('lb').classList.remove('hidden');
+        }
+
+        function renderAll() {
+            $('ttl').textContent = s.name || 'ACCA MOSSET';
+            $('dt').value = D;
+            $('ses-sel').value = SESS;
             const sd = getSessionData(D, SESS);
-            const hunters = (state.hunters || [])
+            const zObj = (s.zones || []).find(x => x.id == sd.zoneId);
+            const zoneLabel = zObj ? zObj.nom : (sd.secteur || 'Zone du jour');
+            const safetyText = sd.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
+
+            $('sub-info').textContent = `${fd(D)} · ${sessLabel(SESS)} · ${zoneLabel}`;
+            if ($('map-zone-lbl')) $('map-zone-lbl').textContent = zoneLabel;
+            if ($('map-safety-txt')) $('map-safety-txt').textContent = safetyText;
+
+            const zSel = $('map-zone-sel');
+            if (zSel) {
+                zSel.innerHTML = `<option value="">— Toutes zones —</option>` + (s.zones || []).map(z => `<option value="${E(z.id)}" ${z.id == selectedZoneFilter ? 'selected' : ''}>${E(z.nom)}</option>`).join('');
+            }
+
+            $('v-securite').innerHTML = `<div class="card !border-[#9f2a2a]/50 !bg-[#fdf6f6] space-y-2">
+                <div class="font-extrabold text-base text-[#9f2a2a]">⚠️ Consignes de sécurité du jour</div>
+                <div class="text-xs font-bold text-slate-600">${fd(D)} · ${sessLabel(SESS)} · ${E(zoneLabel)}</div>
+                <div class="p-3 rounded-xl bg-white border border-[#9f2a2a]/25 font-extrabold text-sm text-[#10231b]">${E(safetyText)}</div>
+            </div>`;
+
+            const todayKills = (s.kills || []).filter(k => k && k.date === D).slice().reverse();
+            $('v-prelevement').innerHTML = `<div class="card space-y-2">
+                <div class="font-extrabold text-base text-[#10231b]">Déclarer un prélèvement</div>
+                ${renderKillFormHtml('tab_')}
+            </div>
+            <div class="card space-y-2">
+                <div class="font-extrabold text-sm text-[#163829]">Prélèvements du ${fd(D)} (${todayKills.length})</div>
+                ${todayKills.length ? todayKills.map(k => `<div class="flex items-center gap-2 bg-[#f4f8f5] border border-[#dce6df] rounded-xl p-2 text-xs">
+                    ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-11 h-11 object-cover rounded-lg shrink-0">` : ''}
+                    <div class="min-w-0 flex-1">
+                        <div class="font-extrabold text-[#10231b]">${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors ACCA / ONF' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
+                        <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
+                    </div>
+                </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement aujourd’hui.</div>'}
+            </div>`;
+
+            const q = stripAccents(eqFilter.trim());
+            const hunters = (s.hunters || [])
                 .slice()
                 .sort((a, b) => (a.nom || '').localeCompare(b.nom || '', 'fr', { sensitivity: 'base' }) || (a.prenom || '').localeCompare(b.prenom || '', 'fr', { sensitivity: 'base' }))
                 .filter(h => !q || stripAccents(`${h.nom || ''} ${h.prenom || ''} ${h.role || ''}`).includes(q));
 
-            $('team-count').textContent = `${hunters.length} chasseur(s)`;
-            $('team-list').innerHTML = hunters.length
-                ? hunters.map(h => {
-                    const pid = Object.keys(sd.as || {}).find(k => sd.as[k] == h.id);
-                    const postObj = pid ? (state.postes || []).find(x => x.id == pid) : null;
-                    const killsCount = getHunterSeasonKills(h).length;
-                    const batCount = getHunterBattues(h.id).length;
-                    return `<div class="card cursor-pointer hover:border-[#2d6a4f]" onclick="openHunterModal('${E(h.id)}')">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="min-w-0">
-                                <div class="font-extrabold text-[#10231b] truncate">${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}</div>
-                                <div class="text-xs text-slate-600">${E(h.role || 'Chasseur')} · ${h.present ? '<b class="text-[#1b4332]">Présent</b>' : 'Absent'}${postObj ? ` · <b>${E(postObj.numero)}</b>` : ''}</div>
-                            </div>
-                            <div class="text-right shrink-0 space-y-0.5">
-                                <div class="text-xs font-extrabold text-[#163829] bg-[#eef4f0] px-2 py-0.5 rounded-lg">${batCount} battue(s)</div>
-                                <div class="text-xs font-extrabold text-[#9a5b13] bg-amber-50 px-2 py-0.5 rounded-lg">${killsCount} gibier(s)</div>
-                            </div>
+            $('v-equipe').innerHTML = `<div class="card space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <b class="text-base">Équipe de chasse (${hunters.length})</b>
+                    <span class="text-xs text-slate-500">Touchez un chasseur pour sa fiche</span>
+                </div>
+                <input id="eq-search" type="search" class="in" value="${E(eqFilter)}" placeholder="Rechercher..." oninput="eqFilter=this.value;renderAll();setTimeout(()=>{const el=$('eq-search');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}},0)">
+            </div>` + (hunters.length ? hunters.map(h => {
+                const pid = Object.keys(sd.as || {}).find(k => sd.as[k] == h.id);
+                const postObj = pid ? (s.postes || []).find(x => x.id == pid) : null;
+                const killsCount = getHunterSeasonKills(h).length;
+                const batCount = getHunterBattuesHistory(h.id).length;
+                return `<div class="card cursor-pointer" onclick="openHunterProfile('${E(h.id)}')">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-extrabold text-[#10231b] truncate">${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}</div>
+                            <div class="text-xs text-slate-600">${E(h.role || 'Chasseur')} · ${h.present ? '<b class="text-[#1b4332]">Présent</b>' : 'Absent'}${postObj ? ` · <b>${E(postObj.numero)}</b>` : ''}</div>
                         </div>
-                    </div>`;
-                }).join('')
-                : '<div class="card text-xs text-slate-400 text-center">Aucun chasseur trouvé.</div>';
+                        <div class="text-right shrink-0 space-y-0.5">
+                            <div class="text-xs font-extrabold text-[#163829] bg-[#eef4f0] px-2 py-0.5 rounded-lg">${batCount} battue(s)</div>
+                            <div class="text-xs font-extrabold text-[#9a5b13] bg-amber-50 px-2 py-0.5 rounded-lg">${killsCount} gibier(s)</div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('') : '<div class="card text-xs text-slate-400 text-center">Aucun chasseur.</div>');
+
+            syncMapLayers();
         }
 
-        function renderAll() {
-            $('ttl').textContent = state.name || 'ACCA MOSSET';
-            $('ses-sel').value = SESS;
-            $('sub-info').textContent = `${fd(D)} · ${sessLabel(SESS)}${state.seasonLabel ? ` · Saison ${state.seasonLabel}` : ''}`;
-
-            const sd = getSessionData(D, SESS);
-            const z = (state.zones || []).find(x => x.id == sd.zoneId);
-            const zoneText = z ? z.nom : (sd.secteur || 'Zone non définie');
-            $('zone-pill').textContent = zoneText;
-            $('safety-text').textContent = sd.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste.';
-            $('battue-meta').textContent = `Date : ${fd(D)} · Moment : ${sessLabel(SESS)} · Secteur : ${zoneText}`;
-
-            populateSelects();
-            toggleRingFields();
-            renderTodayKills();
-            if (!$('view-eq').classList.contains('hidden')) renderTeam();
-        }
-
+        $('dt').onchange = e => { if (e.target.value) { D = e.target.value; renderAll(); } };
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-            setBadge('Hors-ligne', false);
+            setFbBadge('Hors-ligne', false);
         }
-        renderAll();
+        initMap();
+        go('carte');
     </script>
 </body>
 </html>
