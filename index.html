@@ -164,7 +164,7 @@
     </style>
 </head>
 <body class="flex flex-col text-sm" style="height:100dvh">
-    <!-- Écran de connexion par identifiant / code PIN (inchangé + déverrouillage biométrique discret) -->
+    <!-- Écran de connexion par identifiant / code PIN + déverrouillage biométrique -->
     <div id="login-screen" class="fixed inset-0 flex items-center justify-center p-4" style="z-index:2500;background:linear-gradient(160deg,#0f2e24 0%,#1b4332 55%,#2d6a4f 100%)">
         <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl border border-white/30 space-y-3">
             <div class="flex items-center gap-3">
@@ -247,8 +247,9 @@
                 <select id="map-zone-sel" onchange="selectZoneFilter(this.value)" class="in !py-2 !px-2.5 !text-xs font-extrabold" style="width:auto;max-width:165px"></select>
                 <button class="btn btn-soft !py-2 !px-2.5 !text-xs" onclick="focusMyPost()">Mon poste</button>
                 <button class="btn btn-soft !py-2 !px-2.5 !text-xs" onclick="locateMe()">GPS</button>
-                <button class="btn btn-accent !py-2 !px-2.5 !text-xs ml-auto" onclick="openKillModal()">+ Prélèvement</button>
+                <button class="btn btn-accent !py-2 !px-2.5 !text-xs ml-auto" onclick="openKillModalForMyPost()">+ Prélèvement</button>
             </div>
+            <div id="map-wait-banner" class="hidden absolute top-14 left-2 right-2 bg-white/95 border border-[#d5e0d8] rounded-2xl p-2.5 text-xs font-bold text-[#163829] shadow" style="z-index:1000"></div>
             <div class="absolute bottom-3 left-2 right-2 bg-[#fdf6f6]/95 border border-[#9f2a2a]/50 rounded-2xl p-2.5 shadow-lg" style="z-index:1000">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-extrabold text-[#9f2a2a]">⚠️ Consignes de sécurité</span>
@@ -790,6 +791,82 @@
             return (s.postes || []).find(x => String(x.id) === String(pid)) || null;
         }
 
+        function isHunterAssignedToday(hid, sd = getSessionData(D, SESS)) {
+            if (!hid) return false;
+            const hasPost = Boolean(getMyTodayPost(hid, sd));
+            const isTr = (sd.trackers || []).some(t => String(t.hunterId) === String(hid));
+            return hasPost || isTr;
+        }
+
+        function canShowPostsOnMap(sd = getSessionData(D, SESS)) {
+            const me = getCurrentHunter();
+            const hasAdminZone = Boolean(sd.zoneId || (sd.secteur && sd.secteur.trim()));
+            const meAssigned = me ? isHunterAssignedToday(me.id, sd) : false;
+            return hasAdminZone && meAssigned;
+        }
+
+        function openSeasonBoardModal() {
+            const start = s.season || '1900-01-01';
+            const end = s.seasonEnd || '2999-12-31';
+            const list = (s.kills || [])
+                .filter(k => k && k.date >= start && k.date <= end)
+                .slice()
+                .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+            $('mc').innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h3 class="font-extrabold text-lg text-[#10231b]">Tableau de chasse · Saison ${E(s.seasonLabel || '2026-2027')}</h3>
+                        <div class="text-xs font-bold text-[#2d6a4f]">${list.length} prélèvement(s) sur l’année</div>
+                    </div>
+                    <button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
+                </div>
+                <div class="space-y-1.5 max-h-72 overflow-y-auto pt-1">
+                    ${list.length ? list.map(k => {
+                        const h = (s.hunters || []).find(x => String(x.id) === String(k.hunterId));
+                        const shooter = k.tireur || (h ? hn(h) : 'Tireur non précisé');
+                        const where = k.poste || 'Lieu non précisé';
+                        return `<div class="p-2.5 rounded-xl bg-[#f4f8f5] border border-[#dce6df] text-xs flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="font-extrabold text-[#10231b]">${E(k.sp || 'Gibier')}${k.br ? ` · Bague n°${E(k.br)}` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
+                                <div class="text-slate-600 truncate"><b>${E(shooter)}</b> · ${E(where)}</div>
+                            </div>
+                            <div class="text-right shrink-0 font-extrabold text-[#163829]">
+                                <div>${E(fd(k.date))}</div>
+                                <div class="text-[10px] text-slate-500">${E(sessLabel(k.session || '1'))}</div>
+                            </div>
+                        </div>`;
+                    }).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement enregistré pour cette saison.</div>'}
+                </div>
+            `;
+            $('modal').classList.remove('hidden');
+        }
+
+        function openPostInfoModal(pid) {
+            const p = (s.postes || []).find(x => String(x.id) === String(pid));
+            if (!p) return;
+            const sd = getSessionData(D, SESS);
+            const hid = (sd.as || {})[p.id];
+            const h = (s.hunters || []).find(x => String(x.id) === String(hid));
+            const zList = posteZones(p).map(zid => (s.zones || []).find(z => String(z.id) === String(zid))?.nom).filter(Boolean);
+
+            $('mc').innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h3 class="font-extrabold text-lg text-[#10231b]">Poste ${E(p.numero)} ${E(p.nom || '')}</h3>
+                        <div class="text-xs font-bold text-slate-500">Consultation uniquement · Prélèvement réservé à votre poste</div>
+                    </div>
+                    <button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
+                </div>
+                <div class="p-3 rounded-2xl bg-[#f4f8f5] border border-[#dce6df] space-y-1 text-xs">
+                    <div><b>Chasseur affecté :</b> ${h ? E(hn(h)) : 'Libre'}</div>
+                    <div><b>Zone(s) :</b> ${zList.length ? E(zList.join(' / ')) : 'Non précisée'}</div>
+                    ${p.consignes ? `<div><b>Repère / note :</b> ${E(p.consignes)}</div>` : ''}
+                </div>
+            `;
+            $('modal').classList.remove('hidden');
+        }
+
         function loadPermitPhoto(inp) {
             const me = getCurrentHunter();
             if (!me || isPermitLocked(me)) return;
@@ -917,11 +994,11 @@
             const h = getCurrentHunter();
             const sd = getSessionData(D, SESS);
             const p = h ? getMyTodayPost(h.id, sd) : null;
-            if (p && map && p.lat && p.lng) {
+            if (p && canShowPostsOnMap(sd) && map && p.lat && p.lng) {
                 map.setView([p.lat, p.lng], 16);
                 return;
             }
-            alert('Aucun poste attribué à votre compte pour cette battue.');
+            alert('Votre poste s’affichera dès que l’admin aura défini la zone du jour et votre affectation.');
         }
 
         function locateMe() {
@@ -954,7 +1031,23 @@
             else map.removeLayer(mosPoly);
 
             ZL.clearLayers();
+            TL.clearLayers();
+            ML.clearLayers();
+
             const sd = getSessionData(D, SESS);
+            const allowed = canShowPostsOnMap(sd);
+            const waitBanner = $('map-wait-banner');
+            if (waitBanner) {
+                if (!allowed) {
+                    waitBanner.textContent = 'Les postes s’afficheront dès que l’admin aura défini la zone du jour et votre affectation.';
+                    waitBanner.classList.remove('hidden');
+                } else {
+                    waitBanner.classList.add('hidden');
+                }
+            }
+
+            if (!allowed) return;
+
             const activeZ = selectedZoneFilter || sd.zoneId || '';
             const zonesToShow = s.showAllZones ? (s.zones || []) : (activeZ ? (s.zones || []).filter(z => String(z.id) === String(activeZ)) : []);
 
@@ -968,7 +1061,6 @@
                 }).addTo(ZL);
             });
 
-            TL.clearLayers();
             (sd.trackers || []).forEach(tr => {
                 if (activeZ && tr.zoneId && String(tr.zoneId) !== String(activeZ)) return;
                 const h = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
@@ -980,7 +1072,6 @@
                 }).addTo(TL);
             });
 
-            ML.clearLayers();
             const postsToShow = activeZ
                 ? (s.postes || []).filter(p => posteZones(p).map(String).includes(String(activeZ)))
                 : (s.postes || []);
@@ -996,11 +1087,14 @@
                         iconSize: [0, 0],
                         html: `<div class="pm"><b style="background:${bg}">${E(p.numero)}${isMe ? ' · MOI' : ''}</b>${h ? `<i>${E(hn(h))}</i>` : ''}</div>`
                     })
-                }).on('click', () => openKillModal(p.id, hid)).addTo(ML);
+                }).on('click', () => {
+                    if (isMe) openKillModal(p.id, hid);
+                    else openPostInfoModal(p.id);
+                }).addTo(ML);
             });
         }
 
-        function renderKillFormHtml(prefix = '', prePid = '', preHid = '') {
+        function renderKillFormHtml(prefix = '', prePid = '', preHid = '', lockPost = false, lockHunter = false) {
             const sd = getSessionData(D, SESS);
             const resolvedHid = preHid || (prePid ? ((sd.as || {})[prePid] || '') : (loggedHunterId || ''));
             return `<form onsubmit="submitKillForm(event,'${prefix}')" class="space-y-2">
@@ -1013,8 +1107,8 @@
                     <div><label>N° de bague</label><input id="${prefix}br" class="in" placeholder="Ex. 1042"></div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div><label>Tireur</label><select id="${prefix}h" class="in" onchange="const pid=Object.keys((getSessionData(D,SESS).as||{})).find(k=>String(getSessionData(D,SESS).as[k])===String(this.value));if(pid&&$('${prefix}p'))$('${prefix}p').value=pid"><option value="">— Choisir —</option>${(s.hunters || []).map(h => `<option value="${E(h.id)}" ${String(h.id) === String(resolvedHid) ? 'selected' : ''}>${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}</option>`).join('')}</select></div>
-                    <div><label>Poste</label><select id="${prefix}p" class="in"><option value="">— Aucun poste —</option>${(s.postes || []).map(p => `<option value="${E(p.id)}" ${String(p.id) === String(prePid) ? 'selected' : ''}>${E(p.numero)} ${E(p.nom || '')}</option>`).join('')}</select></div>
+                    <div><label>Tireur</label><select id="${prefix}h" class="in" ${lockHunter ? 'disabled' : ''} onchange="const pid=Object.keys((getSessionData(D,SESS).as||{})).find(k=>String(getSessionData(D,SESS).as[k])===String(this.value));if(pid&&$('${prefix}p')&&!${lockPost})$('${prefix}p').value=pid"><option value="">— Choisir —</option>${(s.hunters || []).map(h => `<option value="${E(h.id)}" ${String(h.id) === String(resolvedHid) ? 'selected' : ''}>${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}</option>`).join('')}</select></div>
+                    <div><label>Poste</label><select id="${prefix}p" class="in" ${lockPost ? 'disabled' : ''}><option value="">— Aucun poste —</option>${(s.postes || []).map(p => `<option value="${E(p.id)}" ${String(p.id) === String(prePid) ? 'selected' : ''}>${E(p.numero)} ${E(p.nom || '')}</option>`).join('')}</select></div>
                 </div>
                 <div><label>Poids (kg, facultatif)</label><input id="${prefix}w" type="number" min="0" step="0.5" class="in" placeholder="Ex. 65"></div>
                 <div><label>Photo (facultatif)</label><input type="file" accept="image/*" class="text-xs" onchange="loadKillPhoto(this,'${prefix}img')"><img id="${prefix}img" onclick="openLb(this.src)" class="hidden w-full h-36 object-cover rounded-xl mt-1.5 border"></div>
@@ -1046,14 +1140,22 @@
 
         function submitKillForm(e, prefix) {
             e.preventDefault();
+            const me = getCurrentHunter();
+            const sd = getSessionData(D, SESS);
+            const myPost = me ? getMyTodayPost(me.id, sd) : null;
             const spEl = $(prefix + 'sp');
             const sp = spEl ? spEl.value : 'Sanglier';
             const code = spEl?.selectedOptions?.[0]?.dataset?.code || '';
             const isBoar = sp === 'Sanglier';
             const src = isBoar ? '' : ($(prefix + 'src')?.value || 'A');
             const br = isBoar ? '' : ($(prefix + 'br')?.value.trim() || '');
-            const hid = $(prefix + 'h')?.value || '';
-            const pid = $(prefix + 'p')?.value || '';
+            const hid = $(prefix + 'h')?.value || (me ? String(me.id) : '');
+            let pid = $(prefix + 'p')?.value || '';
+            if (myPost && pid && String(pid) !== String(myPost.id)) {
+                alert('Vous ne pouvez déclarer un prélèvement que sur votre propre poste affecté.');
+                return;
+            }
+            if (!pid && myPost) pid = String(myPost.id);
             const w = $(prefix + 'w')?.value.trim() || '';
             const h = (s.hunters || []).find(x => String(x.id) === String(hid));
             const p = (s.postes || []).find(x => String(x.id) === String(pid));
@@ -1085,9 +1187,20 @@
             if ($(prefix + 'msg')) $(prefix + 'msg').textContent = `Prélèvement enregistré (${sp}).`;
         }
 
-        function openKillModal(prePid = '', preHid = '') {
+        function openKillModalForMyPost() {
+            const me = getCurrentHunter();
+            const sd = getSessionData(D, SESS);
+            const myPost = me ? getMyTodayPost(me.id, sd) : null;
+            if (!myPost) {
+                alert('Vous ne pouvez mettre un prélèvement que sur votre poste affecté.');
+                return;
+            }
+            openKillModal(myPost.id, me.id, true, true);
+        }
+
+        function openKillModal(prePid = '', preHid = '', lockPost = false, lockHunter = false) {
             photoData = '';
-            $('mc').innerHTML = `<div class="flex items-center justify-between"><h3 class="font-extrabold text-base">Déclarer un prélèvement</h3><button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>` + renderKillFormHtml('m_', prePid, preHid);
+            $('mc').innerHTML = `<div class="flex items-center justify-between"><h3 class="font-extrabold text-base">Déclarer un prélèvement</h3><button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>` + renderKillFormHtml('m_', prePid, preHid, lockPost, lockHunter);
             $('modal').classList.remove('hidden');
         }
 
@@ -1142,7 +1255,7 @@
 
             const sd = getSessionData(D, SESS);
             const zObj = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));
-            const zoneLabel = zObj ? zObj.nom : (sd.secteur || 'Zone du jour');
+            const zoneLabel = zObj ? zObj.nom : (sd.secteur || 'Zone non définie');
             const safetyText = sd.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
             const myPost = me ? getMyTodayPost(me.id, sd) : null;
             const isTrackerToday = me ? (sd.trackers || []).some(t => String(t.hunterId) === String(me.id)) : false;
@@ -1200,24 +1313,24 @@
                         <div class="text-[11px] font-bold text-slate-500">Postes tenus</div>
                         <div class="text-base font-extrabold text-[#1b4332]">${assignedCount}</div>
                     </div>
-                    <div class="card !p-2.5 text-center">
-                        <div class="text-[11px] font-bold text-slate-500">Saison (${E(s.seasonLabel || '')})</div>
+                    <button type="button" onclick="openSeasonBoardModal()" class="card !p-2.5 text-center hover:border-[#9a5b13] transition cursor-pointer">
+                        <div class="text-[11px] font-bold text-slate-500 underline">Saison (${E(s.seasonLabel || '')})</div>
                         <div class="text-xs font-extrabold text-[#9a5b13] mt-1">${boarCount} sangl. · ${ringCount} bag.</div>
-                    </div>
+                    </button>
                 </div>
 
                 <div class="card space-y-1.5">
                     <div class="font-extrabold text-sm text-[#163829]">Traqueurs &amp; rappels utiles</div>
                     <div class="text-xs text-slate-700"><b>Traqueurs (${trackersNames.length}) :</b> ${trackersNames.length ? E(trackersNames.join(', ')) : 'Aucun renseigné'}</div>
                     <div class="text-xs text-slate-600">• Sangliers déclarés hors plan de chasse ACCA / ONF (sans bague).</div>
-                    <div class="text-xs text-slate-600">• Touchez un poste sur la carte pour déclarer un prélèvement lié à ce poste.</div>
+                    <div class="text-xs text-slate-600">• Vous pouvez déclarer un prélèvement uniquement sur votre propre poste affecté.</div>
                 </div>
             `;
 
             const todayKills = (s.kills || []).filter(k => k && k.date === D).slice().reverse();
             $('v-prelevement').innerHTML = `<div class="card space-y-2">
                 <div class="font-extrabold text-base text-[#10231b]">Déclarer un prélèvement</div>
-                ${renderKillFormHtml('tab_')}
+                ${renderKillFormHtml('tab_', myPost ? myPost.id : '', me ? me.id : '', Boolean(myPost), Boolean(me))}
             </div>
             <div class="card space-y-2">
                 <div class="font-extrabold text-sm text-[#163829]">Prélèvements du ${fd(D)} (${todayKills.length})</div>
