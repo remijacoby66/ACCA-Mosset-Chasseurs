@@ -175,7 +175,6 @@
     </style>
 </head>
 <body class="flex flex-col text-sm" style="height:100dvh">
-    <!-- Écran de connexion par identifiant / code PIN + déverrouillage biométrique -->
     <div id="login-screen" class="fixed inset-0 flex items-center justify-center p-4" style="z-index:2500;background:linear-gradient(160deg,#0f2e24 0%,#1b4332 55%,#2d6a4f 100%)">
         <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl border border-white/30 space-y-3">
             <div class="flex items-center gap-3">
@@ -353,6 +352,8 @@
         let photoData = '';
         let permitPhotoDraft = '';
         let loggedHunterId = '';
+        let loggedHunterLogin = '';
+        let loggedHunterName = '';
         let map, curBase, BL, ZL, TL, ML, mosPoly;
         let miniMap = null;
 
@@ -381,8 +382,33 @@
 
         try {
             const savedSess = JSON.parse(localStorage.getItem(SESSION_HUNTER_KEY) || sessionStorage.getItem(SESSION_HUNTER_KEY) || 'null');
-            if (savedSess && savedSess.hunterId) loggedHunterId = String(savedSess.hunterId);
+            if (savedSess) {
+                if (savedSess.hunterId) loggedHunterId = String(savedSess.hunterId);
+                if (savedSess.login) loggedHunterLogin = String(savedSess.login);
+                if (savedSess.fullName) loggedHunterName = String(savedSess.fullName);
+            }
         } catch (e) {}
+
+        function persistHunterSession(h) {
+            if (!h) return;
+            loggedHunterId = String(h.id);
+            loggedHunterLogin = stripAccents(getHunterLoginId(h));
+            loggedHunterName = stripAccents(hn(h));
+            const payload = JSON.stringify({
+                hunterId: loggedHunterId,
+                login: loggedHunterLogin,
+                fullName: loggedHunterName
+            });
+            try {
+                if ($('login-remember')?.checked !== false) {
+                    localStorage.setItem(SESSION_HUNTER_KEY, payload);
+                    sessionStorage.removeItem(SESSION_HUNTER_KEY);
+                } else {
+                    sessionStorage.setItem(SESSION_HUNTER_KEY, payload);
+                    localStorage.removeItem(SESSION_HUNTER_KEY);
+                }
+            } catch (e) {}
+        }
 
         function syncSessionForDate(dateIso) {
             const rec = s.battues && s.battues[dateIso];
@@ -570,17 +596,9 @@
                     if (found) matchedId = found;
                 }
 
-                loggedHunterId = String(matchedId);
-                const payload = JSON.stringify({ hunterId: loggedHunterId });
-                try {
-                    if ($('login-remember')?.checked !== false) {
-                        localStorage.setItem(SESSION_HUNTER_KEY, payload);
-                        sessionStorage.removeItem(SESSION_HUNTER_KEY);
-                    } else {
-                        sessionStorage.setItem(SESSION_HUNTER_KEY, payload);
-                        localStorage.removeItem(SESSION_HUNTER_KEY);
-                    }
-                } catch (e) {}
+                const matchedHunter = (s.hunters || []).find(h => String(h.id) === String(matchedId));
+                if (matchedHunter) persistHunterSession(matchedHunter);
+                else loggedHunterId = String(matchedId);
 
                 updateLoginVisibility();
                 renderAll();
@@ -671,7 +689,26 @@
         const hn = h => h ? `${h.prenom || ''} ${h.nom || ''}`.trim() : '';
 
         function getCurrentHunter() {
-            return (s.hunters || []).find(h => String(h.id) === String(loggedHunterId)) || null;
+            const list = s.hunters || [];
+            if (loggedHunterId) {
+                const byId = list.find(h => String(h.id) === String(loggedHunterId));
+                if (byId) return byId;
+            }
+            if (loggedHunterLogin) {
+                const byLogin = list.find(h => stripAccents(getHunterLoginId(h)) === loggedHunterLogin);
+                if (byLogin) {
+                    loggedHunterId = String(byLogin.id);
+                    return byLogin;
+                }
+            }
+            if (loggedHunterName) {
+                const byName = list.find(h => stripAccents(hn(h)) === loggedHunterName || stripAccents(`${h.nom || ''} ${h.prenom || ''}`) === loggedHunterName);
+                if (byName) {
+                    loggedHunterId = String(byName.id);
+                    return byName;
+                }
+            }
+            return null;
         }
 
         function getChiefPhone() {
@@ -681,10 +718,20 @@
 
         function getPermitInfo(h) {
             if (!h) return { numero: '', date: '', photo: '', lockedByAdmin: false };
-            const pObj = h.permis && typeof h.permis === 'object' ? h.permis : {};
-            const numero = String(h.permisNumero ?? h.numPermis ?? h.permisNum ?? pObj.numero ?? '').trim();
+            const rawPermis = h.permis;
+            const pObj = rawPermis && typeof rawPermis === 'object' ? rawPermis : {};
+            const strPermis = typeof rawPermis === 'string' ? rawPermis.trim() : '';
+            const numero = String(
+                strPermis ||
+                h.permisNumero ||
+                h.numPermis ||
+                h.permisNum ||
+                pObj.numero ||
+                pObj.num ||
+                ''
+            ).trim();
             const date = String(h.permisDate ?? h.datePermis ?? pObj.date ?? '').trim();
-            const photo = String(h.permisPhoto ?? pObj.photo ?? '').trim();
+            const photo = String(h.permisPhoto ?? h.photoPermis ?? pObj.photo ?? '').trim();
             const lockedByAdmin = Boolean(h.permisVerrouille ?? h.permisLocked ?? pObj.locked ?? false);
             return { numero, date, photo, lockedByAdmin };
         }
@@ -771,17 +818,7 @@
                 return;
             }
 
-            loggedHunterId = String(matched.id);
-            const payload = JSON.stringify({ hunterId: loggedHunterId });
-            try {
-                if ($('login-remember').checked) {
-                    localStorage.setItem(SESSION_HUNTER_KEY, payload);
-                    sessionStorage.removeItem(SESSION_HUNTER_KEY);
-                } else {
-                    sessionStorage.setItem(SESSION_HUNTER_KEY, payload);
-                    localStorage.removeItem(SESSION_HUNTER_KEY);
-                }
-            } catch (err) {}
+            persistHunterSession(matched);
 
             errEl.textContent = '';
             $('login-pin').value = '';
@@ -792,6 +829,8 @@
 
         function logoutHunter() {
             loggedHunterId = '';
+            loggedHunterLogin = '';
+            loggedHunterName = '';
             permitPhotoDraft = '';
             try {
                 localStorage.removeItem(SESSION_HUNTER_KEY);
@@ -1264,17 +1303,11 @@
 
             const updated = {
                 ...s.hunters[idx],
+                permis: num,
                 permisNumero: num,
                 permisDate: dtPermis,
                 permisPhoto: permitPhotoDraft || getPermitInfo(s.hunters[idx]).photo || '',
-                permisVerrouille: true,
-                permis: {
-                    ...(s.hunters[idx].permis || {}),
-                    numero: num,
-                    date: dtPermis,
-                    photo: permitPhotoDraft || getPermitInfo(s.hunters[idx]).photo || '',
-                    locked: true
-                }
+                permisVerrouille: true
             };
             s.hunters[idx] = updated;
             permitPhotoDraft = '';
@@ -1292,6 +1325,7 @@
             s.hunters[idx] = {
                 ...s.hunters[idx],
                 telephone: ($('acc-tel')?.value || '').trim(),
+                adresse: ($('acc-adr')?.value || '').trim(),
                 contactUrgence: ($('acc-urg')?.value || '').trim(),
                 assurance: ($('acc-assur')?.value || '').trim(),
                 validationSaison: ($('acc-valid')?.value || '').trim()
@@ -1581,6 +1615,7 @@
                 <div><b>Battues effectuées :</b> ${battues.length}</div>
                 <div><b>Poste du jour (${sessLabel(SESS)}) :</b> ${postObj ? `${E(postObj.numero)} ${E(postObj.nom || '')}` : 'Non posté'}</div>
                 <div><b>Permis :</b> ${permit.numero ? E(permit.numero) : (permit.photo ? 'Document joint' : 'Non renseigné')}</div>
+                ${h.adresse ? `<div><b>Adresse :</b> ${E(h.adresse)}</div>` : ''}
                 ${h.telephone ? `<div><b>Téléphone :</b> <a href="tel:${E(h.telephone)}" class="underline font-bold text-[#1b4332]">${E(h.telephone)}</a></div>` : ''}
             </div>
             <div class="space-y-1 max-h-56 overflow-y-auto">
@@ -1986,12 +2021,12 @@
                     <form onsubmit="savePermitOnce(event)" class="card space-y-2 ${locked ? '!bg-[#f9fbfa]' : ''}">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-extrabold text-sm text-[#10231b]">🪪 Permis de chasser</span>
-                            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full ${locked ? 'bg-amber-100 text-[#9a5b13]' : 'bg-emerald-100 text-[#1b4332]'}">${locked ? '🔒 Verrouillé (Admin seul)' : 'Editable 1 fois'}</span>
+                            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full ${locked ? 'bg-amber-100 text-[#9a5b13]' : 'bg-emerald-100 text-[#1b4332]'}">${locked ? '🔒 Enregistré (Admin)' : 'Editable 1 fois'}</span>
                         </div>
-                        <div class="text-xs text-slate-500">${locked ? 'Ce permis est enregistré et verrouillé. Seul l’administrateur peut le modifier à distance.' : 'Renseignez votre permis : une fois enregistré, il sera verrouillé et modifiable uniquement par l’administrateur.'}</div>
+                        <div class="text-xs text-slate-500">${locked ? 'Numéro et photo de permis enregistrés depuis votre fiche (modification par l’administrateur).' : 'Renseignez votre permis : une fois enregistré, il sera verrouillé et modifiable uniquement par l’administrateur.'}</div>
 
                         <label>Numéro de permis</label>
-                        <input id="permis-num" class="in" value="${E(permit.numero)}" placeholder="Ex. 066-123456-2026" ${locked ? 'disabled' : ''}>
+                        <input id="permis-num" class="in" value="${E(permit.numero)}" placeholder="Ex. 201406680094-04-A" ${locked ? 'disabled' : ''}>
 
                         <label>Date de validation / délivrance</label>
                         <input id="permis-date" type="date" class="in" value="${E(permit.date)}" ${locked ? 'disabled' : ''}>
@@ -2003,12 +2038,15 @@
                             <button type="submit" class="btn btn-accent w-full mt-2">Enregistrer et verrouiller mon permis</button>
                             <div id="permis-msg" class="text-xs font-extrabold text-[#9f2a2a]"></div>
                         ` : `
-                            ${permit.photo ? `<div class="pt-1"><label>Document / Photo du permis</label><img src="${E(permit.photo)}" onclick="openLb(this.src)" class="w-full h-40 object-cover rounded-xl border cursor-pointer"></div>` : ''}
+                            ${permit.photo ? `<div class="pt-1"><label>Photo du permis</label><img src="${E(permit.photo)}" onclick="openLb(this.src)" class="w-full h-44 object-cover rounded-xl border cursor-pointer"></div>` : ''}
                         `}
                     </form>
 
                     <form onsubmit="saveAccountExtras(event)" class="card space-y-2">
-                        <div class="font-extrabold text-sm text-[#10231b]">📋 Assurance &amp; coordonnées chasse</div>
+                        <div class="font-extrabold text-sm text-[#10231b]">📋 Adresse, assurance &amp; coordonnées</div>
+
+                        <label>Adresse</label>
+                        <input id="acc-adr" class="in" value="${E(me.adresse || '')}" placeholder="Ex. Mas de la Tour, 66500 Mosset">
 
                         <label>Assurance RC Chasse (compagnie / n° police)</label>
                         <input id="acc-assur" class="in" value="${E(me.assurance || '')}" placeholder="Ex. Groupama n° 987654">
