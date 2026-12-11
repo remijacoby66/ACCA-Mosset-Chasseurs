@@ -370,7 +370,8 @@
             battues: {},
             tags: [],
             boarSeasonTotal: 0,
-            kills: []
+            kills: [],
+            avisAcca: ''
         };
 
         try {
@@ -815,13 +816,14 @@
 
         function getSessionData(d = D, sn = SESS) {
             const rec = s.battues && s.battues[d];
-            if (!rec) return { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], hasExplicitRecord: false };
+            if (!rec) return { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', avisAcca: '', as: {}, trackers: [], hasExplicitRecord: false };
             if (rec.sessions && rec.sessions[sn]) {
                 const obj = rec.sessions[sn];
                 return {
                     zoneId: obj.zoneId || '',
                     secteur: obj.secteur || '',
                     consignes: obj.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste',
+                    avisAcca: obj.avisAcca || rec.avisAcca || '',
                     as: obj.as && typeof obj.as === 'object' ? obj.as : {},
                     trackers: Array.isArray(obj.trackers) ? obj.trackers : [],
                     hasExplicitRecord: true
@@ -831,6 +833,7 @@
                 zoneId: rec.zoneId || '',
                 secteur: rec.secteur || '',
                 consignes: rec.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste',
+                avisAcca: rec.avisAcca || '',
                 as: rec.as && typeof rec.as === 'object' ? rec.as : {},
                 trackers: Array.isArray(rec.trackers) ? rec.trackers : [],
                 hasExplicitRecord: true
@@ -1612,6 +1615,7 @@
             const hasZoneDefined = Boolean(zObj || (sd.secteur && sd.secteur.trim()));
             const zoneLabel = zObj ? zObj.nom : (sd.secteur || 'Zone non définie');
             const safetyText = sd.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
+            const accaText = (sd.avisAcca && sd.avisAcca.trim()) || (s.avisAcca && sd.avisAcca.trim()) || 'Consignes et avis de l’ACCA à respecter (règlement intérieur de battue, jours autorisés mercredis, samedis, dimanches et jours fériés, marquage/bagues et compte rendu au chef de battue).';
             const myPost = me ? getMyTodayPost(me.id, sd) : null;
             const isTrackerToday = me ? (sd.trackers || []).some(t => String(t.hunterId) === String(me.id)) : false;
             const dayInfo = getHuntDayInfo(D);
@@ -1668,6 +1672,12 @@
                     </div>
                     <div class="text-xs font-bold text-slate-600">Secteur : ${E(zoneLabel)} · ${E(dayInfo.label)}</div>
                     <div class="p-3 rounded-xl bg-white border border-[#9f2a2a]/25 font-extrabold text-sm text-[#10231b]">${E(safetyText)}</div>
+                    <div class="p-2.5 rounded-xl bg-white/90 border border-[#dce6df] text-xs text-slate-700 space-y-1">
+                        <div class="font-extrabold text-[#163829]">Règles fondamentales de sécurité en battue (SDGC 66)</div>
+                        <div>• <b>Angle des 30° :</b> aucun tir dans un cône de 30° de part et d'autre de la ligne des voisins, ni vers routes, chemins ou habitations.</div>
+                        <div>• <b>Tir fichant &amp; identification :</b> identifier formellement le gibier et s'assurer d'un tir fichant (jamais sur une crête ou vers la traque).</div>
+                        <div>• <b>Tenue, arme &amp; postes :</b> gilet/vêtement fluo visible, arme ouverte/déchargée hors poste et déplacements, signalisation des voies d'accès, maintien au poste jusqu'au signal de fin de battue.</div>
+                    </div>
                     <div class="flex flex-wrap gap-1.5 pt-0.5">
                         <a href="tel:112" class="btn btn-soft text-xs py-1.5 px-2.5">Urgences 112</a>
                         ${chiefPhone ? `<a href="tel:${E(chiefPhone)}" class="btn btn-soft text-xs py-1.5 px-2.5">Appeler Chef</a>` : ''}
@@ -1730,6 +1740,30 @@
                     </div>
                     <div class="space-y-1.5">${tagsSummary}</div>
                 </div>` : ''}
+
+                <div class="card space-y-2">
+                    <div class="font-extrabold text-sm text-[#10231b]">🏛️ Avis de l’ACCA &amp; Documents utiles (FDC 66)</div>
+                    <div class="p-2.5 rounded-xl bg-[#f4f8f5] border border-[#dce6df] text-xs space-y-1">
+                        <div class="font-extrabold text-[#163829]">Avis / consignes de l’ACCA</div>
+                        <div class="text-slate-700">${E(accaText)}</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-[#f9fbfa] border border-[#dce6df] text-xs space-y-1">
+                        <div class="font-extrabold text-[#163829]">Fédération des Chasseurs des Pyrénées-Orientales (FDC 66)</div>
+                        <div>47 avenue Jean-Giraudoux, BP 91021, 66101 Perpignan Cedex</div>
+                        <div>Tél. : <a href="tel:0468082141" class="underline font-bold text-[#1b4332]">04 68 08 21 41</a> · <a href="mailto:fdc66@fdc66.fr" class="underline font-bold text-[#1b4332]">fdc66@fdc66.fr</a></div>
+                        <div>Saison 2026-2027 (AP n° DDTM/SNAF/2026-149-0001) : ouverture le 13/09/2026, clôture le 28/02/2027 (battues mer., sam., dim. et jours fériés).</div>
+                    </div>
+                    <div class="space-y-1 text-xs">
+                        <div class="font-extrabold text-[#163829]">Documents &amp; liens utiles</div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <a href="https://www.fdc66.fr/" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1.5 px-2.5">Site FDC 66</a>
+                            <a href="https://www.fdc66.fr/reglementation/chasse/arretes/" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1.5 px-2.5">Arrêtés &amp; cartes 66</a>
+                            <a href="https://www.fdc66.fr/valider-son-permis/" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1.5 px-2.5">Valider son permis</a>
+                            <a href="https://www.fdc66.fr/contact/" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1.5 px-2.5">Contact FDC 66</a>
+                        </div>
+                        <div class="text-slate-600 pt-0.5">• Documents &amp; pièces à avoir avec soi : permis validé, assurance RC chasse, règlement/carnet de battue de l’ACCA, dispositifs de marquage (bracelets/bagues) et attestation sécurité décennale.</div>
+                    </div>
+                </div>
 
                 <div class="card flex items-center justify-between gap-2">
                     <div>
