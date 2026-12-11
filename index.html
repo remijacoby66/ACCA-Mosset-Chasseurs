@@ -224,7 +224,7 @@
         </div>
     </div>
 
-    <header class="relative w-full px-4 sm:px-6 py-3.5 text-white flex items-center justify-between gap-2 shrink-0" style="background:linear-gradient(135deg,#0f2e24,#2d6a4f);border-radius:0 0 24px 24px;box-shadow:0 6px 20px rgba(15, 46, 36, 0.22);z-index:5">
+    <header class="relative w-full px-4 sm:px-6 py-3.5 text-white flex items-center justify-between gap-2 shrink-0" style="background:linear-gradient(135deg,#0f2e24,#2d6a4f);border-radius:0 0 24px 24px;box-shadow:0 6px 20px rgba(15, 46, 36, 0.22);z-index:20">
         <div class="flex items-center gap-3 min-w-0">
             <div class="catalan-badge w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl shrink-0">
                 <span>🐗</span>
@@ -235,15 +235,31 @@
             </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-            <span id="fb-badge" class="hidden md:inline-block top-ctrl">● Direct</span>
-            <input type="date" id="dt" class="top-ctrl w-[116px] sm:w-auto" style="color-scheme:dark">
+            <input type="date" id="dt" class="top-ctrl w-[112px] sm:w-auto" style="color-scheme:dark">
             <select id="ses-sel" class="top-ctrl" onchange="SESS=this.value;renderAll()">
                 <option value="1" class="text-slate-900">Matin</option>
                 <option value="2" class="text-slate-900">Après-midi</option>
             </select>
-            <button type="button" onclick="logoutHunter()" class="top-ctrl !bg-white/20 hover:!bg-white/30" title="Changer de chasseur">PIN / Quitter</button>
+            <button type="button" id="notif-top-btn" onclick="openPersonalNotifModal()" class="top-ctrl relative !bg-amber-500/25 !border-amber-200/50 flex items-center gap-1" title="Mes notifications">
+                <span>🔔</span>
+                <span class="hidden sm:inline">Notif</span>
+                <span id="notif-badge-count" class="px-1.5 py-0.2 rounded-full bg-[#dc2626] text-white text-[10px] font-extrabold">0</span>
+            </button>
+            <button type="button" onclick="logoutHunter()" class="top-ctrl !bg-white/20 hover:!bg-white/30" title="Changer de chasseur">Quitter</button>
         </div>
     </header>
+
+    <!-- Gros bandeau d'alerte collective à l'arrivée sur l'application -->
+    <div id="collective-hero-banner" class="hidden mx-2 mt-2 p-3.5 rounded-2xl bg-[#9f2a2a] text-white border-2 border-red-200 shadow-xl shrink-0" style="z-index:15">
+        <div class="flex items-start justify-between gap-2">
+            <div>
+                <div class="font-extrabold text-sm sm:text-base tracking-tight">📢 MESSAGE COLLECTIF DU JOUR</div>
+                <div id="collective-hero-meta" class="text-[11px] font-bold text-red-100 mt-0.5"></div>
+            </div>
+            <button type="button" onclick="dismissCollectiveBanner()" class="px-2.5 py-1 rounded-xl bg-white/20 hover:bg-white/30 border border-white/40 text-xs font-extrabold shrink-0">✕ Supprimer</button>
+        </div>
+        <div id="collective-hero-msg" class="mt-2 text-xs sm:text-sm font-bold whitespace-pre-wrap leading-snug bg-black/15 rounded-xl p-2.5"></div>
+    </div>
 
     <main class="flex-1 relative overflow-hidden min-h-0">
         <section id="v-carte" class="absolute inset-0">
@@ -307,6 +323,10 @@
         const STORAGE_KEY = 'acca_mosset_v3';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
         const BIOMETRIC_CREDS_KEY = 'acca_mosset_biometric_v1';
+        const DISMISSED_ALERTS_KEY = 'acca_mosset_hunter_dismissed_alerts_v1';
+        const READ_NOTIFS_KEY = 'acca_mosset_hunter_read_notifs_v1';
+        const DELETED_NOTIFS_KEY = 'acca_mosset_hunter_deleted_notifs_v1';
+
         const $ = id => document.getElementById(id);
         const E = t => String(t ?? '').replace(/[&<>"']/g, c => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -372,7 +392,9 @@
             tags: [],
             boarSeasonTotal: 0,
             kills: [],
-            avisAcca: ''
+            avisAcca: '',
+            hunterAlerts: [],
+            hunterNotifications: {}
         };
 
         try {
@@ -388,6 +410,157 @@
                 if (savedSess.fullName) loggedHunterName = String(savedSess.fullName);
             }
         } catch (e) {}
+
+        function readHunterScopedSet(baseKey, hid) {
+            if (!hid) return new Set();
+            try {
+                const raw = JSON.parse(localStorage.getItem(`${baseKey}_${hid}`) || '[]');
+                return new Set(Array.isArray(raw) ? raw : []);
+            } catch (e) {
+                return new Set();
+            }
+        }
+
+        function writeHunterScopedSet(baseKey, hid, setObj) {
+            if (!hid) return;
+            try {
+                localStorage.setItem(`${baseKey}_${hid}`, JSON.stringify(Array.from(setObj)));
+            } catch (e) {}
+        }
+
+        function getMyPersonalNotifications(me) {
+            if (!me) return [];
+            const hid = String(me.id);
+            const deleted = readHunterScopedSet(DELETED_NOTIFS_KEY, hid);
+            const read = readHunterScopedSet(READ_NOTIFS_KEY, hid);
+            const mapNotifs = (s.hunterNotifications && typeof s.hunterNotifications === 'object') ? s.hunterNotifications : {};
+            const rawList = Array.isArray(mapNotifs[hid]) ? [...mapNotifs[hid]] : [];
+
+            const sd = getSessionData(D, SESS);
+            const myPost = getMyTodayPost(hid, sd);
+            const isTr = (sd.trackers || []).some(t => String(t.hunterId) === hid);
+            const zObj = (s.zones || []).find(z => String(z.id) === String(sd.zoneId));
+            const zoneLabel = zObj ? zObj.nom : (sd.secteur || '');
+            if ((myPost || isTr || zoneLabel) && !rawList.some(x => x && x.id === `live_${D}_${SESS}_${hid}`)) {
+                rawList.unshift({
+                    id: `live_${D}_${SESS}_${hid}`,
+                    date: D,
+                    dateFr: fd(D),
+                    sessionLabel: sessLabel(SESS),
+                    zone: zoneLabel || 'Zone du jour',
+                    post: myPost ? `${myPost.numero}${myPost.nom ? ' – ' + myPost.nom : ''}` : (isTr ? 'Traqueur' : 'Non posté'),
+                    message: sd.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste',
+                    createdAt: 'Séance active'
+                });
+            }
+
+            return rawList
+                .filter(n => n && n.id && !deleted.has(String(n.id)))
+                .map(n => ({ ...n, unread: !read.has(String(n.id)) }));
+        }
+
+        function updateCollectiveAndNotifUi(me) {
+            const hero = $('collective-hero-banner');
+            const badge = $('notif-badge-count');
+            if (!me) {
+                if (hero) hero.classList.add('hidden');
+                if (badge) badge.textContent = '0';
+                return;
+            }
+            const hid = String(me.id);
+            const dismissed = readHunterScopedSet(DISMISSED_ALERTS_KEY, hid);
+            const alerts = Array.isArray(s.hunterAlerts) ? s.hunterAlerts.filter(Boolean) : [];
+            const activeAlert = alerts.find(a => a && a.id && a.message && !dismissed.has(String(a.id))) || null;
+
+            if (hero) {
+                if (activeAlert) {
+                    const metaParts = [
+                        activeAlert.dateFr || '',
+                        activeAlert.sessionLabel || '',
+                        activeAlert.zone ? `Zone : ${activeAlert.zone}` : '',
+                        activeAlert.sentAt ? `Envoyé à ${activeAlert.sentAt}` : ''
+                    ].filter(Boolean);
+                    $('collective-hero-meta').textContent = metaParts.join(' · ');
+                    $('collective-hero-msg').textContent = activeAlert.message;
+                    hero.dataset.alertId = String(activeAlert.id);
+                    hero.classList.remove('hidden');
+                } else {
+                    hero.classList.add('hidden');
+                }
+            }
+
+            const myNotifs = getMyPersonalNotifications(me);
+            const unread = myNotifs.filter(x => x.unread).length;
+            if (badge) badge.textContent = String(unread);
+        }
+
+        function dismissCollectiveBanner() {
+            const me = getCurrentHunter();
+            const hero = $('collective-hero-banner');
+            const alertId = hero?.dataset?.alertId || '';
+            if (me && alertId) {
+                const dismissed = readHunterScopedSet(DISMISSED_ALERTS_KEY, String(me.id));
+                dismissed.add(alertId);
+                writeHunterScopedSet(DISMISSED_ALERTS_KEY, String(me.id), dismissed);
+            }
+            if (hero) hero.classList.add('hidden');
+        }
+
+        function markPersonalNotifRead(nid) {
+            const me = getCurrentHunter();
+            if (!me || !nid) return;
+            const hid = String(me.id);
+            const read = readHunterScopedSet(READ_NOTIFS_KEY, hid);
+            read.add(String(nid));
+            writeHunterScopedSet(READ_NOTIFS_KEY, hid, read);
+            updateCollectiveAndNotifUi(me);
+        }
+
+        function deletePersonalNotif(nid) {
+            const me = getCurrentHunter();
+            if (!me || !nid) return;
+            const hid = String(me.id);
+            const deleted = readHunterScopedSet(DELETED_NOTIFS_KEY, hid);
+            deleted.add(String(nid));
+            writeHunterScopedSet(DELETED_NOTIFS_KEY, hid, deleted);
+            updateCollectiveAndNotifUi(me);
+            openPersonalNotifModal();
+        }
+
+        function openPersonalNotifModal() {
+            const me = getCurrentHunter();
+            if (!me) return;
+            const hid = String(me.id);
+            const list = getMyPersonalNotifications(me);
+            const read = readHunterScopedSet(READ_NOTIFS_KEY, hid);
+            list.forEach(n => read.add(String(n.id)));
+            writeHunterScopedSet(READ_NOTIFS_KEY, hid, read);
+            updateCollectiveAndNotifUi(me);
+
+            $('mc').innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h3 class="font-extrabold text-lg text-[#10231b]">🔔 Mes notifications</h3>
+                        <div class="text-xs font-bold text-[#2d6a4f]">${E(hn(me))} · Poste, zones chassées &amp; alertes</div>
+                    </div>
+                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
+                </div>
+                <div class="space-y-2 max-h-80 overflow-y-auto pt-1">
+                    ${list.length ? list.map(n => `
+                        <div class="p-3 rounded-2xl bg-[#f4f8f5] border border-[#dce6df] space-y-1 text-xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-extrabold text-[#163829]">${E(n.dateFr || '')}${n.sessionLabel ? ` · ${E(n.sessionLabel)}` : ''}${n.createdAt ? ` (${E(n.createdAt)})` : ''}</span>
+                                <button type="button" onclick="deletePersonalNotif('${E(n.id)}')" class="px-2 py-0.5 rounded-lg bg-white border border-[#d5e0d8] text-[11px] font-extrabold text-[#9f2a2a]">Supprimer</button>
+                            </div>
+                            ${n.post ? `<div><b>Mon poste :</b> <span class="text-[#1b4332] font-extrabold">${E(n.post)}</span></div>` : ''}
+                            ${n.zone ? `<div><b>Zone chassée :</b> <span class="font-extrabold">${E(n.zone)}</span></div>` : ''}
+                            ${n.message ? `<div class="pt-1 text-slate-700 whitespace-pre-wrap">${E(n.message)}</div>` : ''}
+                        </div>
+                    `).join('') : '<div class="text-xs text-slate-400 py-4 text-center">Aucune notification personnelle pour le moment.</div>'}
+                </div>
+            `;
+            $('modal').classList.remove('hidden');
+        }
 
         function persistHunterSession(h) {
             if (!h) return;
@@ -641,23 +814,10 @@
             });
         }
 
-        function setFbBadge(txt, err = false) {
-            const b = $('fb-badge');
-            if (!b) return;
-            b.textContent = txt;
-            b.className = 'hidden md:inline-block top-ctrl ' + (err ? '!bg-[#9f2a2a]/85 !border-white/40' : '');
-        }
-
         function saveState() {
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
-            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                setFbBadge('Hors-ligne', false);
-                return;
-            }
-            setFbBadge('Synchro...', false);
-            fbRef.set(s)
-                .then(() => setFbBadge('● Direct', false))
-                .catch(() => setFbBadge('Hors-ligne', false));
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+            fbRef.set(s).catch(() => {});
         }
 
         fbRef.on('value', snap => {
@@ -671,18 +831,17 @@
                     hunters: Array.isArray(remote.hunters) ? remote.hunters.filter(Boolean) : [],
                     kills: Array.isArray(remote.kills) ? remote.kills.filter(Boolean) : [],
                     tags: Array.isArray(remote.tags) ? remote.tags.filter(Boolean) : [],
+                    hunterAlerts: Array.isArray(remote.hunterAlerts) ? remote.hunterAlerts.filter(Boolean) : [],
+                    hunterNotifications: remote.hunterNotifications && typeof remote.hunterNotifications === 'object' ? remote.hunterNotifications : {},
                     battues: remote.battues && typeof remote.battues === 'object' ? remote.battues : {},
                     mossetPts: Array.isArray(remote.mossetPts) && remote.mossetPts.length >= 3 ? remote.mossetPts : MOS.map(p => [...p])
                 };
                 try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
-                setFbBadge('● Direct', false);
                 renderLoginSelect();
                 syncMapLayers();
                 renderAll();
-            } else {
-                setFbBadge('● Direct', false);
             }
-        }, () => setFbBadge('Hors-ligne', false));
+        });
 
         const sessLabel = (sn = SESS) => sn == '2' ? 'Après-midi' : 'Matin';
         const fd = iso => iso ? iso.split('-').reverse().join('/') : '';
@@ -1641,6 +1800,7 @@
         function renderAll() {
             updateLoginVisibility();
             const me = getCurrentHunter();
+            updateCollectiveAndNotifUi(me);
             $('ttl').textContent = s.name || 'ACCA MOSSET';
             $('dt').value = D;
             $('ses-sel').value = SESS;
@@ -2081,9 +2241,6 @@
                 renderAll();
             }
         };
-        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-            setFbBadge('Hors-ligne', false);
-        }
         syncSessionForDate(D);
         renderLoginSelect();
         updateLoginVisibility();
