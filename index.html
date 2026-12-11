@@ -120,6 +120,17 @@
             padding: 2px 7px;
             border-radius: 7px;
         }
+        .pm-mini b {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 99px;
+            color: #fff;
+            border: 1.5px solid #fff;
+            font: 800 10px Manrope, sans-serif;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+            transform: translate(-50%, -50%);
+            white-space: nowrap;
+        }
         .zone-lbl {
             transform: translate(-50%, -50%);
             width: max-content;
@@ -340,6 +351,7 @@
         let permitPhotoDraft = '';
         let loggedHunterId = '';
         let map, curBase, BL, ZL, TL, ML, mosPoly;
+        let miniMap = null;
 
         let s = {
             name: 'ACCA MOSSET',
@@ -886,6 +898,115 @@
             return hasAdminZone && meAssigned;
         }
 
+        function goToZoneOnMap(zid) {
+            if (zid) selectedZoneFilter = String(zid);
+            go('carte');
+            setTimeout(() => {
+                syncMapLayers();
+                const targetZ = (s.zones || []).find(z => String(z.id) === String(selectedZoneFilter));
+                if (targetZ && Array.isArray(targetZ.pts) && targetZ.pts.length >= 3 && map) {
+                    map.fitBounds(L.latLngBounds(targetZ.pts), { padding: [24, 24] });
+                } else if (map) {
+                    map.invalidateSize();
+                }
+            }, 120);
+        }
+
+        function renderInfosZonePreview(sd) {
+            const el = $('infos-zone-map');
+            if (!el) return;
+            if (miniMap) {
+                miniMap.remove();
+                miniMap = null;
+            }
+            if (typeof L === 'undefined') return;
+
+            const activeZ = selectedZoneFilter || sd.zoneId || '';
+            const zonesToShow = s.showAllZones
+                ? (s.zones || [])
+                : (activeZ ? (s.zones || []).filter(z => String(z.id) === String(activeZ)) : []);
+
+            const postsToShow = activeZ
+                ? (s.postes || []).filter(p => posteZones(p).map(String).includes(String(activeZ)))
+                : (s.postes || []);
+
+            const trackersToShow = (sd.trackers || []).filter(tr =>
+                !activeZ || !tr.zoneId || String(tr.zoneId) === String(activeZ)
+            );
+
+            miniMap = L.map(el, {
+                zoomControl: false,
+                attributionControl: false,
+                dragging: false,
+                scrollWheelZoom: false,
+                doubleClickZoom: false,
+                boxZoom: false,
+                keyboard: false,
+                touchZoom: false
+            });
+
+            L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 20 }).addTo(miniMap);
+
+            if (s.showMosset && Array.isArray(s.mossetPts) && s.mossetPts.length >= 3) {
+                L.polygon(s.mossetPts, {
+                    color: '#1b4332',
+                    weight: 2,
+                    opacity: 0.8,
+                    fillColor: '#2d6a4f',
+                    fillOpacity: 0.05,
+                    interactive: false
+                }).addTo(miniMap);
+            }
+
+            const boundsPts = [];
+            zonesToShow.forEach(z => {
+                if (!Array.isArray(z.pts) || z.pts.length < 3) return;
+                L.polygon(z.pts, {
+                    color: z.col || '#16a34a',
+                    weight: 2.5,
+                    fillOpacity: 0.2,
+                    interactive: false
+                }).addTo(miniMap);
+                z.pts.forEach(pt => boundsPts.push(pt));
+            });
+
+            trackersToShow.forEach(tr => {
+                if (!tr.lat || !tr.lng) return;
+                boundsPts.push([tr.lat, tr.lng]);
+                L.circleMarker([tr.lat, tr.lng], {
+                    radius: 5,
+                    color: '#fff',
+                    weight: 1.5,
+                    fillColor: '#2563eb',
+                    fillOpacity: 1,
+                    interactive: false
+                }).addTo(miniMap);
+            });
+
+            postsToShow.forEach(p => {
+                if (!p.lat || !p.lng) return;
+                boundsPts.push([p.lat, p.lng]);
+                const hid = (sd.as || {})[p.id];
+                const isMe = loggedHunterId && String(hid) === String(loggedHunterId);
+                const bg = isMe ? '#0f766e' : (hid ? '#ea580c' : '#16a34a');
+                L.marker([p.lat, p.lng], {
+                    interactive: false,
+                    icon: L.divIcon({
+                        className: 'lf',
+                        iconSize: [0, 0],
+                        html: `<div class="pm-mini"><b style="background:${bg}">${E(p.numero)}${isMe ? '★' : ''}</b></div>`
+                    })
+                }).addTo(miniMap);
+            });
+
+            if (boundsPts.length) {
+                miniMap.fitBounds(L.latLngBounds(boundsPts), { padding: [18, 18] });
+            } else {
+                miniMap.setView([42.675, 2.314], 12);
+            }
+            setTimeout(() => { if (miniMap) miniMap.invalidateSize(); }, 80);
+        }
+
         function openSeasonBoardModal(filterSp = '') {
             const start = s.season || '1900-01-01';
             const end = s.seasonEnd || '2999-12-31';
@@ -1344,6 +1465,7 @@
 
             const sd = getSessionData(D, SESS);
             const zObj = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));
+            const hasZoneDefined = Boolean(zObj || (sd.secteur && sd.secteur.trim()));
             const zoneLabel = zObj ? zObj.nom : (sd.secteur || 'Zone non définie');
             const safetyText = sd.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
             const myPost = me ? getMyTodayPost(me.id, sd) : null;
@@ -1369,14 +1491,27 @@
             const chiefPhone = getChiefPhone();
             const upcomingDays = getUpcomingHuntDays(D, 5);
 
+            const zonePostsCount = hasZoneDefined
+                ? (sd.zoneId
+                    ? (s.postes || []).filter(p => posteZones(p).map(String).includes(String(sd.zoneId))).length
+                    : (s.postes || []).length)
+                : 0;
+
             const tagsSummary = Array.isArray(s.tags) && s.tags.length
                 ? s.tags.map(t => {
                     const qA = Number(t.q) || 0;
                     const qO = Number(t.o) || 0;
                     const kA = seasonKillsAll.filter(x => x.code === t.c && x.src !== 'O' && x.sp !== 'Sanglier').length;
                     const kO = seasonKillsAll.filter(x => x.code === t.c && x.src === 'O' && x.sp !== 'Sanglier').length;
-                    const rem = Math.max(0, qA - kA) + Math.max(0, qO - kO);
-                    return `<span class="px-2 py-0.5 rounded-lg bg-[#f4f8f5] border border-[#dce6df] text-[11px] font-bold text-[#10231b]">${E(t.c)} : <b>${rem}</b> rest.</span>`;
+                    const remA = Math.max(0, qA - kA);
+                    const remO = Math.max(0, qO - kO);
+                    return `<div class="p-2 rounded-xl bg-[#f4f8f5] border border-[#dce6df] text-xs flex items-center justify-between gap-2">
+                        <div class="font-extrabold text-[#10231b]">${E(t.c)}${t.n ? ` <span class="text-slate-500 font-semibold">· ${E(t.n)}</span>` : ''}</div>
+                        <div class="text-right font-extrabold shrink-0">
+                            <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-[#1b4332]">ACCA : ${remA}</span>
+                            <span class="px-2 py-0.5 rounded-lg bg-amber-100 text-[#9a5b13] ml-1">ONF : ${remO}</span>
+                        </div>
+                    </div>`;
                 }).join('')
                 : '';
 
@@ -1394,6 +1529,21 @@
                         ${chiefPhone ? `<a href="sms:${E(chiefPhone)}" class="btn btn-soft text-xs py-1.5 px-2.5">SMS Chef</a>` : ''}
                     </div>
                 </div>
+
+                ${hasZoneDefined ? `
+                    <div class="card space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <div class="font-extrabold text-sm text-[#10231b]">🗺️ Aperçu de la zone · ${E(zoneLabel)}</div>
+                                <div class="text-[11px] font-bold text-slate-500">${zonePostsCount} poste(s) · Touchez la carte pour ouvrir en grand</div>
+                            </div>
+                            <button type="button" onclick="goToZoneOnMap('${E(sd.zoneId || '')}')" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">Carte</button>
+                        </div>
+                        <div onclick="goToZoneOnMap('${E(sd.zoneId || '')}')" class="relative w-full h-44 rounded-2xl overflow-hidden border border-[#d5e0d8] cursor-pointer">
+                            <div id="infos-zone-map" class="w-full h-full"></div>
+                        </div>
+                    </div>
+                ` : ''}
 
                 <div class="card space-y-2">
                     <div class="flex items-center justify-between gap-2">
@@ -1430,10 +1580,10 @@
 
                 ${tagsSummary ? `<div class="card space-y-1.5">
                     <div class="flex items-center justify-between">
-                        <span class="font-extrabold text-xs text-[#163829]">Bagues restantes (Saison ${E(s.seasonLabel || '')})</span>
+                        <span class="font-extrabold text-xs text-[#163829]">Bagues restantes ACCA / ONF (Saison ${E(s.seasonLabel || '')})</span>
                         <button type="button" onclick="openSeasonBoardModal()" class="text-[11px] font-extrabold text-[#9a5b13] underline">Voir bilan</button>
                     </div>
-                    <div class="flex flex-wrap gap-1.5">${tagsSummary}</div>
+                    <div class="space-y-1.5">${tagsSummary}</div>
                 </div>` : ''}
 
                 <div class="card space-y-1.5">
@@ -1453,6 +1603,10 @@
                     <div class="text-xs text-slate-600">• Vous pouvez déclarer un prélèvement uniquement sur votre propre poste affecté.</div>
                 </div>
             `;
+
+            if (tab === 'infos' && hasZoneDefined) {
+                renderInfosZonePreview(sd);
+            }
 
             const todayKills = (s.kills || []).filter(k => k && k.date === D).slice().reverse();
             $('v-prelevement').innerHTML = `<div class="card space-y-2">
