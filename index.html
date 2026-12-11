@@ -346,6 +346,7 @@
 
         let COMMUNES_66 = [
             { code: '66144', nom: 'Mosset', cp: '66500', lat: 42.675, lng: 2.314 },
+            { code: '66053', nom: 'Conat', cp: '66360', lat: 42.6167, lng: 2.3611 },
             { code: '66136', nom: 'Perpignan', cp: '66000', lat: 42.6986, lng: 2.8956 },
             { code: '66037', nom: 'Canet-en-Roussillon', cp: '66140', lat: 42.7056, lng: 3.0083 },
             { code: '66008', nom: 'Argelès-sur-Mer', cp: '66700', lat: 42.5472, lng: 3.0219 },
@@ -381,6 +382,17 @@
             return new Date(y || now.getFullYear(), (m || 1) - 1, dayNum || 1);
         };
 
+        const emptyCommuneSpace = () => ({
+            hunters: [],
+            zones: [],
+            postes: [],
+            battues: {},
+            kills: [],
+            boarSeasonTotal: 0,
+            hunterAlerts: [],
+            hunterNotifications: {}
+        });
+
         let D = toIsoLocal(now);
         let SESS = now.getHours() >= 12 ? '2' : '1';
         let tab = 'carte';
@@ -409,6 +421,9 @@
             showMosset: true,
             showAllZones: false,
             mossetPts: MOS.map(p => [...p]),
+            communesData: {
+                '66144': emptyCommuneSpace()
+            },
             postes: [],
             zones: [],
             hunters: [],
@@ -427,6 +442,39 @@
             if (local && typeof local === 'object') s = { ...s, ...local };
         } catch (e) {}
 
+        function ensureCommuneSpace(code = s.activeCommune || '66144') {
+            if (!s.communesData || typeof s.communesData !== 'object') s.communesData = {};
+            const key = String(code || '66144');
+            if (!s.communesData[key]) {
+                if (key === '66144' && ((Array.isArray(s.hunters) && s.hunters.length) || (Array.isArray(s.zones) && s.zones.length) || (Array.isArray(s.postes) && s.postes.length))) {
+                    s.communesData[key] = {
+                        hunters: [...(s.hunters || [])],
+                        zones: [...(s.zones || [])],
+                        postes: [...(s.postes || [])],
+                        battues: { ...(s.battues || {}) },
+                        kills: [...(s.kills || [])],
+                        boarSeasonTotal: Number(s.boarSeasonTotal) || 0,
+                        hunterAlerts: [...(s.hunterAlerts || [])],
+                        hunterNotifications: { ...(s.hunterNotifications || {}) }
+                    };
+                } else {
+                    s.communesData[key] = emptyCommuneSpace();
+                }
+            }
+            const space = s.communesData[key];
+            if (!Array.isArray(space.hunters)) space.hunters = [];
+            if (!Array.isArray(space.zones)) space.zones = [];
+            if (!Array.isArray(space.postes)) space.postes = [];
+            if (!space.battues || typeof space.battues !== 'object') space.battues = {};
+            if (!Array.isArray(space.kills)) space.kills = [];
+            if (space.boarSeasonTotal == null) space.boarSeasonTotal = 0;
+            if (!Array.isArray(space.hunterAlerts)) space.hunterAlerts = [];
+            if (!space.hunterNotifications || typeof space.hunterNotifications !== 'object') space.hunterNotifications = {};
+            return space;
+        }
+
+        const cSpace = () => ensureCommuneSpace(s.activeCommune || '66144');
+
         try {
             const savedSess = JSON.parse(localStorage.getItem(SESSION_HUNTER_KEY) || sessionStorage.getItem(SESSION_HUNTER_KEY) || 'null');
             if (savedSess) {
@@ -439,8 +487,12 @@
                         nom: String(savedSess.nom || ''),
                         communes: Array.isArray(savedSess.communes) ? savedSess.communes : []
                     };
+                    if (loggedChiefAccount.communes.length) {
+                        s.activeCommune = loggedChiefAccount.communes[0];
+                    }
                 } else {
                     loggedRoleType = 'hunter';
+                    if (savedSess.communeCode) s.activeCommune = savedSess.communeCode;
                     if (savedSess.hunterId) loggedHunterId = String(savedSess.hunterId);
                     if (savedSess.login) loggedHunterLogin = String(savedSess.login);
                     if (savedSess.fullName) loggedHunterName = String(savedSess.fullName);
@@ -448,11 +500,16 @@
             }
         } catch (e) {}
 
+        function getActiveCommuneObj() {
+            const q = stripAccents(s.activeCommune || '66144');
+            return COMMUNES_66.find(c => stripAccents(c.code) === q || stripAccents(c.nom) === q)
+                || COMMUNES_66.find(c => c.code === '66144')
+                || { code: '66144', nom: 'Mosset', cp: '66500', lat: 42.675, lng: 2.314 };
+        }
+
         function getVillageTitle() {
-            const rawName = String(s.name || '').trim();
-            if (!rawName || stripAccents(rawName) === 'acca mosset') return 'Battue – Mosset';
-            if (stripAccents(rawName).startsWith('battue')) return rawName;
-            return `Battue – ${rawName}`;
+            const cObj = getActiveCommuneObj();
+            return `Battue – ${cObj ? cObj.nom : 'Mosset'}`;
         }
 
         function findCommuneByNameOrCode(val) {
@@ -464,31 +521,40 @@
         function populateLoginPlaces() {
             const sel = $('login-place-sel');
             if (!sel) return;
-            const currentName = String(s.name || 'Mosset').trim() || 'Mosset';
-            const list = [...COMMUNES_66];
-            if (!list.some(c => stripAccents(c.nom) === stripAccents(currentName))) {
-                list.unshift({ code: s.activeCommune || '66144', nom: currentName, cp: '', lat: 42.675, lng: 2.314 });
-            }
+            const cObj = getActiveCommuneObj();
+            const currentName = cObj ? cObj.nom : 'Mosset';
+            const lockedChief = isChiefLoggedIn() && Array.isArray(loggedChiefAccount?.communes) && loggedChiefAccount.communes.length > 0;
+            const list = lockedChief
+                ? COMMUNES_66.filter(c => loggedChiefAccount.communes.includes(c.code))
+                : [...COMMUNES_66];
+            if (!list.length) list.push(cObj);
             sel.innerHTML = list.map(c =>
                 `<option value="${E(c.nom)}" ${stripAccents(c.nom) === stripAccents(currentName) ? 'selected' : ''}>${E(c.nom)}${c.cp ? ' (' + E(c.cp) + ')' : ''}</option>`
             ).join('');
+            sel.disabled = Boolean(lockedChief);
         }
 
         function onSelectLoginPlace(placeName) {
+            if (isChiefLoggedIn() && Array.isArray(loggedChiefAccount?.communes) && loggedChiefAccount.communes.length) {
+                populateLoginPlaces();
+                return;
+            }
             const cleanName = String(placeName || '').trim() || 'Mosset';
-            s.name = cleanName;
-            const comm = findCommuneByNameOrCode(cleanName);
-            if (comm) {
-                s.activeCommune = comm.code;
-                if (map && comm.lat && comm.lng) {
-                    map.setView([comm.lat, comm.lng], 13);
-                }
+            const comm = findCommuneByNameOrCode(cleanName) || { code: '66144', nom: 'Mosset', lat: 42.675, lng: 2.314 };
+            s.activeCommune = comm.code;
+            s.name = comm.nom;
+            selectedZoneFilter = '';
+            bilanHunterId = '';
+            ensureCommuneSpace(comm.code);
+            if (map && comm.lat && comm.lng) {
+                map.setView([comm.lat, comm.lng], 13);
             }
             saveState();
             const titleStr = getVillageTitle();
             document.title = titleStr;
             if ($('ttl')) $('ttl').textContent = titleStr;
             if ($('login-club')) $('login-club').textContent = titleStr;
+            renderLoginSelect();
         }
 
         async function loadCommunes66() {
@@ -532,7 +598,7 @@
             }
             if ($('login-role-sub')) {
                 $('login-role-sub').textContent = loginRoleMode === 'chief'
-                    ? 'Connexion Chef de battue · Code chef / mot de passe'
+                    ? 'Connexion Chef de battue · Accès limité à sa commune'
                     : 'Connexion Chasseur · Code PIN';
             }
             if ($('login-id-lbl')) {
@@ -549,7 +615,7 @@
             if (pinInp) {
                 pinInp.value = '';
                 pinInp.inputMode = loginRoleMode === 'chief' ? 'text' : 'numeric';
-                pinInp.placeholder = loginRoleMode === 'chief' ? 'Ex. CHEF-4829' : '••••';
+                pinInp.placeholder = loginRoleMode === 'chief' ? 'Code chef ou mdp' : '••••';
             }
             if ($('login-err')) $('login-err').textContent = '';
             renderLoginSelect();
@@ -558,7 +624,7 @@
         function readHunterScopedSet(baseKey, hid) {
             if (!hid) return new Set();
             try {
-                const raw = JSON.parse(localStorage.getItem(`${baseKey}_${hid}`) || '[]');
+                const raw = JSON.parse(localStorage.getItem(`${baseKey}_${s.activeCommune || '66144'}_${hid}`) || '[]');
                 return new Set(Array.isArray(raw) ? raw : []);
             } catch (e) {
                 return new Set();
@@ -568,7 +634,7 @@
         function writeHunterScopedSet(baseKey, hid, setObj) {
             if (!hid) return;
             try {
-                localStorage.setItem(`${baseKey}_${hid}`, JSON.stringify(Array.from(setObj)));
+                localStorage.setItem(`${baseKey}_${s.activeCommune || '66144'}_${hid}`, JSON.stringify(Array.from(setObj)));
             } catch (e) {}
         }
 
@@ -578,18 +644,19 @@
         }
 
         function getMyPersonalNotifications(me) {
+            const space = cSpace();
             const scopeId = getActiveScopeId(me);
             if (!scopeId) return [];
             const deleted = readHunterScopedSet(DELETED_NOTIFS_KEY, scopeId);
             const read = readHunterScopedSet(READ_NOTIFS_KEY, scopeId);
-            const mapNotifs = (s.hunterNotifications && typeof s.hunterNotifications === 'object') ? s.hunterNotifications : {};
+            const mapNotifs = (space.hunterNotifications && typeof space.hunterNotifications === 'object') ? space.hunterNotifications : {};
             const targetKey = isChiefLoggedIn() ? loggedChiefAccount.id : String(me.id);
             const rawList = Array.isArray(mapNotifs[targetKey]) ? [...mapNotifs[targetKey]] : [];
 
             const sd = getSessionData(D, SESS);
             const myPost = me ? getMyTodayPost(me.id, sd) : null;
             const isTr = me ? (sd.trackers || []).some(t => String(t.hunterId) === String(me.id)) : false;
-            const zObj = (s.zones || []).find(z => String(z.id) === String(sd.zoneId));
+            const zObj = (space.zones || []).find(z => String(z.id) === String(sd.zoneId));
             const zoneLabel = zObj ? zObj.nom : (sd.secteur || '');
             if ((myPost || isTr || zoneLabel || isChiefLoggedIn()) && !rawList.some(x => x && x.id === `live_${D}_${SESS}_${scopeId}`)) {
                 rawList.unshift({
@@ -597,7 +664,7 @@
                     date: D,
                     dateFr: fd(D),
                     sessionLabel: sessLabel(SESS),
-                    zone: zoneLabel || (s.name || 'Mosset'),
+                    zone: zoneLabel || getActiveCommuneObj().nom,
                     post: isChiefLoggedIn() ? 'Chef de battue' : (myPost ? `${myPost.numero}${myPost.nom ? ' – ' + myPost.nom : ''}` : (isTr ? 'Traqueur' : 'Non posté')),
                     message: sd.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste',
                     createdAt: 'Séance active'
@@ -610,6 +677,7 @@
         }
 
         function updateCollectiveAndNotifUi(me) {
+            const space = cSpace();
             const hero = $('collective-hero-banner');
             const badge = $('notif-badge-count');
             const scopeId = getActiveScopeId(me);
@@ -619,7 +687,7 @@
                 return;
             }
             const dismissed = readHunterScopedSet(DISMISSED_ALERTS_KEY, scopeId);
-            const alerts = Array.isArray(s.hunterAlerts) ? s.hunterAlerts.filter(Boolean) : [];
+            const alerts = Array.isArray(space.hunterAlerts) ? space.hunterAlerts.filter(Boolean) : [];
             const activeAlert = alerts.find(a => a && a.id && a.message && !dismissed.has(String(a.id))) || null;
 
             if (hero) {
@@ -657,16 +725,6 @@
             if (hero) hero.classList.add('hidden');
         }
 
-        function markPersonalNotifRead(nid) {
-            const me = getCurrentHunter();
-            const scopeId = getActiveScopeId(me);
-            if (!scopeId || !nid) return;
-            const read = readHunterScopedSet(READ_NOTIFS_KEY, scopeId);
-            read.add(String(nid));
-            writeHunterScopedSet(READ_NOTIFS_KEY, scopeId, read);
-            updateCollectiveAndNotifUi(me);
-        }
-
         function deletePersonalNotif(nid) {
             const me = getCurrentHunter();
             const scopeId = getActiveScopeId(me);
@@ -695,7 +753,7 @@
             $('mc').innerHTML = `
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <h3 class="font-extrabold text-lg text-[#10231b]">🔔 Mes notifications</h3>
+                        <h3 class="font-extrabold text-lg text-[#10231b]">🔔 Mes notifications · ${E(getActiveCommuneObj().nom)}</h3>
                         <div class="text-xs font-bold text-[#2d6a4f]">${E(whoLabel)} · Poste, zones chassées &amp; alertes</div>
                     </div>
                     <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
@@ -711,7 +769,7 @@
                             ${n.zone ? `<div><b>Zone chassée :</b> <span class="font-extrabold">${E(n.zone)}</span></div>` : ''}
                             ${n.message ? `<div class="pt-1 text-slate-700 whitespace-pre-wrap">${E(n.message)}</div>` : ''}
                         </div>
-                    `).join('') : '<div class="text-xs text-slate-400 py-4 text-center">Aucune notification personnelle pour le moment.</div>'}
+                    `).join('') : '<div class="text-xs text-slate-400 py-4 text-center">Aucune notification personnelle pour cette commune.</div>'}
                 </div>
             `;
             $('modal').classList.remove('hidden');
@@ -721,29 +779,31 @@
             if (!isChiefLoggedIn()) return;
             const msg = ($('chief-alert-msg')?.value || '').trim();
             if (!msg) return;
+            const space = cSpace();
+            const cObj = getActiveCommuneObj();
             const sd = getSessionData(D, SESS);
-            const zObj = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));
-            const zoneName = zObj ? zObj.nom : (sd.secteur || s.name || 'Mosset');
+            const zObj = (space.zones || []).find(x => String(x.id) === String(sd.zoneId));
+            const zoneName = zObj ? zObj.nom : (sd.secteur || cObj.nom);
             const alertObj = {
                 id: 'col_' + Date.now(),
                 date: D,
                 dateFr: fd(D),
                 session: SESS,
                 sessionLabel: sessLabel(SESS),
+                commune: cObj.code,
+                village: cObj.nom,
                 zone: zoneName,
                 message: msg,
                 sentAt: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
             };
-            if (!Array.isArray(s.hunterAlerts)) s.hunterAlerts = [];
-            s.hunterAlerts = [alertObj, ...s.hunterAlerts.filter(a => a.id !== alertObj.id)].slice(0, 15);
-            if (!s.hunterNotifications || typeof s.hunterNotifications !== 'object') s.hunterNotifications = {};
-            const recipients = (s.hunters || []).filter(h => h.present);
-            const targets = recipients.length ? recipients : (s.hunters || []);
+            space.hunterAlerts = [alertObj, ...space.hunterAlerts.filter(a => a.id !== alertObj.id)].slice(0, 15);
+            const recipients = (space.hunters || []).filter(h => h.present);
+            const targets = recipients.length ? recipients : (space.hunters || []);
             targets.forEach(h => {
                 const pObj = getMyTodayPost(h.id, sd);
                 const postLabel = pObj ? `${pObj.numero}${pObj.nom ? ' – ' + pObj.nom : ''}` : '';
-                const prev = Array.isArray(s.hunterNotifications[h.id]) ? s.hunterNotifications[h.id] : [];
-                s.hunterNotifications[h.id] = [{
+                const prev = Array.isArray(space.hunterNotifications[h.id]) ? space.hunterNotifications[h.id] : [];
+                space.hunterNotifications[h.id] = [{
                     id: `${alertObj.id}_${h.id}`,
                     date: D,
                     dateFr: fd(D),
@@ -756,7 +816,7 @@
             });
             saveState();
             renderAll();
-            alert(`Message collectif envoyé (${targets.length} chasseur(s)).`);
+            alert(`Message collectif envoyé sur ${cObj.nom} (${targets.length} chasseur(s)).`);
         }
 
         function addHunterByChief(e) {
@@ -769,37 +829,37 @@
             const role = ($('chief-h-role')?.value || 'Traqueur et posté').trim();
             if (!nom || !prenom) return;
 
-            const placeName = String(s.name || 'Mosset').trim() || 'Mosset';
+            const space = cSpace();
+            const cObj = getActiveCommuneObj();
             const slug = stripAccents(`${prenom}.${nom}`).replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '') || ('chasseur.' + Math.floor(100 + Math.random() * 900));
             const pin = String(Math.floor(1000 + Math.random() * 9000));
-            const newId = 'h' + Date.now();
+            const newId = `h_${cObj.code}_${Date.now()}`;
 
-            if (!Array.isArray(s.hunters)) s.hunters = [];
-            s.hunters.push({
+            space.hunters.push({
                 id: newId,
                 nom,
                 prenom,
                 telephone,
                 permis,
                 role,
-                commune: placeName,
+                commune: cObj.nom,
+                communeCode: cObj.code,
                 identifiant: slug,
                 pin,
                 present: true
             });
 
             const sd = getSessionData(D, SESS);
-            const zObj = (s.zones || []).find(z => String(z.id) === String(sd.zoneId));
-            const zoneName = zObj ? zObj.nom : (sd.secteur || placeName);
-            if (!s.hunterNotifications || typeof s.hunterNotifications !== 'object') s.hunterNotifications = {};
-            s.hunterNotifications[newId] = [{
+            const zObj = (space.zones || []).find(z => String(z.id) === String(sd.zoneId));
+            const zoneName = zObj ? zObj.nom : (sd.secteur || cObj.nom);
+            space.hunterNotifications[newId] = [{
                 id: `welcome_${D}_${SESS}_${newId}`,
                 date: D,
                 dateFr: fd(D),
                 sessionLabel: sessLabel(SESS),
                 zone: zoneName,
                 post: role,
-                message: `Affilié à ${placeName} · ID : ${slug} · PIN : ${pin}`,
+                message: `Affilié à ${cObj.nom} · ID : ${slug} · PIN : ${pin}`,
                 createdAt: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
             }];
 
@@ -807,7 +867,7 @@
             saveState();
             renderAll();
             if ($('chief-h-msg')) {
-                $('chief-h-msg').textContent = `✓ ${prenom} ${nom} ajouté et affilié à ${placeName} (ID: ${slug} · PIN: ${pin}).`;
+                $('chief-h-msg').textContent = `✓ ${prenom} ${nom} ajouté sur ${cObj.nom} (ID: ${slug} · PIN: ${pin}).`;
             }
         }
 
@@ -820,6 +880,7 @@
             loggedHunterName = stripAccents(hn(h));
             const payload = JSON.stringify({
                 roleType: 'hunter',
+                communeCode: s.activeCommune || '66144',
                 hunterId: loggedHunterId,
                 login: loggedHunterLogin,
                 fullName: loggedHunterName
@@ -868,7 +929,8 @@
         }
 
         function syncSessionForDate(dateIso) {
-            const rec = s.battues && s.battues[dateIso];
+            const space = cSpace();
+            const rec = space.battues && space.battues[dateIso];
             if (rec && (rec.activeSession === '1' || rec.activeSession === '2')) {
                 SESS = rec.activeSession;
             }
@@ -1002,6 +1064,7 @@
         }
 
         async function handleBiometricLogin() {
+            const space = cSpace();
             const errEl = $('login-err');
             if (errEl) errEl.textContent = '';
             if (!isWebAuthnAvailable()) {
@@ -1020,7 +1083,7 @@
                 targetHunterIds = cands.filter(id => hasBiometricForHunter(id));
             } else {
                 targetHunterIds = Object.keys(store).filter(id =>
-                    hasBiometricForHunter(id) && (s.hunters || []).some(h => String(h.id) === String(id))
+                    hasBiometricForHunter(id) && (space.hunters || []).some(h => String(h.id) === String(id))
                 );
             }
 
@@ -1053,7 +1116,7 @@
                     if (found) matchedId = found;
                 }
 
-                const matchedHunter = (s.hunters || []).find(h => String(h.id) === String(matchedId));
+                const matchedHunter = (space.hunters || []).find(h => String(h.id) === String(matchedId));
                 if (matchedHunter) persistHunterSession(matchedHunter);
                 else {
                     loggedRoleType = 'hunter';
@@ -1069,11 +1132,12 @@
         }
 
         function refreshBiometricButtonVisibility() {
+            const space = cSpace();
             const btn = $('biometric-login-btn');
             if (!btn) return;
             const store = getBiometricStore();
             const hasAny = loginRoleMode === 'hunter' && isWebAuthnAvailable() && Object.keys(store).some(id =>
-                hasBiometricForHunter(id) && (s.hunters || []).some(h => String(h.id) === String(id))
+                hasBiometricForHunter(id) && (space.hunters || []).some(h => String(h.id) === String(id))
             );
             btn.classList.toggle('hidden', !hasAny);
         }
@@ -1089,9 +1153,10 @@
         }
 
         function getHunterCandidatesForId(rawId) {
+            const space = cSpace();
             const q = stripAccents(rawId);
             if (!q) return [];
-            return (s.hunters || []).filter(h => {
+            return (space.hunters || []).filter(h => {
                 const hid = stripAccents(h.id);
                 const lid = stripAccents(getHunterLoginId(h));
                 const full = stripAccents(`${h.prenom || ''} ${h.nom || ''}`);
@@ -1122,6 +1187,7 @@
         }
 
         function saveState() {
+            ensureCommuneSpace(s.activeCommune || '66144');
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
             if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
             fbRef.set(s).catch(() => {});
@@ -1130,22 +1196,16 @@
         fbRef.on('value', snap => {
             const remote = snap.val();
             if (remote && typeof remote === 'object') {
-                s = {
-                    ...s,
-                    ...remote,
-                    postes: Array.isArray(remote.postes) ? remote.postes.filter(Boolean) : [],
-                    zones: Array.isArray(remote.zones) ? remote.zones.filter(Boolean) : [],
-                    hunters: Array.isArray(remote.hunters) ? remote.hunters.filter(Boolean) : [],
-                    admins: Array.isArray(remote.admins) ? remote.admins.filter(Boolean) : [],
-                    kills: Array.isArray(remote.kills) ? remote.kills.filter(Boolean) : [],
-                    tags: Array.isArray(remote.tags) ? remote.tags.filter(Boolean) : [],
-                    hunterAlerts: Array.isArray(remote.hunterAlerts) ? remote.hunterAlerts.filter(Boolean) : [],
-                    hunterNotifications: remote.hunterNotifications && typeof remote.hunterNotifications === 'object' ? remote.hunterNotifications : {},
-                    battues: remote.battues && typeof remote.battues === 'object' ? remote.battues : {},
-                    mossetPts: Array.isArray(remote.mossetPts) && remote.mossetPts.length >= 3 ? remote.mossetPts : MOS.map(p => [...p])
-                };
+                const lockedCommune = (isChiefLoggedIn() && Array.isArray(loggedChiefAccount?.communes) && loggedChiefAccount.communes.length)
+                    ? loggedChiefAccount.communes[0]
+                    : null;
+                s = { ...s, ...remote };
+                if (lockedCommune) {
+                    s.activeCommune = lockedCommune;
+                    s.name = findCommuneByNameOrCode(lockedCommune)?.nom || s.name;
+                }
+                ensureCommuneSpace(s.activeCommune || '66144');
                 try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
-                populateLoginPlaces();
                 renderLoginSelect();
                 syncMapLayers();
                 renderAll();
@@ -1158,7 +1218,8 @@
 
         function getCurrentHunter() {
             if (isChiefLoggedIn()) return null;
-            const list = s.hunters || [];
+            const space = cSpace();
+            const list = space.hunters || [];
             if (loggedHunterId) {
                 const byId = list.find(h => String(h.id) === String(loggedHunterId));
                 if (byId) return byId;
@@ -1181,7 +1242,8 @@
         }
 
         function getChiefPhone() {
-            const chiefs = (s.hunters || []).filter(h => stripAccents(h.role || '').includes('chef') && h.telephone);
+            const space = cSpace();
+            const chiefs = (space.hunters || []).filter(h => stripAccents(h.role || '').includes('chef') && h.telephone);
             return chiefs[0]?.telephone || '';
         }
 
@@ -1217,20 +1279,23 @@
             const sel = $('login-hunter-sel');
             if (!sel) return;
             const cur = sel.value;
+            const space = cSpace();
+            const cObj = getActiveCommuneObj();
 
             if (loginRoleMode === 'chief') {
                 const chiefs = (s.admins || [])
                     .filter(a => stripAccents(a.role || '').includes('chef'))
                     .sort((a, b) => (a.nom || '').localeCompare(b.nom || '', 'fr', { sensitivity: 'base' }));
-                sel.innerHTML = `<option value="">— Choisir un chef de battue —</option>` + chiefs.map(c =>
-                    `<option value="${E(c.identifiant)}">${E((c.nom || '').toUpperCase())} ${E(c.prenom || '')} (${E(c.identifiant)})</option>`
-                ).join('');
+                sel.innerHTML = `<option value="">— Choisir un chef de battue —</option>` + chiefs.map(c => {
+                    const cNom = (Array.isArray(c.communes) && c.communes[0]) ? (findCommuneByNameOrCode(c.communes[0])?.nom || c.communes[0]) : '';
+                    return `<option value="${E(c.identifiant)}">${E((c.nom || '').toUpperCase())} ${E(c.prenom || '')}${cNom ? ' · ' + E(cNom) : ''}</option>`;
+                }).join('');
             } else {
-                const sorted = (s.hunters || []).slice().sort((a, b) =>
+                const sorted = (space.hunters || []).slice().sort((a, b) =>
                     (a.nom || '').localeCompare(b.nom || '', 'fr', { sensitivity: 'base' }) ||
                     (a.prenom || '').localeCompare(b.prenom || '', 'fr', { sensitivity: 'base' })
                 );
-                sel.innerHTML = `<option value="">— Choisir ou saisir identifiant —</option>` + sorted.map(h => {
+                sel.innerHTML = `<option value="">— Choisir un chasseur (${E(cObj.nom)}) —</option>` + sorted.map(h => {
                     const lid = getHunterLoginId(h);
                     const hasPin = Boolean(getHunterPin(h));
                     return `<option value="${E(h.id)}">${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}${lid ? ' (' + E(lid) + ')' : ''}${hasPin ? ' · PIN' : ''}</option>`;
@@ -1245,8 +1310,16 @@
             if (!val) return;
             if (loginRoleMode === 'chief') {
                 $('login-id').value = val;
+                const matchedChief = (s.admins || []).find(a => a.identifiant === val);
+                if (matchedChief && Array.isArray(matchedChief.communes) && matchedChief.communes[0]) {
+                    const cObj = findCommuneByNameOrCode(matchedChief.communes[0]);
+                    if (cObj && $('login-place-sel')) {
+                        $('login-place-sel').value = cObj.nom;
+                        onSelectLoginPlace(cObj.nom);
+                    }
+                }
             } else {
-                const h = (s.hunters || []).find(x => String(x.id) === String(val));
+                const h = (cSpace().hunters || []).find(x => String(x.id) === String(val));
                 if (h) {
                     $('login-id').value = getHunterLoginId(h) || `${(h.prenom || '').toLowerCase()}.${(h.nom || '').toLowerCase()}`.replace(/\s+/g, '');
                 }
@@ -1256,7 +1329,6 @@
         }
 
         function appendPin(d) {
-            if (loginRoleMode === 'chief') return;
             const inp = $('login-pin');
             if (inp && inp.value.length < 16) inp.value += d;
             $('login-err').textContent = '';
@@ -1305,21 +1377,26 @@
                     if (cObj && cObj.nom) {
                         s.name = cObj.nom;
                         s.activeCommune = cObj.code;
-                        saveState();
+                        ensureCommuneSpace(cObj.code);
                     }
                 }
                 persistChiefSession(matchedChief);
+                saveState();
                 errEl.textContent = '';
                 $('login-pin').value = '';
                 updateLoginVisibility();
                 renderAll();
-                if (map) setTimeout(() => map.invalidateSize(), 120);
+                const activeC = getActiveCommuneObj();
+                if (map && activeC && activeC.lat && activeC.lng) {
+                    map.setView([activeC.lat, activeC.lng], 13);
+                    setTimeout(() => map.invalidateSize(), 120);
+                }
                 return;
             }
 
             let candidates = [];
             if (selId) {
-                const bySel = (s.hunters || []).find(h => String(h.id) === selId);
+                const bySel = (cSpace().hunters || []).find(h => String(h.id) === selId);
                 if (bySel) candidates = [bySel];
             }
             if (!candidates.length && rawId) {
@@ -1327,7 +1404,7 @@
             }
 
             if (!candidates.length) {
-                errEl.textContent = 'Identifiant ou chasseur introuvable.';
+                errEl.textContent = `Aucun chasseur trouvé sur ${getActiveCommuneObj().nom}.`;
                 return;
             }
 
@@ -1361,6 +1438,7 @@
                 localStorage.removeItem(SESSION_HUNTER_KEY);
                 sessionStorage.removeItem(SESSION_HUNTER_KEY);
             } catch (e) {}
+            if ($('login-place-sel')) $('login-place-sel').disabled = false;
             $('login-pin').value = '';
             $('login-err').textContent = '';
             renderLoginSelect();
@@ -1370,9 +1448,10 @@
         function updateLoginVisibility() {
             const h = getCurrentHunter();
             const isAuthed = Boolean(h) || isChiefLoggedIn();
-            const hasHunters = Array.isArray(s.hunters) && s.hunters.length > 0;
+            const space = cSpace();
+            const hasHunters = Array.isArray(space.hunters) && space.hunters.length > 0;
             const hasChiefs = Array.isArray(s.admins) && s.admins.some(a => stripAccents(a.role || '').includes('chef'));
-            if (!isAuthed && (hasHunters || hasChiefs)) {
+            if (!isAuthed && (hasHunters || hasChiefs || true)) {
                 renderLoginSelect();
                 $('login-screen').classList.remove('hidden');
             } else {
@@ -1381,7 +1460,8 @@
         }
 
         function getSessionData(d = D, sn = SESS) {
-            const rec = s.battues && s.battues[d];
+            const space = cSpace();
+            const rec = space.battues && space.battues[d];
             if (!rec) return { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', avisAcca: '', as: {}, trackers: [], hasExplicitRecord: false };
             if (rec.sessions && rec.sessions[sn]) {
                 const obj = rec.sessions[sn];
@@ -1407,12 +1487,13 @@
         }
 
         function getSeasonBattuesList() {
+            const space = cSpace();
             const start = s.season || '1900-01-01';
             const end = s.seasonEnd || '2999-12-31';
             const dates = new Set(
-                Object.keys(s.battues || {}).filter(d => d >= start && d <= end)
+                Object.keys(space.battues || {}).filter(d => d >= start && d <= end)
             );
-            (s.kills || []).forEach(k => {
+            (space.kills || []).forEach(k => {
                 if (k && k.date && k.date >= start && k.date <= end) dates.add(k.date);
             });
 
@@ -1420,7 +1501,7 @@
             Array.from(dates).sort().reverse().forEach(d => {
                 ['1', '2'].forEach(sn => {
                     const sd = getSessionData(d, sn);
-                    const dayKills = (s.kills || []).filter(k =>
+                    const dayKills = (space.kills || []).filter(k =>
                         k && k.date === d && ((k.session || '1') === sn || (!k.session && sn === '1'))
                     );
 
@@ -1430,8 +1511,8 @@
                     Object.keys(sd.as || {}).forEach(pid => {
                         const hid = sd.as[pid];
                         if (!hid) return;
-                        const h = (s.hunters || []).find(x => String(x.id) === String(hid));
-                        const p = (s.postes || []).find(x => String(x.id) === String(pid));
+                        const h = (space.hunters || []).find(x => String(x.id) === String(hid));
+                        const p = (space.postes || []).find(x => String(x.id) === String(pid));
                         if (h) {
                             seenIds.add(String(h.id));
                             participants.push({
@@ -1443,7 +1524,7 @@
                     });
 
                     (sd.trackers || []).forEach(tr => {
-                        const h = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
+                        const h = (space.hunters || []).find(x => String(x.id) === String(tr.hunterId));
                         const name = h ? hn(h) : 'Traqueur';
                         if (h && seenIds.has(String(h.id))) {
                             const existing = participants.find(x => x.name === name);
@@ -1456,7 +1537,7 @@
 
                     dayKills.forEach(k => {
                         if (k.hunterId && seenIds.has(String(k.hunterId))) return;
-                        const h = (s.hunters || []).find(x => String(x.id) === String(k.hunterId));
+                        const h = (space.hunters || []).find(x => String(x.id) === String(k.hunterId));
                         const label = k.tireur || (h ? hn(h) : '');
                         if (label && !participants.some(p => p.name === label)) {
                             participants.push({ id: h ? String(h.id) : '', name: label, detail: k.poste || 'Tireur' });
@@ -1471,7 +1552,7 @@
                     );
                     if (!hasActivity) return;
 
-                    const zObj = (s.zones || []).find(z => String(z.id) === String(sd.zoneId));
+                    const zObj = (space.zones || []).find(z => String(z.id) === String(sd.zoneId));
                     items.push({
                         date: d,
                         dateFr: fd(d),
@@ -1487,6 +1568,7 @@
         }
 
         function getSeasonHunterRanking(seasonKillsAll) {
+            const space = cSpace();
             const mapStats = new Map();
 
             const ensureEntry = (key, hunterObj, fallbackName) => {
@@ -1505,15 +1587,15 @@
                 return mapStats.get(key);
             };
 
-            (s.hunters || []).forEach(h => {
+            (space.hunters || []).forEach(h => {
                 ensureEntry(`id:${h.id}`, h, hn(h));
             });
 
             seasonKillsAll.forEach(k => {
-                const h = (s.hunters || []).find(x => String(x.id) === String(k.hunterId));
+                const h = (space.hunters || []).find(x => String(x.id) === String(k.hunterId));
                 const nameNorm = stripAccents(k.tireur || (h ? hn(h) : ''));
                 const matchedByName = !h && nameNorm
-                    ? (s.hunters || []).find(x => stripAccents(hn(x)) === nameNorm)
+                    ? (space.hunters || []).find(x => stripAccents(hn(x)) === nameNorm)
                     : null;
                 const resolvedH = h || matchedByName || null;
                 const key = resolvedH ? `id:${resolvedH.id}` : `name:${nameNorm || 'inconnu'}`;
@@ -1555,10 +1637,11 @@
 
         function getHunterSeasonKills(h) {
             if (!h) return [];
+            const space = cSpace();
             const start = s.season || '1900-01-01';
             const end = s.seasonEnd || '2999-12-31';
             const fullNorm = stripAccents(hn(h));
-            return (s.kills || []).filter(k => {
+            return (space.kills || []).filter(k => {
                 if (!k || k.date < start || k.date > end) return false;
                 if (k.hunterId && String(k.hunterId) === String(h.id)) return true;
                 return !k.hunterId && fullNorm && stripAccents(k.tireur || '') === fullNorm;
@@ -1566,16 +1649,17 @@
         }
 
         function getHunterBattuesHistory(hid) {
+            const space = cSpace();
             const out = [];
-            const dates = Object.keys(s.battues || {}).sort().reverse();
+            const dates = Object.keys(space.battues || {}).sort().reverse();
             dates.forEach(d => {
                 ['1', '2'].forEach(sn => {
                     const sd = getSessionData(d, sn);
                     const pid = Object.keys(sd.as || {}).find(k => String(sd.as[k]) === String(hid));
                     const isTr = (sd.trackers || []).some(t => String(t.hunterId) === String(hid));
                     if (pid || isTr) {
-                        const pObj = (s.postes || []).find(x => String(x.id) === String(pid));
-                        const zObj = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));
+                        const pObj = (space.postes || []).find(x => String(x.id) === String(pid));
+                        const zObj = (space.zones || []).find(x => String(x.id) === String(sd.zoneId));
                         out.push({
                             date: d,
                             dateFr: fd(d),
@@ -1591,9 +1675,10 @@
 
         function getMyTodayPost(hid, sd = getSessionData(D, SESS)) {
             if (!hid) return null;
+            const space = cSpace();
             const pid = Object.keys(sd.as || {}).find(k => String(sd.as[k]) === String(hid));
             if (!pid) return null;
-            return (s.postes || []).find(x => String(x.id) === String(pid)) || null;
+            return (space.postes || []).find(x => String(x.id) === String(pid)) || null;
         }
 
         function isHunterAssignedToday(hid, sd = getSessionData(D, SESS)) {
@@ -1604,7 +1689,7 @@
         }
 
         function canShowPostsOnMap(sd = getSessionData(D, SESS)) {
-            if (isChiefLoggedIn()) return Boolean(sd.zoneId || (sd.secteur && sd.secteur.trim()) || (s.postes && s.postes.length));
+            if (isChiefLoggedIn()) return Boolean(sd.zoneId || (sd.secteur && sd.secteur.trim()) || (cSpace().postes && cSpace().postes.length));
             const me = getCurrentHunter();
             const hasAdminZone = Boolean(sd.zoneId || (sd.secteur && sd.secteur.trim()));
             const meAssigned = me ? isHunterAssignedToday(me.id, sd) : false;
@@ -1612,11 +1697,12 @@
         }
 
         function goToZoneOnMap(zid) {
+            const space = cSpace();
             if (zid) selectedZoneFilter = String(zid);
             go('carte');
             setTimeout(() => {
                 syncMapLayers();
-                const targetZ = (s.zones || []).find(z => String(z.id) === String(selectedZoneFilter));
+                const targetZ = (space.zones || []).find(z => String(z.id) === String(selectedZoneFilter));
                 if (targetZ && Array.isArray(targetZ.pts) && targetZ.pts.length >= 3 && map) {
                     map.fitBounds(L.latLngBounds(targetZ.pts), { padding: [24, 24] });
                 } else if (map) {
@@ -1626,6 +1712,8 @@
         }
 
         function renderInfosZonePreview(sd) {
+            const space = cSpace();
+            const cObj = getActiveCommuneObj();
             const el = $('infos-zone-map');
             if (!el) return;
             if (miniMap) {
@@ -1636,12 +1724,12 @@
 
             const activeZ = selectedZoneFilter || sd.zoneId || '';
             const zonesToShow = s.showAllZones
-                ? (s.zones || [])
-                : (activeZ ? (s.zones || []).filter(z => String(z.id) === String(activeZ)) : []);
+                ? (space.zones || [])
+                : (activeZ ? (space.zones || []).filter(z => String(z.id) === String(activeZ)) : []);
 
             const postsToShow = activeZ
-                ? (s.postes || []).filter(p => posteZones(p).map(String).includes(String(activeZ)))
-                : (s.postes || []);
+                ? (space.postes || []).filter(p => posteZones(p).map(String).includes(String(activeZ)))
+                : (space.postes || []);
 
             const trackersToShow = (sd.trackers || []).filter(tr =>
                 !activeZ || !tr.zoneId || String(tr.zoneId) === String(activeZ)
@@ -1659,17 +1747,6 @@
             });
 
             L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 20 }).addTo(miniMap);
-
-            if (s.showMosset && Array.isArray(s.mossetPts) && s.mossetPts.length >= 3) {
-                L.polygon(s.mossetPts, {
-                    color: '#1b4332',
-                    weight: 2,
-                    opacity: 0.8,
-                    fillColor: '#2d6a4f',
-                    fillOpacity: 0.05,
-                    interactive: false
-                }).addTo(miniMap);
-            }
 
             const boundsPts = [];
             zonesToShow.forEach(z => {
@@ -1715,15 +1792,16 @@
             if (boundsPts.length) {
                 miniMap.fitBounds(L.latLngBounds(boundsPts), { padding: [18, 18] });
             } else {
-                miniMap.setView([42.675, 2.314], 12);
+                miniMap.setView([cObj.lat || 42.675, cObj.lng || 2.314], 13);
             }
             setTimeout(() => { if (miniMap) miniMap.invalidateSize(); }, 80);
         }
 
         function openSeasonBoardModal(filterSp = '') {
+            const space = cSpace();
             const start = s.season || '1900-01-01';
             const end = s.seasonEnd || '2999-12-31';
-            const allSeason = (s.kills || []).filter(k => k && k.date >= start && k.date <= end);
+            const allSeason = (space.kills || []).filter(k => k && k.date >= start && k.date <= end);
             const speciesList = [...new Set(allSeason.map(k => k.sp).filter(Boolean))];
             const list = (filterSp ? allSeason.filter(k => k.sp === filterSp) : allSeason)
                 .slice()
@@ -1732,7 +1810,7 @@
             $('mc').innerHTML = `
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <h3 class="font-extrabold text-lg text-[#10231b]">Tableau de chasse · Saison ${E(s.seasonLabel || '2026-2027')}</h3>
+                        <h3 class="font-extrabold text-lg text-[#10231b]">Tableau de chasse · ${E(getActiveCommuneObj().nom)}</h3>
                         <div class="text-xs font-bold text-[#2d6a4f]">${list.length} prélèvement(s) affiché(s)</div>
                     </div>
                     <button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
@@ -1743,7 +1821,7 @@
                 </div>
                 <div class="space-y-1.5 max-h-72 overflow-y-auto pt-1">
                     ${list.length ? list.map(k => {
-                        const h = (s.hunters || []).find(x => String(x.id) === String(k.hunterId));
+                        const h = (space.hunters || []).find(x => String(x.id) === String(k.hunterId));
                         const shooter = k.tireur || (h ? hn(h) : 'Tireur non précisé');
                         const where = k.poste || 'Lieu non précisé';
                         return `<div class="p-2.5 rounded-xl bg-[#f4f8f5] border border-[#dce6df] text-xs flex items-center justify-between gap-2">
@@ -1756,19 +1834,20 @@
                                 <div class="text-[10px] text-slate-500">${E(sessLabel(k.session || '1'))}</div>
                             </div>
                         </div>`;
-                    }).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement enregistré pour cette saison.</div>'}
+                    }).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement enregistré sur cette commune.</div>'}
                 </div>
             `;
             $('modal').classList.remove('hidden');
         }
 
         function openPostInfoModal(pid) {
-            const p = (s.postes || []).find(x => String(x.id) === String(pid));
+            const space = cSpace();
+            const p = (space.postes || []).find(x => String(x.id) === String(pid));
             if (!p) return;
             const sd = getSessionData(D, SESS);
             const hid = (sd.as || {})[p.id];
-            const h = (s.hunters || []).find(x => String(x.id) === String(hid));
-            const zList = posteZones(p).map(zid => (s.zones || []).find(z => String(z.id) === String(zid))?.nom).filter(Boolean);
+            const h = (space.hunters || []).find(x => String(x.id) === String(hid));
+            const zList = posteZones(p).map(zid => (space.zones || []).find(z => String(z.id) === String(zid))?.nom).filter(Boolean);
 
             $('mc').innerHTML = `
                 <div class="flex items-start justify-between gap-2">
@@ -1826,18 +1905,19 @@
                 if ($('permis-msg')) $('permis-msg').textContent = 'Renseignez le numéro de permis ou une photo.';
                 return;
             }
-            const idx = (s.hunters || []).findIndex(h => String(h.id) === String(me.id));
+            const space = cSpace();
+            const idx = (space.hunters || []).findIndex(h => String(h.id) === String(me.id));
             if (idx === -1) return;
 
             const updated = {
-                ...s.hunters[idx],
+                ...space.hunters[idx],
                 permis: num,
                 permisNumero: num,
                 permisDate: dtPermis,
-                permisPhoto: permitPhotoDraft || getPermitInfo(s.hunters[idx]).photo || '',
+                permisPhoto: permitPhotoDraft || getPermitInfo(space.hunters[idx]).photo || '',
                 permisVerrouille: true
             };
-            s.hunters[idx] = updated;
+            space.hunters[idx] = updated;
             permitPhotoDraft = '';
             saveState();
             renderAll();
@@ -1847,11 +1927,12 @@
             e.preventDefault();
             const me = getCurrentHunter();
             if (!me) return;
-            const idx = (s.hunters || []).findIndex(h => String(h.id) === String(me.id));
+            const space = cSpace();
+            const idx = (space.hunters || []).findIndex(h => String(h.id) === String(me.id));
             if (idx === -1) return;
 
-            s.hunters[idx] = {
-                ...s.hunters[idx],
+            space.hunters[idx] = {
+                ...space.hunters[idx],
                 telephone: ($('acc-tel')?.value || '').trim(),
                 adresse: ($('acc-adr')?.value || '').trim(),
                 contactUrgence: ($('acc-urg')?.value || '').trim(),
@@ -1895,8 +1976,8 @@
 
         function initMap() {
             if (typeof L === 'undefined') return;
-            const startComm = findCommuneByNameOrCode(s.name) || COMMUNES_66[0] || { lat: 42.675, lng: 2.314 };
-            map = L.map('map', { zoomControl: false }).setView([startComm.lat, startComm.lng], 12);
+            const startComm = getActiveCommuneObj();
+            map = L.map('map', { zoomControl: false }).setView([startComm.lat, startComm.lng], 13);
             L.control.zoom({ position: 'bottomright' }).addTo(map);
             const g = l => L.tileLayer('https://mt1.google.com/vt/lyrs=' + l + '&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: '© Google' });
             BL = {
@@ -1927,7 +2008,7 @@
                 map.setView([p.lat, p.lng], 16);
                 return;
             }
-            alert('Votre poste s’affichera dès que l’admin aura défini la zone du jour et votre affectation.');
+            alert('Votre poste s’affichera dès que le chef de battue aura défini la zone du jour et votre affectation.');
         }
 
         function locateMe() {
@@ -1938,9 +2019,10 @@
         }
 
         function selectZoneFilter(zid) {
+            const space = cSpace();
             selectedZoneFilter = zid || '';
             syncMapLayers();
-            const z = (s.zones || []).find(x => String(x.id) === String(selectedZoneFilter));
+            const z = (space.zones || []).find(x => String(x.id) === String(selectedZoneFilter));
             if (z && Array.isArray(z.pts) && z.pts.length >= 3 && map) {
                 map.fitBounds(L.latLngBounds(z.pts), { padding: [24, 24] });
             }
@@ -1955,9 +2037,13 @@
 
         function syncMapLayers() {
             if (!map || !ZL || !TL || !ML || !mosPoly) return;
-            mosPoly.setLatLngs(s.mossetPts);
-            if (s.showMosset) mosPoly.addTo(map);
-            else map.removeLayer(mosPoly);
+            const space = cSpace();
+            if (s.activeCommune === '66144' && s.showMosset) {
+                mosPoly.setLatLngs(s.mossetPts);
+                mosPoly.addTo(map);
+            } else {
+                map.removeLayer(mosPoly);
+            }
 
             ZL.clearLayers();
             TL.clearLayers();
@@ -1968,7 +2054,7 @@
             const waitBanner = $('map-wait-banner');
             if (waitBanner) {
                 if (!allowed) {
-                    waitBanner.textContent = 'Les postes s’afficheront dès que l’admin aura défini la zone du jour et votre affectation.';
+                    waitBanner.textContent = `Aucun poste actif pour le moment sur ${getActiveCommuneObj().nom}.`;
                     waitBanner.classList.remove('hidden');
                 } else {
                     waitBanner.classList.add('hidden');
@@ -1978,7 +2064,7 @@
             if (!allowed) return;
 
             const activeZ = selectedZoneFilter || sd.zoneId || '';
-            const zonesToShow = s.showAllZones ? (s.zones || []) : (activeZ ? (s.zones || []).filter(z => String(z.id) === String(activeZ)) : []);
+            const zonesToShow = s.showAllZones ? (space.zones || []) : (activeZ ? (space.zones || []).filter(z => String(z.id) === String(activeZ)) : []);
 
             zonesToShow.forEach(z => {
                 if (!Array.isArray(z.pts) || z.pts.length < 3) return;
@@ -1992,7 +2078,7 @@
 
             (sd.trackers || []).forEach(tr => {
                 if (activeZ && tr.zoneId && String(tr.zoneId) !== String(activeZ)) return;
-                const h = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
+                const h = (space.hunters || []).find(x => String(x.id) === String(tr.hunterId));
                 const rad = Math.max(20, Math.min(2000, +tr.radius || 150));
                 L.circle([tr.lat, tr.lng], { radius: rad, color: '#2563eb', weight: 2, dashArray: '5 4', fillColor: '#2563eb', fillOpacity: 0.14, interactive: false }).addTo(TL);
                 L.marker([tr.lat, tr.lng], {
@@ -2002,12 +2088,12 @@
             });
 
             const postsToShow = activeZ
-                ? (s.postes || []).filter(p => posteZones(p).map(String).includes(String(activeZ)))
-                : (s.postes || []);
+                ? (space.postes || []).filter(p => posteZones(p).map(String).includes(String(activeZ)))
+                : (space.postes || []);
 
             postsToShow.forEach(p => {
                 const hid = (sd.as || {})[p.id];
-                const h = (s.hunters || []).find(x => String(x.id) === String(hid));
+                const h = (space.hunters || []).find(x => String(x.id) === String(hid));
                 const isMe = loggedHunterId && String(hid) === String(loggedHunterId);
                 const bg = isMe ? '#0f766e' : (h ? '#ea580c' : '#16a34a');
                 L.marker([p.lat, p.lng], {
@@ -2024,6 +2110,7 @@
         }
 
         function renderKillFormHtml(prefix = '', prePid = '', preHid = '', lockPost = false, lockHunter = false) {
+            const space = cSpace();
             const sd = getSessionData(D, SESS);
             const resolvedHid = preHid || (prePid ? ((sd.as || {})[prePid] || '') : (loggedHunterId || ''));
             return `<form onsubmit="submitKillForm(event,'${prefix}')" class="space-y-2">
@@ -2036,8 +2123,8 @@
                     <div><label>N° de bague</label><input id="${prefix}br" class="in" placeholder="Ex. 1042"></div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div><label>Tireur</label><select id="${prefix}h" class="in" ${lockHunter ? 'disabled' : ''} onchange="const pid=Object.keys((getSessionData(D,SESS).as||{})).find(k=>String(getSessionData(D,SESS).as[k])===String(this.value));if(pid&&$('${prefix}p')&&!${lockPost})$('${prefix}p').value=pid"><option value="">— Choisir —</option>${(s.hunters || []).map(h => `<option value="${E(h.id)}" ${String(h.id) === String(resolvedHid) ? 'selected' : ''}>${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}</option>`).join('')}</select></div>
-                    <div><label>Poste</label><select id="${prefix}p" class="in" ${lockPost ? 'disabled' : ''}><option value="">— Aucun poste —</option>${(s.postes || []).map(p => `<option value="${E(p.id)}" ${String(p.id) === String(prePid) ? 'selected' : ''}>${E(p.numero)} ${E(p.nom || '')}</option>`).join('')}</select></div>
+                    <div><label>Tireur</label><select id="${prefix}h" class="in" ${lockHunter ? 'disabled' : ''} onchange="const pid=Object.keys((getSessionData(D,SESS).as||{})).find(k=>String(getSessionData(D,SESS).as[k])===String(this.value));if(pid&&$('${prefix}p')&&!${lockPost})$('${prefix}p').value=pid"><option value="">— Choisir —</option>${(space.hunters || []).map(h => `<option value="${E(h.id)}" ${String(h.id) === String(resolvedHid) ? 'selected' : ''}>${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}</option>`).join('')}</select></div>
+                    <div><label>Poste</label><select id="${prefix}p" class="in" ${lockPost ? 'disabled' : ''}><option value="">— Aucun poste —</option>${(space.postes || []).map(p => `<option value="${E(p.id)}" ${String(p.id) === String(prePid) ? 'selected' : ''}>${E(p.numero)} ${E(p.nom || '')}</option>`).join('')}</select></div>
                 </div>
                 <div><label>Poids (kg, facultatif)</label><input id="${prefix}w" type="number" min="0" step="0.5" class="in" placeholder="Ex. 65"></div>
                 <div><label>Photo (facultatif)</label><input type="file" accept="image/*" class="text-xs" onchange="loadKillPhoto(this,'${prefix}img')"><img id="${prefix}img" onclick="openLb(this.src)" class="hidden w-full h-36 object-cover rounded-xl mt-1.5 border"></div>
@@ -2069,6 +2156,7 @@
 
         function submitKillForm(e, prefix) {
             e.preventDefault();
+            const space = cSpace();
             const me = getCurrentHunter();
             const sd = getSessionData(D, SESS);
             const myPost = me ? getMyTodayPost(me.id, sd) : null;
@@ -2086,11 +2174,10 @@
             }
             if (!pid && myPost) pid = String(myPost.id);
             const w = $(prefix + 'w')?.value.trim() || '';
-            const h = (s.hunters || []).find(x => String(x.id) === String(hid));
-            const p = (s.postes || []).find(x => String(x.id) === String(pid));
+            const h = (space.hunters || []).find(x => String(x.id) === String(hid));
+            const p = (space.postes || []).find(x => String(x.id) === String(pid));
 
-            if (!Array.isArray(s.kills)) s.kills = [];
-            s.kills.push({
+            space.kills.push({
                 id: 'k' + Date.now(),
                 date: D,
                 session: SESS,
@@ -2107,7 +2194,7 @@
             });
 
             if (isBoar && D >= (s.season || '1900-01-01') && D <= (s.seasonEnd || '2999-12-31')) {
-                s.boarSeasonTotal = (Number(s.boarSeasonTotal) || 0) + 1;
+                space.boarSeasonTotal = (Number(space.boarSeasonTotal) || 0) + 1;
             }
 
             photoData = '';
@@ -2134,7 +2221,8 @@
         }
 
         function openHunterProfile(hid) {
-            const h = (s.hunters || []).find(x => String(x.id) === String(hid));
+            const space = cSpace();
+            const h = (space.hunters || []).find(x => String(x.id) === String(hid));
             if (!h) return;
             const sd = getSessionData(D, SESS);
             const postObj = getMyTodayPost(h.id, sd);
@@ -2150,7 +2238,7 @@
                 <button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
             </div>
             <div class="p-3 rounded-2xl bg-[#f4f8f5] border border-[#dce6df] space-y-1 text-xs">
-                <div><b>Lieu / Commune :</b> ${E(h.commune || s.name || 'Mosset')}</div>
+                <div><b>Lieu / Commune :</b> ${E(h.commune || getActiveCommuneObj().nom)}</div>
                 <div><b>Saison ${E(s.seasonLabel || '')} :</b> ${seasonKills.length} gibier(s)</div>
                 <div><b>Battues effectuées :</b> ${battues.length}</div>
                 <div><b>Poste du jour (${sessLabel(SESS)}) :</b> ${postObj ? `${E(postObj.numero)} ${E(postObj.nom || '')}` : 'Non posté'}</div>
@@ -2179,6 +2267,8 @@
         }
 
         function renderAll() {
+            const space = cSpace();
+            const cObj = getActiveCommuneObj();
             const titleStr = getVillageTitle();
             document.title = titleStr;
             if ($('ttl')) $('ttl').textContent = titleStr;
@@ -2193,9 +2283,9 @@
             $('ses-sel').value = SESS;
 
             const sd = getSessionData(D, SESS);
-            const zObj = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));
+            const zObj = (space.zones || []).find(x => String(x.id) === String(sd.zoneId));
             const hasZoneDefined = Boolean(zObj || (sd.secteur && sd.secteur.trim()));
-            const zoneLabel = zObj ? zObj.nom : (sd.secteur || (s.name || 'Mosset'));
+            const zoneLabel = zObj ? zObj.nom : (sd.secteur || cObj.nom);
             const safetyText = sd.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
             const accaText = (sd.avisAcca && sd.avisAcca.trim()) || (s.avisAcca && sd.avisAcca.trim()) || 'Consignes et avis à respecter (règlement intérieur de battue, jours autorisés mercredis, samedis, dimanches et jours fériés, marquage/bagues et compte rendu au chef de battue).';
             const myPost = me ? getMyTodayPost(me.id, sd) : null;
@@ -2205,20 +2295,20 @@
             const whoTxt = isChief
                 ? `Chef de battue · ${hn(loggedChiefAccount)} · `
                 : (me ? `${hn(me)} · ` : '');
-            $('sub-info').textContent = `${whoTxt}${fd(D)} (${dayInfo.label}) · ${sessLabel(SESS)} · ${zoneLabel}`;
+            $('sub-info').textContent = `${whoTxt}${cObj.nom} · ${fd(D)} (${dayInfo.label}) · ${sessLabel(SESS)}`;
             if ($('map-zone-lbl')) $('map-zone-lbl').textContent = zoneLabel;
             if ($('map-safety-txt')) $('map-safety-txt').textContent = safetyText;
 
             const zSel = $('map-zone-sel');
             if (zSel) {
-                zSel.innerHTML = `<option value="">— Toutes zones —</option>` + (s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(selectedZoneFilter) ? 'selected' : ''}>${E(z.nom)}</option>`).join('');
+                zSel.innerHTML = `<option value="">— Toutes zones —</option>` + (space.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(selectedZoneFilter) ? 'selected' : ''}>${E(z.nom)}</option>`).join('');
             }
 
             const assignedCount = Object.keys(sd.as || {}).filter(pid => (sd.as || {})[pid]).length;
-            const presentCount = (s.hunters || []).filter(h => h.present).length;
-            const trackersNames = (sd.trackers || []).map(t => hn((s.hunters || []).find(h => String(h.id) === String(t.hunterId))) || 'Traqueur');
-            const seasonKillsAll = (s.kills || []).filter(k => k && k.date >= (s.season || '1900-01-01') && k.date <= (s.seasonEnd || '2999-12-31'));
-            const boarCount = Number(s.boarSeasonTotal) || seasonKillsAll.filter(k => k.sp === 'Sanglier').length;
+            const presentCount = (space.hunters || []).filter(h => h.present).length;
+            const trackersNames = (sd.trackers || []).map(t => hn((space.hunters || []).find(h => String(h.id) === String(t.hunterId))) || 'Traqueur');
+            const seasonKillsAll = (space.kills || []).filter(k => k && k.date >= (s.season || '1900-01-01') && k.date <= (s.seasonEnd || '2999-12-31'));
+            const boarCount = Number(space.boarSeasonTotal) || seasonKillsAll.filter(k => k.sp === 'Sanglier').length;
             const ringCount = seasonKillsAll.filter(k => k.sp && k.sp !== 'Sanglier').length;
             const chiefPhone = getChiefPhone();
             const upcomingDays = getUpcomingHuntDays(D, 5);
@@ -2226,8 +2316,8 @@
 
             const zonePostsCount = hasZoneDefined
                 ? (sd.zoneId
-                    ? (s.postes || []).filter(p => posteZones(p).map(String).includes(String(sd.zoneId))).length
-                    : (s.postes || []).length)
+                    ? (space.postes || []).filter(p => posteZones(p).map(String).includes(String(sd.zoneId))).length
+                    : (space.postes || []).length)
                 : 0;
 
             const tagsSummary = Array.isArray(s.tags) && s.tags.length
@@ -2251,7 +2341,7 @@
             $('v-infos').innerHTML = `
                 <div class="card !border-[#9f2a2a]/50 !bg-[#fdf6f6] space-y-2">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="font-extrabold text-base text-[#9f2a2a]">⚠️ Consignes de sécurité du jour</span>
+                        <span class="font-extrabold text-base text-[#9f2a2a]">⚠️ Consignes de sécurité du jour · ${E(cObj.nom)}</span>
                         <span class="text-xs font-extrabold text-[#163829]">${fd(D)} · ${sessLabel(SESS)}</span>
                     </div>
                     <div class="text-xs font-bold text-slate-600">Secteur : ${E(zoneLabel)} · ${E(dayInfo.label)}</div>
@@ -2292,7 +2382,7 @@
                     ${isChief ? `
                         <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1">
                             <div><b>Profil :</b> <b class="text-[#9a5b13]">Chef de battue</b> · ${E(hn(loggedChiefAccount))}</div>
-                            <div><b>Lieu :</b> <b>${E(s.name || 'Mosset')}</b></div>
+                            <div><b>Commune :</b> <b>${E(cObj.nom)}</b></div>
                         </div>
                         <button class="btn btn-accent w-full text-xs py-2" onclick="go('chef')">Ouvrir l’espace Chef de battue</button>
                     ` : (me ? `
@@ -2305,7 +2395,7 @@
                             ${myPost ? `<button class="btn btn-soft flex-1 text-xs py-2" onclick="go('carte');setTimeout(()=>focusMyPost(),120)">Voir mon poste sur la carte</button>` : ''}
                             <button class="btn btn-accent flex-1 text-xs py-2" onclick="go('prelevement')">Déclarer un prélèvement</button>
                         </div>
-                    ` : '<div class="text-xs text-slate-500">Connectez-vous avec votre identifiant et votre code PIN pour voir votre affectation.</div>')}
+                    ` : `<div class="text-xs text-slate-500">Connectez-vous sur ${E(cObj.nom)} pour voir votre affectation.</div>`)}
                 </div>
 
                 <div class="grid grid-cols-3 gap-2">
@@ -2357,8 +2447,8 @@
 
                 <div class="card flex items-center justify-between gap-2">
                     <div>
-                        <div class="font-extrabold text-sm text-[#10231b]">📜 Bilan de toutes les battues</div>
-                        <div class="text-xs text-slate-500">${seasonBattues.length} séance(s) depuis le début de la saison</div>
+                        <div class="font-extrabold text-sm text-[#10231b]">📜 Bilan de toutes les battues · ${E(cObj.nom)}</div>
+                        <div class="text-xs text-slate-500">${seasonBattues.length} séance(s) sur cette commune</div>
                     </div>
                     <button type="button" onclick="go('bilan')" class="btn btn-soft text-xs py-1.5 px-3 shrink-0">Voir l’historique</button>
                 </div>
@@ -2385,10 +2475,10 @@
                 renderInfosZonePreview(sd);
             }
 
-            const todayKills = (s.kills || []).filter(k => k && k.date === D).slice().reverse();
+            const todayKills = (space.kills || []).filter(k => k && k.date === D).slice().reverse();
             $('v-prelevement').innerHTML = `<div class="card space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                    <div class="font-extrabold text-base text-[#10231b]">Déclarer un prélèvement</div>
+                    <div class="font-extrabold text-base text-[#10231b]">Déclarer un prélèvement · ${E(cObj.nom)}</div>
                     <span class="text-xs font-extrabold text-[#2d6a4f]">${fd(D)} · ${sessLabel(SESS)}</span>
                 </div>
                 <div class="text-xs text-slate-500">Secteur : <b>${E(zoneLabel)}</b>${myPost ? ` · Ton poste : <b>${E(myPost.numero)}</b>` : ''}</div>
@@ -2436,7 +2526,7 @@
                 <div class="card space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <div>
-                            <div class="font-extrabold text-base text-[#10231b]">Bilan de la saison · ${E(s.seasonLabel || '')}</div>
+                            <div class="font-extrabold text-base text-[#10231b]">Bilan · ${E(cObj.nom)} (${E(s.seasonLabel || '')})</div>
                             <div class="text-xs text-slate-500">${seasonBattues.length} battue(s) · ${seasonKillsAll.length} gibier(s) prélevé(s)</div>
                         </div>
                         <button type="button" onclick="openSeasonBoardModal()" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">Par espèce</button>
@@ -2461,7 +2551,7 @@
                                     ${item.hunterId ? `<button type="button" onclick="openHunterProfile('${E(item.hunterId)}')" class="btn btn-soft text-[11px] py-1 px-2">Fiche</button>` : ''}
                                 </div>
                             </div>`;
-                        }).join('')}</div>` : '<div class="text-xs text-slate-400">Aucun prélèvement enregistré pour cette saison.</div>'}
+                        }).join('')}</div>` : '<div class="text-xs text-slate-400">Aucun prélèvement enregistré sur cette commune.</div>'}
                     </div>
 
                     <input id="bilan-search" type="search" class="in" value="${E(bilanFilter)}" placeholder="Filtrer par date, zone, chasseur ou gibier..." oninput="bilanFilter=this.value;renderAll();setTimeout(()=>{const el=$('bilan-search');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}},0)">
@@ -2496,11 +2586,11 @@
                             ${b.participants.length ? `<div class="flex flex-wrap gap-1">${b.participants.map(p => `<span class="px-2 py-0.5 rounded-lg bg-[#f9fbfa] border border-[#dce6df] text-[11px] font-bold text-[#10231b]">${E(p.name)} <span class="text-slate-500 font-semibold">(${E(p.detail)})</span></span>`).join('')}</div>` : '<div class="text-xs text-slate-400">Aucun participant renseigné.</div>'}
                         </div>
                     </div>`;
-                }).join('') : '<div class="card text-xs text-slate-400 text-center">Aucune battue trouvée pour cette saison.</div>'}
+                }).join('') : `<div class="card text-xs text-slate-400 text-center">Aucune battue enregistrée sur ${E(cObj.nom)}.</div>`}
             `;
 
             const q = stripAccents(eqFilter.trim());
-            const hunters = (s.hunters || [])
+            const hunters = (space.hunters || [])
                 .slice()
                 .sort((a, b) => (a.nom || '').localeCompare(b.nom || '', 'fr', { sensitivity: 'base' }) || (a.prenom || '').localeCompare(b.prenom || '', 'fr', { sensitivity: 'base' }))
                 .filter(h => {
@@ -2513,7 +2603,7 @@
 
             $('v-equipe').innerHTML = `<div class="card space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                    <b class="text-base">Équipe de chasse (${hunters.length})</b>
+                    <b class="text-base">Équipe de chasse · ${E(cObj.nom)} (${hunters.length})</b>
                     <span class="text-xs text-slate-500">Touchez un chasseur pour sa fiche</span>
                 </div>
                 <input id="eq-search" type="search" class="in" value="${E(eqFilter)}" placeholder="Rechercher nom, rôle ou poste..." oninput="eqFilter=this.value;renderAll();setTimeout(()=>{const el=$('eq-search');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}},0)">
@@ -2539,22 +2629,22 @@
                         </div>
                     </div>
                 </div>`;
-            }).join('') : '<div class="card text-xs text-slate-400 text-center">Aucun chasseur.</div>');
+            }).join('') : `<div class="card text-xs text-slate-400 text-center">Aucun chasseur enregistré sur ${E(cObj.nom)}.</div>`);
 
             if (isChief && $('v-chef')) {
                 $('v-chef').innerHTML = `
                     <div class="card space-y-2">
-                        <div class="font-extrabold text-base text-[#9a5b13]">🛡️ Pilotage Chef de battue · ${E(s.name || 'Mosset')}</div>
-                        <div class="text-xs text-slate-600">Connecté : <b>${E(hn(loggedChiefAccount))}</b> (${E(loggedChiefAccount.identifiant)}) · ${fd(D)} · ${sessLabel(SESS)}</div>
+                        <div class="font-extrabold text-base text-[#9a5b13]">🛡️ Pilotage Chef de battue · ${E(cObj.nom)}</div>
+                        <div class="text-xs text-slate-600">Connecté : <b>${E(hn(loggedChiefAccount))}</b> (${E(loggedChiefAccount.identifiant)}) · Accès limité à <b>${E(cObj.nom)}</b></div>
                         <label>Consigne de sécurité de la séance</label>
                         <input class="in" value="${E(sd.consignes || '')}" oninput="getSessionData(D,SESS).consignes=this.value;saveState();renderAll()">
-                        <label>Message collectif vers les chasseurs</label>
+                        <label>Message collectif vers les chasseurs de ${E(cObj.nom)}</label>
                         <textarea id="chief-alert-msg" rows="3" class="in text-xs">${E(`⚠️ ${titleStr} (${fd(D)} · ${sessLabel(SESS)}) — Zone : ${zoneLabel}\n${safetyText}`)}</textarea>
                         <button type="button" class="btn btn-accent w-full text-xs" onclick="sendChiefAlertFromApp()">Envoyer le message collectif</button>
                     </div>
 
                     <form onsubmit="addHunterByChief(event)" class="card space-y-2">
-                        <div class="font-extrabold text-sm text-[#10231b]">➕ Ajouter un chasseur affilié à ${E(s.name || 'Mosset')}</div>
+                        <div class="font-extrabold text-sm text-[#10231b]">➕ Ajouter un chasseur sur ${E(cObj.nom)}</div>
                         <div class="grid grid-cols-2 gap-2">
                             <input id="chief-h-pre" required placeholder="Prénom" class="in">
                             <input id="chief-h-nom" required placeholder="Nom" class="in">
@@ -2568,7 +2658,7 @@
                             <option value="Posté">Posté</option>
                             <option value="Traqueur">Traqueur</option>
                         </select>
-                        <button type="submit" class="btn w-full text-xs">Ajouter et affilier à ${E(s.name || 'Mosset')}</button>
+                        <button type="submit" class="btn w-full text-xs">Ajouter sur ${E(cObj.nom)}</button>
                         <div id="chief-h-msg" class="text-xs font-extrabold text-[#1b4332]"></div>
                     </form>
                 `;
@@ -2580,12 +2670,12 @@
                         <div class="flex items-start justify-between gap-2">
                             <div>
                                 <div class="font-extrabold text-base text-[#10231b]">${E((loggedChiefAccount.nom || '').toUpperCase())} ${E(loggedChiefAccount.prenom || '')}</div>
-                                <div class="text-xs font-bold text-[#9a5b13]">Chef de battue · ${E(s.name || 'Mosset')}</div>
+                                <div class="text-xs font-bold text-[#9a5b13]">Chef de battue · ${E(cObj.nom)}</div>
                             </div>
                             <button type="button" onclick="logoutHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">Déconnexion</button>
                         </div>
                         <div><b>Identifiant :</b> ${E(loggedChiefAccount.identifiant || '—')}</div>
-                        <div><b>Lieu / Commune :</b> ${E(s.name || 'Mosset')}</div>
+                        <div><b>Commune autorisée :</b> <b>${E(cObj.nom)}</b></div>
                     </div>
                 `;
             } else if (!me) {
@@ -2604,7 +2694,7 @@
                         <div class="flex items-start justify-between gap-2">
                             <div>
                                 <div class="font-extrabold text-base text-[#10231b]">${E((me.nom || '').toUpperCase())} ${E(me.prenom || '')}</div>
-                                <div class="text-xs font-bold text-[#2d6a4f]">${E(me.role || 'Chasseur')} · ${me.present ? 'Présent aujourd’hui' : 'Absent aujourd’hui'}</div>
+                                <div class="text-xs font-bold text-[#2d6a4f]">${E(me.role || 'Chasseur')} · ${E(cObj.nom)}</div>
                             </div>
                             <button type="button" onclick="logoutHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">Déconnexion</button>
                         </div>
@@ -2683,6 +2773,7 @@
                 renderAll();
             }
         };
+        ensureCommuneSpace(s.activeCommune || '66144');
         syncSessionForDate(D);
         populateLoginPlaces();
         setLoginRoleMode(loggedRoleType === 'chief' ? 'chief' : 'hunter');
