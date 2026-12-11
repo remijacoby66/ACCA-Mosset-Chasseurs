@@ -188,7 +188,7 @@
             </div>
 
             <form onsubmit="handleLogin(event)" class="space-y-2">
-                <label>Lieu de chasse (66)</label>
+                <label>Commune / lieu de chasse (66)</label>
                 <select id="login-place-sel" class="in font-bold" onchange="onSelectLoginPlace(this.value)">
                     <option value="Mosset">Mosset (66500)</option>
                 </select>
@@ -206,7 +206,7 @@
                 <input id="login-id" type="text" class="in" placeholder="Identifiant (ex. prénom.nom ou chef.mosset)" autocomplete="username">
 
                 <label id="login-pin-lbl">Code PIN</label>
-                <input id="login-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" class="in text-center tracking-[0.25em] font-extrabold text-lg" placeholder="••••" autocomplete="current-password">
+                <input id="login-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="16" class="in text-center tracking-[0.2em] font-extrabold text-lg" placeholder="••••" autocomplete="current-password">
 
                 <div id="pin-pad" class="grid grid-cols-3 gap-1.5 pt-1">
                     <button type="button" class="pin-key" onclick="appendPin('1')">1</button>
@@ -532,7 +532,7 @@
             }
             if ($('login-role-sub')) {
                 $('login-role-sub').textContent = loginRoleMode === 'chief'
-                    ? 'Connexion Chef de battue · Accès commune'
+                    ? 'Connexion Chef de battue · Code chef / mot de passe'
                     : 'Connexion Chasseur · Code PIN';
             }
             if ($('login-id-lbl')) {
@@ -542,14 +542,14 @@
             }
             if ($('login-pin-lbl')) {
                 $('login-pin-lbl').textContent = loginRoleMode === 'chief'
-                    ? 'Mot de passe / Code chef'
+                    ? 'Code chef / mot de passe'
                     : 'Code PIN';
             }
             const pinInp = $('login-pin');
             if (pinInp) {
                 pinInp.value = '';
                 pinInp.inputMode = loginRoleMode === 'chief' ? 'text' : 'numeric';
-                pinInp.placeholder = loginRoleMode === 'chief' ? 'Mot de passe' : '••••';
+                pinInp.placeholder = loginRoleMode === 'chief' ? 'Ex. CHEF-4829' : '••••';
             }
             if ($('login-err')) $('login-err').textContent = '';
             renderLoginSelect();
@@ -1101,6 +1101,26 @@
             });
         }
 
+        async function verifyChiefCredential(chefAcc, enteredCode) {
+            const cleanEntered = String(enteredCode || '').trim();
+            if (!chefAcc || !cleanEntered) return false;
+            const directCandidates = [chefAcc.chiefCode, chefAcc.plainPass, chefAcc.code]
+                .map(v => String(v || '').trim())
+                .filter(Boolean);
+            if (directCandidates.some(v => v.toLowerCase() === cleanEntered.toLowerCase())) {
+                return true;
+            }
+            if (chefAcc.passHash && String(chefAcc.passHash).includes('$') && window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+                const [salt, expectedHex] = String(chefAcc.passHash).split('$');
+                if (salt && expectedHex) {
+                    const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${cleanEntered}`));
+                    const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+                    if (hex === expectedHex) return true;
+                }
+            }
+            return false;
+        }
+
         function saveState() {
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
             if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
@@ -1238,7 +1258,7 @@
         function appendPin(d) {
             if (loginRoleMode === 'chief') return;
             const inp = $('login-pin');
-            if (inp && inp.value.length < 10) inp.value += d;
+            if (inp && inp.value.length < 16) inp.value += d;
             $('login-err').textContent = '';
         }
 
@@ -1254,7 +1274,7 @@
             $('login-err').textContent = '';
         }
 
-        function handleLogin(e) {
+        async function handleLogin(e) {
             e.preventDefault();
             const chosenPlace = ($('login-place-sel')?.value || s.name || 'Mosset').trim() || 'Mosset';
             onSelectLoginPlace(chosenPlace);
@@ -1269,15 +1289,15 @@
                 const chiefs = (s.admins || []).filter(a => stripAccents(a.role || '').includes('chef'));
                 const matchedChief = chiefs.find(a =>
                     stripAccents(a.identifiant) === targetLogin ||
-                    stripAccents(a.email) === targetLogin
+                    (a.email && stripAccents(a.email) === targetLogin)
                 );
                 if (!matchedChief) {
                     errEl.textContent = 'Identifiant Chef de battue introuvable.';
                     return;
                 }
-                const expectedPass = String(matchedChief.plainPass || '').trim();
-                if (expectedPass && pin !== expectedPass) {
-                    errEl.textContent = 'Mot de passe ou code Chef de battue incorrect.';
+                const isCodeValid = await verifyChiefCredential(matchedChief, pin);
+                if (!isCodeValid) {
+                    errEl.textContent = 'Code chef ou mot de passe incorrect pour cet identifiant.';
                     return;
                 }
                 if (Array.isArray(matchedChief.communes) && matchedChief.communes.length) {
