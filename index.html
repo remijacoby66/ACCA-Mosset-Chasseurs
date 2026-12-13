@@ -14,12 +14,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-grad: radial-gradient(circle at top, #f3f7f4 0%, #e4ece6 100%);
-            --surface: rgba(255, 255, 255, 0.97);
-            --surface-soft: #f4f8f5;
-            --border: #dde7e0;
-            --text: #10231b;
-            --muted: #556b60;
+            --bg-grad: radial-gradient(circle at top, #f1f7f3 0%, #e1ebe4 100%);
+            --surface: rgba(255, 255, 255, 0.98);
+            --surface-soft: #f2f7f4;
+            --border: #d8e5dc;
+            --text: #0f241a;
+            --muted: #52695d;
         }
         body.theme-autumn {
             --bg-grad: radial-gradient(circle at top, #fbf6f0 0%, #efe4d6 100%);
@@ -31,7 +31,7 @@
         }
         body.theme-slate {
             --bg-grad: radial-gradient(circle at top, #f1f5f9 0%, #e2e8f0 100%);
-            --surface: rgba(255, 255, 255, 0.97);
+            --surface: rgba(255, 255, 255, 0.98);
             --surface-soft: #f1f5f9;
             --border: #cbd5e1;
             --text: #0f172a;
@@ -39,7 +39,7 @@
         }
         body.theme-dark {
             --bg-grad: radial-gradient(circle at top, #0f1a15 0%, #09100d 100%);
-            --surface: rgba(20, 33, 27, 0.96);
+            --surface: rgba(20, 33, 27, 0.97);
             --surface-soft: #1a2c24;
             --border: #2a4337;
             --text: #e8f1ec;
@@ -58,7 +58,7 @@
         .in {
             width: 100%;
             border: 1.5px solid #d2dfd6;
-            border-radius: 13px;
+            border-radius: 14px;
             padding: 9px 12px;
             background: #ffffff;
             font-size: 14px;
@@ -79,8 +79,8 @@
             color: #fff;
             font-weight: 800;
             padding: 9px 14px;
-            border-radius: 13px;
-            background: linear-gradient(135deg, #163829, #255c43);
+            border-radius: 14px;
+            background: linear-gradient(135deg, #153828, #276348);
             box-shadow: 0 3px 10px rgba(15, 46, 36, 0.18);
             transition: transform .12s ease, box-shadow .16s ease, filter .16s ease;
             cursor: pointer;
@@ -108,9 +108,37 @@
         .card {
             background: var(--surface);
             border: 1.5px solid var(--border);
-            border-radius: 20px;
+            border-radius: 22px;
             padding: 13px 14px;
             box-shadow: 0 6px 20px rgba(15, 46, 36, 0.06);
+        }
+        .hero-card {
+            background: linear-gradient(135deg, #0d291f 0%, #1b4332 58%, #2b674c 100%);
+            color: #fff;
+            border: 1.5px solid rgba(255, 255, 255, 0.18);
+            border-radius: 24px;
+            padding: 15px;
+            box-shadow: 0 10px 26px rgba(13, 41, 31, 0.22);
+        }
+        .menu-tile {
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            border-radius: 20px;
+            padding: 12px;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            box-shadow: 0 4px 14px rgba(15, 46, 36, 0.05);
+            transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease;
+            cursor: pointer;
+        }
+        .menu-tile:hover {
+            border-color: #2d6a4f;
+            box-shadow: 0 8px 18px rgba(15, 46, 36, 0.1);
+        }
+        .menu-tile:active {
+            transform: scale(.98);
         }
         .stat-chip {
             background: var(--surface-soft);
@@ -118,9 +146,10 @@
             border-radius: 15px;
             padding: 9px 10px;
         }
-        body.ui-compact .card {
+        body.ui-compact .card,
+        body.ui-compact .menu-tile {
             padding: 9px 11px;
-            border-radius: 15px;
+            border-radius: 16px;
         }
         body.ui-compact .in {
             padding: 7px 10px;
@@ -231,6 +260,7 @@
             display: none;
         }
         body.theme-dark .card,
+        body.theme-dark .menu-tile,
         body.theme-dark #mc,
         body.theme-dark #nav {
             background: var(--surface) !important;
@@ -345,7 +375,9 @@
     </div>
 
     <main class="flex-1 relative overflow-hidden min-h-0">
-        <section id="v-carte" class="absolute inset-0">
+        <section id="v-accueil" class="absolute inset-0 overflow-y-auto p-3 space-y-3"></section>
+
+        <section id="v-carte" class="absolute inset-0 hidden">
             <div id="map" class="w-full h-full"></div>
             <div class="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center gap-1.5" style="z-index:1000">
                 <select id="map-layer-sel" onchange="setBaseLayer(this.value)" class="in !py-2 !px-2.5 !text-xs shadow-md" style="width:auto">
@@ -446,7 +478,7 @@
 
         let D = toIsoLocal(now);
         let SESS = now.getHours() >= 12 ? '2' : '1';
-        let tab = 'carte';
+        let tab = 'accueil';
         let selectedZoneFilter = '';
         let eqFilter = '';
         let eqScope = 'all';
@@ -454,6 +486,8 @@
         let bilanHunterId = '';
         let photoData = '';
         let permitPhotoDraft = '';
+        let assuranceDocDraft = null;
+        let validationDocDraft = null;
         let loggedHunterId = '';
         let loggedHunterLogin = '';
         let loggedHunterName = '';
@@ -1230,6 +1264,8 @@
             loggedHunterLogin = '';
             loggedHunterName = '';
             permitPhotoDraft = '';
+            assuranceDocDraft = null;
+            validationDocDraft = null;
             try {
                 localStorage.removeItem(SESSION_HUNTER_KEY);
                 sessionStorage.removeItem(SESSION_HUNTER_KEY);
@@ -1713,10 +1749,6 @@
             renderAll();
         }
 
-        
-        let assuranceDocDraft = null;
-        let validationDocDraft = null;
-
         function readAttachmentFile(inp, targetKind) {
             const f = inp.files && inp.files[0];
             if (!f) return;
@@ -1775,9 +1807,7 @@
             let viewUrl = docObj.dataUrl;
             try {
                 if (docObj.dataUrl.startsWith('data:')) {
-                    const parts = docObj.dataUrl.split(',');
-                    const header = parts[0] || '';
-                    const b64 = parts[1] || '';
+                    const b64 = docObj.dataUrl.split(',')[1] || '';
                     const byteStr = atob(b64);
                     const ab = new ArrayBuffer(byteStr.length);
                     const ia = new Uint8Array(ab);
@@ -1838,9 +1868,87 @@
             if ($('acc-msg')) $('acc-msg').textContent = 'Informations de compte enregistrées.';
         }
 
+        function isHunterPresentForDate(h, targetDate = D, targetSess = SESS) {
+            if (!h) return false;
+            const hid = String(h.id);
+            const rec = s.battues && s.battues[targetDate];
+            const sess = rec && rec.sessions && rec.sessions[targetSess];
+            const isSignedAck = Boolean(sess && sess.consignesAck && sess.consignesAck[hid]);
+            if (isSignedAck) return true;
+            if (h.presentByDate && typeof h.presentByDate === 'object' && targetDate in h.presentByDate) {
+                return Boolean(h.presentByDate[targetDate]);
+            }
+            const todayIso = toIsoLocal(new Date());
+            if (targetDate === todayIso) return Boolean(h.present);
+            return false;
+        }
+
+        function getSafetyAckState(d = D, sn = SESS, hid = '') {
+            if (!hid) return null;
+            const rec = s.battues && s.battues[d];
+            const sess = rec && rec.sessions && rec.sessions[sn];
+            if (sess && sess.consignesAck && sess.consignesAck[hid]) {
+                return sess.consignesAck[hid];
+            }
+            return null;
+        }
+
+        function signSafetyFromHunterApp() {
+            const me = getCurrentHunter();
+            if (!me) {
+                alert('Connectez-vous d’abord avec votre identifiant et votre code PIN.');
+                return;
+            }
+            if (!s.battues || typeof s.battues !== 'object') s.battues = {};
+            if (!s.battues[D]) {
+                s.battues[D] = {
+                    activeSession: SESS,
+                    sessions: {
+                        '1': { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {} },
+                        '2': { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {} }
+                    }
+                };
+            }
+            const rec = s.battues[D];
+            if (!rec.sessions || typeof rec.sessions !== 'object') {
+                rec.sessions = {
+                    '1': { zoneId: rec.zoneId || '', secteur: rec.secteur || '', consignes: rec.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: rec.as || {}, trackers: rec.trackers || [], incidents: [], consignesAck: {} },
+                    '2': { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {} }
+                };
+            }
+            if (!rec.sessions[SESS]) {
+                rec.sessions[SESS] = { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {} };
+            }
+            const sess = rec.sessions[SESS];
+            if (!sess.consignesAck || typeof sess.consignesAck !== 'object') sess.consignesAck = {};
+
+            const timeStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            sess.consignesAck[me.id] = {
+                at: timeStr,
+                by: hn(me),
+                signed: true
+            };
+
+            const hIdx = (s.hunters || []).findIndex(h => String(h.id) === String(me.id));
+            if (hIdx !== -1) {
+                const prevDates = (s.hunters[hIdx].presentByDate && typeof s.hunters[hIdx].presentByDate === 'object')
+                    ? s.hunters[hIdx].presentByDate
+                    : {};
+                s.hunters[hIdx] = {
+                    ...s.hunters[hIdx],
+                    present: true,
+                    presentByDate: { ...prevDates, [D]: true }
+                };
+            }
+
+            saveState();
+            renderAll();
+        }
+
         const TABS = [
+            ['accueil', '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>', 'Accueil'],
             ['carte', '<path d="M9 3 3 5.5v15L9 18l6 3 6-2.5v-15L15 6zM9 3v15M15 6v15"/>', 'Carte'],
-            ['infos', '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>', 'Infos & Sécurité'],
+            ['infos', '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>', 'Sécurité'],
             ['prelevement', '<path d="M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4z"/><circle cx="7" cy="7" r="1.5"/>', 'Prélèvement'],
             ['bilan', '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>', 'Bilan'],
             ['equipe', '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>', 'Équipe'],
@@ -1849,7 +1957,10 @@
 
         function go(t) {
             tab = t;
-            TABS.forEach(([k]) => $('v-' + k).classList.toggle('hidden', k != t));
+            TABS.forEach(([k]) => {
+                const el = $('v-' + k);
+                if (el) el.classList.toggle('hidden', k != t);
+            });
             $('nav').innerHTML = TABS.map(([k, i, l]) => {
                 const on = k == t;
                 return `<button onclick="go('${k}')" class="flex items-center justify-center gap-1 rounded-2xl py-2.5 font-extrabold text-[11px] shrink-0 ${on ? 'px-3 text-white' : 'px-2 text-slate-500'}" style="min-width:${on ? '86px' : '38px'};transition:all .2s;${on ? 'background:linear-gradient(135deg,#1b4332,#2d6a4f);box-shadow:0 3px 10px rgba(27,67,50,0.28)' : ''}"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${i}</svg>${on ? `<span>${l}</span>` : ''}</button>`;
@@ -2185,7 +2296,7 @@
             $('mc').innerHTML = `<div class="flex items-start justify-between gap-2">
                 <div>
                     <h3 class="font-extrabold text-lg text-[#10231b]">${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}</h3>
-                    <div class="text-xs font-bold text-[#2d6a4f]">${E(h.role || 'Chasseur')} · ${h.present ? 'Présent aujourd’hui' : 'Absent aujourd’hui'}</div>
+                    <div class="text-xs font-bold text-[#2d6a4f]">${E(h.role || 'Chasseur')} · ${isHunterPresentForDate(h, D, SESS) ? 'Présent (' + fd(D) + ')' : 'Absent (' + fd(D) + ')'}</div>
                 </div>
                 <button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
             </div>
@@ -2217,185 +2328,6 @@
             $('lb').classList.remove('hidden');
         }
 
-        function getSafetyAckState(d = D, sn = SESS, hid = '') {
-            if (!hid) return null;
-            const rec = s.battues && s.battues[d];
-            const sess = rec && rec.sessions && rec.sessions[sn];
-            if (sess && sess.consignesAck && sess.consignesAck[hid]) {
-                return sess.consignesAck[hid];
-            }
-            return null;
-        }
-
-        let _sigCanvas = null, _sigCtx = null, _sigDrawing = false, _sigHasStroke = false;
-
-        function initSignaturePad() {
-            const canvas = $('sig-pad-canvas');
-            if (!canvas) return;
-            _sigCanvas = canvas;
-            _sigCtx = canvas.getContext('2d');
-            _sigHasStroke = false;
-            _sigDrawing = false;
-
-            const rect = canvas.getBoundingClientRect();
-            const ratio = Math.max(1, window.devicePixelRatio || 1);
-            canvas.width = Math.max(240, Math.round((rect.width || 320) * ratio));
-            canvas.height = Math.max(130, Math.round((rect.height || 150) * ratio));
-            _sigCtx.scale(ratio, ratio);
-            _sigCtx.lineWidth = 2.6;
-            _sigCtx.lineCap = 'round';
-            _sigCtx.lineJoin = 'round';
-            _sigCtx.strokeStyle = '#10231b';
-
-            const getPos = ev => {
-                const r = canvas.getBoundingClientRect();
-                const srcPt = (ev.touches && ev.touches[0]) || (ev.changedTouches && ev.changedTouches[0]) || ev;
-                return {
-                    x: srcPt.clientX - r.left,
-                    y: srcPt.clientY - r.top
-                };
-            };
-
-            const onStart = ev => {
-                ev.preventDefault();
-                if (!_sigCtx) return;
-                _sigDrawing = true;
-                const pt = getPos(ev);
-                _sigCtx.beginPath();
-                _sigCtx.moveTo(pt.x, pt.y);
-            };
-
-            const onMove = ev => {
-                if (!_sigDrawing || !_sigCtx) return;
-                ev.preventDefault();
-                const pt = getPos(ev);
-                _sigCtx.lineTo(pt.x, pt.y);
-                _sigCtx.stroke();
-                _sigHasStroke = true;
-            };
-
-            const onEnd = ev => {
-                if (!_sigDrawing) return;
-                if (ev) ev.preventDefault();
-                _sigDrawing = false;
-            };
-
-            canvas.addEventListener('pointerdown', onStart, { passive: false });
-            canvas.addEventListener('pointermove', onMove, { passive: false });
-            window.addEventListener('pointerup', onEnd);
-            canvas.addEventListener('touchstart', onStart, { passive: false });
-            canvas.addEventListener('touchmove', onMove, { passive: false });
-            window.addEventListener('touchend', onEnd);
-        }
-
-        function clearSignaturePad() {
-            if (!_sigCanvas || !_sigCtx) return;
-            _sigCtx.save();
-            _sigCtx.setTransform(1, 0, 0, 1, 0, 0);
-            _sigCtx.clearRect(0, 0, _sigCanvas.width, _sigCanvas.height);
-            _sigCtx.restore();
-            _sigHasStroke = false;
-        }
-
-        function signSafetyFromHunterApp() {
-            const me = getCurrentHunter();
-            if (!me) {
-                alert('Connectez-vous d’abord avec votre identifiant et votre code PIN.');
-                return;
-            }
-            const sd = getSessionData(D, SESS);
-            const safetyText = sd.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
-            $('mc').innerHTML = `
-                <div class="flex items-start justify-between gap-2">
-                    <div>
-                        <h3 class="font-extrabold text-base text-[#9f2a2a]">✍️ Signature électronique &amp; Présence</h3>
-                        <div class="text-xs font-bold text-[#163829]">${E(hn(me))} · ${fd(D)}</div>
-                    </div>
-                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
-                </div>
-                <div class="p-2.5 rounded-xl bg-[#fdf6f6] border border-[#dc2626]/40 text-xs font-bold text-[#10231b]">
-                    ${E(safetyText)}
-                </div>
-                <label class="flex items-start gap-2 cursor-pointer text-xs font-bold text-[#10231b] pt-1">
-                    <input id="sig-confirm-check" type="checkbox" checked class="mt-0.5 rounded border-slate-300">
-                    <span>Je certifie avoir lu et accepté les consignes de sécurité et je confirme ma présence à la battue.</span>
-                </label>
-                <div class="space-y-1 pt-1">
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="font-extrabold text-[#163829]">Signez avec le doigt ou la souris :</span>
-                        <button type="button" onclick="clearSignaturePad()" class="underline font-extrabold text-[#9f2a2a]">Effacer</button>
-                    </div>
-                    <canvas id="sig-pad-canvas" class="w-full h-36 rounded-2xl border-2 border-dashed border-[#dc2626] bg-[#fffafa] touch-none"></canvas>
-                </div>
-                <div id="sig-err" class="text-xs font-extrabold text-[#9f2a2a] min-h-[16px]"></div>
-                <button type="button" onclick="confirmElectronicSignature()" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-xs text-white bg-[#dc2626] shadow cursor-pointer">
-                    ✓ Valider ma signature et me marquer Présent
-                </button>
-            `;
-            $('modal').classList.remove('hidden');
-            setTimeout(initSignaturePad, 60);
-        }
-
-        function confirmElectronicSignature() {
-            const me = getCurrentHunter();
-            if (!me) return;
-            const checked = $('sig-confirm-check')?.checked;
-            const errEl = $('sig-err');
-            if (!checked) {
-                if (errEl) errEl.textContent = 'Cochez la case de validation des consignes.';
-                return;
-            }
-            if (!_sigHasStroke || !_sigCanvas) {
-                if (errEl) errEl.textContent = 'Veuillez apposer votre signature dans le cadre.';
-                return;
-            }
-
-            let sigDataUrl = '';
-            try {
-                sigDataUrl = _sigCanvas.toDataURL('image/png');
-            } catch (e) {}
-
-            if (!s.battues || typeof s.battues !== 'object') s.battues = {};
-            if (!s.battues[D]) {
-                s.battues[D] = {
-                    activeSession: SESS,
-                    sessions: {
-                        '1': { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {} },
-                        '2': { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {} }
-                    }
-                };
-            }
-            const rec = s.battues[D];
-            if (!rec.sessions || typeof rec.sessions !== 'object') {
-                rec.sessions = {
-                    '1': { zoneId: rec.zoneId || '', secteur: rec.secteur || '', consignes: rec.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: rec.as || {}, trackers: rec.trackers || [], incidents: [], consignesAck: {} },
-                    '2': { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {} }
-                };
-            }
-            if (!rec.sessions[SESS]) {
-                rec.sessions[SESS] = { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {} };
-            }
-            const sess = rec.sessions[SESS];
-            if (!sess.consignesAck || typeof sess.consignesAck !== 'object') sess.consignesAck = {};
-
-            const timeStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-            sess.consignesAck[me.id] = {
-                at: timeStr,
-                by: hn(me),
-                signed: true,
-                signature: sigDataUrl
-            };
-
-            const hIdx = (s.hunters || []).findIndex(h => String(h.id) === String(me.id));
-            if (hIdx !== -1) {
-                s.hunters[hIdx] = { ...s.hunters[hIdx], present: true };
-            }
-
-            closeModal();
-            saveState();
-            renderAll();
-        }
-
         function renderAll() {
             applyVisualPreferences();
             updateLoginVisibility();
@@ -2414,6 +2346,8 @@
             const myPost = me ? getMyTodayPost(me.id, sd) : null;
             const isTrackerToday = me ? (sd.trackers || []).some(t => String(t.hunterId) === String(me.id)) : false;
             const dayInfo = getHuntDayInfo(D);
+            const ack = me ? getSafetyAckState(D, SESS, me.id) : null;
+            const isMePresent = me ? isHunterPresentForDate(me, D, SESS) : false;
 
             const whoTxt = me ? `${hn(me)} · ` : '';
             $('sub-info').textContent = `${whoTxt}${fd(D)} (${dayInfo.label}) · ${zoneLabel}`;
@@ -2426,7 +2360,7 @@
             }
 
             const assignedCount = Object.keys(sd.as || {}).filter(pid => (sd.as || {})[pid]).length;
-            const presentCount = (s.hunters || []).filter(h => h.present).length;
+            const presentCount = (s.hunters || []).filter(h => isHunterPresentForDate(h, D, SESS)).length;
             const trackersNames = (sd.trackers || []).map(t => hn((s.hunters || []).find(h => String(h.id) === String(t.hunterId))) || 'Traqueur');
             const seasonKillsAll = (s.kills || []).filter(k => k && k.date >= (s.season || '1900-01-01') && k.date <= (s.seasonEnd || '2999-12-31'));
             const boarCount = Number(s.boarSeasonTotal) || seasonKillsAll.filter(k => k.sp === 'Sanglier').length;
@@ -2434,186 +2368,6 @@
             const chiefPhone = getChiefPhone();
             const upcomingDays = getUpcomingHuntDays(D, 5);
             const seasonBattues = getSeasonBattuesList();
-
-            
-        function getSafetyAckState(d = D, sn = SESS, hid = '') {
-            if (!hid) return null;
-            const rec = s.battues && s.battues[d];
-            const sess = rec && rec.sessions && rec.sessions[sn];
-            if (sess && sess.consignesAck && sess.consignesAck[hid]) {
-                return sess.consignesAck[hid];
-            }
-            return null;
-        }
-
-        let _sigCanvas = null, _sigCtx = null, _sigDrawing = false, _sigHasStroke = false;
-
-        function initSignaturePad() {
-            const canvas = $('sig-pad-canvas');
-            if (!canvas) return;
-            _sigCanvas = canvas;
-            _sigCtx = canvas.getContext('2d');
-            _sigHasStroke = false;
-            _sigDrawing = false;
-
-            const rect = canvas.getBoundingClientRect();
-            const ratio = Math.max(1, window.devicePixelRatio || 1);
-            canvas.width = Math.max(240, Math.round((rect.width || 320) * ratio));
-            canvas.height = Math.max(130, Math.round((rect.height || 150) * ratio));
-            _sigCtx.scale(ratio, ratio);
-            _sigCtx.lineWidth = 2.6;
-            _sigCtx.lineCap = 'round';
-            _sigCtx.lineJoin = 'round';
-            _sigCtx.strokeStyle = '#10231b';
-
-            const getPos = ev => {
-                const r = canvas.getBoundingClientRect();
-                const srcPt = (ev.touches && ev.touches[0]) || (ev.changedTouches && ev.changedTouches[0]) || ev;
-                return {
-                    x: srcPt.clientX - r.left,
-                    y: srcPt.clientY - r.top
-                };
-            };
-
-            const onStart = ev => {
-                ev.preventDefault();
-                if (!_sigCtx) return;
-                _sigDrawing = true;
-                const pt = getPos(ev);
-                _sigCtx.beginPath();
-                _sigCtx.moveTo(pt.x, pt.y);
-            };
-
-            const onMove = ev => {
-                if (!_sigDrawing || !_sigCtx) return;
-                ev.preventDefault();
-                const pt = getPos(ev);
-                _sigCtx.lineTo(pt.x, pt.y);
-                _sigCtx.stroke();
-                _sigHasStroke = true;
-            };
-
-            const onEnd = ev => {
-                if (!_sigDrawing) return;
-                if (ev) ev.preventDefault();
-                _sigDrawing = false;
-            };
-
-            canvas.addEventListener('pointerdown', onStart, { passive: false });
-            canvas.addEventListener('pointermove', onMove, { passive: false });
-            window.addEventListener('pointerup', onEnd);
-            canvas.addEventListener('touchstart', onStart, { passive: false });
-            canvas.addEventListener('touchmove', onMove, { passive: false });
-            window.addEventListener('touchend', onEnd);
-        }
-
-        function clearSignaturePad() {
-            if (!_sigCanvas || !_sigCtx) return;
-            _sigCtx.save();
-            _sigCtx.setTransform(1, 0, 0, 1, 0, 0);
-            _sigCtx.clearRect(0, 0, _sigCanvas.width, _sigCanvas.height);
-            _sigCtx.restore();
-            _sigHasStroke = false;
-        }
-
-        function signSafetyFromHunterApp() {
-            const me = getCurrentHunter();
-            if (!me) {
-                alert('Connectez-vous d’abord avec votre identifiant et votre code PIN.');
-                return;
-            }
-            const sd = getSessionData(D, SESS);
-            const safetyText = sd.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
-            $('mc').innerHTML = `
-                <div class="flex items-start justify-between gap-2">
-                    <div>
-                        <h3 class="font-extrabold text-base text-[#9f2a2a]">✍️ Signature électronique &amp; Présence</h3>
-                        <div class="text-xs font-bold text-[#163829]">${E(hn(me))} · ${fd(D)}</div>
-                    </div>
-                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
-                </div>
-                <div class="p-2.5 rounded-xl bg-[#fdf6f6] border border-[#dc2626]/40 text-xs font-bold text-[#10231b]">
-                    ${E(safetyText)}
-                </div>
-                <label class="flex items-start gap-2 cursor-pointer text-xs font-bold text-[#10231b] pt-1">
-                    <input id="sig-confirm-check" type="checkbox" checked class="mt-0.5 rounded border-slate-300">
-                    <span>Je certifie avoir lu et accepté les consignes de sécurité et je confirme ma présence à la battue.</span>
-                </label>
-                <div class="space-y-1 pt-1">
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="font-extrabold text-[#163829]">Signez avec le doigt ou la souris :</span>
-                        <button type="button" onclick="clearSignaturePad()" class="underline font-extrabold text-[#9f2a2a]">Effacer</button>
-                    </div>
-                    <canvas id="sig-pad-canvas" class="w-full h-36 rounded-2xl border-2 border-dashed border-[#dc2626] bg-[#fffafa] touch-none"></canvas>
-                </div>
-                <div id="sig-err" class="text-xs font-extrabold text-[#9f2a2a] min-h-[16px]"></div>
-                <button type="button" onclick="confirmElectronicSignature()" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-xs text-white bg-[#dc2626] shadow cursor-pointer">
-                    ✓ Valider ma signature et me marquer Présent
-                </button>
-            `;
-            $('modal').classList.remove('hidden');
-            setTimeout(initSignaturePad, 60);
-        }
-
-        function confirmElectronicSignature() {
-            const me = getCurrentHunter();
-            if (!me) return;
-            const checked = $('sig-confirm-check')?.checked;
-            const errEl = $('sig-err');
-            if (!checked) {
-                if (errEl) errEl.textContent = 'Cochez la case de validation des consignes.';
-                return;
-            }
-            if (!_sigHasStroke || !_sigCanvas) {
-                if (errEl) errEl.textContent = 'Veuillez apposer votre signature dans le cadre.';
-                return;
-            }
-
-            let sigDataUrl = '';
-            try {
-                sigDataUrl = _sigCanvas.toDataURL('image/png');
-            } catch (e) {}
-
-            if (!s.battues || typeof s.battues !== 'object') s.battues = {};
-            if (!s.battues[D]) {
-                s.battues[D] = {
-                    activeSession: SESS,
-                    sessions: {
-                        '1': { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {} },
-                        '2': { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {} }
-                    }
-                };
-            }
-            const rec = s.battues[D];
-            if (!rec.sessions || typeof rec.sessions !== 'object') {
-                rec.sessions = {
-                    '1': { zoneId: rec.zoneId || '', secteur: rec.secteur || '', consignes: rec.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: rec.as || {}, trackers: rec.trackers || [], incidents: [], consignesAck: {} },
-                    '2': { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {} }
-                };
-            }
-            if (!rec.sessions[SESS]) {
-                rec.sessions[SESS] = { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {} };
-            }
-            const sess = rec.sessions[SESS];
-            if (!sess.consignesAck || typeof sess.consignesAck !== 'object') sess.consignesAck = {};
-
-            const timeStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-            sess.consignesAck[me.id] = {
-                at: timeStr,
-                by: hn(me),
-                signed: true,
-                signature: sigDataUrl
-            };
-
-            const hIdx = (s.hunters || []).findIndex(h => String(h.id) === String(me.id));
-            if (hIdx !== -1) {
-                s.hunters[hIdx] = { ...s.hunters[hIdx], present: true };
-            }
-
-            closeModal();
-            saveState();
-            renderAll();
-        }
 
             const zonePostsCount = hasZoneDefined
                 ? (sd.zoneId
@@ -2639,40 +2393,114 @@
                 }).join('')
                 : '';
 
+            $('v-accueil').innerHTML = `
+                <div class="hero-card space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-200">Accueil · ${fd(D)} (${E(dayInfo.dayName)})</div>
+                            <h2 class="text-lg font-extrabold leading-tight mt-0.5">${me ? `Bonjour ${E(me.prenom || hn(me))}` : 'Bienvenue sur l’espace chasseur'}</h2>
+                            <div class="text-xs font-bold text-emerald-100/90 mt-0.5">Zone : <b>${E(zoneLabel)}</b> · ${myPost ? `Poste <b>${E(myPost.numero)}</b>` : (isTrackerToday ? '<b>Traqueur</b>' : 'Non posté')}</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${isMePresent ? 'bg-emerald-400/25 text-emerald-100 border border-emerald-200/40' : 'bg-red-500/30 text-red-100 border border-red-200/40'}">${isMePresent ? '✓ Présent' : 'Absent'}</span>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 pt-0.5">
+                        ${me ? `<button type="button" onclick="signSafetyFromHunterApp()" class="flex-1 py-2.5 px-3 rounded-xl font-extrabold text-xs text-white shadow cursor-pointer" style="background:${ack ? '#15803d' : '#dc2626'}">${ack ? `✓ Signé (${E(ack.at || '')}) · Présent` : '✍️ Signer consignes &amp; Présent'}</button>` : ''}
+                        <button type="button" onclick="go('prelevement')" class="btn btn-accent py-2.5 px-3 text-xs">+ Prélèvement</button>
+                    </div>
+                </div>
+
+                <div id="home-weather-box" class="card space-y-1">
+                    <div class="text-xs text-slate-500">Chargement de la météo à Mosset...</div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="go('equipe')" class="stat-chip text-center hover:border-[#2d6a4f] transition cursor-pointer">
+                        <div class="text-[10px] font-bold text-slate-500">Présents</div>
+                        <div class="text-base font-extrabold text-[#163829]">${presentCount}</div>
+                    </button>
+                    <button type="button" onclick="go('carte')" class="stat-chip text-center hover:border-[#2d6a4f] transition cursor-pointer">
+                        <div class="text-[10px] font-bold text-slate-500">Postes tenus</div>
+                        <div class="text-base font-extrabold text-[#163829]">${assignedCount}</div>
+                    </button>
+                    <button type="button" onclick="openSeasonBoardModal()" class="stat-chip text-center hover:border-[#9a5b13] transition cursor-pointer">
+                        <div class="text-[10px] font-bold text-slate-500">Saison</div>
+                        <div class="text-xs font-extrabold text-[#9a5b13] mt-1">${boarCount} sangl. · ${ringCount} bag.</div>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="go('carte')" class="menu-tile">
+                        <span class="text-xl">🗺️</span>
+                        <span class="font-extrabold text-sm text-[#10231b]">Carte &amp; Postes</span>
+                        <span class="text-[11px] text-slate-500">${hasZoneDefined ? `${zonePostsCount} poste(s) sur ${E(zoneLabel)}` : 'Contour Mosset &amp; zones'}</span>
+                    </button>
+                    <button type="button" onclick="go('infos')" class="menu-tile !border-[#dc2626]/35">
+                        <span class="text-xl">⚠️</span>
+                        <span class="font-extrabold text-sm text-[#9f2a2a]">Sécurité &amp; Signature</span>
+                        <span class="text-[11px] text-slate-500">${ack ? `Validée à ${E(ack.at || '')}` : 'Signature requise'}</span>
+                    </button>
+                    <button type="button" onclick="go('prelevement')" class="menu-tile">
+                        <span class="text-xl">🎯</span>
+                        <span class="font-extrabold text-sm text-[#10231b]">Prélèvements</span>
+                        <span class="text-[11px] text-slate-500">Déclarer un gibier du jour</span>
+                    </button>
+                    <button type="button" onclick="go('bilan')" class="menu-tile">
+                        <span class="text-xl">🏆</span>
+                        <span class="font-extrabold text-sm text-[#10231b]">Bilan &amp; Classement</span>
+                        <span class="text-[11px] text-slate-500">${seasonBattues.length} battue(s) · ${seasonKillsAll.length} tir(s)</span>
+                    </button>
+                    <button type="button" onclick="go('equipe')" class="menu-tile">
+                        <span class="text-xl">👥</span>
+                        <span class="font-extrabold text-sm text-[#10231b]">Équipe</span>
+                        <span class="text-[11px] text-slate-500">${(s.hunters || []).length} chasseur(s) au listing</span>
+                    </button>
+                    <button type="button" onclick="go('compte')" class="menu-tile">
+                        <span class="text-xl">🪪</span>
+                        <span class="font-extrabold text-sm text-[#10231b]">Mon Compte</span>
+                        <span class="text-[11px] text-slate-500">Permis, timbre &amp; assurance</span>
+                    </button>
+                </div>
+
+                <div class="card flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-[#9f2a2a]">Consigne du jour</div>
+                        <div class="text-xs font-bold text-[#10231b] truncate">${E(safetyText)}</div>
+                    </div>
+                    <a href="tel:112" class="btn btn-soft text-xs py-1.5 px-3 shrink-0">112</a>
+                </div>
+            `;
+
             $('v-infos').innerHTML = `
                 <div id="hunter-weather-box" class="card space-y-1">
                     <div class="text-xs text-slate-500">Chargement de la météo à Mosset...</div>
                 </div>
 
-                ${(() => {
-                    const ack = me ? getSafetyAckState(D, SESS, me.id) : null;
-                    return `<div class="card !border-[#dc2626] !bg-[#fdf6f6] space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-extrabold text-base text-[#9f2a2a]">⚠️ Consignes de sécurité &amp; Émargement</span>
-                            <span class="text-xs font-extrabold text-[#9f2a2a]">${fd(D)}</span>
+                <div class="card !border-[#dc2626] !bg-[#fdf6f6] space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-extrabold text-base text-[#9f2a2a]">⚠️ Consignes de sécurité &amp; Émargement</span>
+                        <span class="text-xs font-extrabold text-[#9f2a2a]">${fd(D)}</span>
+                    </div>
+                    <div class="text-xs font-bold text-slate-600">Secteur : ${E(zoneLabel)} · ${E(dayInfo.label)}</div>
+                    <div class="p-3 rounded-xl bg-white border border-[#dc2626]/35 font-extrabold text-sm text-[#10231b]">${E(safetyText)}</div>
+                    <div class="p-3 rounded-2xl bg-[#fee2e2] border-2 border-[#dc2626] space-y-2">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <div class="text-xs font-extrabold text-[#991b1b]">✍️ Signature électronique &amp; présence</div>
+                            ${ack
+                                ? `<span class="px-2.5 py-0.5 rounded-full bg-[#1b4332] text-white text-[11px] font-extrabold">✓ Signé &amp; Présent (${E(ack.at || '')})</span>`
+                                : `<span class="px-2.5 py-0.5 rounded-full bg-[#dc2626] text-white text-[11px] font-extrabold">À signer</span>`
+                            }
                         </div>
-                        <div class="text-xs font-bold text-slate-600">Secteur : ${E(zoneLabel)} · ${E(dayInfo.label)}</div>
-                        <div class="p-3 rounded-xl bg-white border border-[#dc2626]/35 font-extrabold text-sm text-[#10231b]">${E(safetyText)}</div>
-                        <div class="p-3 rounded-2xl bg-[#fee2e2] border-2 border-[#dc2626] space-y-2">
-                            <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <div class="text-xs font-extrabold text-[#991b1b]">✍️ Émargement obligatoire des consignes de sécurité</div>
-                                ${ack
-                                    ? `<span class="px-2.5 py-0.5 rounded-full bg-[#1b4332] text-white text-[11px] font-extrabold">✓ Signé &amp; Présent (${E(ack.at || '')})</span>`
-                                    : `<span class="px-2.5 py-0.5 rounded-full bg-[#dc2626] text-white text-[11px] font-extrabold">Signature requise</span>`
-                                }
-                            </div>
-                            <div class="text-xs font-bold text-[#7f1d1d]">
-                                ${me
-                                    ? (ack
-                                        ? `Consignes validées et émargées par <b>${E(hn(me))}</b> (${E(ack.at || '')}).`
-                                        : `En émargeant, vous certifiez avoir pris connaissance des consignes de sécurité et de la zone du jour (${E(hn(me))}).`)
-                                    : 'Connectez-vous avec votre identifiant et votre code PIN pour émarger.'
-                                }
-                            </div>
-                            ${(ack && ack.signature) ? `<div class="p-2 rounded-xl bg-white border border-[#dc2626]/30 flex items-center justify-between gap-2"><span class="text-[11px] font-extrabold text-[#163829]">Signature enregistrée :</span><img src="${E(ack.signature)}" onclick="openLb(this.src)" class="h-10 max-w-[140px] object-contain cursor-pointer"></div>` : ''}
-                            ${me ? `<button type="button" onclick="signSafetyFromHunterApp()" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-xs text-white shadow cursor-pointer" style="background:${ack ? '#1b4332' : '#dc2626'}">${ack ? '✍️ Re-signer / Mettre à jour la signature' : '✍️ Signer électroniquement &amp; marquer Présent'}</button>` : ''}
-                        </div>`;
-                })()}
+                        <div class="text-xs font-bold text-[#7f1d1d]">
+                            ${me
+                                ? (ack
+                                    ? `Consignes validées et émargées par <b>${E(hn(me))}</b> (${E(ack.at || '')}) · Statut : <b>Présent</b>.`
+                                    : `En appuyant ci-dessous, votre signature électronique est validée et vous passez <b>Présent</b> pour le ${fd(D)}.`)
+                                : 'Connectez-vous avec votre identifiant et votre code PIN pour émarger.'
+                            }
+                        </div>
+                        ${me ? `<button type="button" onclick="signSafetyFromHunterApp()" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-xs text-white shadow cursor-pointer" style="background:${ack ? '#1b4332' : '#dc2626'}">${ack ? '✓ Signature électronique valide (Présent)' : '✍️ Signer électroniquement (Valider &amp; Présent)'}</button>` : ''}
+                    </div>
                     <div class="p-2.5 rounded-xl bg-white/90 border border-[#dce6df] text-xs text-slate-700 space-y-1">
                         <div class="font-extrabold text-[#163829]">Règles fondamentales de sécurité en battue (SDGC 66)</div>
                         <div>• <b>Angle des 30° :</b> aucun tir dans un cône de 30° de part et d'autre de la ligne des voisins, ni vers routes, chemins ou habitations.</div>
@@ -2708,7 +2536,7 @@
                     </div>
                     ${me ? `
                         <div class="p-2.5 rounded-xl bg-[#f4f8f5] border border-[#dce6df] text-xs space-y-1">
-                            <div><b>Chasseur :</b> ${E(hn(me))} (${E(me.role || 'Chasseur')})</div>
+                            <div><b>Chasseur :</b> ${E(hn(me))} (${E(me.role || 'Chasseur')}) · <b>${isMePresent ? 'Présent' : 'Absent'}</b></div>
                             <div><b>Affectation :</b> ${myPost ? `<b class="text-[#1b4332]">Poste ${E(myPost.numero)} ${E(myPost.nom || '')}</b>` : (isTrackerToday ? '<b class="text-blue-700">Traqueur du jour</b>' : 'Non posté aujourd’hui')}</div>
                             ${myPost && myPost.notes ? `<div class="text-slate-600"><b>Note poste :</b> ${E(myPost.notes)}</div>` : ''}
                         </div>
@@ -2792,6 +2620,9 @@
                 </div>
             `;
 
+            if (tab === 'accueil') {
+                loadMossetWeather('home-weather-box', D);
+            }
             if (tab === 'infos') {
                 loadMossetWeather('hunter-weather-box', D);
                 if (hasZoneDefined) renderInfosZonePreview(sd);
@@ -2917,7 +2748,7 @@
                 .sort((a, b) => (a.nom || '').localeCompare(b.nom || '', 'fr', { sensitivity: 'base' }) || (a.prenom || '').localeCompare(b.prenom || '', 'fr', { sensitivity: 'base' }))
                 .filter(h => {
                     const postObj = getMyTodayPost(h.id, sd);
-                    if (eqScope === 'present' && !h.present) return false;
+                    if (eqScope === 'present' && !isHunterPresentForDate(h, D, SESS)) return false;
                     if (eqScope === 'posted' && !postObj) return false;
                     if (!q) return true;
                     return stripAccents(`${h.nom || ''} ${h.prenom || ''} ${h.role || ''} ${postObj ? postObj.numero + ' ' + (postObj.nom || '') : ''}`).includes(q);
@@ -2939,11 +2770,12 @@
                 const killsCount = getHunterSeasonKills(h).length;
                 const batCount = getHunterBattuesHistory(h.id).length;
                 const isMe = me && String(h.id) === String(me.id);
+                const pres = isHunterPresentForDate(h, D, SESS);
                 return `<div class="card cursor-pointer ${isMe ? '!border-[#1b4332]' : ''}" onclick="openHunterProfile('${E(h.id)}')">
                     <div class="flex items-center justify-between gap-2">
                         <div class="min-w-0">
                             <div class="font-extrabold text-[#10231b] truncate">${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}${isMe ? ' <span class="text-[11px] text-[#1b4332]">(Vous)</span>' : ''}</div>
-                            <div class="text-xs text-slate-600">${E(h.role || 'Chasseur')} · ${h.present ? '<b class="text-[#1b4332]">Présent</b>' : 'Absent'}${postObj ? ` · <b>${E(postObj.numero)}</b>` : ''}</div>
+                            <div class="text-xs text-slate-600">${E(h.role || 'Chasseur')} · ${pres ? '<b class="text-[#1b4332]">Présent</b>' : 'Absent'}${postObj ? ` · <b>${E(postObj.numero)}</b>` : ''}</div>
                         </div>
                         <div class="text-right shrink-0 space-y-0.5">
                             <div class="text-xs font-extrabold text-[#163829] bg-[#eef4f0] px-2 py-0.5 rounded-lg">${batCount} battue(s)</div>
@@ -2969,7 +2801,7 @@
                         <div class="flex items-start justify-between gap-2">
                             <div>
                                 <div class="font-extrabold text-base text-[#10231b]">${E((me.nom || '').toUpperCase())} ${E(me.prenom || '')}</div>
-                                <div class="text-xs font-bold text-[#2d6a4f]">${E(me.role || 'Chasseur')} · ${me.present ? 'Présent aujourd’hui' : 'Absent aujourd’hui'}</div>
+                                <div class="text-xs font-bold text-[#2d6a4f]">${E(me.role || 'Chasseur')} · ${isMePresent ? 'Présent (' + fd(D) + ')' : 'Absent (' + fd(D) + ')'}</div>
                             </div>
                             <button type="button" onclick="logoutHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">Déconnexion</button>
                         </div>
@@ -3087,7 +2919,7 @@
         renderLoginSelect();
         updateLoginVisibility();
         initMap();
-        go('carte');
+        go('accueil');
     </script>
 </body>
 </html>
