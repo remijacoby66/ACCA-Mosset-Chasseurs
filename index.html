@@ -2267,12 +2267,134 @@
             return null;
         }
 
+        let _sigCanvas = null, _sigCtx = null, _sigDrawing = false, _sigHasStroke = false;
+
+        function initSignaturePad() {
+            const canvas = $('sig-pad-canvas');
+            if (!canvas) return;
+            _sigCanvas = canvas;
+            _sigCtx = canvas.getContext('2d');
+            _sigHasStroke = false;
+            _sigDrawing = false;
+
+            const rect = canvas.getBoundingClientRect();
+            const ratio = Math.max(1, window.devicePixelRatio || 1);
+            canvas.width = Math.max(240, Math.round((rect.width || 320) * ratio));
+            canvas.height = Math.max(130, Math.round((rect.height || 150) * ratio));
+            _sigCtx.scale(ratio, ratio);
+            _sigCtx.lineWidth = 2.6;
+            _sigCtx.lineCap = 'round';
+            _sigCtx.lineJoin = 'round';
+            _sigCtx.strokeStyle = '#10231b';
+
+            const getPos = ev => {
+                const r = canvas.getBoundingClientRect();
+                const srcPt = (ev.touches && ev.touches[0]) || (ev.changedTouches && ev.changedTouches[0]) || ev;
+                return {
+                    x: srcPt.clientX - r.left,
+                    y: srcPt.clientY - r.top
+                };
+            };
+
+            const onStart = ev => {
+                ev.preventDefault();
+                if (!_sigCtx) return;
+                _sigDrawing = true;
+                const pt = getPos(ev);
+                _sigCtx.beginPath();
+                _sigCtx.moveTo(pt.x, pt.y);
+            };
+
+            const onMove = ev => {
+                if (!_sigDrawing || !_sigCtx) return;
+                ev.preventDefault();
+                const pt = getPos(ev);
+                _sigCtx.lineTo(pt.x, pt.y);
+                _sigCtx.stroke();
+                _sigHasStroke = true;
+            };
+
+            const onEnd = ev => {
+                if (!_sigDrawing) return;
+                if (ev) ev.preventDefault();
+                _sigDrawing = false;
+            };
+
+            canvas.addEventListener('pointerdown', onStart, { passive: false });
+            canvas.addEventListener('pointermove', onMove, { passive: false });
+            window.addEventListener('pointerup', onEnd);
+            canvas.addEventListener('touchstart', onStart, { passive: false });
+            canvas.addEventListener('touchmove', onMove, { passive: false });
+            window.addEventListener('touchend', onEnd);
+        }
+
+        function clearSignaturePad() {
+            if (!_sigCanvas || !_sigCtx) return;
+            _sigCtx.save();
+            _sigCtx.setTransform(1, 0, 0, 1, 0, 0);
+            _sigCtx.clearRect(0, 0, _sigCanvas.width, _sigCanvas.height);
+            _sigCtx.restore();
+            _sigHasStroke = false;
+        }
+
         function signSafetyFromHunterApp() {
             const me = getCurrentHunter();
             if (!me) {
                 alert('Connectez-vous d’abord avec votre identifiant et votre code PIN.');
                 return;
             }
+            const sd = getSessionData(D, SESS);
+            const safetyText = sd.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
+            $('mc').innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h3 class="font-extrabold text-base text-[#9f2a2a]">✍️ Signature électronique &amp; Présence</h3>
+                        <div class="text-xs font-bold text-[#163829]">${E(hn(me))} · ${fd(D)}</div>
+                    </div>
+                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
+                </div>
+                <div class="p-2.5 rounded-xl bg-[#fdf6f6] border border-[#dc2626]/40 text-xs font-bold text-[#10231b]">
+                    ${E(safetyText)}
+                </div>
+                <label class="flex items-start gap-2 cursor-pointer text-xs font-bold text-[#10231b] pt-1">
+                    <input id="sig-confirm-check" type="checkbox" checked class="mt-0.5 rounded border-slate-300">
+                    <span>Je certifie avoir lu et accepté les consignes de sécurité et je confirme ma présence à la battue.</span>
+                </label>
+                <div class="space-y-1 pt-1">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-extrabold text-[#163829]">Signez avec le doigt ou la souris :</span>
+                        <button type="button" onclick="clearSignaturePad()" class="underline font-extrabold text-[#9f2a2a]">Effacer</button>
+                    </div>
+                    <canvas id="sig-pad-canvas" class="w-full h-36 rounded-2xl border-2 border-dashed border-[#dc2626] bg-[#fffafa] touch-none"></canvas>
+                </div>
+                <div id="sig-err" class="text-xs font-extrabold text-[#9f2a2a] min-h-[16px]"></div>
+                <button type="button" onclick="confirmElectronicSignature()" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-xs text-white bg-[#dc2626] shadow cursor-pointer">
+                    ✓ Valider ma signature et me marquer Présent
+                </button>
+            `;
+            $('modal').classList.remove('hidden');
+            setTimeout(initSignaturePad, 60);
+        }
+
+        function confirmElectronicSignature() {
+            const me = getCurrentHunter();
+            if (!me) return;
+            const checked = $('sig-confirm-check')?.checked;
+            const errEl = $('sig-err');
+            if (!checked) {
+                if (errEl) errEl.textContent = 'Cochez la case de validation des consignes.';
+                return;
+            }
+            if (!_sigHasStroke || !_sigCanvas) {
+                if (errEl) errEl.textContent = 'Veuillez apposer votre signature dans le cadre.';
+                return;
+            }
+
+            let sigDataUrl = '';
+            try {
+                sigDataUrl = _sigCanvas.toDataURL('image/png');
+            } catch (e) {}
+
             if (!s.battues || typeof s.battues !== 'object') s.battues = {};
             if (!s.battues[D]) {
                 s.battues[D] = {
@@ -2299,7 +2421,9 @@
             const timeStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
             sess.consignesAck[me.id] = {
                 at: timeStr,
-                by: hn(me)
+                by: hn(me),
+                signed: true,
+                signature: sigDataUrl
             };
 
             const hIdx = (s.hunters || []).findIndex(h => String(h.id) === String(me.id));
@@ -2307,6 +2431,7 @@
                 s.hunters[hIdx] = { ...s.hunters[hIdx], present: true };
             }
 
+            closeModal();
             saveState();
             renderAll();
         }
@@ -2353,8 +2478,8 @@
                             <div class="flex items-center justify-between gap-2 flex-wrap">
                                 <div class="text-xs font-extrabold text-[#991b1b]">✍️ Émargement obligatoire des consignes de sécurité</div>
                                 ${ack
-                                    ? `<span class="px-2.5 py-0.5 rounded-full bg-[#1b4332] text-white text-[11px] font-extrabold">✓ Émargé à ${E(ack.at || '')}</span>`
-                                    : `<span class="px-2.5 py-0.5 rounded-full bg-[#dc2626] text-white text-[11px] font-extrabold">À émarger</span>`
+                                    ? `<span class="px-2.5 py-0.5 rounded-full bg-[#1b4332] text-white text-[11px] font-extrabold">✓ Signé &amp; Présent (${E(ack.at || '')})</span>`
+                                    : `<span class="px-2.5 py-0.5 rounded-full bg-[#dc2626] text-white text-[11px] font-extrabold">Signature requise</span>`
                                 }
                             </div>
                             <div class="text-xs font-bold text-[#7f1d1d]">
@@ -2365,7 +2490,8 @@
                                     : 'Connectez-vous avec votre identifiant et votre code PIN pour émarger.'
                                 }
                             </div>
-                            ${me ? `<button type="button" onclick="signSafetyFromHunterApp()" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-xs text-white shadow cursor-pointer" style="background:${ack ? '#1b4332' : '#dc2626'}">${ack ? '✓ Consignes émargées (Re-valider l’heure)' : '✍️ Émarger les consignes de sécurité'}</button>` : ''}
+                            ${(ack && ack.signature) ? `<div class="p-2 rounded-xl bg-white border border-[#dc2626]/30 flex items-center justify-between gap-2"><span class="text-[11px] font-extrabold text-[#163829]">Signature enregistrée :</span><img src="${E(ack.signature)}" onclick="openLb(this.src)" class="h-10 max-w-[140px] object-contain cursor-pointer"></div>` : ''}
+                            ${me ? `<button type="button" onclick="signSafetyFromHunterApp()" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-xs text-white shadow cursor-pointer" style="background:${ack ? '#1b4332' : '#dc2626'}">${ack ? '✍️ Re-signer / Mettre à jour la signature' : '✍️ Signer électroniquement &amp; marquer Présent'}</button>` : ''}
                         </div>`;
                 })()}
                     <div class="p-2.5 rounded-xl bg-white/90 border border-[#dce6df] text-xs text-slate-700 space-y-1">
