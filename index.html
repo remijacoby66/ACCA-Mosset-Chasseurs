@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-    <meta name="theme-color" content="#0f2e24">
+    <meta name="theme-color" content="#132a22">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="ACCA Mosset – Chasseurs">
@@ -11,156 +11,165 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-grad: radial-gradient(circle at top, #f1f7f3 0%, #e1ebe4 100%);
-            --surface: rgba(255, 255, 255, 0.98);
-            --surface-soft: #f2f7f4;
-            --border: #d8e5dc;
-            --text: #0f241a;
-            --muted: #52695d;
+            --bg-main: #f4f0e6;
+            --bg-pattern: radial-gradient(#d8cfbe 1px, transparent 1px);
+            --surface: #ffffff;
+            --surface-alt: #f9f6ef;
+            --ink: #13251e;
+            --ink-muted: #57675f;
+            --border: #d9d1c1;
+            --forest: #153b2e;
+            --forest-mid: #235946;
+            --amber: #b85d19;
+            --crimson: #b91c1c;
         }
         body.theme-autumn {
-            --bg-grad: radial-gradient(circle at top, #fbf6f0 0%, #efe4d6 100%);
-            --surface: rgba(255, 252, 248, 0.98);
-            --surface-soft: #f6efe6;
-            --border: #e3d5c3;
-            --text: #23170d;
-            --muted: #6e523a;
+            --bg-main: #f7efe6;
+            --surface: #fffcf8;
+            --surface-alt: #f5ebe0;
+            --ink: #24160c;
+            --ink-muted: #6e523d;
+            --border: #dfcfbe;
+            --forest: #5c2d12;
+            --forest-mid: #82431d;
         }
         body.theme-slate {
-            --bg-grad: radial-gradient(circle at top, #f1f5f9 0%, #e2e8f0 100%);
-            --surface: rgba(255, 255, 255, 0.98);
-            --surface-soft: #f1f5f9;
+            --bg-main: #eef2f6;
+            --surface: #ffffff;
+            --surface-alt: #f8fafc;
+            --ink: #0f172a;
+            --ink-muted: #475569;
             --border: #cbd5e1;
-            --text: #0f172a;
-            --muted: #475569;
+            --forest: #1e293b;
+            --forest-mid: #334155;
         }
         body.theme-dark {
-            --bg-grad: radial-gradient(circle at top, #0f1a15 0%, #09100d 100%);
-            --surface: rgba(20, 33, 27, 0.97);
-            --surface-soft: #1a2c24;
-            --border: #2a4337;
-            --text: #e8f1ec;
-            --muted: #9cb3a8;
+            --bg-main: #0c1512;
+            --surface: #14221d;
+            --surface-alt: #1b2d27;
+            --ink: #edf4f0;
+            --ink-muted: #98afa5;
+            --border: #2a4038;
+            --forest: #1f4f3e;
+            --forest-mid: #2c6b54;
         }
         html, body {
             height: 100%;
             margin: 0;
         }
         body {
-            font-family: 'Manrope', system-ui, sans-serif;
-            background: var(--bg-grad);
-            color: var(--text);
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            background-color: var(--bg-main);
+            background-image: var(--bg-pattern);
+            background-size: 20px 20px;
+            color: var(--ink);
             -webkit-font-smoothing: antialiased;
+        }
+        .font-display {
+            font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+        }
+        .sheet {
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            border-radius: 22px;
+            padding: 14px;
+            box-shadow: 0 4px 0 rgba(19, 37, 30, 0.06), 0 10px 24px rgba(19, 37, 30, 0.05);
+        }
+        .sheet-alt {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 10px 12px;
+        }
+        .rubrique-hdr {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            border-bottom: 1.5px dashed var(--border);
+        }
+        .seg-bar {
+            display: flex;
+            gap: 4px;
+            padding: 4px;
+            background: var(--surface-alt);
+            border: 1.5px solid var(--border);
+            border-radius: 16px;
+        }
+        .seg-btn {
+            flex: 1;
+            padding: 8px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ink-muted);
+            transition: all .16s ease;
+            cursor: pointer;
+            text-align: center;
+        }
+        .seg-btn.active {
+            background: var(--forest);
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(19, 37, 30, 0.22);
         }
         .in {
             width: 100%;
-            border: 1.5px solid #d2dfd6;
-            border-radius: 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 13px;
             padding: 9px 12px;
-            background: #ffffff;
+            background: var(--surface);
             font-size: 14px;
-            color: #10231b;
-            transition: border-color .16s, box-shadow .16s, background .16s;
+            color: var(--ink);
+            transition: border-color .15s, box-shadow .15s;
         }
         .in:focus {
             outline: 0;
-            border-color: #2d6a4f;
-            box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.16);
+            border-color: var(--forest-mid);
+            box-shadow: 0 0 0 3px rgba(35, 89, 70, 0.16);
         }
         .in[disabled], .in:disabled {
-            background: #f2f6f3;
-            color: #556b60;
+            background: var(--surface-alt);
+            color: var(--ink-muted);
             cursor: not-allowed;
         }
         .btn {
             color: #fff;
             font-weight: 800;
-            padding: 9px 14px;
+            padding: 10px 14px;
             border-radius: 14px;
-            background: linear-gradient(135deg, #153828, #276348);
-            box-shadow: 0 3px 10px rgba(15, 46, 36, 0.18);
-            transition: transform .12s ease, box-shadow .16s ease, filter .16s ease;
+            background: linear-gradient(135deg, var(--forest), var(--forest-mid));
+            box-shadow: 0 3px 0 rgba(10, 26, 20, 0.28);
+            transition: transform .1s ease, filter .15s ease;
             cursor: pointer;
         }
-        .btn:hover {
-            filter: brightness(1.04);
-            box-shadow: 0 5px 14px rgba(15, 46, 36, 0.22);
-        }
         .btn:active {
-            transform: scale(.97);
+            transform: translateY(1px) scale(.98);
         }
         .btn-soft {
-            background: #f2f7f4;
-            color: #163829;
-            box-shadow: none;
-            border: 1.5px solid #d3e0d7;
-        }
-        .btn-soft:hover {
-            background: #e6efe9;
+            background: var(--surface-alt);
+            color: var(--ink);
+            border: 1.5px solid var(--border);
             box-shadow: none;
         }
         .btn-accent {
-            background: linear-gradient(135deg, #8f500b, #b46914);
+            background: linear-gradient(135deg, #9a470e, #c9661e);
         }
-        .card {
-            background: var(--surface);
-            border: 1.5px solid var(--border);
-            border-radius: 22px;
-            padding: 13px 14px;
-            box-shadow: 0 6px 20px rgba(15, 46, 36, 0.06);
-        }
-        .hero-card {
-            background: linear-gradient(135deg, #0d291f 0%, #1b4332 58%, #2b674c 100%);
-            color: #fff;
-            border: 1.5px solid rgba(255, 255, 255, 0.18);
-            border-radius: 24px;
-            padding: 15px;
-            box-shadow: 0 10px 26px rgba(13, 41, 31, 0.22);
-        }
-        .menu-tile {
-            background: var(--surface);
-            border: 1.5px solid var(--border);
-            border-radius: 20px;
-            padding: 12px;
-            text-align: left;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            box-shadow: 0 4px 14px rgba(15, 46, 36, 0.05);
-            transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease;
-            cursor: pointer;
-        }
-        .menu-tile:hover {
-            border-color: #2d6a4f;
-            box-shadow: 0 8px 18px rgba(15, 46, 36, 0.1);
-        }
-        .menu-tile:active {
-            transform: scale(.98);
-        }
-        .stat-chip {
-            background: var(--surface-soft);
-            border: 1px solid var(--border);
-            border-radius: 15px;
-            padding: 9px 10px;
-        }
-        body.ui-compact .card,
-        body.ui-compact .menu-tile {
-            padding: 9px 11px;
-            border-radius: 16px;
-        }
-        body.ui-compact .in {
-            padding: 7px 10px;
-            font-size: 13px;
+        .btn-danger {
+            background: linear-gradient(135deg, #991b1b, #dc2626);
         }
         label {
             display: block;
             font-weight: 800;
-            font-size: 12px;
-            color: var(--muted);
-            margin: 8px 0 3px;
+            font-size: 11.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: var(--ink-muted);
+            margin: 8px 0 4px;
         }
         .catalan-badge {
             background: repeating-linear-gradient(
@@ -170,15 +179,15 @@
                 #dc2626 5px,
                 #dc2626 10px
             );
-            border: 2px solid rgba(255, 255, 255, 0.85);
+            border: 2px solid rgba(255, 255, 255, 0.9);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
         }
         .top-ctrl {
-            background: rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.13);
             border: 1px solid rgba(255, 255, 255, 0.24);
             color: #fff;
             border-radius: 12px;
-            padding: 6px 10px;
+            padding: 6px 9px;
             font-size: 12px;
             font-weight: 800;
             cursor: pointer;
@@ -194,7 +203,7 @@
             border-radius: 99px;
             color: #fff;
             border: 2px solid #fff;
-            font: 800 12px Manrope, sans-serif;
+            font: 800 12px 'Plus Jakarta Sans', sans-serif;
             box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
         }
         .pm i {
@@ -202,7 +211,7 @@
             margin-top: 3px;
             background: rgba(15, 46, 36, 0.92);
             color: #f3ead8;
-            font: 700 10px Manrope, sans-serif;
+            font: 700 10px 'Plus Jakarta Sans', sans-serif;
             padding: 2px 7px;
             border-radius: 7px;
         }
@@ -212,7 +221,7 @@
             border-radius: 99px;
             color: #fff;
             border: 1.5px solid #fff;
-            font: 800 10px Manrope, sans-serif;
+            font: 800 10px 'Plus Jakarta Sans', sans-serif;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
             transform: translate(-50%, -50%);
             white-space: nowrap;
@@ -228,7 +237,7 @@
             border-radius: 999px;
             background: rgba(15, 46, 36, 0.88);
             color: #fff;
-            font: 800 11px Manrope, sans-serif;
+            font: 800 11px 'Plus Jakarta Sans', sans-serif;
             border: 1.5px solid rgba(255, 255, 255, 0.9);
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
             white-space: nowrap;
@@ -242,75 +251,45 @@
             border-radius: 14px;
             font-weight: 800;
             font-size: 16px;
-            background: #f4f8f5;
-            border: 1.5px solid #d5e0d8;
-            color: #10231b;
+            background: var(--surface-alt);
+            border: 1.5px solid var(--border);
+            color: var(--ink);
             transition: .1s;
             cursor: pointer;
         }
         .pin-key:active {
             transform: scale(.96);
-            background: #dce8e0;
         }
         #mc {
-            border-radius: 24px 24px 0 0 !important;
+            border-radius: 26px 26px 0 0 !important;
             box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.25);
         }
-        #nav::-webkit-scrollbar {
-            display: none;
-        }
-        body.theme-dark .card,
-        body.theme-dark .menu-tile,
-        body.theme-dark #mc,
-        body.theme-dark #nav {
-            background: var(--surface) !important;
-            color: var(--text) !important;
-            border-color: var(--border) !important;
-        }
-        body.theme-dark .in {
-            background: #122019 !important;
-            color: #e8f1ec !important;
-            border-color: #2f4b3e !important;
-        }
-        body.theme-dark .btn-soft {
-            background: #1b2f26 !important;
-            color: #dcebe3 !important;
-            border-color: #2f4b3e !important;
-        }
-        body.theme-dark .stat-chip {
-            background: var(--surface-soft) !important;
-            border-color: var(--border) !important;
-        }
-        body.theme-dark label,
-        body.theme-dark .text-slate-500,
-        body.theme-dark .text-slate-600 {
-            color: var(--muted) !important;
-        }
-        body.theme-dark .text-\[\#10231b\],
-        body.theme-dark .text-\[\#163829\] {
-            color: var(--text) !important;
+        body.ui-compact .sheet {
+            padding: 10px 11px;
+            border-radius: 17px;
         }
     </style>
 </head>
 <body class="flex flex-col text-sm" style="height:100dvh">
-    <div id="login-screen" class="fixed inset-0 flex items-center justify-center p-4" style="z-index:2500;background:linear-gradient(160deg,#0f2e24 0%,#1b4332 55%,#2d6a4f 100%)">
-        <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl border border-white/30 space-y-3">
+    <!-- Écran de connexion -->
+    <div id="login-screen" class="fixed inset-0 flex items-center justify-center p-4" style="z-index:2500;background:linear-gradient(155deg,#0c221a 0%,#153b2e 55%,#235946 100%)">
+        <div class="w-full max-w-sm bg-[#fcfaf5] rounded-3xl p-5 shadow-2xl border-2 border-[#d9d1c1] space-y-3">
             <div class="flex items-center gap-3">
                 <div class="catalan-badge w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0">
                     <span>🐗</span>
                 </div>
                 <div>
-                    <div id="login-club" class="font-extrabold text-lg text-[#10231b] leading-tight">ACCA MOSSET</div>
-                    <div class="text-xs font-bold text-[#2d6a4f]">Connexion Chasseur · Code PIN</div>
+                    <div id="login-club" class="font-display font-extrabold text-lg text-[#13251e] leading-tight">ACCA MOSSET</div>
+                    <div class="text-xs font-bold text-[#235946]">Portail Chasseur · Accès sécurisé</div>
                 </div>
             </div>
 
             <form onsubmit="handleLogin(event)" class="space-y-2">
-                <label>Identifiant ou chasseur</label>
+                <label>Chasseur ou identifiant</label>
                 <select id="login-hunter-sel" class="in" onchange="onSelectLoginHunter()">
-                    <option value="">— Choisir ou saisir identifiant —</option>
+                    <option value="">— Sélectionner votre nom —</option>
                 </select>
-                <input id="login-id" type="text" class="in" placeholder="Identifiant (ex. prénom.nom, n° ou ID)" autocomplete="username">
+                <input id="login-id" type="text" class="in" placeholder="Identifiant (ex. prénom.nom)" autocomplete="username">
 
                 <label>Code PIN</label>
                 <input id="login-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="10" class="in text-center tracking-[0.35em] font-extrabold text-lg" placeholder="••••" autocomplete="current-password">
@@ -325,94 +304,134 @@
                     <button type="button" class="pin-key" onclick="appendPin('7')">7</button>
                     <button type="button" class="pin-key" onclick="appendPin('8')">8</button>
                     <button type="button" class="pin-key" onclick="appendPin('9')">9</button>
-                    <button type="button" class="pin-key !text-xs !bg-[#eef4f0]" onclick="clearPin()">Effacer</button>
+                    <button type="button" class="pin-key !text-xs" onclick="clearPin()">Effacer</button>
                     <button type="button" class="pin-key" onclick="appendPin('0')">0</button>
-                    <button type="button" class="pin-key !text-xs !bg-[#eef4f0]" onclick="backspacePin()">←</button>
+                    <button type="button" class="pin-key !text-xs" onclick="backspacePin()">←</button>
                 </div>
 
-                <label class="flex items-center gap-2 !mt-2 cursor-pointer text-xs text-slate-600">
+                <label class="flex items-center gap-2 !mt-2 cursor-pointer text-xs text-slate-600 !normal-case !tracking-normal">
                     <input id="login-remember" type="checkbox" checked class="rounded border-slate-300">
                     <span>Rester connecté sur cet appareil</span>
                 </label>
 
-                <div id="login-err" class="text-xs font-extrabold text-[#9f2a2a] min-h-[16px]"></div>
-                <button type="submit" class="btn w-full py-2.5">Se connecter</button>
+                <div id="login-err" class="text-xs font-extrabold text-[#b91c1c] min-h-[16px]"></div>
+                <button type="submit" class="btn w-full py-2.5">Entrer sur l’application</button>
                 <button id="biometric-login-btn" type="button" onclick="handleBiometricLogin()" class="hidden btn btn-soft w-full py-2 text-xs">Déverrouiller avec Face ID / Empreinte</button>
             </form>
         </div>
     </div>
 
-    <header id="main-hdr" class="relative w-full px-3.5 sm:px-6 py-3 text-white flex items-center justify-between gap-2 shrink-0" style="background:linear-gradient(135deg,#0c261d 0%,#1b4332 55%,#2d6a4f 100%);border-radius:0 0 26px 26px;box-shadow:0 8px 24px rgba(12, 38, 29, 0.24);z-index:20">
+    <!-- Barre supérieure compacte -->
+    <header id="main-hdr" class="relative w-full px-3.5 sm:px-6 py-3 text-white flex items-center justify-between gap-2 shrink-0" style="background:linear-gradient(135deg,#0d241c 0%,#153b2e 55%,#235946 100%);border-bottom:2px solid rgba(255,255,255,0.14);z-index:20">
         <div class="flex items-center gap-2.5 flex-1 min-w-0">
-            <div class="catalan-badge w-11 h-11 sm:w-13 sm:h-13 rounded-2xl flex items-center justify-center text-2xl shrink-0">
+            <div class="catalan-badge w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-xl sm:text-2xl shrink-0">
                 <span>🐗</span>
             </div>
             <div class="min-w-0">
-                <h1 id="ttl" class="font-extrabold text-base sm:text-xl leading-tight tracking-tight truncate">ACCA MOSSET</h1>
-                <div id="sub-info" class="text-[11px] font-bold text-emerald-100/90 truncate">Espace Chasseur</div>
+                <h1 id="ttl" class="font-display font-extrabold text-base sm:text-lg leading-tight tracking-tight truncate">ACCA MOSSET</h1>
+                <div id="sub-info" class="text-[11px] font-bold text-emerald-100/85 truncate">Espace Chasseur</div>
             </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="openTopAccount()" title="Mon compte chasseur" aria-label="Mon compte chasseur" class="top-ctrl !bg-white/20 hover:!bg-white/30 !px-2.5 !py-1.5 text-sm leading-none">👤</button>
+            <button type="button" onclick="openTopAccount()" title="Mon compte" aria-label="Mon compte" class="top-ctrl !bg-white/20 hover:!bg-white/30 !px-2.5 !py-1.5 text-sm leading-none">👤</button>
             <input type="date" id="dt" class="top-ctrl w-[112px] sm:w-auto" style="color-scheme:dark">
-            <button type="button" id="notif-top-btn" onclick="openPersonalNotifModal()" class="top-ctrl relative !bg-amber-500/25 !border-amber-200/50 flex items-center gap-1" title="Mes notifications">
+            <button type="button" id="notif-top-btn" onclick="openPersonalNotifModal()" class="top-ctrl relative !bg-amber-500/25 !border-amber-200/50 flex items-center gap-1" title="Notifications">
                 <span>🔔</span>
                 <span id="notif-badge-count" class="px-1.5 py-0.2 rounded-full bg-[#dc2626] text-white text-[10px] font-extrabold">0</span>
             </button>
-            <button type="button" onclick="logoutHunter()" class="top-ctrl !bg-white/15 hover:!bg-white/25" title="Changer de chasseur">Sortir</button>
+            <button type="button" onclick="logoutHunter()" class="top-ctrl !bg-white/15 hover:!bg-white/25" title="Sortir">Sortir</button>
         </div>
     </header>
 
-    <div id="collective-hero-banner" class="hidden mx-2 mt-2 p-3.5 rounded-2xl bg-[#9f2a2a] text-white border-2 border-red-200 shadow-xl shrink-0" style="z-index:15">
+    <!-- Bandeau d'alerte collective -->
+    <div id="collective-hero-banner" class="hidden mx-2.5 mt-2 p-3 rounded-2xl bg-[#991b1b] text-white border-2 border-red-200 shadow-lg shrink-0" style="z-index:15">
         <div class="flex items-start justify-between gap-2">
             <div>
-                <div class="font-extrabold text-sm sm:text-base tracking-tight">📢 MESSAGE COLLECTIF DU JOUR</div>
+                <div class="font-extrabold text-xs sm:text-sm uppercase tracking-wider">📢 Message collectif du jour</div>
                 <div id="collective-hero-meta" class="text-[11px] font-bold text-red-100 mt-0.5"></div>
             </div>
-            <button type="button" onclick="dismissCollectiveBanner()" class="px-2.5 py-1 rounded-xl bg-white/20 hover:bg-white/30 border border-white/40 text-xs font-extrabold shrink-0">✕ Supprimer</button>
+            <button type="button" onclick="dismissCollectiveBanner()" class="px-2 py-1 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-extrabold shrink-0">✕ Fermer</button>
         </div>
-        <div id="collective-hero-msg" class="mt-2 text-xs sm:text-sm font-bold whitespace-pre-wrap leading-snug bg-black/15 rounded-xl p-2.5"></div>
+        <div id="collective-hero-msg" class="mt-1.5 text-xs font-bold whitespace-pre-wrap leading-snug bg-black/15 rounded-xl p-2"></div>
     </div>
 
+    <!-- Zone principale par rubriques -->
     <main class="flex-1 relative overflow-hidden min-h-0">
+        <!-- 1. ACCUEIL STRUCTURÉ EN RUBRIQUES -->
         <section id="v-accueil" class="absolute inset-0 overflow-y-auto p-3 space-y-3"></section>
 
-        <section id="v-carte" class="absolute inset-0 hidden">
-            <div id="map" class="w-full h-full"></div>
-            <div class="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center gap-1.5" style="z-index:1000">
-                <select id="map-layer-sel" onchange="setBaseLayer(this.value)" class="in !py-2 !px-2.5 !text-xs shadow-md" style="width:auto">
-                    <option value="hyb">Hybride</option>
-                    <option value="sat">Satellite</option>
-                    <option value="topo">Topo</option>
-                </select>
-                <select id="map-zone-sel" onchange="selectZoneFilter(this.value)" class="in !py-2 !px-2.5 !text-xs font-extrabold shadow-md" style="width:auto;max-width:165px"></select>
-                <button class="btn btn-soft !py-2 !px-2.5 !text-xs shadow-md" onclick="focusMyPost()">Mon poste</button>
-                <button class="btn btn-soft !py-2 !px-2.5 !text-xs shadow-md" onclick="locateMe()">GPS</button>
-                <button class="btn btn-accent !py-2 !px-2.5 !text-xs ml-auto shadow-md" onclick="openKillModalForMyPost()">+ Prélèvement</button>
-            </div>
-            <div id="map-wait-banner" class="hidden absolute top-14 left-2.5 right-2.5 bg-white/95 border border-[#d5e0d8] rounded-2xl p-2.5 text-xs font-bold text-[#163829] shadow" style="z-index:1000"></div>
-            <div class="absolute bottom-3 left-2.5 right-2.5 bg-[#fdf6f6]/95 border border-[#9f2a2a]/50 rounded-2xl p-2.5 shadow-lg" style="z-index:1000">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-extrabold text-[#9f2a2a]">⚠️ Consignes de sécurité</span>
-                    <span id="map-zone-lbl" class="text-[11px] font-extrabold text-[#163829]"></span>
+        <!-- 2. TERRITOIRE (CARTE + LISTE DES POSTES) -->
+        <section id="v-territoire" class="absolute inset-0 flex flex-col hidden">
+            <div class="p-2.5 pb-1.5 shrink-0">
+                <div class="seg-bar">
+                    <button type="button" id="sub-ter-map" onclick="setSubTab('territoire','map')" class="seg-btn active">🗺️ Carte interactive</button>
+                    <button type="button" id="sub-ter-posts" onclick="setSubTab('territoire','posts')" class="seg-btn">📍 Postes &amp; Zones</button>
                 </div>
-                <div id="map-safety-txt" class="text-xs font-bold text-[#10231b] mt-0.5 truncate"></div>
             </div>
+            <div id="ter-panel-map" class="flex-1 relative min-h-0">
+                <div id="map" class="w-full h-full"></div>
+                <div class="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center gap-1.5" style="z-index:1000">
+                    <select id="map-layer-sel" onchange="setBaseLayer(this.value)" class="in !py-2 !px-2.5 !text-xs shadow-md" style="width:auto">
+                        <option value="hyb">Hybride</option>
+                        <option value="sat">Satellite</option>
+                        <option value="topo">Topo</option>
+                    </select>
+                    <select id="map-zone-sel" onchange="selectZoneFilter(this.value)" class="in !py-2 !px-2.5 !text-xs font-extrabold shadow-md" style="width:auto;max-width:160px"></select>
+                    <button class="btn btn-soft !py-2 !px-2.5 !text-xs shadow-md" onclick="focusMyPost()">Mon poste</button>
+                    <button class="btn btn-soft !py-2 !px-2.5 !text-xs shadow-md" onclick="locateMe()">GPS</button>
+                    <button class="btn btn-accent !py-2 !px-2.5 !text-xs ml-auto shadow-md" onclick="openKillModalForMyPost()">+ Tir</button>
+                </div>
+                <div id="map-wait-banner" class="hidden absolute top-14 left-2.5 right-2.5 bg-white/95 border border-[#d9d1c1] rounded-2xl p-2.5 text-xs font-bold text-[#13251e] shadow" style="z-index:1000"></div>
+                <div class="absolute bottom-3 left-2.5 right-2.5 bg-[#fff8f8]/95 border-2 border-[#dc2626]/60 rounded-2xl p-2.5 shadow-lg" style="z-index:1000">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-[#b91c1c]">⚠️ Consignes actives</span>
+                        <span id="map-zone-lbl" class="text-[11px] font-extrabold text-[#153b2e]"></span>
+                    </div>
+                    <div id="map-safety-txt" class="text-xs font-bold text-[#13251e] mt-0.5 truncate"></div>
+                </div>
+            </div>
+            <div id="ter-panel-posts" class="flex-1 overflow-y-auto p-3 pt-1.5 space-y-2.5 hidden"></div>
         </section>
 
-        <section id="v-infos" class="absolute inset-0 overflow-y-auto p-3 space-y-2.5 hidden"></section>
-        <section id="v-prelevement" class="absolute inset-0 overflow-y-auto p-3 space-y-2.5 hidden"></section>
-        <section id="v-bilan" class="absolute inset-0 overflow-y-auto p-3 space-y-2.5 hidden"></section>
-        <section id="v-equipe" class="absolute inset-0 overflow-y-auto p-3 space-y-2.5 hidden"></section>
+        <!-- 3. BATTUE & PRÉLÈVEMENTS (PRÉLÈVEMENT + SÉCURITÉ & RÈGLES) -->
+        <section id="v-action" class="absolute inset-0 flex flex-col hidden">
+            <div class="p-2.5 pb-1.5 shrink-0">
+                <div class="seg-bar">
+                    <button type="button" id="sub-act-kill" onclick="setSubTab('action','kill')" class="seg-btn active">🎯 Prélèvement</button>
+                    <button type="button" id="sub-act-sec" onclick="setSubTab('action','sec')" class="seg-btn">⚠️ Sécurité &amp; Règles</button>
+                </div>
+            </div>
+            <div id="act-panel-kill" class="flex-1 overflow-y-auto p-3 pt-1.5 space-y-2.5"></div>
+            <div id="act-panel-sec" class="flex-1 overflow-y-auto p-3 pt-1.5 space-y-2.5 hidden"></div>
+        </section>
+
+        <!-- 4. SAISON & ÉQUIPE (BILAN + ÉQUIPE + BAGUES) -->
+        <section id="v-saison" class="absolute inset-0 flex flex-col hidden">
+            <div class="p-2.5 pb-1.5 shrink-0">
+                <div class="seg-bar">
+                    <button type="button" id="sub-sai-bilan" onclick="setSubTab('saison','bilan')" class="seg-btn active">🏆 Bilan</button>
+                    <button type="button" id="sub-sai-equipe" onclick="setSubTab('saison','equipe')" class="seg-btn">👥 Équipe</button>
+                    <button type="button" id="sub-sai-bagues" onclick="setSubTab('saison','bagues')" class="seg-btn">🏷️ Bagues</button>
+                </div>
+            </div>
+            <div id="sai-panel-bilan" class="flex-1 overflow-y-auto p-3 pt-1.5 space-y-2.5"></div>
+            <div id="sai-panel-equipe" class="flex-1 overflow-y-auto p-3 pt-1.5 space-y-2.5 hidden"></div>
+            <div id="sai-panel-bagues" class="flex-1 overflow-y-auto p-3 pt-1.5 space-y-2.5 hidden"></div>
+        </section>
+
+        <!-- 5. MON COMPTE -->
         <section id="v-compte" class="absolute inset-0 overflow-y-auto p-3 space-y-2.5 hidden"></section>
     </main>
 
-    <nav id="nav" class="flex gap-1 mx-2 mb-2 mt-1 p-1.5 rounded-3xl bg-white overflow-x-auto shrink-0 border border-[#e2eae4]" style="box-shadow:0 4px 18px rgba(15, 46, 36, 0.12);scrollbar-width:none"></nav>
+    <!-- Barre de navigation principale à 5 piliers -->
+    <nav id="nav" class="grid grid-cols-5 gap-1 mx-2.5 mb-2 mt-1 p-1.5 rounded-3xl bg-white shrink-0 border-2 border-[#d9d1c1]" style="box-shadow:0 6px 20px rgba(19, 37, 30, 0.12)"></nav>
 
+    <!-- Fenêtre modale -->
     <div id="modal" class="fixed inset-0 hidden bg-black/55 flex items-end justify-center" style="z-index:2000" onclick="if(event.target===this)closeModal()">
         <div id="mc" class="bg-white w-full max-w-md overflow-y-auto p-4 space-y-2" style="max-height:88dvh"></div>
     </div>
 
+    <!-- Visionneuse plein écran -->
     <div id="lb" onclick="this.classList.add('hidden')" class="fixed inset-0 hidden bg-black/90 flex items-center justify-center p-3" style="z-index:3000">
         <img id="lbi" class="max-w-full max-h-full rounded-xl">
     </div>
@@ -479,6 +498,8 @@
         let D = toIsoLocal(now);
         let SESS = now.getHours() >= 12 ? '2' : '1';
         let tab = 'accueil';
+        let subTabs = { territoire: 'map', action: 'kill', saison: 'bilan' };
+        let homeOpenSection = 'jour';
         let selectedZoneFilter = '';
         let eqFilter = '';
         let eqScope = 'all';
@@ -542,6 +563,14 @@
             go('compte');
         }
 
+        function setSubTab(section, sub) {
+            subTabs[section] = sub;
+            renderAll();
+            if (section === 'territoire' && sub === 'map' && map) {
+                setTimeout(() => map.invalidateSize(), 100);
+            }
+        }
+
         function applyVisualPreferences() {
             const body = document.body;
             const hdr = $('main-hdr');
@@ -555,7 +584,7 @@
                 if (theme === 'slate') hdr.style.background = 'linear-gradient(135deg,#0f172a,#334155)';
                 else if (theme === 'autumn') hdr.style.background = 'linear-gradient(135deg,#3b1f0e,#7c3f16)';
                 else if (theme === 'dark') hdr.style.background = 'linear-gradient(135deg,#081410,#153327)';
-                else hdr.style.background = 'linear-gradient(135deg,#0c261d 0%,#1b4332 55%,#2d6a4f 100%)';
+                else hdr.style.background = 'linear-gradient(135deg,#0d241c 0%,#153b2e 55%,#235946 100%)';
             }
         }
 
@@ -622,8 +651,8 @@
                         const wDir = windDegToDir(hourly.wind_direction_10m?.[i]);
                         const pProb = hourly.precipitation_probability?.[i] != null ? Math.round(hourly.precipitation_probability[i]) : null;
                         const cTxt = describeWeatherCode(hourly.weather_code?.[i]).split(' ')[0];
-                        nextSlots.push(`<div class="p-2 rounded-xl bg-white border border-[#dce6df] text-center min-w-[78px]">
-                            <div class="text-[11px] font-extrabold text-[#163829]">${E(hh)}</div>
+                        nextSlots.push(`<div class="p-2 rounded-xl bg-white border border-[#d9d1c1] text-center min-w-[76px]">
+                            <div class="text-[11px] font-extrabold text-[#153b2e]">${E(hh)}</div>
                             <div class="text-sm my-0.5">${E(cTxt)} <b>${E(tVal)}°</b></div>
                             <div class="text-[10px] font-bold text-slate-600">💨 ${E(wVal)} km/h ${E(wDir)}</div>
                             ${pProb != null ? `<div class="text-[10px] font-bold text-sky-700 mt-0.5">💧 ${E(pProb)}%</div>` : ''}
@@ -634,8 +663,8 @@
                 box.innerHTML = `
                     <div class="flex items-center justify-between gap-2 flex-wrap">
                         <div>
-                            <div class="text-xs font-extrabold text-[#163829]">🌤️ Météo à ${E(s.weatherCityLabel || 'Mosset (66500)')} (${E(s.weatherElevation ?? 750)} m) · ${fd(dateIso)}</div>
-                            <div class="text-base font-extrabold text-[#10231b] mt-0.5">${E(condText)} · <b>${E(curTemp)}°C</b> <span class="text-xs font-bold text-slate-600">(Ressenti ${E(feelsLike)}° · Min ${E(minT)}° / Max ${E(maxT)}°)</span></div>
+                            <div class="text-xs font-extrabold text-[#153b2e]">${E(s.weatherCityLabel || 'Mosset (66500)')} (${E(s.weatherElevation ?? 750)} m) · ${fd(dateIso)}</div>
+                            <div class="text-base font-extrabold text-[#13251e] mt-0.5">${E(condText)} · <b>${E(curTemp)}°C</b> <span class="text-xs font-bold text-slate-600">(Ressenti ${E(feelsLike)}° · Min ${E(minT)}° / Max ${E(maxT)}°)</span></div>
                         </div>
                         <div class="flex items-center gap-1.5">
                             <a href="${E(s.meteoFranceUrl || 'https://pro.meteofrance.com/page/index/affiche/id/247399/insee/66119002')}" target="_blank" rel="noopener noreferrer" class="btn btn-soft text-[11px] py-1 px-2.5">Météo-France</a>
@@ -643,29 +672,29 @@
                         </div>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2 text-xs">
-                        <div class="stat-chip">
+                        <div class="sheet-alt">
                             <div class="text-[10px] font-bold text-slate-500">💨 Vent &amp; rafales</div>
-                            <div class="font-extrabold text-[#10231b] mt-0.5">${E(windSpd)} km/h ${E(windDir)}</div>
+                            <div class="font-extrabold text-[#13251e] mt-0.5">${E(windSpd)} km/h ${E(windDir)}</div>
                             <div class="text-[10px] text-slate-600">Rafales ${E(windGust)} · Max ${E(maxGust)} km/h</div>
                         </div>
-                        <div class="stat-chip">
+                        <div class="sheet-alt">
                             <div class="text-[10px] font-bold text-slate-500">💧 Pluie &amp; humidité</div>
-                            <div class="font-extrabold text-[#10231b] mt-0.5">${rainProbMax != null ? `${E(rainProbMax)}% · ` : ''}${E(rainSum)} mm</div>
+                            <div class="font-extrabold text-[#13251e] mt-0.5">${rainProbMax != null ? `${E(rainProbMax)}% · ` : ''}${E(rainSum)} mm</div>
                             <div class="text-[10px] text-slate-600">Humidité ${E(humidity)}% · ${E(pressure)} hPa</div>
                         </div>
-                        <div class="stat-chip">
+                        <div class="sheet-alt">
                             <div class="text-[10px] font-bold text-slate-500">🌅 Lever du soleil</div>
-                            <div class="font-extrabold text-[#9a5b13] mt-0.5">${E(sunriseStr)}</div>
+                            <div class="font-extrabold text-[#b85d19] mt-0.5">${E(sunriseStr)}</div>
                             <div class="text-[10px] text-slate-600">Clarté du jour</div>
                         </div>
-                        <div class="stat-chip">
+                        <div class="sheet-alt">
                             <div class="text-[10px] font-bold text-slate-500">🌇 Coucher du soleil</div>
-                            <div class="font-extrabold text-[#9a5b13] mt-0.5">${E(sunsetStr)}</div>
+                            <div class="font-extrabold text-[#b85d19] mt-0.5">${E(sunsetStr)}</div>
                             <div class="text-[10px] text-slate-600">Fin de journée</div>
                         </div>
                     </div>
                     ${nextSlots.length ? `<div class="mt-2">
-                        <div class="text-[11px] font-extrabold text-[#163829] mb-1">Évolution à venir (toutes les 2 h)</div>
+                        <div class="text-[11px] font-extrabold text-[#153b2e] mb-1">Évolution à venir (toutes les 2 h)</div>
                         <div class="flex gap-1.5 overflow-x-auto pb-1">${nextSlots.join('')}</div>
                     </div>` : ''}
                 `;
@@ -757,7 +786,6 @@
                 if (activeAlert) {
                     const metaParts = [
                         activeAlert.dateFr || '',
-                        activeAlert.sessionLabel || '',
                         activeAlert.zone ? `Zone : ${activeAlert.zone}` : '',
                         activeAlert.sentAt ? `Envoyé à ${activeAlert.sentAt}` : ''
                     ].filter(Boolean);
@@ -811,23 +839,23 @@
             $('mc').innerHTML = `
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <h3 class="font-extrabold text-lg text-[#10231b]">🔔 Mes notifications</h3>
-                        <div class="text-xs font-bold text-[#2d6a4f]">${E(hn(me))} · Poste, zones chassées &amp; alertes</div>
+                        <h3 class="font-display font-extrabold text-lg text-[#13251e]">🔔 Mes notifications</h3>
+                        <div class="text-xs font-bold text-[#235946]">${E(hn(me))} · Poste, zones &amp; alertes</div>
                     </div>
                     <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
                 </div>
                 <div class="space-y-2 max-h-80 overflow-y-auto pt-1">
                     ${list.length ? list.map(n => `
-                        <div class="p-3 rounded-2xl bg-[#f4f8f5] border border-[#dce6df] space-y-1 text-xs">
+                        <div class="sheet-alt space-y-1 text-xs">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="font-extrabold text-[#163829]">${E(n.dateFr || '')}${n.sessionLabel ? ` · ${E(n.sessionLabel)}` : ''}${n.createdAt ? ` (${E(n.createdAt)})` : ''}</span>
-                                <button type="button" onclick="deletePersonalNotif('${E(n.id)}')" class="px-2 py-0.5 rounded-lg bg-white border border-[#d5e0d8] text-[11px] font-extrabold text-[#9f2a2a]">Supprimer</button>
+                                <span class="font-extrabold text-[#153b2e]">${E(n.dateFr || '')}${n.createdAt ? ` (${E(n.createdAt)})` : ''}</span>
+                                <button type="button" onclick="deletePersonalNotif('${E(n.id)}')" class="px-2 py-0.5 rounded-lg bg-white border border-[#d9d1c1] text-[11px] font-extrabold text-[#b91c1c]">Supprimer</button>
                             </div>
-                            ${n.post ? `<div><b>Mon poste :</b> <span class="text-[#1b4332] font-extrabold">${E(n.post)}</span></div>` : ''}
+                            ${n.post ? `<div><b>Mon poste :</b> <span class="text-[#153b2e] font-extrabold">${E(n.post)}</span></div>` : ''}
                             ${n.zone ? `<div><b>Zone chassée :</b> <span class="font-extrabold">${E(n.zone)}</span></div>` : ''}
                             ${n.message ? `<div class="pt-1 text-slate-700 whitespace-pre-wrap">${E(n.message)}</div>` : ''}
                         </div>
-                    `).join('') : '<div class="text-xs text-slate-400 py-4 text-center">Aucune notification personnelle pour le moment.</div>'}
+                    `).join('') : '<div class="text-xs text-slate-400 py-4 text-center">Aucune notification personnelle.</div>'}
                 </div>
             `;
             $('modal').classList.remove('hidden');
@@ -1182,7 +1210,7 @@
                 (a.nom || '').localeCompare(b.nom || '', 'fr', { sensitivity: 'base' }) ||
                 (a.prenom || '').localeCompare(b.prenom || '', 'fr', { sensitivity: 'base' })
             );
-            sel.innerHTML = `<option value="">— Choisir ou saisir identifiant —</option>` + sorted.map(h => {
+            sel.innerHTML = `<option value="">— Sélectionner votre nom —</option>` + sorted.map(h => {
                 const lid = getHunterLoginId(h);
                 const hasPin = Boolean(getHunterPin(h));
                 return `<option value="${E(h.id)}">${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}${lid ? ' (' + E(lid) + ')' : ''}${hasPin ? ' · PIN' : ''}</option>`;
@@ -1448,7 +1476,7 @@
         function openBattueDate(d, sn) {
             D = d;
             if (sn === '1' || sn === '2') SESS = sn;
-            go('infos');
+            go('accueil');
         }
 
         function posteZones(p) {
@@ -1519,7 +1547,8 @@
 
         function goToZoneOnMap(zid) {
             if (zid) selectedZoneFilter = String(zid);
-            go('carte');
+            subTabs.territoire = 'map';
+            go('territoire');
             setTimeout(() => {
                 syncMapLayers();
                 const targetZ = (s.zones || []).find(z => String(z.id) === String(selectedZoneFilter));
@@ -1529,101 +1558,6 @@
                     map.invalidateSize();
                 }
             }, 120);
-        }
-
-        function renderInfosZonePreview(sd) {
-            const el = $('infos-zone-map');
-            if (!el) return;
-            if (miniMap) {
-                miniMap.remove();
-                miniMap = null;
-            }
-            if (typeof L === 'undefined') return;
-
-            const activeZ = selectedZoneFilter || sd.zoneId || '';
-            const zonesToShow = s.showAllZones
-                ? (s.zones || [])
-                : (activeZ ? (s.zones || []).filter(z => String(z.id) === String(activeZ)) : []);
-
-            const postsToShow = activeZ
-                ? (s.postes || []).filter(p => posteZones(p).map(String).includes(String(activeZ)))
-                : (s.postes || []);
-
-            const trackersToShow = (sd.trackers || []).filter(tr =>
-                !activeZ || !tr.zoneId || String(tr.zoneId) === String(activeZ)
-            );
-
-            miniMap = L.map(el, {
-                zoomControl: false,
-                attributionControl: false,
-                dragging: false,
-                scrollWheelZoom: false,
-                doubleClickZoom: false,
-                boxZoom: false,
-                keyboard: false,
-                touchZoom: false
-            });
-
-            L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 20 }).addTo(miniMap);
-
-            if (s.showMosset && Array.isArray(s.mossetPts) && s.mossetPts.length >= 3) {
-                L.polygon(s.mossetPts, {
-                    color: '#dc2626',
-                    weight: 2.5,
-                    opacity: 0.9,
-                    fillColor: '#dc2626',
-                    fillOpacity: 0.05,
-                    interactive: false
-                }).addTo(miniMap);
-            }
-
-            const boundsPts = [];
-            zonesToShow.forEach(z => {
-                if (!Array.isArray(z.pts) || z.pts.length < 3) return;
-                L.polygon(z.pts, {
-                    color: z.col || '#16a34a',
-                    weight: 2.5,
-                    fillOpacity: 0.2,
-                    interactive: false
-                }).addTo(miniMap);
-                z.pts.forEach(pt => boundsPts.push(pt));
-            });
-
-            trackersToShow.forEach(tr => {
-                if (!tr.lat || !tr.lng) return;
-                boundsPts.push([tr.lat, tr.lng]);
-                L.circleMarker([tr.lat, tr.lng], {
-                    radius: 5,
-                    color: '#fff',
-                    weight: 1.5,
-                    fillColor: '#2563eb',
-                    fillOpacity: 1,
-                    interactive: false
-                }).addTo(miniMap);
-            });
-
-            postsToShow.forEach(p => {
-                if (!p.lat || !p.lng) return;
-                boundsPts.push([p.lat, p.lng]);
-                const hid = (sd.as || {})[p.id];
-                const isMe = loggedHunterId && String(hid) === String(loggedHunterId);
-                const bg = isMe ? '#0f766e' : (hid ? '#ea580c' : '#16a34a');
-                L.marker([p.lat, p.lng], {
-                    interactive: false,
-                    icon: L.divIcon({
-                        className: 'lf',
-                        iconSize: [0, 0],
-                        html: `<div class="pm-mini"><b style="background:${bg}">${E(p.numero)}${isMe ? '★' : ''}</b></div>`
-                    })
-                }).addTo(miniMap);
-            });
-
-            if (boundsPts.length) {
-                miniMap.fitBounds(L.latLngBounds(boundsPts), { padding: [18, 18] });
-            } else {
-                miniMap.setView([42.675, 2.314], 12);
-            }
-            setTimeout(() => { if (miniMap) miniMap.invalidateSize(); }, 80);
         }
 
         function openSeasonBoardModal(filterSp = '') {
@@ -1638,28 +1572,27 @@
             $('mc').innerHTML = `
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <h3 class="font-extrabold text-lg text-[#10231b]">Tableau de chasse · Saison ${E(s.seasonLabel || '2026-2027')}</h3>
-                        <div class="text-xs font-bold text-[#2d6a4f]">${list.length} prélèvement(s) affiché(s)</div>
+                        <h3 class="font-display font-extrabold text-lg text-[#13251e]">Tableau de chasse · Saison ${E(s.seasonLabel || '2026-2027')}</h3>
+                        <div class="text-xs font-bold text-[#235946]">${list.length} prélèvement(s) affiché(s)</div>
                     </div>
                     <button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
                 </div>
                 <div class="flex gap-1.5 overflow-x-auto pb-1">
-                    <button type="button" onclick="openSeasonBoardModal('')" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 ${!filterSp ? 'bg-[#1b4332] text-white' : 'bg-[#eef4f0] text-[#163829]'}">Tout (${allSeason.length})</button>
-                    ${speciesList.map(sp => `<button type="button" onclick="openSeasonBoardModal('${E(sp)}')" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 ${filterSp === sp ? 'bg-[#1b4332] text-white' : 'bg-[#eef4f0] text-[#163829]'}">${E(sp)} (${allSeason.filter(x => x.sp === sp).length})</button>`).join('')}
+                    <button type="button" onclick="openSeasonBoardModal('')" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 ${!filterSp ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">Tout (${allSeason.length})</button>
+                    ${speciesList.map(sp => `<button type="button" onclick="openSeasonBoardModal('${E(sp)}')" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 ${filterSp === sp ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">${E(sp)} (${allSeason.filter(x => x.sp === sp).length})</button>`).join('')}
                 </div>
                 <div class="space-y-1.5 max-h-72 overflow-y-auto pt-1">
                     ${list.length ? list.map(k => {
                         const h = (s.hunters || []).find(x => String(x.id) === String(k.hunterId));
                         const shooter = k.tireur || (h ? hn(h) : 'Tireur non précisé');
                         const where = k.poste || 'Lieu non précisé';
-                        return `<div class="p-2.5 rounded-xl bg-[#f4f8f5] border border-[#dce6df] text-xs flex items-center justify-between gap-2">
+                        return `<div class="sheet-alt text-xs flex items-center justify-between gap-2">
                             <div class="min-w-0">
-                                <div class="font-extrabold text-[#10231b]">${E(k.sp || 'Gibier')}${k.code ? ` (${E(k.code)})` : ''}${k.br ? ` · Bague n°${E(k.br)}` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
+                                <div class="font-extrabold text-[#13251e]">${E(k.sp || 'Gibier')}${k.code ? ` (${E(k.code)})` : ''}${k.br ? ` · Bague n°${E(k.br)}` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
                                 <div class="text-slate-600 truncate"><b>${E(shooter)}</b> · ${E(where)}</div>
                             </div>
-                            <div class="text-right shrink-0 font-extrabold text-[#163829]">
+                            <div class="text-right shrink-0 font-extrabold text-[#153b2e]">
                                 <div>${E(fd(k.date))}</div>
-                                <div class="text-[10px] text-slate-500">${E(sessLabel(k.session || '1'))}</div>
                             </div>
                         </div>`;
                     }).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement enregistré pour cette saison.</div>'}
@@ -1679,12 +1612,12 @@
             $('mc').innerHTML = `
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <h3 class="font-extrabold text-lg text-[#10231b]">Poste ${E(p.numero)} ${E(p.nom || '')}</h3>
-                        <div class="text-xs font-bold text-slate-500">Consultation uniquement · Prélèvement réservé à votre poste</div>
+                        <h3 class="font-display font-extrabold text-lg text-[#13251e]">Poste ${E(p.numero)} ${E(p.nom || '')}</h3>
+                        <div class="text-xs font-bold text-slate-500">Fiche de poste</div>
                     </div>
                     <button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
                 </div>
-                <div class="p-3 rounded-2xl bg-[#f4f8f5] border border-[#dce6df] space-y-1 text-xs">
+                <div class="sheet-alt space-y-1 text-xs">
                     <div><b>Chasseur affecté :</b> ${h ? E(hn(h)) : 'Libre'}</div>
                     <div><b>Zone(s) :</b> ${zList.length ? E(zList.join(' / ')) : 'Non précisée'}</div>
                     ${p.notes ? `<div><b>Consignes du poste :</b> ${E(p.notes)}</div>` : ''}
@@ -1822,21 +1755,21 @@
             $('mc').innerHTML = `
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
-                        <h3 class="font-extrabold text-base text-[#10231b] truncate">📄 ${E(docObj.name || 'Document')}</h3>
-                        <div class="text-xs font-bold text-[#2d6a4f]">Aperçu du document joint</div>
+                        <h3 class="font-display font-extrabold text-base text-[#13251e] truncate">📄 ${E(docObj.name || 'Document')}</h3>
+                        <div class="text-xs font-bold text-[#235946]">Aperçu du document joint</div>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
                         <a href="${E(viewUrl)}" download="${E(docObj.name || 'document.pdf')}" class="btn btn-soft text-xs py-1 px-2.5">Télécharger</a>
                         <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
                     </div>
                 </div>
-                <div class="mt-2 rounded-2xl overflow-hidden border border-[#d5e0d8] bg-[#f4f8f5] space-y-2 p-2" style="height:68dvh">
+                <div class="mt-2 rounded-2xl overflow-hidden border border-[#d9d1c1] bg-[#f9f6ef] space-y-2 p-2" style="height:68dvh">
                     <object data="${E(viewUrl)}#toolbar=1&navpanes=0" type="application/pdf" class="w-full rounded-xl bg-white" style="height:calc(100% - 42px);border:0">
                         <embed src="${E(viewUrl)}#toolbar=1&navpanes=0" type="application/pdf" class="w-full rounded-xl bg-white" style="height:100%;border:0" />
                     </object>
                     <div class="flex items-center justify-between gap-2 px-1 text-[11px] text-slate-600">
                         <span>Si le PDF n’apparaît pas sur votre mobile :</span>
-                        <a href="${E(viewUrl)}" target="_blank" rel="noopener noreferrer" class="underline font-extrabold text-[#1b4332]">Ouvrir dans un onglet</a>
+                        <a href="${E(viewUrl)}" target="_blank" rel="noopener noreferrer" class="underline font-extrabold text-[#153b2e]">Ouvrir dans un onglet</a>
                     </div>
                 </div>
             `;
@@ -1947,11 +1880,9 @@
 
         const TABS = [
             ['accueil', '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>', 'Accueil'],
-            ['carte', '<path d="M9 3 3 5.5v15L9 18l6 3 6-2.5v-15L15 6zM9 3v15M15 6v15"/>', 'Carte'],
-            ['infos', '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>', 'Sécurité'],
-            ['prelevement', '<path d="M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4z"/><circle cx="7" cy="7" r="1.5"/>', 'Prélèvement'],
-            ['bilan', '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>', 'Bilan'],
-            ['equipe', '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>', 'Équipe'],
+            ['territoire', '<path d="M9 3 3 5.5v15L9 18l6 3 6-2.5v-15L15 6zM9 3v15M15 6v15"/>', 'Territoire'],
+            ['action', '<path d="M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4z"/><circle cx="7" cy="7" r="1.5"/>', 'Battue'],
+            ['saison', '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>', 'Saison'],
             ['compte', '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', 'Compte']
         ];
 
@@ -1959,14 +1890,19 @@
             tab = t;
             TABS.forEach(([k]) => {
                 const el = $('v-' + k);
-                if (el) el.classList.toggle('hidden', k != t);
+                if (el) el.classList.toggle('hidden', k !== t);
             });
             $('nav').innerHTML = TABS.map(([k, i, l]) => {
-                const on = k == t;
-                return `<button onclick="go('${k}')" class="flex items-center justify-center gap-1 rounded-2xl py-2.5 font-extrabold text-[11px] shrink-0 ${on ? 'px-3 text-white' : 'px-2 text-slate-500'}" style="min-width:${on ? '86px' : '38px'};transition:all .2s;${on ? 'background:linear-gradient(135deg,#1b4332,#2d6a4f);box-shadow:0 3px 10px rgba(27,67,50,0.28)' : ''}"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${i}</svg>${on ? `<span>${l}</span>` : ''}</button>`;
+                const on = k === t;
+                return `<button onclick="go('${k}')" class="flex flex-col items-center justify-center gap-0.5 rounded-2xl py-2 font-extrabold text-[10px] transition-all cursor-pointer ${on ? 'bg-[#153b2e] text-white shadow' : 'text-[#57675f] hover:bg-[#f4f0e6]'}">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${i}</svg>
+                    <span>${l}</span>
+                </button>`;
             }).join('');
             renderAll();
-            if (t == 'carte' && map) setTimeout(() => map.invalidateSize(), 100);
+            if (t === 'territoire' && subTabs.territoire === 'map' && map) {
+                setTimeout(() => map.invalidateSize(), 100);
+            }
         }
 
         function extractLatLngRings(geom) {
@@ -2066,7 +2002,9 @@
             const sd = getSessionData(D, SESS);
             const p = h ? getMyTodayPost(h.id, sd) : null;
             if (p && canShowPostsOnMap(sd) && map && p.lat && p.lng) {
-                map.setView([p.lat, p.lng], 16);
+                subTabs.territoire = 'map';
+                go('territoire');
+                setTimeout(() => map.setView([p.lat, p.lng], 16), 120);
                 return;
             }
             alert('Votre poste s’affichera dès que l’admin aura défini la zone du jour et votre affectation.');
@@ -2075,7 +2013,7 @@
         function locateMe() {
             if (!map) return;
             map.locate({ setView: true, maxZoom: 16 });
-            map.once('locationfound', e => L.circleMarker(e.latlng, { radius: 8, color: '#fff', fillColor: '#1b4332', fillOpacity: 1 }).addTo(map));
+            map.once('locationfound', e => L.circleMarker(e.latlng, { radius: 8, color: '#fff', fillColor: '#153b2e', fillOpacity: 1 }).addTo(map));
             map.once('locationerror', () => alert('GPS indisponible.'));
         }
 
@@ -2193,7 +2131,7 @@
                 <div><label>Poids (kg, facultatif)</label><input id="${prefix}w" type="number" min="0" step="0.5" class="in" placeholder="Ex. 65"></div>
                 <div><label>Photo (facultatif)</label><input type="file" accept="image/*" class="text-xs" onchange="loadKillPhoto(this,'${prefix}img')"><img id="${prefix}img" onclick="openLb(this.src)" class="hidden w-full h-36 object-cover rounded-xl mt-1.5 border"></div>
                 <button type="submit" class="btn btn-accent w-full mt-2">Enregistrer le prélèvement</button>
-                <div id="${prefix}msg" class="text-xs font-extrabold text-[#1b4332]"></div>
+                <div id="${prefix}msg" class="text-xs font-extrabold text-[#153b2e]"></div>
             </form>`;
         }
 
@@ -2280,7 +2218,7 @@
 
         function openKillModal(prePid = '', preHid = '', lockPost = false, lockHunter = false) {
             photoData = '';
-            $('mc').innerHTML = `<div class="flex items-center justify-between"><h3 class="font-extrabold text-base">Déclarer un prélèvement</h3><button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>` + renderKillFormHtml('m_', prePid, preHid, lockPost, lockHunter);
+            $('mc').innerHTML = `<div class="flex items-center justify-between"><h3 class="font-display font-extrabold text-base">Déclarer un prélèvement</h3><button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>` + renderKillFormHtml('m_', prePid, preHid, lockPost, lockHunter);
             $('modal').classList.remove('hidden');
         }
 
@@ -2295,24 +2233,24 @@
 
             $('mc').innerHTML = `<div class="flex items-start justify-between gap-2">
                 <div>
-                    <h3 class="font-extrabold text-lg text-[#10231b]">${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}</h3>
-                    <div class="text-xs font-bold text-[#2d6a4f]">${E(h.role || 'Chasseur')} · ${isHunterPresentForDate(h, D, SESS) ? 'Présent (' + fd(D) + ')' : 'Absent (' + fd(D) + ')'}</div>
+                    <h3 class="font-display font-extrabold text-lg text-[#13251e]">${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}</h3>
+                    <div class="text-xs font-bold text-[#235946]">${E(h.role || 'Chasseur')} · ${isHunterPresentForDate(h, D, SESS) ? 'Présent (' + fd(D) + ')' : 'Absent (' + fd(D) + ')'}</div>
                 </div>
                 <button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
             </div>
-            <div class="p-3 rounded-2xl bg-[#f4f8f5] border border-[#dce6df] space-y-1 text-xs">
+            <div class="sheet-alt space-y-1 text-xs">
                 <div><b>Saison ${E(s.seasonLabel || '')} :</b> ${seasonKills.length} gibier(s)</div>
                 <div><b>Battues effectuées :</b> ${battues.length}</div>
                 <div><b>Poste du jour :</b> ${postObj ? `${E(postObj.numero)} ${E(postObj.nom || '')}` : 'Non posté'}</div>
                 <div><b>Permis :</b> ${permit.numero ? E(permit.numero) : (permit.photo ? 'Document joint' : 'Non renseigné')}</div>
                 ${h.adresse ? `<div><b>Adresse :</b> ${E(h.adresse)}</div>` : ''}
-                ${h.telephone ? `<div><b>Téléphone :</b> <a href="tel:${E(h.telephone)}" class="underline font-bold text-[#1b4332]">${E(h.telephone)}</a></div>` : ''}
+                ${h.telephone ? `<div><b>Téléphone :</b> <a href="tel:${E(h.telephone)}" class="underline font-bold text-[#153b2e]">${E(h.telephone)}</a></div>` : ''}
             </div>
             <div class="space-y-1 max-h-56 overflow-y-auto">
-                <div class="text-xs font-extrabold text-[#163829]">Historique des battues</div>
-                ${battues.length ? battues.map(b => `<div class="text-xs bg-[#f9fbfa] border border-[#e2eae4] rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+                <div class="text-xs font-extrabold text-[#153b2e]">Historique des battues</div>
+                ${battues.length ? battues.map(b => `<div class="sheet-alt !py-1.5 text-xs flex items-center justify-between gap-2">
                     <div><b>${E(b.dateFr)}</b>${b.zone ? ` · ${E(b.zone)}` : ''}</div>
-                    <div class="font-bold text-[#163829]">${E(b.post || 'Présent')}</div>
+                    <div class="font-bold text-[#153b2e]">${E(b.post || 'Présent')}</div>
                 </div>`).join('') : '<div class="text-xs text-slate-400">Aucune battue enregistrée.</div>'}
             </div>`;
             $('modal').classList.remove('hidden');
@@ -2335,7 +2273,6 @@
             updateCollectiveAndNotifUi(me);
             $('ttl').textContent = s.name || 'ACCA MOSSET';
             $('dt').value = D;
-            if ($('ses-sel')) $('ses-sel').value = SESS;
 
             const sd = getSessionData(D, SESS);
             const zObj = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));
@@ -2369,12 +2306,6 @@
             const upcomingDays = getUpcomingHuntDays(D, 5);
             const seasonBattues = getSeasonBattuesList();
 
-            const zonePostsCount = hasZoneDefined
-                ? (sd.zoneId
-                    ? (s.postes || []).filter(p => posteZones(p).map(String).includes(String(sd.zoneId))).length
-                    : (s.postes || []).length)
-                : 0;
-
             const tagsSummary = Array.isArray(s.tags) && s.tags.length
                 ? s.tags.map(t => {
                     const qA = Number(t.q) || 0;
@@ -2383,111 +2314,207 @@
                     const kO = seasonKillsAll.filter(x => x.code === t.c && x.src === 'O' && x.sp !== 'Sanglier').length;
                     const remA = Math.max(0, qA - kA);
                     const remO = Math.max(0, qO - kO);
-                    return `<div class="p-2 rounded-xl bg-[#f4f8f5] border border-[#dce6df] text-xs flex items-center justify-between gap-2">
-                        <div class="font-extrabold text-[#10231b]">${E(t.c)}${t.n ? ` <span class="text-slate-500 font-semibold">· ${E(t.n)}</span>` : ''}</div>
+                    return `<div class="sheet-alt text-xs flex items-center justify-between gap-2">
+                        <div class="font-extrabold text-[#13251e]">${E(t.c)}${t.n ? ` <span class="text-slate-500 font-semibold">· ${E(t.n)}</span>` : ''}</div>
                         <div class="text-right font-extrabold shrink-0">
-                            <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-[#1b4332]">ACCA : ${remA}</span>
-                            <span class="px-2 py-0.5 rounded-lg bg-amber-100 text-[#9a5b13] ml-1">ONF : ${remO}</span>
+                            <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-[#153b2e]">ACCA : ${remA}</span>
+                            <span class="px-2 py-0.5 rounded-lg bg-amber-100 text-[#b85d19] ml-1">ONF : ${remO}</span>
                         </div>
                     </div>`;
                 }).join('')
                 : '';
 
+            // 1. ACCUEIL PAR RUBRIQUES & SOUS-PARTIES
             $('v-accueil').innerHTML = `
-                <div class="hero-card space-y-3">
-                    <div class="flex items-start justify-between gap-2">
+                <!-- RUBRIQUE 1 : MA JOURNÉE & PRÉSENCE -->
+                <div class="sheet space-y-3" style="border-top:4px solid #153b2e">
+                    <div class="rubrique-hdr">
                         <div>
-                            <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-200">Accueil · ${fd(D)} (${E(dayInfo.dayName)})</div>
-                            <h2 class="text-lg font-extrabold leading-tight mt-0.5">${me ? `Bonjour ${E(me.prenom || hn(me))}` : 'Bienvenue sur l’espace chasseur'}</h2>
-                            <div class="text-xs font-bold text-emerald-100/90 mt-0.5">Zone : <b>${E(zoneLabel)}</b> · ${myPost ? `Poste <b>${E(myPost.numero)}</b>` : (isTrackerToday ? '<b>Traqueur</b>' : 'Non posté')}</div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Rubrique 01 · Ma journée</div>
+                            <h2 class="font-display font-extrabold text-base text-[#13251e]">${me ? `${E(hn(me))}` : 'Chasseur'} · ${fd(D)}</h2>
                         </div>
-                        <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${isMePresent ? 'bg-emerald-400/25 text-emerald-100 border border-emerald-200/40' : 'bg-red-500/30 text-red-100 border border-red-200/40'}">${isMePresent ? '✓ Présent' : 'Absent'}</span>
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold ${isMePresent ? 'bg-emerald-100 text-[#153b2e] border border-emerald-300' : 'bg-red-100 text-[#b91c1c] border border-red-300'}">${isMePresent ? '✓ Présent' : 'Absent'}</span>
                     </div>
 
-                    <div class="flex flex-wrap gap-2 pt-0.5">
-                        ${me ? `<button type="button" onclick="signSafetyFromHunterApp()" class="flex-1 py-2.5 px-3 rounded-xl font-extrabold text-xs text-white shadow cursor-pointer" style="background:${ack ? '#15803d' : '#dc2626'}">${ack ? `✓ Signé (${E(ack.at || '')}) · Présent` : '✍️ Signer consignes &amp; Présent'}</button>` : ''}
-                        <button type="button" onclick="go('prelevement')" class="btn btn-accent py-2.5 px-3 text-xs">+ Prélèvement</button>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div class="sheet-alt">
+                            <div class="text-[10px] font-bold uppercase text-slate-500">Secteur / Zone</div>
+                            <div class="font-extrabold text-[#13251e] mt-0.5 truncate">${E(zoneLabel)}</div>
+                        </div>
+                        <div class="sheet-alt">
+                            <div class="text-[10px] font-bold uppercase text-slate-500">Affectation</div>
+                            <div class="font-extrabold text-[#153b2e] mt-0.5 truncate">${myPost ? `Poste ${E(myPost.numero)}` : (isTrackerToday ? 'Traqueur' : 'Non posté')}</div>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-2xl bg-[#fef2f2] border-2 border-[#dc2626] space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold text-[#991b1b]">✍️ Signature consignes &amp; présence</span>
+                            <span class="text-[11px] font-extrabold text-[#b91c1c]">${ack ? `Validée (${E(ack.at || '')})` : 'À signer'}</span>
+                        </div>
+                        ${me ? `<button type="button" onclick="signSafetyFromHunterApp()" class="w-full py-2.5 px-3 rounded-xl font-extrabold text-xs text-white shadow cursor-pointer" style="background:${ack ? '#153b2e' : '#dc2626'}">${ack ? '✓ Signature électronique valide (Présent)' : '✍️ Signer électroniquement (Valider &amp; Présent)'}</button>` : ''}
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="subTabs.territoire='map';go('territoire')" class="btn btn-soft text-xs py-2">🗺️ Ouvrir la carte</button>
+                        <button type="button" onclick="subTabs.action='kill';go('action')" class="btn btn-accent text-xs py-2">🎯 Déclarer un tir</button>
                     </div>
                 </div>
 
-                <div id="home-weather-box" class="card space-y-1">
-                    <div class="text-xs text-slate-500">Chargement de la météo à Mosset...</div>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2">
-                    <button type="button" onclick="go('equipe')" class="stat-chip text-center hover:border-[#2d6a4f] transition cursor-pointer">
-                        <div class="text-[10px] font-bold text-slate-500">Présents</div>
-                        <div class="text-base font-extrabold text-[#163829]">${presentCount}</div>
-                    </button>
-                    <button type="button" onclick="go('carte')" class="stat-chip text-center hover:border-[#2d6a4f] transition cursor-pointer">
-                        <div class="text-[10px] font-bold text-slate-500">Postes tenus</div>
-                        <div class="text-base font-extrabold text-[#163829]">${assignedCount}</div>
-                    </button>
-                    <button type="button" onclick="openSeasonBoardModal()" class="stat-chip text-center hover:border-[#9a5b13] transition cursor-pointer">
-                        <div class="text-[10px] font-bold text-slate-500">Saison</div>
-                        <div class="text-xs font-extrabold text-[#9a5b13] mt-1">${boarCount} sangl. · ${ringCount} bag.</div>
-                    </button>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" onclick="go('carte')" class="menu-tile">
-                        <span class="text-xl">🗺️</span>
-                        <span class="font-extrabold text-sm text-[#10231b]">Carte &amp; Postes</span>
-                        <span class="text-[11px] text-slate-500">${hasZoneDefined ? `${zonePostsCount} poste(s) sur ${E(zoneLabel)}` : 'Contour Mosset &amp; zones'}</span>
-                    </button>
-                    <button type="button" onclick="go('infos')" class="menu-tile !border-[#dc2626]/35">
-                        <span class="text-xl">⚠️</span>
-                        <span class="font-extrabold text-sm text-[#9f2a2a]">Sécurité &amp; Signature</span>
-                        <span class="text-[11px] text-slate-500">${ack ? `Validée à ${E(ack.at || '')}` : 'Signature requise'}</span>
-                    </button>
-                    <button type="button" onclick="go('prelevement')" class="menu-tile">
-                        <span class="text-xl">🎯</span>
-                        <span class="font-extrabold text-sm text-[#10231b]">Prélèvements</span>
-                        <span class="text-[11px] text-slate-500">Déclarer un gibier du jour</span>
-                    </button>
-                    <button type="button" onclick="go('bilan')" class="menu-tile">
-                        <span class="text-xl">🏆</span>
-                        <span class="font-extrabold text-sm text-[#10231b]">Bilan &amp; Classement</span>
-                        <span class="text-[11px] text-slate-500">${seasonBattues.length} battue(s) · ${seasonKillsAll.length} tir(s)</span>
-                    </button>
-                    <button type="button" onclick="go('equipe')" class="menu-tile">
-                        <span class="text-xl">👥</span>
-                        <span class="font-extrabold text-sm text-[#10231b]">Équipe</span>
-                        <span class="text-[11px] text-slate-500">${(s.hunters || []).length} chasseur(s) au listing</span>
-                    </button>
-                    <button type="button" onclick="go('compte')" class="menu-tile">
-                        <span class="text-xl">🪪</span>
-                        <span class="font-extrabold text-sm text-[#10231b]">Mon Compte</span>
-                        <span class="text-[11px] text-slate-500">Permis, timbre &amp; assurance</span>
-                    </button>
-                </div>
-
-                <div class="card flex items-center justify-between gap-2">
-                    <div class="min-w-0">
-                        <div class="text-xs font-extrabold text-[#9f2a2a]">Consigne du jour</div>
-                        <div class="text-xs font-bold text-[#10231b] truncate">${E(safetyText)}</div>
+                <!-- RUBRIQUE 2 : CONDITIONS MÉTÉO & SÉCURITÉ -->
+                <div class="sheet space-y-2.5" style="border-top:4px solid #b85d19">
+                    <div class="rubrique-hdr">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Rubrique 02 · Terrain &amp; Sécurité</div>
+                            <h2 class="font-display font-extrabold text-base text-[#13251e]">Météo Mosset &amp; Consignes</h2>
+                        </div>
+                        <button type="button" onclick="subTabs.action='sec';go('action')" class="btn btn-soft text-[11px] py-1 px-2.5">Règles 66</button>
                     </div>
-                    <a href="tel:112" class="btn btn-soft text-xs py-1.5 px-3 shrink-0">112</a>
+                    <div id="home-weather-box" class="space-y-1">
+                        <div class="text-xs text-slate-500">Chargement de la météo à Mosset...</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-[#fff8f8] border border-[#dc2626]/35 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <div class="font-extrabold text-[#b91c1c]">Consigne active :</div>
+                            <div class="font-bold text-[#13251e] truncate">${E(safetyText)}</div>
+                        </div>
+                        <a href="tel:112" class="btn btn-danger text-xs py-1.5 px-2.5 shrink-0">SOS 112</a>
+                    </div>
+                </div>
+
+                <!-- RUBRIQUE 3 : SAISON, ÉQUIPE & DOCUMENTS -->
+                <div class="sheet space-y-2.5" style="border-top:4px solid #235946">
+                    <div class="rubrique-hdr">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Rubrique 03 · Saison ${E(s.seasonLabel || '')}</div>
+                            <h2 class="font-display font-extrabold text-base text-[#13251e]">Activité &amp; Accès rapides</h2>
+                        </div>
+                        <button type="button" onclick="openSeasonBoardModal()" class="btn btn-soft text-[11px] py-1 px-2.5">Tableau</button>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <button type="button" onclick="subTabs.saison='equipe';go('saison')" class="sheet-alt hover:border-[#235946] cursor-pointer">
+                            <div class="text-[10px] font-bold text-slate-500">Présents</div>
+                            <div class="font-display text-lg font-extrabold text-[#153b2e]">${presentCount}</div>
+                        </button>
+                        <button type="button" onclick="subTabs.territoire='posts';go('territoire')" class="sheet-alt hover:border-[#235946] cursor-pointer">
+                            <div class="text-[10px] font-bold text-slate-500">Postes pris</div>
+                            <div class="font-display text-lg font-extrabold text-[#153b2e]">${assignedCount}</div>
+                        </button>
+                        <button type="button" onclick="subTabs.saison='bilan';go('saison')" class="sheet-alt hover:border-[#b85d19] cursor-pointer">
+                            <div class="text-[10px] font-bold text-slate-500">Saison</div>
+                            <div class="font-display text-xs font-extrabold text-[#b85d19] mt-1.5">${boarCount} sangl. · ${ringCount} bag.</div>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="button" onclick="subTabs.saison='bilan';go('saison')" class="sheet-alt text-left hover:border-[#235946] cursor-pointer">
+                            <div class="font-extrabold text-xs text-[#13251e]">🏆 Bilan &amp; Classement</div>
+                            <div class="text-[11px] text-slate-500">${seasonBattues.length} sortie(s) enregistrée(s)</div>
+                        </button>
+                        <button type="button" onclick="subTabs.saison='bagues';go('saison')" class="sheet-alt text-left hover:border-[#235946] cursor-pointer">
+                            <div class="font-extrabold text-xs text-[#13251e]">🏷️ Bagues ACCA / ONF</div>
+                            <div class="text-[11px] text-slate-500">Quota &amp; bracelets restants</div>
+                        </button>
+                        <button type="button" onclick="subTabs.saison='equipe';go('saison')" class="sheet-alt text-left hover:border-[#235946] cursor-pointer">
+                            <div class="font-extrabold text-xs text-[#13251e]">👥 Équipe de chasse</div>
+                            <div class="text-[11px] text-slate-500">${(s.hunters || []).length} chasseurs</div>
+                        </button>
+                        <button type="button" onclick="go('compte')" class="sheet-alt text-left hover:border-[#235946] cursor-pointer">
+                            <div class="font-extrabold text-xs text-[#13251e]">🪪 Permis &amp; Documents</div>
+                            <div class="text-[11px] text-slate-500">Permis, assurance &amp; timbre</div>
+                        </button>
+                    </div>
+
+                    <div class="pt-1">
+                        <div class="text-[11px] font-extrabold text-[#153b2e] mb-1">Prochains jours de chasse :</div>
+                        <div class="flex gap-1.5 overflow-x-auto pb-0.5">
+                            ${upcomingDays.map(item => {
+                                const active = item.iso === D;
+                                return `<button type="button" onclick="D='${E(item.iso)}';syncSessionForDate(D);renderAll()" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer ${active ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1]'}">${E(item.info.dayName.slice(0, 3))} ${fd(item.iso).slice(0, 5)}</button>`;
+                            }).join('')}
+                        </div>
+                    </div>
                 </div>
             `;
 
-            $('v-infos').innerHTML = `
-                <div id="hunter-weather-box" class="card space-y-1">
-                    <div class="text-xs text-slate-500">Chargement de la météo à Mosset...</div>
-                </div>
+            // 2. TERRITOIRE : SUB-TABS
+            $('sub-ter-map').classList.toggle('active', subTabs.territoire === 'map');
+            $('sub-ter-posts').classList.toggle('active', subTabs.territoire === 'posts');
+            $('ter-panel-map').classList.toggle('hidden', subTabs.territoire !== 'map');
+            $('ter-panel-posts').classList.toggle('hidden', subTabs.territoire !== 'posts');
 
-                <div class="card !border-[#dc2626] !bg-[#fdf6f6] space-y-2.5">
+            const zonePosts = hasZoneDefined
+                ? (sd.zoneId
+                    ? (s.postes || []).filter(p => posteZones(p).map(String).includes(String(sd.zoneId)))
+                    : (s.postes || []))
+                : [];
+
+            $('ter-panel-posts').innerHTML = `
+                <div class="sheet space-y-2">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="font-extrabold text-base text-[#9f2a2a]">⚠️ Consignes de sécurité &amp; Émargement</span>
-                        <span class="text-xs font-extrabold text-[#9f2a2a]">${fd(D)}</span>
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase text-[#235946]">Secteur actif</div>
+                            <div class="font-display font-extrabold text-base text-[#13251e]">${E(zoneLabel)}</div>
+                        </div>
+                        <button type="button" onclick="goToZoneOnMap('${E(sd.zoneId || '')}')" class="btn text-xs py-1.5 px-3">Voir sur carte</button>
                     </div>
-                    <div class="text-xs font-bold text-slate-600">Secteur : ${E(zoneLabel)} · ${E(dayInfo.label)}</div>
-                    <div class="p-3 rounded-xl bg-white border border-[#dc2626]/35 font-extrabold text-sm text-[#10231b]">${E(safetyText)}</div>
+                    <div class="text-xs text-slate-600"><b>Traqueurs (${trackersNames.length}) :</b> ${trackersNames.length ? E(trackersNames.join(', ')) : 'Aucun renseigné'}</div>
+                </div>
+                ${zonePosts.length ? zonePosts.map(p => {
+                    const hid = (sd.as || {})[p.id];
+                    const hObj = (s.hunters || []).find(x => String(x.id) === String(hid));
+                    const isMe = me && String(hid) === String(me.id);
+                    return `<div class="sheet flex items-center justify-between gap-2 cursor-pointer ${isMe ? '!border-[#0f766e] !bg-emerald-50/40' : ''}" onclick="openPostInfoModal('${E(p.id)}')">
+                        <div class="min-w-0">
+                            <div class="font-extrabold text-sm text-[#13251e]">${E(p.numero)} ${p.nom ? `· ${E(p.nom)}` : ''} ${isMe ? '<span class="text-[11px] text-[#0f766e]">(Votre poste)</span>' : ''}</div>
+                            <div class="text-xs text-slate-600 truncate">${hObj ? `Occupé par <b>${E(hn(hObj))}</b>` : 'Poste libre'}</div>
+                        </div>
+                        <span class="btn btn-soft text-xs py-1 px-2.5 shrink-0">Fiche</span>
+                    </div>`;
+                }).join('') : '<div class="sheet text-xs text-slate-500 text-center">Aucun poste affiché tant que la zone du jour n’est pas définie.</div>'}
+            `;
+
+            // 3. BATTUE & PRÉLÈVEMENTS : SUB-TABS
+            $('sub-act-kill').classList.toggle('active', subTabs.action === 'kill');
+            $('sub-act-sec').classList.toggle('active', subTabs.action === 'sec');
+            $('act-panel-kill').classList.toggle('hidden', subTabs.action !== 'kill');
+            $('act-panel-sec').classList.toggle('hidden', subTabs.action !== 'sec');
+
+            const todayKills = (s.kills || []).filter(k => k && k.date === D).slice().reverse();
+            $('act-panel-kill').innerHTML = `
+                <div class="sheet space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="font-display font-extrabold text-base text-[#13251e]">Déclarer un prélèvement</div>
+                        <span class="text-xs font-extrabold text-[#235946]">${fd(D)}</span>
+                    </div>
+                    <div class="text-xs text-slate-500">Secteur : <b>${E(zoneLabel)}</b>${myPost ? ` · Ton poste : <b>${E(myPost.numero)}</b>` : ''}</div>
+                    ${renderKillFormHtml('tab_', myPost ? myPost.id : '', me ? me.id : '', Boolean(myPost), Boolean(me))}
+                </div>
+                <div class="sheet space-y-2">
+                    <div class="font-extrabold text-sm text-[#153b2e]">Prélèvements du ${fd(D)} (${todayKills.length})</div>
+                    ${todayKills.length ? todayKills.map(k => `<div class="sheet-alt flex items-center gap-2 text-xs">
+                        ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-11 h-11 object-cover rounded-lg shrink-0">` : ''}
+                        <div class="min-w-0 flex-1">
+                            <div class="font-extrabold text-[#13251e]">${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors ACCA / ONF' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
+                            <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
+                        </div>
+                    </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement aujourd’hui.</div>'}
+                </div>
+            `;
+
+            $('act-panel-sec').innerHTML = `
+                <div class="sheet !border-[#dc2626] !bg-[#fff8f8] space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-display font-extrabold text-base text-[#b91c1c]">⚠️ Consignes &amp; Émargement</span>
+                        <span class="text-xs font-extrabold text-[#b91c1c]">${fd(D)}</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-white border border-[#dc2626]/35 font-extrabold text-sm text-[#13251e]">${E(safetyText)}</div>
                     <div class="p-3 rounded-2xl bg-[#fee2e2] border-2 border-[#dc2626] space-y-2">
                         <div class="flex items-center justify-between gap-2 flex-wrap">
                             <div class="text-xs font-extrabold text-[#991b1b]">✍️ Signature électronique &amp; présence</div>
                             ${ack
-                                ? `<span class="px-2.5 py-0.5 rounded-full bg-[#1b4332] text-white text-[11px] font-extrabold">✓ Signé &amp; Présent (${E(ack.at || '')})</span>`
+                                ? `<span class="px-2.5 py-0.5 rounded-full bg-[#153b2e] text-white text-[11px] font-extrabold">✓ Signé &amp; Présent (${E(ack.at || '')})</span>`
                                 : `<span class="px-2.5 py-0.5 rounded-full bg-[#dc2626] text-white text-[11px] font-extrabold">À signer</span>`
                             }
                         </div>
@@ -2496,161 +2523,52 @@
                                 ? (ack
                                     ? `Consignes validées et émargées par <b>${E(hn(me))}</b> (${E(ack.at || '')}) · Statut : <b>Présent</b>.`
                                     : `En appuyant ci-dessous, votre signature électronique est validée et vous passez <b>Présent</b> pour le ${fd(D)}.`)
-                                : 'Connectez-vous avec votre identifiant et votre code PIN pour émarger.'
+                                : 'Connectez-vous pour émarger.'
                             }
                         </div>
-                        ${me ? `<button type="button" onclick="signSafetyFromHunterApp()" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-xs text-white shadow cursor-pointer" style="background:${ack ? '#1b4332' : '#dc2626'}">${ack ? '✓ Signature électronique valide (Présent)' : '✍️ Signer électroniquement (Valider &amp; Présent)'}</button>` : ''}
+                        ${me ? `<button type="button" onclick="signSafetyFromHunterApp()" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-xs text-white shadow cursor-pointer" style="background:${ack ? '#153b2e' : '#dc2626'}">${ack ? '✓ Signature électronique valide (Présent)' : '✍️ Signer électroniquement (Valider &amp; Présent)'}</button>` : ''}
                     </div>
-                    <div class="p-2.5 rounded-xl bg-white/90 border border-[#dce6df] text-xs text-slate-700 space-y-1">
-                        <div class="font-extrabold text-[#163829]">Règles fondamentales de sécurité en battue (SDGC 66)</div>
+                    <div class="sheet-alt text-xs text-slate-700 space-y-1">
+                        <div class="font-extrabold text-[#153b2e]">Règles fondamentales de sécurité en battue (SDGC 66)</div>
                         <div>• <b>Angle des 30° :</b> aucun tir dans un cône de 30° de part et d'autre de la ligne des voisins, ni vers routes, chemins ou habitations.</div>
                         <div>• <b>Tir fichant &amp; identification :</b> identifier formellement le gibier et s'assurer d'un tir fichant (jamais sur une crête ou vers la traque).</div>
                         <div>• <b>Tenue, arme &amp; postes :</b> gilet/vêtement fluo visible, arme ouverte/déchargée hors poste et déplacements, signalisation des voies d'accès, maintien au poste jusqu'au signal de fin de battue.</div>
                     </div>
                     <div class="flex flex-wrap gap-1.5 pt-0.5">
-                        <a href="tel:112" class="btn btn-soft text-xs py-1.5 px-2.5">Urgences 112</a>
+                        <a href="tel:112" class="btn btn-danger text-xs py-1.5 px-2.5">Urgences 112</a>
                         ${chiefPhone ? `<a href="tel:${E(chiefPhone)}" class="btn btn-soft text-xs py-1.5 px-2.5">Appeler Chef</a>` : ''}
                         ${chiefPhone ? `<a href="sms:${E(chiefPhone)}" class="btn btn-soft text-xs py-1.5 px-2.5">SMS Chef</a>` : ''}
                     </div>
                 </div>
 
-                ${hasZoneDefined ? `
-                    <div class="card space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <div>
-                                <div class="font-extrabold text-sm text-[#10231b]">🗺️ Aperçu de la zone · ${E(zoneLabel)}</div>
-                                <div class="text-[11px] font-bold text-slate-500">${zonePostsCount} poste(s) · Touchez la carte pour ouvrir en grand</div>
-                            </div>
-                            <button type="button" onclick="goToZoneOnMap('${E(sd.zoneId || '')}')" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">Carte</button>
-                        </div>
-                        <div onclick="goToZoneOnMap('${E(sd.zoneId || '')}')" class="relative w-full h-44 rounded-2xl overflow-hidden border border-[#d5e0d8] cursor-pointer">
-                            <div id="infos-zone-map" class="w-full h-full"></div>
-                        </div>
-                    </div>
-                ` : ''}
-
-                <div class="card space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-extrabold text-sm text-[#10231b]">🎯 Ma situation sur cette battue</span>
-                        ${me ? `<button class="btn btn-soft text-xs py-1 px-2.5" onclick="go('compte')">Mon compte</button>` : ''}
-                    </div>
-                    ${me ? `
-                        <div class="p-2.5 rounded-xl bg-[#f4f8f5] border border-[#dce6df] text-xs space-y-1">
-                            <div><b>Chasseur :</b> ${E(hn(me))} (${E(me.role || 'Chasseur')}) · <b>${isMePresent ? 'Présent' : 'Absent'}</b></div>
-                            <div><b>Affectation :</b> ${myPost ? `<b class="text-[#1b4332]">Poste ${E(myPost.numero)} ${E(myPost.nom || '')}</b>` : (isTrackerToday ? '<b class="text-blue-700">Traqueur du jour</b>' : 'Non posté aujourd’hui')}</div>
-                            ${myPost && myPost.notes ? `<div class="text-slate-600"><b>Note poste :</b> ${E(myPost.notes)}</div>` : ''}
-                        </div>
-                        <div class="flex gap-2">
-                            ${myPost ? `<button class="btn btn-soft flex-1 text-xs py-2" onclick="go('carte');setTimeout(()=>focusMyPost(),120)">Voir mon poste sur la carte</button>` : ''}
-                            <button class="btn btn-accent flex-1 text-xs py-2" onclick="go('prelevement')">Déclarer un prélèvement</button>
-                        </div>
-                    ` : '<div class="text-xs text-slate-500">Connectez-vous avec votre identifiant et votre code PIN pour voir votre affectation.</div>'}
-                </div>
-
-                <div class="grid grid-cols-3 gap-2">
-                    <div class="card !p-2.5 text-center">
-                        <div class="text-[11px] font-bold text-slate-500">Présents</div>
-                        <div class="text-base font-extrabold text-[#1b4332]">${presentCount}</div>
-                    </div>
-                    <div class="card !p-2.5 text-center">
-                        <div class="text-[11px] font-bold text-slate-500">Postes tenus</div>
-                        <div class="text-base font-extrabold text-[#1b4332]">${assignedCount}</div>
-                    </div>
-                    <button type="button" onclick="openSeasonBoardModal()" class="card !p-2.5 text-center hover:border-[#9a5b13] transition cursor-pointer">
-                        <div class="text-[11px] font-bold text-slate-500 underline">Saison (${E(s.seasonLabel || '')})</div>
-                        <div class="text-xs font-extrabold text-[#9a5b13] mt-1">${boarCount} sangl. · ${ringCount} bag.</div>
-                    </button>
-                </div>
-
-                ${tagsSummary ? `<div class="card space-y-1.5">
-                    <div class="flex items-center justify-between">
-                        <span class="font-extrabold text-xs text-[#163829]">Bagues restantes ACCA / ONF (Saison ${E(s.seasonLabel || '')})</span>
-                        <button type="button" onclick="openSeasonBoardModal()" class="text-[11px] font-extrabold text-[#9a5b13] underline">Voir bilan</button>
-                    </div>
-                    <div class="space-y-1.5">${tagsSummary}</div>
-                </div>` : ''}
-
-                <div class="card space-y-2">
-                    <div class="font-extrabold text-sm text-[#10231b]">🏛️ Avis de l’ACCA &amp; Documents utiles (FDC 66)</div>
-                    <div class="p-2.5 rounded-xl bg-[#f4f8f5] border border-[#dce6df] text-xs space-y-1">
-                        <div class="font-extrabold text-[#163829]">Avis / consignes de l’ACCA</div>
+                <div class="sheet space-y-2">
+                    <div class="font-display font-extrabold text-sm text-[#13251e]">🏛️ Avis de l’ACCA &amp; FDC 66</div>
+                    <div class="sheet-alt text-xs space-y-1">
+                        <div class="font-extrabold text-[#153b2e]">Avis / consignes de l’ACCA</div>
                         <div class="text-slate-700">${E(accaText)}</div>
                     </div>
-                    <div class="p-2.5 rounded-xl bg-[#f9fbfa] border border-[#dce6df] text-xs space-y-1">
-                        <div class="font-extrabold text-[#163829]">Fédération des Chasseurs des Pyrénées-Orientales (FDC 66)</div>
-                        <div>47 avenue Jean-Giraudoux, BP 91021, 66101 Perpignan Cedex</div>
-                        <div>Tél. : <a href="tel:0468082141" class="underline font-bold text-[#1b4332]">04 68 08 21 41</a> · <a href="mailto:fdc66@fdc66.fr" class="underline font-bold text-[#1b4332]">fdc66@fdc66.fr</a></div>
-                        <div>Saison 2026-2027 (AP n° DDTM/SNAF/2026-149-0001) : ouverture le 13/09/2026, clôture le 28/02/2027 (battues mer., sam., dim. et jours fériés).</div>
-                    </div>
-                    <div class="space-y-1 text-xs">
-                        <div class="font-extrabold text-[#163829]">Documents &amp; liens utiles</div>
-                        <div class="flex flex-wrap gap-1.5">
-                            <a href="https://www.fdc66.fr/" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1.5 px-2.5">Site FDC 66</a>
-                            <a href="https://www.fdc66.fr/reglementation/chasse/arretes/" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1.5 px-2.5">Arrêtés &amp; cartes 66</a>
-                            <a href="https://www.fdc66.fr/valider-son-permis/" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1.5 px-2.5">Valider son permis</a>
-                            <a href="https://www.fdc66.fr/contact/" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1.5 px-2.5">Contact FDC 66</a>
+                    <div class="sheet-alt text-xs space-y-1">
+                        <div class="font-extrabold text-[#153b2e]">Fédération des Chasseurs des Pyrénées-Orientales (FDC 66)</div>
+                        <div>47 avenue Jean-Giraudoux, BP 91021, 66101 Perpignan Cedex · <a href="tel:0468082141" class="underline font-bold text-[#153b2e]">04 68 08 21 41</a></div>
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            <a href="https://www.fdc66.fr/" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1 px-2.5">Site FDC 66</a>
+                            <a href="https://www.fdc66.fr/reglementation/chasse/arretes/" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1 px-2.5">Arrêtés 66</a>
+                            <a href="https://www.fdc66.fr/valider-son-permis/" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1 px-2.5">Valider permis</a>
                         </div>
-                        <div class="text-slate-600 pt-0.5">• Documents &amp; pièces à avoir avec soi : permis validé, assurance RC chasse, règlement/carnet de battue de l’ACCA, dispositifs de marquage (bracelets/bagues) et attestation sécurité décennale.</div>
                     </div>
-                </div>
-
-                <div class="card flex items-center justify-between gap-2">
-                    <div>
-                        <div class="font-extrabold text-sm text-[#10231b]">📜 Bilan de toutes les battues</div>
-                        <div class="text-xs text-slate-500">${seasonBattues.length} battue(s) depuis le début de la saison</div>
-                    </div>
-                    <button type="button" onclick="go('bilan')" class="btn btn-soft text-xs py-1.5 px-3 shrink-0">Voir l’historique</button>
-                </div>
-
-                <div class="card space-y-1.5">
-                    <div class="font-extrabold text-xs text-[#163829]">Prochains jours de chasse (Mer. / Sam. / Dim. / Fériés)</div>
-                    <div class="flex gap-1.5 overflow-x-auto pb-0.5">
-                        ${upcomingDays.map(item => {
-                            const active = item.iso === D;
-                            return `<button type="button" onclick="D='${E(item.iso)}';syncSessionForDate(D);renderAll()" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 ${active ? 'bg-[#1b4332] text-white' : 'bg-[#eef4f0] text-[#163829]'}">${E(item.info.dayName.slice(0, 3))} ${fd(item.iso).slice(0, 5)}</button>`;
-                        }).join('')}
-                    </div>
-                </div>
-
-                <div class="card space-y-1.5">
-                    <div class="font-extrabold text-sm text-[#163829]">Traqueurs &amp; rappels utiles</div>
-                    <div class="text-xs text-slate-700"><b>Traqueurs (${trackersNames.length}) :</b> ${trackersNames.length ? E(trackersNames.join(', ')) : 'Aucun renseigné'}</div>
-                    <div class="text-xs text-slate-600">• Sangliers déclarés hors plan de chasse ACCA / ONF (sans bague).</div>
-                    <div class="text-xs text-slate-600">• Vous pouvez déclarer un prélèvement uniquement sur votre propre poste affecté.</div>
                 </div>
             `;
 
-            if (tab === 'accueil') {
-                loadMossetWeather('home-weather-box', D);
-            }
-            if (tab === 'infos') {
-                loadMossetWeather('hunter-weather-box', D);
-                if (hasZoneDefined) renderInfosZonePreview(sd);
-            }
-
-            const todayKills = (s.kills || []).filter(k => k && k.date === D).slice().reverse();
-            $('v-prelevement').innerHTML = `<div class="card space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="font-extrabold text-base text-[#10231b]">Déclarer un prélèvement</div>
-                    <span class="text-xs font-extrabold text-[#2d6a4f]">${fd(D)}</span>
-                </div>
-                <div class="text-xs text-slate-500">Secteur : <b>${E(zoneLabel)}</b>${myPost ? ` · Ton poste : <b>${E(myPost.numero)}</b>` : ''}</div>
-                ${renderKillFormHtml('tab_', myPost ? myPost.id : '', me ? me.id : '', Boolean(myPost), Boolean(me))}
-            </div>
-            <div class="card space-y-2">
-                <div class="font-extrabold text-sm text-[#163829]">Prélèvements du ${fd(D)} (${todayKills.length})</div>
-                ${todayKills.length ? todayKills.map(k => `<div class="flex items-center gap-2 bg-[#f4f8f5] border border-[#dce6df] rounded-xl p-2 text-xs">
-                    ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-11 h-11 object-cover rounded-lg shrink-0">` : ''}
-                    <div class="min-w-0 flex-1">
-                        <div class="font-extrabold text-[#10231b]">${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors ACCA / ONF' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
-                        <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
-                    </div>
-                </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement aujourd’hui.</div>'}
-            </div>`;
+            // 4. SAISON & ÉQUIPE : SUB-TABS
+            $('sub-sai-bilan').classList.toggle('active', subTabs.saison === 'bilan');
+            $('sub-sai-equipe').classList.toggle('active', subTabs.saison === 'equipe');
+            $('sub-sai-bagues').classList.toggle('active', subTabs.saison === 'bagues');
+            $('sai-panel-bilan').classList.toggle('hidden', subTabs.saison !== 'bilan');
+            $('sai-panel-equipe').classList.toggle('hidden', subTabs.saison !== 'equipe');
+            $('sai-panel-bagues').classList.toggle('hidden', subTabs.saison !== 'bagues');
 
             const hunterRanking = getSeasonHunterRanking(seasonKillsAll);
             const activeBilanHunter = hunterRanking.find(item => item.key === bilanHunterId) || null;
-
             const bq = stripAccents(bilanFilter.trim());
             const filteredBattues = seasonBattues.filter(b => {
                 if (activeBilanHunter) {
@@ -2675,32 +2593,32 @@
                 return hay.includes(bq);
             });
 
-            $('v-bilan').innerHTML = `
-                <div class="card space-y-2">
+            $('sai-panel-bilan').innerHTML = `
+                <div class="sheet space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <div>
-                            <div class="font-extrabold text-base text-[#10231b]">Bilan de la saison · ${E(s.seasonLabel || '')}</div>
-                            <div class="text-xs text-slate-500">${seasonBattues.length} battue(s) · ${seasonKillsAll.length} gibier(s) prélevé(s)</div>
+                            <div class="font-display font-extrabold text-base text-[#13251e]">Bilan · Saison ${E(s.seasonLabel || '')}</div>
+                            <div class="text-xs text-slate-500">${seasonBattues.length} battue(s) · ${seasonKillsAll.length} gibier(s)</div>
                         </div>
                         <button type="button" onclick="openSeasonBoardModal()" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">Par espèce</button>
                     </div>
 
                     <div class="space-y-1.5 pt-1">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-extrabold text-[#163829]">🏆 Prélèvements par chasseur</span>
-                            ${bilanHunterId ? `<button type="button" onclick="bilanHunterId='';renderAll()" class="text-[11px] font-extrabold text-[#9a5b13] underline">Effacer filtre chasseur</button>` : '<span class="text-[11px] text-slate-500">Touchez un chasseur pour filtrer</span>'}
+                            <span class="text-xs font-extrabold text-[#153b2e]">🏆 Prélèvements par chasseur</span>
+                            ${bilanHunterId ? `<button type="button" onclick="bilanHunterId='';renderAll()" class="text-[11px] font-extrabold text-[#b85d19] underline">Effacer filtre</button>` : ''}
                         </div>
-                        ${hunterRanking.length ? `<div class="space-y-1.5 max-h-60 overflow-y-auto pr-0.5">${hunterRanking.map((item, idx) => {
+                        ${hunterRanking.length ? `<div class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">${hunterRanking.map((item, idx) => {
                             const isMeItem = me && item.hunterId && String(item.hunterId) === String(me.id);
                             const isSelectedFilter = bilanHunterId === item.key;
                             const medal = item.total > 0 && idx < 3 ? ['🥇', '🥈', '🥉'][idx] : `#${idx + 1}`;
-                            return `<div class="p-2 rounded-xl border text-xs flex items-center justify-between gap-2 ${isSelectedFilter ? 'bg-emerald-50 border-[#1b4332]' : 'bg-[#f4f8f5] border-[#dce6df]'}">
-                                <button type="button" onclick="toggleBilanHunterFilter('${E(item.key)}')" class="min-w-0 flex-1 text-left">
-                                    <div class="font-extrabold text-[#10231b] truncate">${medal} ${E(item.name)}${isMeItem ? ' <span class="text-[11px] text-[#1b4332]">(Vous)</span>' : ''}</div>
+                            return `<div class="sheet-alt !p-2 text-xs flex items-center justify-between gap-2 ${isSelectedFilter ? '!bg-emerald-50 !border-[#153b2e]' : ''}">
+                                <button type="button" onclick="toggleBilanHunterFilter('${E(item.key)}')" class="min-w-0 flex-1 text-left cursor-pointer">
+                                    <div class="font-extrabold text-[#13251e] truncate">${medal} ${E(item.name)}${isMeItem ? ' <span class="text-[11px] text-[#153b2e]">(Vous)</span>' : ''}</div>
                                     <div class="text-[11px] text-slate-600">${item.boar} sanglier(s) · ${item.tagged} bagué(s) · ${item.battuesCount} battue(s)</div>
                                 </button>
                                 <div class="flex items-center gap-1.5 shrink-0">
-                                    <span class="px-2 py-0.5 rounded-lg bg-[#1b4332] text-white font-extrabold">${item.total}</span>
+                                    <span class="px-2 py-0.5 rounded-lg bg-[#153b2e] text-white font-extrabold">${item.total}</span>
                                     ${item.hunterId ? `<button type="button" onclick="openHunterProfile('${E(item.hunterId)}')" class="btn btn-soft text-[11px] py-1 px-2">Fiche</button>` : ''}
                                 </div>
                             </div>`;
@@ -2712,19 +2630,19 @@
 
                 ${filteredBattues.length ? filteredBattues.map(b => {
                     const isCurrent = b.date === D && b.session === SESS;
-                    return `<div class="card space-y-2 ${isCurrent ? '!border-[#1b4332]' : ''}">
+                    return `<div class="sheet space-y-2 ${isCurrent ? '!border-[#153b2e]' : ''}">
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <div class="font-extrabold text-sm text-[#10231b]">${E(b.dateFr)}${isCurrent ? ' <span class="text-[11px] text-[#1b4332]">(Sélectionnée)</span>' : ''}</div>
-                                <div class="text-xs font-bold text-[#2d6a4f]">Zone : ${E(b.zoneLabel)}</div>
+                                <div class="font-extrabold text-sm text-[#13251e]">${E(b.dateFr)}${isCurrent ? ' <span class="text-[11px] text-[#153b2e]">(Date active)</span>' : ''}</div>
+                                <div class="text-xs font-bold text-[#235946]">Zone : ${E(b.zoneLabel)}</div>
                             </div>
                             <button type="button" onclick="openBattueDate('${E(b.date)}','${E(b.session)}')" class="btn btn-soft text-[11px] py-1 px-2 shrink-0">Charger</button>
                         </div>
 
-                        <div class="p-2.5 rounded-xl bg-[#f4f8f5] border border-[#dce6df] space-y-1 text-xs">
-                            <div class="font-extrabold text-[#163829]">🦌 Ce qui a été tué (${b.kills.length})</div>
+                        <div class="sheet-alt space-y-1 text-xs">
+                            <div class="font-extrabold text-[#153b2e]">🦌 Prélèvements (${b.kills.length})</div>
                             ${b.kills.length ? b.kills.map(k => `
-                                <div class="flex items-center justify-between gap-2 py-0.5 border-t border-[#e2eae4] first:border-t-0">
+                                <div class="flex items-center justify-between gap-2 py-0.5 border-t border-[#d9d1c1] first:border-t-0">
                                     <div class="min-w-0">
                                         <b>${E(k.sp || 'Gibier')}</b>${k.sp === 'Sanglier' ? ' <span class="text-slate-500">(sans bague)</span>' : ` <span class="text-slate-600">(${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})</span>`}${k.w ? ` · <b>${E(k.w)} kg</b>` : ''}
                                         <div class="text-[11px] text-slate-600 truncate">${k.tireur ? E(k.tireur) : 'Tireur non précisé'}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
@@ -2735,11 +2653,11 @@
                         </div>
 
                         <div class="space-y-1">
-                            <div class="text-xs font-extrabold text-[#163829]">👥 Chasseurs présents / postés / traqueurs (${b.participants.length})</div>
-                            ${b.participants.length ? `<div class="flex flex-wrap gap-1">${b.participants.map(p => `<span class="px-2 py-0.5 rounded-lg bg-[#f9fbfa] border border-[#dce6df] text-[11px] font-bold text-[#10231b]">${E(p.name)} <span class="text-slate-500 font-semibold">(${E(p.detail)})</span></span>`).join('')}</div>` : '<div class="text-xs text-slate-400">Aucun participant renseigné.</div>'}
+                            <div class="text-xs font-extrabold text-[#153b2e]">👥 Participants (${b.participants.length})</div>
+                            ${b.participants.length ? `<div class="flex flex-wrap gap-1">${b.participants.map(p => `<span class="px-2 py-0.5 rounded-lg bg-[#f9f6ef] border border-[#d9d1c1] text-[11px] font-bold text-[#13251e]">${E(p.name)} <span class="text-slate-500 font-semibold">(${E(p.detail)})</span></span>`).join('')}</div>` : '<div class="text-xs text-slate-400">Aucun participant renseigné.</div>'}
                         </div>
                     </div>`;
-                }).join('') : '<div class="card text-xs text-slate-400 text-center">Aucune battue trouvée pour cette saison.</div>'}
+                }).join('') : '<div class="sheet text-xs text-slate-400 text-center">Aucune battue trouvée pour cette saison.</div>'}
             `;
 
             const q = stripAccents(eqFilter.trim());
@@ -2754,16 +2672,16 @@
                     return stripAccents(`${h.nom || ''} ${h.prenom || ''} ${h.role || ''} ${postObj ? postObj.numero + ' ' + (postObj.nom || '') : ''}`).includes(q);
                 });
 
-            $('v-equipe').innerHTML = `<div class="card space-y-2">
+            $('sai-panel-equipe').innerHTML = `<div class="sheet space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                    <b class="text-base">Équipe de chasse (${hunters.length})</b>
-                    <span class="text-xs text-slate-500">Touchez un chasseur pour sa fiche</span>
+                    <b class="font-display text-base">Équipe de chasse (${hunters.length})</b>
+                    <span class="text-xs text-slate-500">${fd(D)}</span>
                 </div>
                 <input id="eq-search" type="search" class="in" value="${E(eqFilter)}" placeholder="Rechercher nom, rôle ou poste..." oninput="eqFilter=this.value;renderAll();setTimeout(()=>{const el=$('eq-search');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}},0)">
                 <div class="flex gap-1.5">
-                    <button type="button" onclick="eqScope='all';renderAll()" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold ${eqScope === 'all' ? 'bg-[#1b4332] text-white' : 'bg-[#eef4f0] text-[#163829]'}">Tous</button>
-                    <button type="button" onclick="eqScope='present';renderAll()" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold ${eqScope === 'present' ? 'bg-[#1b4332] text-white' : 'bg-[#eef4f0] text-[#163829]'}">Présents (${presentCount})</button>
-                    <button type="button" onclick="eqScope='posted';renderAll()" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold ${eqScope === 'posted' ? 'bg-[#1b4332] text-white' : 'bg-[#eef4f0] text-[#163829]'}">Postés (${assignedCount})</button>
+                    <button type="button" onclick="eqScope='all';renderAll()" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold cursor-pointer ${eqScope === 'all' ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">Tous</button>
+                    <button type="button" onclick="eqScope='present';renderAll()" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold cursor-pointer ${eqScope === 'present' ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">Présents (${presentCount})</button>
+                    <button type="button" onclick="eqScope='posted';renderAll()" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold cursor-pointer ${eqScope === 'posted' ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">Postés (${assignedCount})</button>
                 </div>
             </div>` + (hunters.length ? hunters.map(h => {
                 const postObj = getMyTodayPost(h.id, sd);
@@ -2771,22 +2689,40 @@
                 const batCount = getHunterBattuesHistory(h.id).length;
                 const isMe = me && String(h.id) === String(me.id);
                 const pres = isHunterPresentForDate(h, D, SESS);
-                return `<div class="card cursor-pointer ${isMe ? '!border-[#1b4332]' : ''}" onclick="openHunterProfile('${E(h.id)}')">
+                return `<div class="sheet cursor-pointer ${isMe ? '!border-[#153b2e]' : ''}" onclick="openHunterProfile('${E(h.id)}')">
                     <div class="flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <div class="font-extrabold text-[#10231b] truncate">${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}${isMe ? ' <span class="text-[11px] text-[#1b4332]">(Vous)</span>' : ''}</div>
-                            <div class="text-xs text-slate-600">${E(h.role || 'Chasseur')} · ${pres ? '<b class="text-[#1b4332]">Présent</b>' : 'Absent'}${postObj ? ` · <b>${E(postObj.numero)}</b>` : ''}</div>
+                            <div class="font-extrabold text-[#13251e] truncate">${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}${isMe ? ' <span class="text-[11px] text-[#153b2e]">(Vous)</span>' : ''}</div>
+                            <div class="text-xs text-slate-600">${E(h.role || 'Chasseur')} · ${pres ? '<b class="text-[#153b2e]">Présent</b>' : 'Absent'}${postObj ? ` · <b>${E(postObj.numero)}</b>` : ''}</div>
                         </div>
                         <div class="text-right shrink-0 space-y-0.5">
-                            <div class="text-xs font-extrabold text-[#163829] bg-[#eef4f0] px-2 py-0.5 rounded-lg">${batCount} battue(s)</div>
-                            <div class="text-xs font-extrabold text-[#9a5b13] bg-amber-50 px-2 py-0.5 rounded-lg">${killsCount} gibier(s)</div>
+                            <div class="text-xs font-extrabold text-[#153b2e] bg-[#f4f0e6] px-2 py-0.5 rounded-lg">${batCount} battue(s)</div>
+                            <div class="text-xs font-extrabold text-[#b85d19] bg-amber-50 px-2 py-0.5 rounded-lg">${killsCount} gibier(s)</div>
                         </div>
                     </div>
                 </div>`;
-            }).join('') : '<div class="card text-xs text-slate-400 text-center">Aucun chasseur.</div>');
+            }).join('') : '<div class="sheet text-xs text-slate-400 text-center">Aucun chasseur.</div>');
 
+            $('sai-panel-bagues').innerHTML = `
+                <div class="sheet space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <div class="font-display font-extrabold text-base text-[#13251e]">Bagues &amp; Quotas · ${E(s.seasonLabel || '')}</div>
+                            <div class="text-xs text-slate-500">Suivi des bracelets ACCA / ONF et sangliers</div>
+                        </div>
+                        <button type="button" onclick="openSeasonBoardModal()" class="btn btn-soft text-xs py-1 px-2.5">Détails</button>
+                    </div>
+                    <div class="sheet-alt flex items-center justify-between text-xs">
+                        <span class="font-extrabold text-[#b85d19]">🐗 Sangliers prélevés (hors ACCA / ONF)</span>
+                        <span class="font-display text-lg font-extrabold text-[#13251e]">${boarCount}</span>
+                    </div>
+                    ${tagsSummary ? `<div class="space-y-1.5">${tagsSummary}</div>` : '<div class="text-xs text-slate-400">Aucune bague configurée.</div>'}
+                </div>
+            `;
+
+            // 5. MON COMPTE
             if (!me) {
-                $('v-compte').innerHTML = `<div class="card text-xs text-slate-500">Connectez-vous pour accéder à votre compte chasseur.</div>`;
+                $('v-compte').innerHTML = `<div class="sheet text-xs text-slate-500">Connectez-vous pour accéder à votre compte chasseur.</div>`;
             } else {
                 const permit = getPermitInfo(me);
                 const locked = isPermitLocked(me);
@@ -2797,15 +2733,15 @@
                 const bioEnabled = hasBiometricForHunter(me.id);
 
                 $('v-compte').innerHTML = `
-                    <div class="card space-y-2">
+                    <div class="sheet space-y-2">
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <div class="font-extrabold text-base text-[#10231b]">${E((me.nom || '').toUpperCase())} ${E(me.prenom || '')}</div>
-                                <div class="text-xs font-bold text-[#2d6a4f]">${E(me.role || 'Chasseur')} · ${isMePresent ? 'Présent (' + fd(D) + ')' : 'Absent (' + fd(D) + ')'}</div>
+                                <div class="font-display font-extrabold text-base text-[#13251e]">${E((me.nom || '').toUpperCase())} ${E(me.prenom || '')}</div>
+                                <div class="text-xs font-bold text-[#235946]">${E(me.role || 'Chasseur')} · ${isMePresent ? 'Présent (' + fd(D) + ')' : 'Absent (' + fd(D) + ')'}</div>
                             </div>
                             <button type="button" onclick="logoutHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">Déconnexion</button>
                         </div>
-                        <div class="p-2.5 rounded-xl bg-[#f4f8f5] border border-[#dce6df] text-xs grid grid-cols-2 gap-2">
+                        <div class="sheet-alt text-xs grid grid-cols-2 gap-2">
                             <div><b>Identifiant :</b> ${E(myLogin || '—')}</div>
                             <div><b>Code PIN :</b> ${myPin ? E(myPin) : 'Non défini'}</div>
                             <div><b>Battues :</b> ${myBattues.length}</div>
@@ -2817,10 +2753,10 @@
                         </div>
                     </div>
 
-                    <form onsubmit="savePermitOnce(event)" class="card space-y-2 ${locked ? '!bg-[#f9fbfa]' : ''}">
+                    <form onsubmit="savePermitOnce(event)" class="sheet space-y-2 ${locked ? '!bg-[#f9f6ef]' : ''}">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="font-extrabold text-sm text-[#10231b]">🪪 Permis de chasser</span>
-                            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full ${locked ? 'bg-amber-100 text-[#9a5b13]' : 'bg-emerald-100 text-[#1b4332]'}">${locked ? '🔒 Enregistré (Admin)' : 'Editable 1 fois'}</span>
+                            <span class="font-display font-extrabold text-sm text-[#13251e]">🪪 Permis de chasser</span>
+                            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full ${locked ? 'bg-amber-100 text-[#b85d19]' : 'bg-emerald-100 text-[#153b2e]'}">${locked ? '🔒 Enregistré (Admin)' : 'Editable 1 fois'}</span>
                         </div>
                         <div class="text-xs text-slate-500">${locked ? 'Numéro et photo de permis enregistrés depuis votre fiche (modification par l’administrateur).' : 'Renseignez votre permis : une fois enregistré, il sera verrouillé et modifiable uniquement par l’administrateur.'}</div>
 
@@ -2835,23 +2771,23 @@
                             <input type="file" accept="image/*" class="text-xs" onchange="loadPermitPhoto(this)">
                             <img id="permis-draft-img" onclick="openLb(this.src)" class="${permitPhotoDraft ? '' : 'hidden'} w-full h-40 object-cover rounded-xl mt-1.5 border" src="${E(permitPhotoDraft)}">
                             <button type="submit" class="btn btn-accent w-full mt-2">Enregistrer et verrouiller mon permis</button>
-                            <div id="permis-msg" class="text-xs font-extrabold text-[#9f2a2a]"></div>
+                            <div id="permis-msg" class="text-xs font-extrabold text-[#b91c1c]"></div>
                         ` : `
                             ${permit.photo ? `<div class="pt-1"><label>Photo du permis</label><img src="${E(permit.photo)}" onclick="openLb(this.src)" class="w-full h-44 object-cover rounded-xl border cursor-pointer"></div>` : ''}
                         `}
                     </form>
 
-                    <form onsubmit="saveAccountExtras(event)" class="card space-y-2.5">
-                        <div class="font-extrabold text-sm text-[#10231b]">📋 Adresse, assurance, timbre &amp; coordonnées</div>
+                    <form onsubmit="saveAccountExtras(event)" class="sheet space-y-2.5">
+                        <div class="font-display font-extrabold text-sm text-[#13251e]">📋 Adresse, assurance, timbre &amp; coordonnées</div>
 
                         <label>Adresse</label>
                         <input id="acc-adr" class="in" value="${E(me.adresse || '')}" placeholder="Ex. Mas de la Tour, 66500 Mosset">
 
-                        <div class="p-2.5 rounded-2xl bg-[#f4f8f5] border border-[#dce6df] space-y-1.5">
+                        <div class="sheet-alt space-y-1.5">
                             <label class="!m-0">Assurance RC Chasse (compagnie / n° police)</label>
                             <input id="acc-assur" class="in" value="${E(me.assurance || '')}" placeholder="Ex. Groupama n° 987654">
                             <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
-                                <label class="btn btn-soft text-xs py-1.5 px-2.5 cursor-pointer !m-0">
+                                <label class="btn btn-soft text-xs py-1.5 px-2.5 cursor-pointer !m-0 !normal-case !tracking-normal">
                                     📎 Photo / Fichier assurance
                                     <input type="file" accept="image/*,.pdf" class="hidden" onchange="readAttachmentFile(this,'assurance')">
                                 </label>
@@ -2860,18 +2796,18 @@
                                     if (!dAssur || !dAssur.dataUrl) return '<span class="text-[11px] text-slate-400">Aucun fichier joint</span>';
                                     const isImg = String(dAssur.type || '').startsWith('image/');
                                     return `<div class="flex items-center gap-2 text-xs">
-                                        ${isImg ? `<img src="${E(dAssur.dataUrl)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg border cursor-pointer">` : `<span class="font-bold text-[#163829]">📄 ${E(dAssur.name || 'Attestation')}</span>`}
-                                        <button type="button" onclick="openDocAttachment(assuranceDocDraft || getCurrentHunter()?.assuranceDoc)" class="underline font-extrabold text-[#1b4332]">Voir</button>
+                                        ${isImg ? `<img src="${E(dAssur.dataUrl)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg border cursor-pointer">` : `<span class="font-bold text-[#153b2e]">📄 ${E(dAssur.name || 'Attestation')}</span>`}
+                                        <button type="button" onclick="openDocAttachment(assuranceDocDraft || getCurrentHunter()?.assuranceDoc)" class="underline font-extrabold text-[#153b2e]">Voir</button>
                                     </div>`;
                                 })()}
                             </div>
                         </div>
 
-                        <div class="p-2.5 rounded-2xl bg-[#f4f8f5] border border-[#dce6df] space-y-1.5">
+                        <div class="sheet-alt space-y-1.5">
                             <label class="!m-0">Validation / timbre de saison</label>
                             <input id="acc-valid" class="in" value="${E(me.validationSaison || '')}" placeholder="Ex. Départemental + National ${E(s.seasonLabel || '')}">
                             <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
-                                <label class="btn btn-soft text-xs py-1.5 px-2.5 cursor-pointer !m-0">
+                                <label class="btn btn-soft text-xs py-1.5 px-2.5 cursor-pointer !m-0 !normal-case !tracking-normal">
                                     📎 Photo / Fichier validation timbre
                                     <input type="file" accept="image/*,.pdf" class="hidden" onchange="readAttachmentFile(this,'validation')">
                                 </label>
@@ -2880,8 +2816,8 @@
                                     if (!dVal || !dVal.dataUrl) return '<span class="text-[11px] text-slate-400">Aucun fichier joint</span>';
                                     const isImg = String(dVal.type || '').startsWith('image/');
                                     return `<div class="flex items-center gap-2 text-xs">
-                                        ${isImg ? `<img src="${E(dVal.dataUrl)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg border cursor-pointer">` : `<span class="font-bold text-[#163829]">📄 ${E(dVal.name || 'Validation timbre')}</span>`}
-                                        <button type="button" onclick="openDocAttachment(validationDocDraft || getCurrentHunter()?.validationDoc)" class="underline font-extrabold text-[#1b4332]">Voir</button>
+                                        ${isImg ? `<img src="${E(dVal.dataUrl)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg border cursor-pointer">` : `<span class="font-bold text-[#153b2e]">📄 ${E(dVal.name || 'Validation timbre')}</span>`}
+                                        <button type="button" onclick="openDocAttachment(validationDocDraft || getCurrentHunter()?.validationDoc)" class="underline font-extrabold text-[#153b2e]">Voir</button>
                                     </div>`;
                                 })()}
                             </div>
@@ -2899,9 +2835,13 @@
                         </div>
 
                         <button type="submit" class="btn w-full mt-2">Enregistrer mes coordonnées</button>
-                        <div id="acc-msg" class="text-xs font-extrabold text-[#1b4332]"></div>
+                        <div id="acc-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
                     </form>
                 `;
+            }
+
+            if (tab === 'accueil') {
+                loadMossetWeather('home-weather-box', D);
             }
 
             syncMapLayers();
