@@ -13,29 +13,62 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --bg-grad: radial-gradient(circle at top, #f3f7f4 0%, #e4ece6 100%);
+            --surface: rgba(255, 255, 255, 0.97);
+            --surface-soft: #f4f8f5;
+            --border: #dde7e0;
+            --text: #10231b;
+            --muted: #556b60;
+        }
+        body.theme-autumn {
+            --bg-grad: radial-gradient(circle at top, #fbf6f0 0%, #efe4d6 100%);
+            --surface: rgba(255, 252, 248, 0.98);
+            --surface-soft: #f6efe6;
+            --border: #e3d5c3;
+            --text: #23170d;
+            --muted: #6e523a;
+        }
+        body.theme-slate {
+            --bg-grad: radial-gradient(circle at top, #f1f5f9 0%, #e2e8f0 100%);
+            --surface: rgba(255, 255, 255, 0.97);
+            --surface-soft: #f1f5f9;
+            --border: #cbd5e1;
+            --text: #0f172a;
+            --muted: #475569;
+        }
+        body.theme-dark {
+            --bg-grad: radial-gradient(circle at top, #0f1a15 0%, #09100d 100%);
+            --surface: rgba(20, 33, 27, 0.96);
+            --surface-soft: #1a2c24;
+            --border: #2a4337;
+            --text: #e8f1ec;
+            --muted: #9cb3a8;
+        }
         html, body {
             height: 100%;
             margin: 0;
         }
         body {
             font-family: 'Manrope', system-ui, sans-serif;
-            background: #eaf0ec;
-            color: #10231b;
+            background: var(--bg-grad);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
         }
         .in {
             width: 100%;
-            border: 1.5px solid #d5e0d8;
-            border-radius: 12px;
-            padding: 9px 11px;
-            background: #fff;
+            border: 1.5px solid #d2dfd6;
+            border-radius: 13px;
+            padding: 9px 12px;
+            background: #ffffff;
             font-size: 14px;
             color: #10231b;
-            transition: .15s;
+            transition: border-color .16s, box-shadow .16s, background .16s;
         }
         .in:focus {
             outline: 0;
             border-color: #2d6a4f;
-            box-shadow: 0 0 0 3px #2d6a4f1f;
+            box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.16);
         }
         .in[disabled], .in:disabled {
             background: #f2f6f3;
@@ -45,36 +78,53 @@
         .btn {
             color: #fff;
             font-weight: 800;
-            padding: 9px 13px;
-            border-radius: 12px;
-            background: #1b4332;
-            box-shadow: 0 2px 6px rgba(15, 46, 36, 0.18);
-            transition: transform .1s, background .15s;
+            padding: 9px 14px;
+            border-radius: 13px;
+            background: linear-gradient(135deg, #163829, #255c43);
+            box-shadow: 0 3px 10px rgba(15, 46, 36, 0.18);
+            transition: transform .12s ease, box-shadow .16s ease, filter .16s ease;
+            cursor: pointer;
+        }
+        .btn:hover {
+            filter: brightness(1.04);
+            box-shadow: 0 5px 14px rgba(15, 46, 36, 0.22);
         }
         .btn:active {
-            transform: scale(.98);
+            transform: scale(.97);
         }
         .btn-soft {
-            background: #eef4f0;
+            background: #f2f7f4;
             color: #163829;
             box-shadow: none;
-            border: 1px solid #d5e0d8;
+            border: 1.5px solid #d3e0d7;
+        }
+        .btn-soft:hover {
+            background: #e6efe9;
+            box-shadow: none;
         }
         .btn-accent {
-            background: #9a5b13;
+            background: linear-gradient(135deg, #8f500b, #b46914);
         }
         .card {
-            background: #fff;
-            border: 1.5px solid #e2eae4;
-            border-radius: 18px;
-            padding: 12px;
-            box-shadow: 0 4px 16px rgba(15, 46, 36, 0.06);
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            border-radius: 20px;
+            padding: 13px 14px;
+            box-shadow: 0 6px 20px rgba(15, 46, 36, 0.06);
+        }
+        body.ui-compact .card {
+            padding: 9px 11px;
+            border-radius: 15px;
+        }
+        body.ui-compact .in {
+            padding: 7px 10px;
+            font-size: 13px;
         }
         label {
             display: block;
             font-weight: 800;
             font-size: 12px;
-            color: #556b60;
+            color: var(--muted);
             margin: 8px 0 3px;
         }
         .catalan-badge {
@@ -160,6 +210,7 @@
             border: 1.5px solid #d5e0d8;
             color: #10231b;
             transition: .1s;
+            cursor: pointer;
         }
         .pin-key:active {
             transform: scale(.96);
@@ -171,6 +222,32 @@
         }
         #nav::-webkit-scrollbar {
             display: none;
+        }
+        body.theme-dark .card,
+        body.theme-dark #mc,
+        body.theme-dark #nav {
+            background: var(--surface) !important;
+            color: var(--text) !important;
+            border-color: var(--border) !important;
+        }
+        body.theme-dark .in {
+            background: #122019 !important;
+            color: #e8f1ec !important;
+            border-color: #2f4b3e !important;
+        }
+        body.theme-dark .btn-soft {
+            background: #1b2f26 !important;
+            color: #dcebe3 !important;
+            border-color: #2f4b3e !important;
+        }
+        body.theme-dark label,
+        body.theme-dark .text-slate-500,
+        body.theme-dark .text-slate-600 {
+            color: var(--muted) !important;
+        }
+        body.theme-dark .text-\[\#10231b\],
+        body.theme-dark .text-\[\#163829\] {
+            color: var(--text) !important;
         }
     </style>
 </head>
@@ -224,7 +301,7 @@
         </div>
     </div>
 
-    <header class="relative w-full px-4 sm:px-6 py-3.5 text-white flex items-center justify-between gap-2 shrink-0" style="background:linear-gradient(135deg,#0f2e24,#2d6a4f);border-radius:0 0 24px 24px;box-shadow:0 6px 20px rgba(15, 46, 36, 0.22);z-index:20">
+    <header id="main-hdr" class="relative w-full px-4 sm:px-6 py-3.5 text-white flex items-center justify-between gap-2 shrink-0" style="background:linear-gradient(135deg,#0c261d 0%,#1b4332 55%,#2d6a4f 100%);border-radius:0 0 24px 24px;box-shadow:0 6px 20px rgba(15, 46, 36, 0.22);z-index:20">
         <div class="flex items-center gap-3 min-w-0">
             <div class="catalan-badge w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl shrink-0">
                 <span>🐗</span>
@@ -264,7 +341,7 @@
         <section id="v-carte" class="absolute inset-0">
             <div id="map" class="w-full h-full"></div>
             <div class="absolute top-2 left-2 right-2 flex flex-wrap gap-1.5" style="z-index:1000">
-                <select onchange="setBaseLayer(this.value)" class="in !py-2 !px-2.5 !text-xs" style="width:auto">
+                <select id="map-layer-sel" onchange="setBaseLayer(this.value)" class="in !py-2 !px-2.5 !text-xs" style="width:auto">
                     <option value="hyb">Hybride</option>
                     <option value="sat">Satellite</option>
                     <option value="topo">Topo</option>
@@ -373,7 +450,7 @@
         let loggedHunterId = '';
         let loggedHunterLogin = '';
         let loggedHunterName = '';
-        let map, curBase, BL, ZL, TL, ML, mosPoly;
+        let map, curBase, BL, ZL, TL, ML, mosPoly, officialMossetLayer = null, officialMossetLoading = false;
         let miniMap = null;
 
         let s = {
@@ -383,6 +460,10 @@
             seasonEnd: '2027-02-28',
             showMosset: true,
             showAllZones: false,
+            uiTheme: 'forest',
+            uiFontSize: 'normal',
+            uiCompactCards: false,
+            defaultMapLayer: 'hyb',
             mossetPts: MOS.map(p => [...p]),
             postes: [],
             zones: [],
@@ -409,6 +490,23 @@
                 if (savedSess.fullName) loggedHunterName = String(savedSess.fullName);
             }
         } catch (e) {}
+
+        function applyVisualPreferences() {
+            const body = document.body;
+            const hdr = $('main-hdr');
+            const theme = ['forest', 'slate', 'autumn', 'dark'].includes(s.uiTheme) ? s.uiTheme : 'forest';
+            const fontSize = ['small', 'normal', 'large'].includes(s.uiFontSize) ? s.uiFontSize : 'normal';
+            body.style.zoom = fontSize === 'large' ? '1.07' : (fontSize === 'small' ? '0.93' : '1');
+            body.classList.toggle('ui-compact', Boolean(s.uiCompactCards));
+            body.classList.remove('theme-forest', 'theme-slate', 'theme-autumn', 'theme-dark');
+            body.classList.add('theme-' + theme);
+            if (hdr) {
+                if (theme === 'slate') hdr.style.background = 'linear-gradient(135deg,#0f172a,#334155)';
+                else if (theme === 'autumn') hdr.style.background = 'linear-gradient(135deg,#3b1f0e,#7c3f16)';
+                else if (theme === 'dark') hdr.style.background = 'linear-gradient(135deg,#081410,#153327)';
+                else hdr.style.background = 'linear-gradient(135deg,#0c261d 0%,#1b4332 55%,#2d6a4f 100%)';
+            }
+        }
 
         function readHunterScopedSet(baseKey, hid) {
             if (!hid) return new Set();
@@ -503,16 +601,6 @@
                 writeHunterScopedSet(DISMISSED_ALERTS_KEY, String(me.id), dismissed);
             }
             if (hero) hero.classList.add('hidden');
-        }
-
-        function markPersonalNotifRead(nid) {
-            const me = getCurrentHunter();
-            if (!me || !nid) return;
-            const hid = String(me.id);
-            const read = readHunterScopedSet(READ_NOTIFS_KEY, hid);
-            read.add(String(nid));
-            writeHunterScopedSet(READ_NOTIFS_KEY, hid, read);
-            updateCollectiveAndNotifUi(me);
         }
 
         function deletePersonalNotif(nid) {
@@ -836,8 +924,10 @@
                     mossetPts: Array.isArray(remote.mossetPts) && remote.mossetPts.length >= 3 ? remote.mossetPts : MOS.map(p => [...p])
                 };
                 try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
+                applyVisualPreferences();
                 renderLoginSelect();
                 syncMapLayers();
+                loadOfficialMossetBoundary(false);
                 renderAll();
             }
         });
@@ -1292,10 +1382,10 @@
 
             if (s.showMosset && Array.isArray(s.mossetPts) && s.mossetPts.length >= 3) {
                 L.polygon(s.mossetPts, {
-                    color: '#1b4332',
-                    weight: 2,
-                    opacity: 0.8,
-                    fillColor: '#2d6a4f',
+                    color: '#dc2626',
+                    weight: 2.5,
+                    opacity: 0.9,
+                    fillColor: '#dc2626',
                     fillOpacity: 0.05,
                     interactive: false
                 }).addTo(miniMap);
@@ -1513,9 +1603,73 @@
             if (t == 'carte' && map) setTimeout(() => map.invalidateSize(), 100);
         }
 
+        function extractLatLngRings(geom) {
+            if (!geom || !geom.coordinates) return [];
+            const conv = ring => (Array.isArray(ring) ? ring.map(pt => [+pt[1], +pt[0]]).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1])) : []);
+            if (geom.type === 'Polygon') return geom.coordinates.map(conv).filter(r => r.length >= 3);
+            if (geom.type === 'MultiPolygon') {
+                const rings = [];
+                geom.coordinates.forEach(poly => {
+                    if (Array.isArray(poly)) poly.forEach(r => { const c = conv(r); if (c.length >= 3) rings.push(c); });
+                });
+                return rings;
+            }
+            return [];
+        }
+
+        async function loadOfficialMossetBoundary(zoomToFit = false) {
+            if (!map || officialMossetLoading) return;
+            officialMossetLoading = true;
+            try {
+                const resp = await fetch('https://geo.api.gouv.fr/communes/66119?format=geojson&geometry=contour');
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const feature = await resp.json();
+                const rings = extractLatLngRings(feature && feature.geometry);
+                if (rings.length) {
+                    if (officialMossetLayer) {
+                        map.removeLayer(officialMossetLayer);
+                        officialMossetLayer = null;
+                    }
+                    officialMossetLayer = L.polygon(rings, {
+                        color: '#dc2626',
+                        weight: 3.5,
+                        opacity: 0.95,
+                        fillColor: '#dc2626',
+                        fillOpacity: 0.06,
+                        interactive: false
+                    });
+                    if (rings[0] && rings[0].length >= 3) {
+                        s.mossetPts = rings[0].map(pt => [...pt]);
+                        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
+                    }
+                    if (s.showMosset) {
+                        if (mosPoly) map.removeLayer(mosPoly);
+                        officialMossetLayer.addTo(map);
+                        const bnds = officialMossetLayer.getBounds();
+                        if (bnds && bnds.isValid()) {
+                            map.setMaxBounds(bnds.pad(0.03));
+                            if (zoomToFit) {
+                                map.invalidateSize();
+                                map.fitBounds(bnds, { padding: [20, 20] });
+                            }
+                        }
+                    }
+                }
+            } catch (e) {
+            } finally {
+                officialMossetLoading = false;
+            }
+        }
+
         function initMap() {
             if (typeof L === 'undefined') return;
-            map = L.map('map', { zoomControl: false }).setView([42.675, 2.314], 12);
+            const mossetBoundsLock = L.latLngBounds([[42.615, 2.215], [42.740, 2.415]]);
+            map = L.map('map', {
+                zoomControl: false,
+                maxBounds: mossetBoundsLock,
+                maxBoundsViscosity: 1.0,
+                minZoom: 11
+            }).setView([42.675, 2.314], 12);
             L.control.zoom({ position: 'bottomright' }).addTo(map);
             const g = l => L.tileLayer('https://mt1.google.com/vt/lyrs=' + l + '&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: '© Google' });
             BL = {
@@ -1523,12 +1677,15 @@
                 sat: g('s'),
                 topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenTopoMap' })
             };
-            curBase = BL.hyb.addTo(map);
-            mosPoly = L.polygon(s.mossetPts, { color: '#1b4332', weight: 3.5, opacity: 0.9, fillColor: '#2d6a4f', fillOpacity: 0.06, interactive: false });
+            const initialLayer = ['hyb', 'sat', 'topo'].includes(s.defaultMapLayer) ? s.defaultMapLayer : 'hyb';
+            if ($('map-layer-sel')) $('map-layer-sel').value = initialLayer;
+            curBase = BL[initialLayer].addTo(map);
+            mosPoly = L.polygon(s.mossetPts, { color: '#dc2626', weight: 3.5, opacity: 0.95, fillColor: '#dc2626', fillOpacity: 0.06, interactive: false });
             ZL = L.layerGroup().addTo(map);
             TL = L.layerGroup().addTo(map);
             ML = L.layerGroup().addTo(map);
             syncMapLayers();
+            loadOfficialMossetBoundary(false);
             setTimeout(() => map.invalidateSize(), 200);
         }
 
@@ -1575,8 +1732,17 @@
         function syncMapLayers() {
             if (!map || !ZL || !TL || !ML || !mosPoly) return;
             mosPoly.setLatLngs(s.mossetPts);
-            if (s.showMosset) mosPoly.addTo(map);
-            else map.removeLayer(mosPoly);
+            if (s.showMosset) {
+                if (officialMossetLayer) {
+                    map.removeLayer(mosPoly);
+                    officialMossetLayer.addTo(map);
+                } else {
+                    mosPoly.addTo(map);
+                }
+            } else {
+                map.removeLayer(mosPoly);
+                if (officialMossetLayer) map.removeLayer(officialMossetLayer);
+            }
 
             ZL.clearLayers();
             TL.clearLayers();
@@ -1797,6 +1963,7 @@
         }
 
         function renderAll() {
+            applyVisualPreferences();
             updateLoginVisibility();
             const me = getCurrentHunter();
             updateCollectiveAndNotifUi(me);
@@ -2240,6 +2407,7 @@
                 renderAll();
             }
         };
+        applyVisualPreferences();
         syncSessionForDate(D);
         renderLoginSelect();
         updateLoginVisibility();
