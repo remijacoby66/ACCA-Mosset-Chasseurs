@@ -327,10 +327,12 @@
                 <div class="catalan-badge w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0">
                     <span>🐗</span>
                 </div>
-                <div>
+                <div class="min-w-0 flex-1">
                     <div id="login-club" class="font-extrabold text-lg text-[#10231b] leading-tight">ACCA MOSSET</div>
                     <div class="text-xs font-bold text-[#2d6a4f]">Connexion Chasseur · Code PIN</div>
+                    <div id="login-sync-status" class="text-[11px] font-bold text-slate-500">Synchronisation base ACCA...</div>
                 </div>
+                <button type="button" onclick="forceSyncFromServer(false)" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0" title="Actualiser la liste">🔄</button>
             </div>
 
             <form onsubmit="handleLogin(event)" class="space-y-2">
@@ -652,29 +654,18 @@
             renderAll();
         }
 
-        function forceSyncFromServer() {
+        function forceSyncFromServer(silent = false) {
             fbRef.once('value').then(snap => {
                 const remote = snap.val();
                 if (remote && typeof remote === 'object') {
-                    s = {
-                        ...s,
-                        ...remote,
-                        postes: Array.isArray(remote.postes) ? remote.postes.filter(Boolean) : [],
-                        zones: Array.isArray(remote.zones) ? remote.zones.filter(Boolean) : [],
-                        hunters: Array.isArray(remote.hunters) ? remote.hunters.filter(Boolean) : [],
-                        kills: Array.isArray(remote.kills) ? remote.kills.filter(Boolean) : [],
-                        tags: Array.isArray(remote.tags) ? remote.tags.filter(Boolean) : [],
-                        hunterAlerts: Array.isArray(remote.hunterAlerts) ? remote.hunterAlerts.filter(Boolean) : [],
-                        hunterNotifications: remote.hunterNotifications && typeof remote.hunterNotifications === 'object' ? remote.hunterNotifications : {},
-                        battues: remote.battues && typeof remote.battues === 'object' ? remote.battues : {},
-                        mossetPts: Array.isArray(remote.mossetPts) && remote.mossetPts.length >= 3 ? remote.mossetPts : MOS.map(p => [...p])
-                    };
-                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
-                    syncMapLayers();
-                    renderAll();
-                    alert('Synchronisation terminée avec succès.');
+                    applyRemoteSnapshot(remote);
+                    if (!silent) alert('Synchronisation terminée avec succès.');
+                } else if (!silent) {
+                    alert('Aucune donnée trouvée sur le serveur.');
                 }
-            }).catch(() => alert('Impossible de joindre le serveur (mode hors ligne).'));
+            }).catch(() => {
+                if (!silent) alert('Impossible de joindre le serveur (mode hors ligne).');
+            });
         }
 
         function applyVisualPreferences() {
@@ -1222,35 +1213,68 @@
             });
         }
 
+        function toList(val) {
+            if (Array.isArray(val)) return val.filter(Boolean);
+            if (val && typeof val === 'object') return Object.values(val).filter(Boolean);
+            return [];
+        }
+
+        function sanitizeForFirebase(obj) {
+            if (obj === undefined) return null;
+            if (obj === null || typeof obj !== 'object') return obj;
+            if (Array.isArray(obj)) return obj.map(item => sanitizeForFirebase(item));
+            const out = {};
+            Object.keys(obj).forEach(k => {
+                const v = obj[k];
+                if (v !== undefined) out[k] = sanitizeForFirebase(v);
+            });
+            return out;
+        }
+
+        function applyRemoteSnapshot(remote) {
+            if (!remote || typeof remote !== 'object') return;
+            s = {
+                ...s,
+                ...remote,
+                postes: toList(remote.postes),
+                zones: toList(remote.zones),
+                hunters: toList(remote.hunters),
+                kills: toList(remote.kills),
+                tags: toList(remote.tags),
+                hunterAlerts: toList(remote.hunterAlerts),
+                hunterNotifications: remote.hunterNotifications && typeof remote.hunterNotifications === 'object' ? remote.hunterNotifications : {},
+                battues: remote.battues && typeof remote.battues === 'object' ? remote.battues : {},
+                mossetPts: toList(remote.mossetPts).length >= 3 ? toList(remote.mossetPts) : MOS.map(p => [...p])
+            };
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
+            const stEl = $('login-sync-status');
+            if (stEl) {
+                stEl.textContent = `✓ Synchronisé (${s.hunters.length} chasseur(s))`;
+                stEl.className = 'text-[11px] font-bold text-[#2d6a4f]';
+            }
+            applyVisualPreferences();
+            renderLoginSelect();
+            syncMapLayers();
+            loadOfficialMossetBoundary(false);
+            renderAll();
+        }
+
         function saveState() {
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
             if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-            fbRef.set(s).catch(() => {});
+            const patch = sanitizeForFirebase({
+                hunters: s.hunters || [],
+                battues: s.battues || {},
+                kills: s.kills || [],
+                boarSeasonTotal: Number(s.boarSeasonTotal) || 0
+            });
+            fbRef.update(patch).catch(() => {
+                fbRef.set(sanitizeForFirebase(s)).catch(() => {});
+            });
         }
 
         fbRef.on('value', snap => {
-            const remote = snap.val();
-            if (remote && typeof remote === 'object') {
-                s = {
-                    ...s,
-                    ...remote,
-                    postes: Array.isArray(remote.postes) ? remote.postes.filter(Boolean) : [],
-                    zones: Array.isArray(remote.zones) ? remote.zones.filter(Boolean) : [],
-                    hunters: Array.isArray(remote.hunters) ? remote.hunters.filter(Boolean) : [],
-                    kills: Array.isArray(remote.kills) ? remote.kills.filter(Boolean) : [],
-                    tags: Array.isArray(remote.tags) ? remote.tags.filter(Boolean) : [],
-                    hunterAlerts: Array.isArray(remote.hunterAlerts) ? remote.hunterAlerts.filter(Boolean) : [],
-                    hunterNotifications: remote.hunterNotifications && typeof remote.hunterNotifications === 'object' ? remote.hunterNotifications : {},
-                    battues: remote.battues && typeof remote.battues === 'object' ? remote.battues : {},
-                    mossetPts: Array.isArray(remote.mossetPts) && remote.mossetPts.length >= 3 ? remote.mossetPts : MOS.map(p => [...p])
-                };
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
-                applyVisualPreferences();
-                renderLoginSelect();
-                syncMapLayers();
-                loadOfficialMossetBoundary(false);
-                renderAll();
-            }
+            applyRemoteSnapshot(snap.val());
         });
 
         const sessLabel = (sn = SESS) => sn == '2' ? 'Après-midi' : 'Matin';
@@ -1413,10 +1437,15 @@
             updateLoginVisibility();
         }
 
+        function openLoginScreen() {
+            renderLoginSelect();
+            $('login-screen').classList.remove('hidden');
+            forceSyncFromServer(true);
+        }
+
         function updateLoginVisibility() {
             const h = getCurrentHunter();
-            const hasHunters = Array.isArray(s.hunters) && s.hunters.length > 0;
-            if (!h && hasHunters) {
+            if (!h) {
                 renderLoginSelect();
                 $('login-screen').classList.remove('hidden');
             } else {
@@ -2965,7 +2994,14 @@
 
             // COMPTE
             if (!me) {
-                $('v-compte').innerHTML = `<div class="card text-xs text-slate-500">Connectez-vous pour accéder à votre compte chasseur.</div>`;
+                $('v-compte').innerHTML = `<div class="card space-y-2.5 text-center">
+                    <div class="font-extrabold text-sm text-[#10231b]">Aucun chasseur connecté</div>
+                    <div class="text-xs text-slate-500">Connectez-vous avec votre identifiant et votre code PIN pour afficher votre fiche, votre permis et vos prélèvements.</div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="openLoginScreen()" class="btn flex-1 text-xs py-2">🔐 Se connecter</button>
+                        <button type="button" onclick="forceSyncFromServer(false)" class="btn btn-soft text-xs py-2 px-3">🔄 Synchroniser</button>
+                    </div>
+                </div>`;
             } else {
                 const permit = getPermitInfo(me);
                 const locked = isPermitLocked(me);
