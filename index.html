@@ -112,6 +112,12 @@
             padding: 13px 14px;
             box-shadow: 0 6px 20px rgba(15, 46, 36, 0.06);
         }
+        .stat-chip {
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 9px 10px;
+        }
         body.ui-compact .card {
             padding: 9px 11px;
             border-radius: 15px;
@@ -146,6 +152,7 @@
             padding: 6px 10px;
             font-size: 12px;
             font-weight: 800;
+            cursor: pointer;
         }
         .pm {
             transform: translate(-50%, -100%);
@@ -240,6 +247,10 @@
             color: #dcebe3 !important;
             border-color: #2f4b3e !important;
         }
+        body.theme-dark .stat-chip {
+            background: var(--surface-soft) !important;
+            border-color: var(--border) !important;
+        }
         body.theme-dark label,
         body.theme-dark .text-slate-500,
         body.theme-dark .text-slate-600 {
@@ -301,28 +312,24 @@
         </div>
     </div>
 
-    <header id="main-hdr" class="relative w-full px-4 sm:px-6 py-3.5 text-white flex items-center justify-between gap-2 shrink-0" style="background:linear-gradient(135deg,#0c261d 0%,#1b4332 55%,#2d6a4f 100%);border-radius:0 0 24px 24px;box-shadow:0 6px 20px rgba(15, 46, 36, 0.22);z-index:20">
-        <div class="flex items-center gap-3 min-w-0">
-            <div class="catalan-badge w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl shrink-0">
+    <header id="main-hdr" class="relative w-full px-3.5 sm:px-6 py-3 text-white flex items-center justify-between gap-2 shrink-0" style="background:linear-gradient(135deg,#0c261d 0%,#1b4332 55%,#2d6a4f 100%);border-radius:0 0 26px 26px;box-shadow:0 8px 24px rgba(12, 38, 29, 0.24);z-index:20">
+        <div class="flex items-center gap-2.5 flex-1 min-w-0">
+            <div class="catalan-badge w-11 h-11 sm:w-13 sm:h-13 rounded-2xl flex items-center justify-center text-2xl shrink-0">
                 <span>🐗</span>
             </div>
             <div class="min-w-0">
-                <h1 id="ttl" class="font-extrabold text-lg sm:text-xl leading-tight truncate">ACCA MOSSET</h1>
+                <h1 id="ttl" class="font-extrabold text-base sm:text-xl leading-tight tracking-tight truncate">ACCA MOSSET</h1>
                 <div id="sub-info" class="text-[11px] font-bold text-emerald-100/90 truncate">Espace Chasseur</div>
             </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openTopAccount()" title="Mon compte chasseur" aria-label="Mon compte chasseur" class="top-ctrl !bg-white/20 hover:!bg-white/30 !px-2.5 !py-1.5 text-sm leading-none">👤</button>
             <input type="date" id="dt" class="top-ctrl w-[112px] sm:w-auto" style="color-scheme:dark">
-            <select id="ses-sel" class="top-ctrl" onchange="SESS=this.value;renderAll()">
-                <option value="1" class="text-slate-900">Matin</option>
-                <option value="2" class="text-slate-900">Après-midi</option>
-            </select>
             <button type="button" id="notif-top-btn" onclick="openPersonalNotifModal()" class="top-ctrl relative !bg-amber-500/25 !border-amber-200/50 flex items-center gap-1" title="Mes notifications">
                 <span>🔔</span>
-                <span class="hidden sm:inline">Notif</span>
                 <span id="notif-badge-count" class="px-1.5 py-0.2 rounded-full bg-[#dc2626] text-white text-[10px] font-extrabold">0</span>
             </button>
-            <button type="button" onclick="logoutHunter()" class="top-ctrl !bg-white/20 hover:!bg-white/30" title="Changer de chasseur">Quitter</button>
+            <button type="button" onclick="logoutHunter()" class="top-ctrl !bg-white/15 hover:!bg-white/25" title="Changer de chasseur">Sortir</button>
         </div>
     </header>
 
@@ -340,19 +347,19 @@
     <main class="flex-1 relative overflow-hidden min-h-0">
         <section id="v-carte" class="absolute inset-0">
             <div id="map" class="w-full h-full"></div>
-            <div class="absolute top-2 left-2 right-2 flex flex-wrap gap-1.5" style="z-index:1000">
-                <select id="map-layer-sel" onchange="setBaseLayer(this.value)" class="in !py-2 !px-2.5 !text-xs" style="width:auto">
+            <div class="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center gap-1.5" style="z-index:1000">
+                <select id="map-layer-sel" onchange="setBaseLayer(this.value)" class="in !py-2 !px-2.5 !text-xs shadow-md" style="width:auto">
                     <option value="hyb">Hybride</option>
                     <option value="sat">Satellite</option>
                     <option value="topo">Topo</option>
                 </select>
-                <select id="map-zone-sel" onchange="selectZoneFilter(this.value)" class="in !py-2 !px-2.5 !text-xs font-extrabold" style="width:auto;max-width:165px"></select>
-                <button class="btn btn-soft !py-2 !px-2.5 !text-xs" onclick="focusMyPost()">Mon poste</button>
-                <button class="btn btn-soft !py-2 !px-2.5 !text-xs" onclick="locateMe()">GPS</button>
-                <button class="btn btn-accent !py-2 !px-2.5 !text-xs ml-auto" onclick="openKillModalForMyPost()">+ Prélèvement</button>
+                <select id="map-zone-sel" onchange="selectZoneFilter(this.value)" class="in !py-2 !px-2.5 !text-xs font-extrabold shadow-md" style="width:auto;max-width:165px"></select>
+                <button class="btn btn-soft !py-2 !px-2.5 !text-xs shadow-md" onclick="focusMyPost()">Mon poste</button>
+                <button class="btn btn-soft !py-2 !px-2.5 !text-xs shadow-md" onclick="locateMe()">GPS</button>
+                <button class="btn btn-accent !py-2 !px-2.5 !text-xs ml-auto shadow-md" onclick="openKillModalForMyPost()">+ Prélèvement</button>
             </div>
-            <div id="map-wait-banner" class="hidden absolute top-14 left-2 right-2 bg-white/95 border border-[#d5e0d8] rounded-2xl p-2.5 text-xs font-bold text-[#163829] shadow" style="z-index:1000"></div>
-            <div class="absolute bottom-3 left-2 right-2 bg-[#fdf6f6]/95 border border-[#9f2a2a]/50 rounded-2xl p-2.5 shadow-lg" style="z-index:1000">
+            <div id="map-wait-banner" class="hidden absolute top-14 left-2.5 right-2.5 bg-white/95 border border-[#d5e0d8] rounded-2xl p-2.5 text-xs font-bold text-[#163829] shadow" style="z-index:1000"></div>
+            <div class="absolute bottom-3 left-2.5 right-2.5 bg-[#fdf6f6]/95 border border-[#9f2a2a]/50 rounded-2xl p-2.5 shadow-lg" style="z-index:1000">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-extrabold text-[#9f2a2a]">⚠️ Consignes de sécurité</span>
                     <span id="map-zone-lbl" class="text-[11px] font-extrabold text-[#163829]"></span>
@@ -452,6 +459,7 @@
         let loggedHunterName = '';
         let map, curBase, BL, ZL, TL, ML, mosPoly, officialMossetLayer = null, officialMossetLoading = false;
         let miniMap = null;
+        const _weatherCache = {};
 
         let s = {
             name: 'ACCA MOSSET',
@@ -464,6 +472,11 @@
             uiFontSize: 'normal',
             uiCompactCards: false,
             defaultMapLayer: 'hyb',
+            meteoFranceUrl: 'https://pro.meteofrance.com/page/index/affiche/id/247399/insee/66119002',
+            weatherLat: 42.7,
+            weatherLng: 2.3,
+            weatherElevation: 750,
+            weatherCityLabel: 'Mosset (66500)',
             mossetPts: MOS.map(p => [...p]),
             postes: [],
             zones: [],
@@ -491,6 +504,10 @@
             }
         } catch (e) {}
 
+        function openTopAccount() {
+            go('compte');
+        }
+
         function applyVisualPreferences() {
             const body = document.body;
             const hdr = $('main-hdr');
@@ -505,6 +522,139 @@
                 else if (theme === 'autumn') hdr.style.background = 'linear-gradient(135deg,#3b1f0e,#7c3f16)';
                 else if (theme === 'dark') hdr.style.background = 'linear-gradient(135deg,#081410,#153327)';
                 else hdr.style.background = 'linear-gradient(135deg,#0c261d 0%,#1b4332 55%,#2d6a4f 100%)';
+            }
+        }
+
+        function describeWeatherCode(code) {
+            const c = Number(code);
+            if (c === 0) return '☀️ Ciel dégagé';
+            if (c === 1 || c === 2) return '⛅ Peu nuageux / éclaircies';
+            if (c === 3) return '☁️ Couvert';
+            if (c === 45 || c === 48) return '🌫️ Brouillard';
+            if (c >= 51 && c <= 57) return '🌦️ Bruine';
+            if (c >= 61 && c <= 67) return '🌧️ Pluie';
+            if (c >= 71 && c <= 77) return '❄️ Neige';
+            if (c >= 80 && c <= 82) return '🌦️ Averses';
+            if (c >= 85 && c <= 86) return '🌨️ Averses de neige';
+            if (c >= 95) return '⛈️ Orage';
+            return '🌤️ Variable';
+        }
+
+        function windDegToDir(deg) {
+            const d = Number(deg);
+            if (!Number.isFinite(d)) return '';
+            const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+            return dirs[Math.round(((d % 360) + 360) % 360 / 45) % 8];
+        }
+
+        async function loadMossetWeather(targetId = 'hunter-weather-box', dateIso = D) {
+            const box = $(targetId);
+            if (!box) return;
+            const cacheKey = `${dateIso}`;
+            const applyData = (data) => {
+                if (!data || !data.current) return;
+                const cur = data.current;
+                const daily = data.daily || {};
+                const hourly = data.hourly || {};
+                const dayIdx = Array.isArray(daily.time) ? Math.max(0, daily.time.indexOf(dateIso)) : 0;
+                const sunriseRaw = (daily.sunrise && daily.sunrise[dayIdx]) ? String(daily.sunrise[dayIdx]) : '';
+                const sunsetRaw = (daily.sunset && daily.sunset[dayIdx]) ? String(daily.sunset[dayIdx]) : '';
+                const sunriseStr = sunriseRaw.includes('T') ? sunriseRaw.split('T')[1].slice(0, 5) : '--:--';
+                const sunsetStr = sunsetRaw.includes('T') ? sunsetRaw.split('T')[1].slice(0, 5) : '--:--';
+                const maxT = (daily.temperature_2m_max && daily.temperature_2m_max[dayIdx] != null) ? Math.round(daily.temperature_2m_max[dayIdx] * 10) / 10 : '--';
+                const minT = (daily.temperature_2m_min && daily.temperature_2m_min[dayIdx] != null) ? Math.round(daily.temperature_2m_min[dayIdx] * 10) / 10 : '--';
+                const maxGust = (daily.wind_gusts_10m_max && daily.wind_gusts_10m_max[dayIdx] != null) ? Math.round(daily.wind_gusts_10m_max[dayIdx]) : '--';
+                const rainSum = (daily.precipitation_sum && daily.precipitation_sum[dayIdx] != null) ? (Math.round(daily.precipitation_sum[dayIdx] * 10) / 10) : 0;
+                const rainProbMax = (daily.precipitation_probability_max && daily.precipitation_probability_max[dayIdx] != null) ? Math.round(daily.precipitation_probability_max[dayIdx]) : null;
+
+                const curTemp = cur.temperature_2m != null ? Math.round(cur.temperature_2m * 10) / 10 : '--';
+                const feelsLike = cur.apparent_temperature != null ? Math.round(cur.apparent_temperature * 10) / 10 : '--';
+                const humidity = cur.relative_humidity_2m != null ? Math.round(cur.relative_humidity_2m) : '--';
+                const pressure = cur.pressure_msl != null ? Math.round(cur.pressure_msl) : '--';
+                const windSpd = cur.wind_speed_10m != null ? Math.round(cur.wind_speed_10m) : '--';
+                const windGust = cur.wind_gusts_10m != null ? Math.round(cur.wind_gusts_10m) : '--';
+                const windDir = windDegToDir(cur.wind_direction_10m);
+                const condText = describeWeatherCode(cur.weather_code);
+
+                const nextSlots = [];
+                if (Array.isArray(hourly.time)) {
+                    const nowPrefix = dateIso === D ? new Date().toISOString().slice(0, 13) : `${dateIso}T07`;
+                    let startIdx = hourly.time.findIndex(t => t >= nowPrefix);
+                    if (startIdx < 0) startIdx = 0;
+                    for (let i = startIdx; i < Math.min(hourly.time.length, startIdx + 12); i += 2) {
+                        const hh = String(hourly.time[i]).split('T')[1]?.slice(0, 5) || '';
+                        const tVal = hourly.temperature_2m?.[i] != null ? (Math.round(hourly.temperature_2m[i] * 10) / 10) : '--';
+                        const wVal = hourly.wind_speed_10m?.[i] != null ? Math.round(hourly.wind_speed_10m[i]) : '--';
+                        const wDir = windDegToDir(hourly.wind_direction_10m?.[i]);
+                        const pProb = hourly.precipitation_probability?.[i] != null ? Math.round(hourly.precipitation_probability[i]) : null;
+                        const cTxt = describeWeatherCode(hourly.weather_code?.[i]).split(' ')[0];
+                        nextSlots.push(`<div class="p-2 rounded-xl bg-white border border-[#dce6df] text-center min-w-[78px]">
+                            <div class="text-[11px] font-extrabold text-[#163829]">${E(hh)}</div>
+                            <div class="text-sm my-0.5">${E(cTxt)} <b>${E(tVal)}°</b></div>
+                            <div class="text-[10px] font-bold text-slate-600">💨 ${E(wVal)} km/h ${E(wDir)}</div>
+                            ${pProb != null ? `<div class="text-[10px] font-bold text-sky-700 mt-0.5">💧 ${E(pProb)}%</div>` : ''}
+                        </div>`);
+                    }
+                }
+
+                box.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div>
+                            <div class="text-xs font-extrabold text-[#163829]">🌤️ Météo à ${E(s.weatherCityLabel || 'Mosset (66500)')} (${E(s.weatherElevation ?? 750)} m) · ${fd(dateIso)}</div>
+                            <div class="text-base font-extrabold text-[#10231b] mt-0.5">${E(condText)} · <b>${E(curTemp)}°C</b> <span class="text-xs font-bold text-slate-600">(Ressenti ${E(feelsLike)}° · Min ${E(minT)}° / Max ${E(maxT)}°)</span></div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <a href="${E(s.meteoFranceUrl || 'https://pro.meteofrance.com/page/index/affiche/id/247399/insee/66119002')}" target="_blank" rel="noopener noreferrer" class="btn btn-soft text-[11px] py-1 px-2.5">Météo-France</a>
+                            <button type="button" class="btn btn-soft text-[11px] py-1 px-2.5" onclick="delete _weatherCache['${E(cacheKey)}'];loadMossetWeather('${E(targetId)}','${E(dateIso)}')">Actualiser</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2 text-xs">
+                        <div class="stat-chip">
+                            <div class="text-[10px] font-bold text-slate-500">💨 Vent &amp; rafales</div>
+                            <div class="font-extrabold text-[#10231b] mt-0.5">${E(windSpd)} km/h ${E(windDir)}</div>
+                            <div class="text-[10px] text-slate-600">Rafales ${E(windGust)} · Max ${E(maxGust)} km/h</div>
+                        </div>
+                        <div class="stat-chip">
+                            <div class="text-[10px] font-bold text-slate-500">💧 Pluie &amp; humidité</div>
+                            <div class="font-extrabold text-[#10231b] mt-0.5">${rainProbMax != null ? `${E(rainProbMax)}% · ` : ''}${E(rainSum)} mm</div>
+                            <div class="text-[10px] text-slate-600">Humidité ${E(humidity)}% · ${E(pressure)} hPa</div>
+                        </div>
+                        <div class="stat-chip">
+                            <div class="text-[10px] font-bold text-slate-500">🌅 Lever du soleil</div>
+                            <div class="font-extrabold text-[#9a5b13] mt-0.5">${E(sunriseStr)}</div>
+                            <div class="text-[10px] text-slate-600">Clarté du jour</div>
+                        </div>
+                        <div class="stat-chip">
+                            <div class="text-[10px] font-bold text-slate-500">🌇 Coucher du soleil</div>
+                            <div class="font-extrabold text-[#9a5b13] mt-0.5">${E(sunsetStr)}</div>
+                            <div class="text-[10px] text-slate-600">Fin de journée</div>
+                        </div>
+                    </div>
+                    ${nextSlots.length ? `<div class="mt-2">
+                        <div class="text-[11px] font-extrabold text-[#163829] mb-1">Évolution à venir (toutes les 2 h)</div>
+                        <div class="flex gap-1.5 overflow-x-auto pb-1">${nextSlots.join('')}</div>
+                    </div>` : ''}
+                `;
+            };
+
+            if (_weatherCache[cacheKey]) {
+                applyData(_weatherCache[cacheKey]);
+                return;
+            }
+
+            box.innerHTML = `<div class="text-xs text-slate-500 py-1">Chargement de la météo à Mosset...</div>`;
+            try {
+                const wLat = Number.isFinite(Number(s.weatherLat)) ? Number(s.weatherLat) : 42.7;
+                const wLng = Number.isFinite(Number(s.weatherLng)) ? Number(s.weatherLng) : 2.3;
+                const wElev = Number.isFinite(Number(s.weatherElevation)) ? Number(s.weatherElevation) : 750;
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${wLat}&longitude=${wLng}&elevation=${wElev}&current=temperature_2m,apparent_temperature,relative_humidity_2m,pressure_msl,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,precipitation_probability&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,wind_gusts_10m_max,precipitation_sum,precipitation_probability_max&timezone=Europe%2FParis&past_days=14&forecast_days=7`;
+                const resp = await fetch(url);
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const json = await resp.json();
+                _weatherCache[cacheKey] = json;
+                applyData(json);
+            } catch (e) {
+                box.innerHTML = `<div class="text-xs text-slate-500">Météo indisponible hors connexion. <button type="button" class="underline font-bold" onclick="loadMossetWeather('${E(targetId)}','${E(dateIso)}')">Réessayer</button></div>`;
             }
         }
 
@@ -1563,6 +1713,71 @@
             renderAll();
         }
 
+        
+        let assuranceDocDraft = null;
+        let validationDocDraft = null;
+
+        function readAttachmentFile(inp, targetKind) {
+            const f = inp.files && inp.files[0];
+            if (!f) return;
+            if (f.size > 2.5 * 1024 * 1024) {
+                alert('Fichier trop volumineux (max 2,5 Mo pour la synchronisation).');
+                inp.value = '';
+                return;
+            }
+            const isImage = f.type && f.type.startsWith('image/');
+            const r = new FileReader();
+            r.onload = ev => {
+                const rawUrl = String(ev.target.result || '');
+                if (isImage) {
+                    const img = new Image();
+                    img.onload = () => {
+                        const c = document.createElement('canvas');
+                        const ratio = Math.min(1, 900 / Math.max(img.width, img.height));
+                        c.width = Math.round(img.width * ratio);
+                        c.height = Math.round(img.height * ratio);
+                        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                        const payload = {
+                            name: f.name,
+                            type: 'image/jpeg',
+                            dataUrl: c.toDataURL('image/jpeg', 0.72)
+                        };
+                        if (targetKind === 'assurance') assuranceDocDraft = payload;
+                        else validationDocDraft = payload;
+                        renderAll();
+                    };
+                    img.src = rawUrl;
+                } else {
+                    const payload = {
+                        name: f.name,
+                        type: f.type || 'application/octet-stream',
+                        dataUrl: rawUrl
+                    };
+                    if (targetKind === 'assurance') assuranceDocDraft = payload;
+                    else validationDocDraft = payload;
+                    renderAll();
+                }
+            };
+            r.readAsDataURL(f);
+        }
+
+        function openDocAttachment(docObj) {
+            if (!docObj || !docObj.dataUrl) return;
+            if (String(docObj.type || '').startsWith('image/')) {
+                openLb(docObj.dataUrl);
+                return;
+            }
+            const win = window.open('', '_blank', 'noopener');
+            if (win) {
+                win.document.write(`<title>${E(docObj.name || 'Document')}</title><iframe src="${E(docObj.dataUrl)}" style="width:100%;height:100vh;border:0;"></iframe>`);
+            } else {
+                const a = document.createElement('a');
+                a.href = docObj.dataUrl;
+                a.download = docObj.name || 'document';
+                a.click();
+            }
+        }
+
         function saveAccountExtras(e) {
             e.preventDefault();
             const me = getCurrentHunter();
@@ -1570,14 +1785,19 @@
             const idx = (s.hunters || []).findIndex(h => String(h.id) === String(me.id));
             if (idx === -1) return;
 
+            const curH = s.hunters[idx];
             s.hunters[idx] = {
-                ...s.hunters[idx],
+                ...curH,
                 telephone: ($('acc-tel')?.value || '').trim(),
                 adresse: ($('acc-adr')?.value || '').trim(),
                 contactUrgence: ($('acc-urg')?.value || '').trim(),
                 assurance: ($('acc-assur')?.value || '').trim(),
-                validationSaison: ($('acc-valid')?.value || '').trim()
+                validationSaison: ($('acc-valid')?.value || '').trim(),
+                assuranceDoc: assuranceDocDraft || curH.assuranceDoc || null,
+                validationDoc: validationDocDraft || curH.validationDoc || null
             };
+            assuranceDocDraft = null;
+            validationDocDraft = null;
             saveState();
             renderAll();
             if ($('acc-msg')) $('acc-msg').textContent = 'Informations de compte enregistrées.';
@@ -1937,7 +2157,7 @@
             <div class="p-3 rounded-2xl bg-[#f4f8f5] border border-[#dce6df] space-y-1 text-xs">
                 <div><b>Saison ${E(s.seasonLabel || '')} :</b> ${seasonKills.length} gibier(s)</div>
                 <div><b>Battues effectuées :</b> ${battues.length}</div>
-                <div><b>Poste du jour (${sessLabel(SESS)}) :</b> ${postObj ? `${E(postObj.numero)} ${E(postObj.nom || '')}` : 'Non posté'}</div>
+                <div><b>Poste du jour :</b> ${postObj ? `${E(postObj.numero)} ${E(postObj.nom || '')}` : 'Non posté'}</div>
                 <div><b>Permis :</b> ${permit.numero ? E(permit.numero) : (permit.photo ? 'Document joint' : 'Non renseigné')}</div>
                 ${h.adresse ? `<div><b>Adresse :</b> ${E(h.adresse)}</div>` : ''}
                 ${h.telephone ? `<div><b>Téléphone :</b> <a href="tel:${E(h.telephone)}" class="underline font-bold text-[#1b4332]">${E(h.telephone)}</a></div>` : ''}
@@ -1945,7 +2165,7 @@
             <div class="space-y-1 max-h-56 overflow-y-auto">
                 <div class="text-xs font-extrabold text-[#163829]">Historique des battues</div>
                 ${battues.length ? battues.map(b => `<div class="text-xs bg-[#f9fbfa] border border-[#e2eae4] rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
-                    <div><b>${E(b.dateFr)}</b> (${E(b.session)})${b.zone ? ` · ${E(b.zone)}` : ''}</div>
+                    <div><b>${E(b.dateFr)}</b>${b.zone ? ` · ${E(b.zone)}` : ''}</div>
                     <div class="font-bold text-[#163829]">${E(b.post || 'Présent')}</div>
                 </div>`).join('') : '<div class="text-xs text-slate-400">Aucune battue enregistrée.</div>'}
             </div>`;
@@ -1969,7 +2189,7 @@
             updateCollectiveAndNotifUi(me);
             $('ttl').textContent = s.name || 'ACCA MOSSET';
             $('dt').value = D;
-            $('ses-sel').value = SESS;
+            if ($('ses-sel')) $('ses-sel').value = SESS;
 
             const sd = getSessionData(D, SESS);
             const zObj = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));
@@ -1982,7 +2202,7 @@
             const dayInfo = getHuntDayInfo(D);
 
             const whoTxt = me ? `${hn(me)} · ` : '';
-            $('sub-info').textContent = `${whoTxt}${fd(D)} (${dayInfo.label}) · ${sessLabel(SESS)} · ${zoneLabel}`;
+            $('sub-info').textContent = `${whoTxt}${fd(D)} (${dayInfo.label}) · ${zoneLabel}`;
             if ($('map-zone-lbl')) $('map-zone-lbl').textContent = zoneLabel;
             if ($('map-safety-txt')) $('map-safety-txt').textContent = safetyText;
 
@@ -2026,10 +2246,14 @@
                 : '';
 
             $('v-infos').innerHTML = `
+                <div id="hunter-weather-box" class="card space-y-1">
+                    <div class="text-xs text-slate-500">Chargement de la météo à Mosset...</div>
+                </div>
+
                 <div class="card !border-[#9f2a2a]/50 !bg-[#fdf6f6] space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-extrabold text-base text-[#9f2a2a]">⚠️ Consignes de sécurité du jour</span>
-                        <span class="text-xs font-extrabold text-[#163829]">${fd(D)} · ${sessLabel(SESS)}</span>
+                        <span class="text-xs font-extrabold text-[#163829]">${fd(D)}</span>
                     </div>
                     <div class="text-xs font-bold text-slate-600">Secteur : ${E(zoneLabel)} · ${E(dayInfo.label)}</div>
                     <div class="p-3 rounded-xl bg-white border border-[#9f2a2a]/25 font-extrabold text-sm text-[#10231b]">${E(safetyText)}</div>
@@ -2069,7 +2293,7 @@
                     ${me ? `
                         <div class="p-2.5 rounded-xl bg-[#f4f8f5] border border-[#dce6df] text-xs space-y-1">
                             <div><b>Chasseur :</b> ${E(hn(me))} (${E(me.role || 'Chasseur')})</div>
-                            <div><b>Affectation :</b> ${myPost ? `<b class="text-[#1b4332]">Poste ${E(myPost.numero)} ${E(myPost.nom || '')}</b>` : (isTrackerToday ? '<b class="text-blue-700">Traqueur du jour</b>' : 'Non posté sur cette séance')}</div>
+                            <div><b>Affectation :</b> ${myPost ? `<b class="text-[#1b4332]">Poste ${E(myPost.numero)} ${E(myPost.nom || '')}</b>` : (isTrackerToday ? '<b class="text-blue-700">Traqueur du jour</b>' : 'Non posté aujourd’hui')}</div>
                             ${myPost && myPost.notes ? `<div class="text-slate-600"><b>Note poste :</b> ${E(myPost.notes)}</div>` : ''}
                         </div>
                         <div class="flex gap-2">
@@ -2129,7 +2353,7 @@
                 <div class="card flex items-center justify-between gap-2">
                     <div>
                         <div class="font-extrabold text-sm text-[#10231b]">📜 Bilan de toutes les battues</div>
-                        <div class="text-xs text-slate-500">${seasonBattues.length} séance(s) depuis le début de la saison</div>
+                        <div class="text-xs text-slate-500">${seasonBattues.length} battue(s) depuis le début de la saison</div>
                     </div>
                     <button type="button" onclick="go('bilan')" class="btn btn-soft text-xs py-1.5 px-3 shrink-0">Voir l’historique</button>
                 </div>
@@ -2152,15 +2376,16 @@
                 </div>
             `;
 
-            if (tab === 'infos' && hasZoneDefined) {
-                renderInfosZonePreview(sd);
+            if (tab === 'infos') {
+                loadMossetWeather('hunter-weather-box', D);
+                if (hasZoneDefined) renderInfosZonePreview(sd);
             }
 
             const todayKills = (s.kills || []).filter(k => k && k.date === D).slice().reverse();
             $('v-prelevement').innerHTML = `<div class="card space-y-2">
                 <div class="flex items-center justify-between gap-2">
                     <div class="font-extrabold text-base text-[#10231b]">Déclarer un prélèvement</div>
-                    <span class="text-xs font-extrabold text-[#2d6a4f]">${fd(D)} · ${sessLabel(SESS)}</span>
+                    <span class="text-xs font-extrabold text-[#2d6a4f]">${fd(D)}</span>
                 </div>
                 <div class="text-xs text-slate-500">Secteur : <b>${E(zoneLabel)}</b>${myPost ? ` · Ton poste : <b>${E(myPost.numero)}</b>` : ''}</div>
                 ${renderKillFormHtml('tab_', myPost ? myPost.id : '', me ? me.id : '', Boolean(myPost), Boolean(me))}
@@ -2171,7 +2396,7 @@
                     ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-11 h-11 object-cover rounded-lg shrink-0">` : ''}
                     <div class="min-w-0 flex-1">
                         <div class="font-extrabold text-[#10231b]">${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors ACCA / ONF' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
-                        <div class="text-slate-600 truncate">${E(sessLabel(k.session || '1'))}${k.tireur ? ` · ${E(k.tireur)}` : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
+                        <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
                     </div>
                 </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement aujourd’hui.</div>'}
             </div>`;
@@ -2196,7 +2421,7 @@
                 }
                 if (!bq) return true;
                 const hay = stripAccents([
-                    b.dateFr, b.date, b.sessionLabel, b.zoneLabel,
+                    b.dateFr, b.date, b.zoneLabel,
                     ...b.participants.map(p => `${p.name} ${p.detail}`),
                     ...b.kills.map(k => `${k.sp} ${k.code || ''} ${k.tireur || ''} ${k.poste || ''}`)
                 ].join(' '));
@@ -2243,7 +2468,7 @@
                     return `<div class="card space-y-2 ${isCurrent ? '!border-[#1b4332]' : ''}">
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <div class="font-extrabold text-sm text-[#10231b]">${E(b.dateFr)} · ${E(b.sessionLabel)}${isCurrent ? ' <span class="text-[11px] text-[#1b4332]">(Sélectionnée)</span>' : ''}</div>
+                                <div class="font-extrabold text-sm text-[#10231b]">${E(b.dateFr)}${isCurrent ? ' <span class="text-[11px] text-[#1b4332]">(Sélectionnée)</span>' : ''}</div>
                                 <div class="text-xs font-bold text-[#2d6a4f]">Zone : ${E(b.zoneLabel)}</div>
                             </div>
                             <button type="button" onclick="openBattueDate('${E(b.date)}','${E(b.session)}')" class="btn btn-soft text-[11px] py-1 px-2 shrink-0">Charger</button>
@@ -2259,7 +2484,7 @@
                                     </div>
                                     ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-9 h-9 object-cover rounded-lg shrink-0 cursor-pointer">` : ''}
                                 </div>
-                            `).join('') : '<div class="text-slate-400">Aucun prélèvement enregistré sur cette séance.</div>'}
+                            `).join('') : '<div class="text-slate-400">Aucun prélèvement enregistré sur cette journée.</div>'}
                         </div>
 
                         <div class="space-y-1">
@@ -2368,17 +2593,51 @@
                         `}
                     </form>
 
-                    <form onsubmit="saveAccountExtras(event)" class="card space-y-2">
-                        <div class="font-extrabold text-sm text-[#10231b]">📋 Adresse, assurance &amp; coordonnées</div>
+                    <form onsubmit="saveAccountExtras(event)" class="card space-y-2.5">
+                        <div class="font-extrabold text-sm text-[#10231b]">📋 Adresse, assurance, timbre &amp; coordonnées</div>
 
                         <label>Adresse</label>
                         <input id="acc-adr" class="in" value="${E(me.adresse || '')}" placeholder="Ex. Mas de la Tour, 66500 Mosset">
 
-                        <label>Assurance RC Chasse (compagnie / n° police)</label>
-                        <input id="acc-assur" class="in" value="${E(me.assurance || '')}" placeholder="Ex. Groupama n° 987654">
+                        <div class="p-2.5 rounded-2xl bg-[#f4f8f5] border border-[#dce6df] space-y-1.5">
+                            <label class="!m-0">Assurance RC Chasse (compagnie / n° police)</label>
+                            <input id="acc-assur" class="in" value="${E(me.assurance || '')}" placeholder="Ex. Groupama n° 987654">
+                            <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
+                                <label class="btn btn-soft text-xs py-1.5 px-2.5 cursor-pointer !m-0">
+                                    📎 Photo / Fichier assurance
+                                    <input type="file" accept="image/*,.pdf" class="hidden" onchange="readAttachmentFile(this,'assurance')">
+                                </label>
+                                ${(() => {
+                                    const dAssur = assuranceDocDraft || me.assuranceDoc;
+                                    if (!dAssur || !dAssur.dataUrl) return '<span class="text-[11px] text-slate-400">Aucun fichier joint</span>';
+                                    const isImg = String(dAssur.type || '').startsWith('image/');
+                                    return `<div class="flex items-center gap-2 text-xs">
+                                        ${isImg ? `<img src="${E(dAssur.dataUrl)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg border cursor-pointer">` : `<span class="font-bold text-[#163829]">📄 ${E(dAssur.name || 'Attestation')}</span>`}
+                                        <button type="button" onclick="openDocAttachment(assuranceDocDraft || getCurrentHunter()?.assuranceDoc)" class="underline font-extrabold text-[#1b4332]">Voir</button>
+                                    </div>`;
+                                })()}
+                            </div>
+                        </div>
 
-                        <label>Validation / timbre de saison</label>
-                        <input id="acc-valid" class="in" value="${E(me.validationSaison || '')}" placeholder="Ex. Départemental + National ${E(s.seasonLabel || '')}">
+                        <div class="p-2.5 rounded-2xl bg-[#f4f8f5] border border-[#dce6df] space-y-1.5">
+                            <label class="!m-0">Validation / timbre de saison</label>
+                            <input id="acc-valid" class="in" value="${E(me.validationSaison || '')}" placeholder="Ex. Départemental + National ${E(s.seasonLabel || '')}">
+                            <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
+                                <label class="btn btn-soft text-xs py-1.5 px-2.5 cursor-pointer !m-0">
+                                    📎 Photo / Fichier validation timbre
+                                    <input type="file" accept="image/*,.pdf" class="hidden" onchange="readAttachmentFile(this,'validation')">
+                                </label>
+                                ${(() => {
+                                    const dVal = validationDocDraft || me.validationDoc;
+                                    if (!dVal || !dVal.dataUrl) return '<span class="text-[11px] text-slate-400">Aucun fichier joint</span>';
+                                    const isImg = String(dVal.type || '').startsWith('image/');
+                                    return `<div class="flex items-center gap-2 text-xs">
+                                        ${isImg ? `<img src="${E(dVal.dataUrl)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg border cursor-pointer">` : `<span class="font-bold text-[#163829]">📄 ${E(dVal.name || 'Validation timbre')}</span>`}
+                                        <button type="button" onclick="openDocAttachment(validationDocDraft || getCurrentHunter()?.validationDoc)" class="underline font-extrabold text-[#1b4332]">Voir</button>
+                                    </div>`;
+                                })()}
+                            </div>
+                        </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div>
