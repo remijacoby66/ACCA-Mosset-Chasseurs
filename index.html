@@ -8070,10 +8070,6 @@
                 setTimeout(() => map.invalidateSize(), 100);
             }
         }
-            renderAll();
-            if (t === 'territoire' && subTabs.territoire === 'map' && map) {
-                setTimeout(() => map.invalidateSize(), 100);
-            }
 
         function extractLatLngRings(geom) {
             if (!geom || !geom.coordinates) return [];
