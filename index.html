@@ -477,6 +477,8 @@
                         <option value="topo">Topo</option>
                     </select>
                     <select id="map-zone-sel" onchange="selectZoneFilter(this.value)" class="in !py-2 !px-2.5 !text-xs font-extrabold shadow-md" style="width:auto;max-width:160px"></select>
+                    <button type="button" id="btn-show-all-zones" onclick="toggleShowAllZonesOnMap()" class="btn btn-soft !py-2 !px-2.5 !text-xs shadow-md">🗺️ Toutes zones</button>
+                    <button type="button" onclick="openAllZonesModal()" class="btn btn-soft !py-2 !px-2.5 !text-xs shadow-md">📋 Liste zones</button>
                     <button class="btn btn-soft !py-2 !px-2.5 !text-xs shadow-md" onclick="focusMyPost()">Mon poste</button>
                     <button class="btn btn-soft !py-2 !px-2.5 !text-xs shadow-md" onclick="locateMe()">GPS</button>
                     <button class="btn btn-accent !py-2 !px-2.5 !text-xs ml-auto shadow-md" onclick="openKillModalForMyPost()">+ Tir</button>
@@ -7698,11 +7700,94 @@
             return hasPost || isTr;
         }
 
+        function isPointInPolygon(lat, lng, pts) {
+            if (!Array.isArray(pts) || pts.length < 3) return false;
+            let inside = false;
+            for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+                const xi = Number(pts[i][0]), yi = Number(pts[i][1]);
+                const xj = Number(pts[j][0]), yj = Number(pts[j][1]);
+                const intersect = ((yi > lng) !== (yj > lng)) &&
+                    (lat < (xj - xi) * (lng - yi) / ((yj - yi) || 1e-12) + xi);
+                if (intersect) inside = !inside;
+            }
+            return inside;
+        }
+
+        function doesPostBelongToZone(p, z) {
+            if (!p || !z) return false;
+            const zid = String(z.id);
+            const linkedIds = posteZones(p).map(String);
+            if (linkedIds.includes(zid)) return true;
+            if (p.zoneName && z.nom && stripAccents(p.zoneName) === stripAccents(z.nom)) return true;
+            if (Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng)) && Array.isArray(z.pts) && z.pts.length >= 3) {
+                return isPointInPolygon(Number(p.lat), Number(p.lng), z.pts);
+            }
+            return false;
+        }
+
         function canShowPostsOnMap(sd = getSessionData(D, SESS)) {
             const me = getCurrentHunter();
-            const hasAdminZone = Boolean(sd.zoneId || (sd.secteur && sd.secteur.trim()));
+            const effShowAllZones = hunterPrefs.showAllZones !== null ? Boolean(hunterPrefs.showAllZones) : Boolean(s.showAllZones);
+            const hasZoneSelected = Boolean(selectedZoneFilter || sd.zoneId || (sd.secteur && sd.secteur.trim()) || effShowAllZones);
+            if (!hasZoneSelected) return false;
+            if (isChiefAuthenticated() || selectedZoneFilter || effShowAllZones) return true;
             const meAssigned = me ? isHunterAssignedToday(me.id, sd) : false;
-            return hasAdminZone && meAssigned;
+            return meAssigned || Boolean(sd.zoneId || (sd.secteur && sd.secteur.trim()));
+        }
+
+        function toggleShowAllZonesOnMap() {
+            const cur = hunterPrefs.showAllZones !== null ? Boolean(hunterPrefs.showAllZones) : Boolean(s.showAllZones);
+            const next = !cur;
+            hunterPrefs.showAllZones = next;
+            s.showAllZones = next;
+            if (next) selectedZoneFilter = '';
+            try { localStorage.setItem(HUNTER_PREFS_KEY, JSON.stringify(hunterPrefs)); } catch (e) {}
+            saveState();
+            syncMapLayers();
+            renderAll();
+            if (map && Array.isArray(s.zones) && s.zones.length) {
+                const allPts = s.zones.flatMap(z => Array.isArray(z.pts) ? z.pts : []);
+                if (allPts.length >= 3) map.fitBounds(L.latLngBounds(allPts), { padding: [24, 24] });
+            }
+        }
+
+        function openAllZonesModal() {
+            const sd = getSessionData(D, SESS);
+            const zones = Array.isArray(s.zones) ? s.zones : [];
+            const activeZoneId = sd.zoneId || selectedZoneFilter || '';
+            $('mc').innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h3 class="font-display font-extrabold text-lg text-[#13251e]">🗺️ Toutes les zones / cartes (${zones.length})</h3>
+                        <div class="text-xs font-bold text-[#235946]">Sélectionnez une zone pour l’activer ou l’afficher avec ses postes</div>
+                    </div>
+                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
+                </div>
+                <div class="flex gap-1.5 flex-wrap pt-1">
+                    <button type="button" onclick="selectedZoneFilter='';hunterPrefs.showAllZones=true;s.showAllZones=true;saveState();syncMapLayers();renderAll();closeModal();" class="btn text-xs py-1.5 px-2.5">Afficher toutes les zones sur la carte</button>
+                    <button type="button" onclick="selectedZoneFilter='';hunterPrefs.showAllZones=false;s.showAllZones=false;saveState();syncMapLayers();renderAll();closeModal();" class="btn btn-soft text-xs py-1.5 px-2.5">Zone active uniquement</button>
+                </div>
+                <div class="space-y-1.5 max-h-80 overflow-y-auto pt-1">
+                    ${zones.length ? zones.map(z => {
+                        const linkedPosts = (s.postes || []).filter(p => posteZones(p).map(String).includes(String(z.id)));
+                        const isActive = String(activeZoneId) === String(z.id);
+                        return `<div class="sheet-alt flex items-center justify-between gap-2 text-xs">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-white shadow" style="background:${E(z.col || '#16a34a')}"></span>
+                                <div class="min-w-0">
+                                    <div class="font-extrabold text-[#13251e] truncate">${E(z.nom)}</div>
+                                    <div class="text-[11px] text-slate-600 font-bold">${linkedPosts.length} poste(s) relié(s)${isActive ? ' · <span class="text-[#b85d19]">Active</span>' : ''}</div>
+                                </div>
+                            </div>
+                            <div class="flex gap-1 shrink-0">
+                                ${isChiefAuthenticated() ? `<button type="button" onclick="ChiefConsole.setZone('${E(z.id)}');closeModal();" class="btn ${isActive ? 'btn-accent' : 'btn-soft'} text-[11px] py-1 px-2">${isActive ? 'Active' : 'Activer'}</button>` : ''}
+                                <button type="button" onclick="closeModal();goToZoneOnMap('${E(z.id)}');" class="btn text-[11px] py-1 px-2">Voir</button>
+                            </div>
+                        </div>`;
+                    }).join('') : '<div class="text-xs text-slate-400 py-4 text-center">Aucune zone créée pour le moment.</div>'}
+                </div>
+            `;
+            $('modal').classList.remove('hidden');
         }
 
         function goToZoneOnMap(zid) {
@@ -8186,9 +8271,20 @@
 
         function selectZoneFilter(zid) {
             selectedZoneFilter = zid || '';
+            if (zid) {
+                const sd = getSessionData(D, SESS);
+                const zObj = (s.zones || []).find(x => String(x.id) === String(zid));
+                if (isChiefAuthenticated() && zObj) {
+                    sd.zoneId = zid;
+                    sd.secteur = zObj.nom;
+                    saveState();
+                }
+            }
             syncMapLayers();
+            renderAll();
             const z = (s.zones || []).find(x => String(x.id) === String(selectedZoneFilter));
             if (z && Array.isArray(z.pts) && z.pts.length >= 3 && map) {
+                map.invalidateSize();
                 map.fitBounds(L.latLngBounds(z.pts), { padding: [24, 24] });
             }
         }
@@ -8258,9 +8354,20 @@
                 }).addTo(TL);
             });
 
-            const postsToShow = activeZ
-                ? (s.postes || []).filter(p => posteZones(p).map(String).includes(String(activeZ)))
-                : (s.postes || []);
+            let postsToShow = [];
+            if (zonesToShow.length > 0) {
+                const seenIds = new Set();
+                zonesToShow.forEach(z => {
+                    (s.postes || []).forEach(p => {
+                        if (p && !seenIds.has(String(p.id)) && doesPostBelongToZone(p, z)) {
+                            seenIds.add(String(p.id));
+                            postsToShow.push(p);
+                        }
+                    });
+                });
+            } else {
+                postsToShow = s.postes || [];
+            }
 
             const canDragPosts = isChiefAuthenticated();
             postsToShow.forEach(p => {
@@ -9134,7 +9241,12 @@
                 selectedZoneFilter = zid || '';
                 saveState();
                 syncMapLayers();
+                renderAll();
                 render();
+                if (z && Array.isArray(z.pts) && z.pts.length >= 3 && map) {
+                    map.invalidateSize();
+                    map.fitBounds(L.latLngBounds(z.pts), { padding: [24, 24] });
+                }
             }
 
             function saveCarnet() {
@@ -9298,7 +9410,7 @@
                 e.preventDefault();
                 const numero = ($('c-pnum')?.value || '').trim() || ('Poste N°' + ((s.postes || []).length + 1));
                 const nom = ($('c-pnom')?.value || '').trim();
-                const zid = $('c-pzone')?.value || sess().zoneId || '';
+                const zid = $('c-pzone')?.value || selectedZoneFilter || sess().zoneId || '';
                 const notes = ($('c-pnotes')?.value || '').trim();
                 const ctr = map ? map.getCenter() : { lat: 42.675, lng: 2.314 };
                 if (!Array.isArray(s.postes)) s.postes = [];
@@ -9646,7 +9758,13 @@
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <div><label>Zone de la séance (${E(zoneLabel)})</label><select class="in font-bold" onchange="ChiefConsole.setZone(this.value)"><option value="">— Choisir une zone —</option>${(s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(obj.zoneId) ? 'selected' : ''}>${E(z.nom)}</option>`).join('')}</select></div>
+                                <div>
+                                    <label>Zone de la séance (${E(zoneLabel)})</label>
+                                    <div class="flex gap-1.5">
+                                        <select class="in font-bold flex-1" onchange="ChiefConsole.setZone(this.value)"><option value="">— Choisir une zone —</option>${(s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(obj.zoneId) ? 'selected' : ''}>${E(z.nom)} (${(s.postes || []).filter(p => posteZones(p).map(String).includes(String(z.id))).length} postes)</option>`).join('')}</select>
+                                        <button type="button" onclick="openAllZonesModal()" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">Toutes (${(s.zones || []).length})</button>
+                                    </div>
+                                </div>
                                 <div><label>Secteur / traque</label><input class="in" value="${E(obj.secteur || '')}" oninput="ChiefConsole.sess().secteur=this.value;saveState()"></div>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
