@@ -6434,7 +6434,6 @@
             ].filter(Boolean));
 
             if (!confirm('Supprimer cet accès Chef de battue de la liste ?')) return;
-            recordUndoSnapshot('compte Chef de battue');
 
             if (!s.deletedChiefAccounts || typeof s.deletedChiefAccounts !== 'object') s.deletedChiefAccounts = {};
             if (!s.deletedPresetChiefs || typeof s.deletedPresetChiefs !== 'object') s.deletedPresetChiefs = {};
@@ -8423,36 +8422,15 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             });
         }
 
-        window._lastUndoSnapshot = null;
-        window._lastUndoLabel = '';
         window._lastSyncStatus = 'Sauvegarde locale prête';
 
-        function recordUndoSnapshot(label = 'action') {
-            try {
-                window._lastUndoSnapshot = JSON.parse(JSON.stringify(s));
-                window._lastUndoLabel = String(label || 'action');
-            } catch (e) {}
-        }
+        let _fbSyncTimer = null;
+        let _suppressRemoteEchoUntil = 0;
 
-        function undoLastDestructiveAction() {
-            if (!window._lastUndoSnapshot) {
-                alert('Aucune suppression récente à annuler.');
-                return;
-            }
-            const prev = normalizeImportedBackup(window._lastUndoSnapshot);
-            if (!prev) return;
-            s = prev;
-            window._lastUndoSnapshot = null;
-            window._lastUndoLabel = '';
-            saveState();
-            renderLoginSelect();
-            syncMapLayers();
-            renderAll();
-            alert('✓ Dernière suppression annulée.');
-        }
-
-        function saveState() {
+        function saveState(opts = {}) {
+            const immediate = Boolean(opts && opts.immediate);
             const hhmm = new Date().toTimeString().slice(0, 5);
+            _suppressRemoteEchoUntil = Date.now() + 2500;
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
                 window._lastSyncStatus = `Enregistré localement à ${hhmm}`;
@@ -8461,22 +8439,42 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 window._lastSyncStatus = `Hors ligne · Local (${hhmm})`;
                 return;
             }
-            fbRef.set(s).then(() => {
-                window._lastSyncStatus = `Synchronisé serveur (${new Date().toTimeString().slice(0, 5)})`;
-            }).catch(() => {
-                window._lastSyncStatus = `Local uniquement (${new Date().toTimeString().slice(0, 5)})`;
-            });
+            const pushFb = () => {
+                fbRef.set(s).then(() => {
+                    window._lastSyncStatus = `Synchronisé serveur (${new Date().toTimeString().slice(0, 5)})`;
+                }).catch(() => {
+                    window._lastSyncStatus = `Local uniquement (${new Date().toTimeString().slice(0, 5)})`;
+                });
+            };
+            if (immediate) {
+                if (_fbSyncTimer) { clearTimeout(_fbSyncTimer); _fbSyncTimer = null; }
+                pushFb();
+            } else {
+                if (_fbSyncTimer) clearTimeout(_fbSyncTimer);
+                _fbSyncTimer = setTimeout(pushFb, 180);
+            }
         }
 
         fbRef.on('value', snap => {
+            if (Date.now() < _suppressRemoteEchoUntil) return;
             const remote = snap.val();
             if (remote && typeof remote === 'object') {
                 if (!isMossetLabel(s.commune || MOSSET_COMMUNE_LABEL) && isMossetLabel(remote.commune || MOSSET_COMMUNE_LABEL)) {
                     return;
                 }
+                const mergedDeletedChiefs = {
+                    ...(remote && remote.deletedChiefAccounts && typeof remote.deletedChiefAccounts === 'object' ? remote.deletedChiefAccounts : {}),
+                    ...(s && s.deletedChiefAccounts && typeof s.deletedChiefAccounts === 'object' ? s.deletedChiefAccounts : {})
+                };
+                const mergedDeletedPresets = {
+                    ...(remote && remote.deletedPresetChiefs && typeof remote.deletedPresetChiefs === 'object' ? remote.deletedPresetChiefs : {}),
+                    ...(s && s.deletedPresetChiefs && typeof s.deletedPresetChiefs === 'object' ? s.deletedPresetChiefs : {})
+                };
                 s = {
                     ...s,
                     ...remote,
+                    deletedChiefAccounts: mergedDeletedChiefs,
+                    deletedPresetChiefs: mergedDeletedPresets,
                     postes: Array.isArray(remote.postes) ? remote.postes.filter(Boolean) : [],
                     zones: Array.isArray(remote.zones) ? remote.zones.filter(Boolean) : [],
                     hunters: Array.isArray(remote.hunters) ? remote.hunters.filter(Boolean) : [],
@@ -11329,11 +11327,13 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             function toggleAck(hid) {
                 const obj = sess();
                 if (!hid) return;
-                if (obj.consignesAck[hid]) delete obj.consignesAck[hid];
-                else {
-                    const hIdx = (s.hunters || []).findIndex(x => String(x.id) === String(hid));
+                const key = String(hid);
+                if (obj.consignesAck[key]) {
+                    delete obj.consignesAck[key];
+                } else {
+                    const hIdx = (s.hunters || []).findIndex(x => String(x.id) === key);
                     const h = hIdx !== -1 ? s.hunters[hIdx] : null;
-                    obj.consignesAck[hid] = {
+                    obj.consignesAck[key] = {
                         at: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
                         by: h ? hn(h) : (loggedHunterName || 'Chef'),
                         signed: true
@@ -11343,9 +11343,11 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                         s.hunters[hIdx] = { ...s.hunters[hIdx], present: true, presentByDate: { ...prev, [D]: true } };
                     }
                 }
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
-                saveState();
                 render();
+                saveState();
+                if (typeof snapshotCurrentCommuneToVault === 'function') {
+                    setTimeout(() => snapshotCurrentCommuneToVault(), 60);
+                }
             }
 
             function ackAllPresent() {
@@ -11592,7 +11594,8 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             }
 
             function togglePresence(hid) {
-                const idx = (s.hunters || []).findIndex(h => String(h.id) === String(hid));
+                const key = String(hid);
+                const idx = (s.hunters || []).findIndex(h => String(h.id) === key);
                 if (idx === -1) return;
                 const cur = isHunterPresentForDate(s.hunters[idx], D, SESS);
                 const nextPres = !cur;
@@ -11602,16 +11605,18 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 if (!obj.consignesAck || typeof obj.consignesAck !== 'object') obj.consignesAck = {};
                 if (!obj.consignesSent || typeof obj.consignesSent !== 'object') obj.consignesSent = {};
                 if (!nextPres) {
-                    for (const k in obj.as) if (String(obj.as[k]) === String(hid)) delete obj.as[k];
-                    delete obj.consignesAck[hid];
-                    delete obj.consignesSent[hid];
+                    for (const k in obj.as) if (String(obj.as[k]) === key) delete obj.as[k];
+                    delete obj.consignesAck[key];
+                    delete obj.consignesSent[key];
                 } else {
                     const at = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-                    obj.consignesSent[hid] = obj.consignesSent[hid] || at;
+                    obj.consignesSent[key] = obj.consignesSent[key] || at;
                 }
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
-                saveState();
                 render();
+                saveState();
+                if (typeof snapshotCurrentCommuneToVault === 'function') {
+                    setTimeout(() => snapshotCurrentCommuneToVault(), 60);
+                }
             }
 
             function setAllPresence(val) {
@@ -13631,7 +13636,6 @@ return {
                     <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
                         ${!isChefNow && myPost ? `<button type="button" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>focusMyPost(),140)" class="btn text-[11px] py-1.5 px-2.5">📍 Voir mon poste</button>` : ''}
                         ${!isChefNow ? `<button type="button" onclick="openHunterKillDeclaration()" class="btn btn-accent text-[11px] py-1.5 px-2.5">🎯 Déclarer un tir</button>` : ''}
-                        ${isChefNow && window._lastUndoSnapshot ? `<button type="button" onclick="undoLastDestructiveAction()" class="btn btn-soft text-[11px] py-1.5 px-2.5">↩️ Annuler (${E(window._lastUndoLabel || 'suppression')})</button>` : ''}
                     </div>
                 </div>
             `;
