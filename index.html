@@ -6850,6 +6850,28 @@
             return num || nom || 'Poste';
         }
 
+        function getPostDisplayTitle(p) {
+            if (!p) return 'Poste';
+            const num = String(p.numero || '').trim();
+            const nom = String(p.nom || '').trim();
+            if (num && nom && stripAccents(nom) !== stripAccents(num)) {
+                return `${num} – ${nom}`;
+            }
+            return num || nom || 'Poste';
+        }
+
+        function getOccupiedPostIdsForDateSession(dateIso = D, sessCode = SESS) {
+            const occupied = new Set();
+            const dayRec = (s.battues && typeof s.battues === 'object') ? s.battues[dateIso] : null;
+            if (!dayRec || !dayRec.sessions || typeof dayRec.sessions !== 'object') return occupied;
+            const sessObj = dayRec.sessions[sessCode] || dayRec.sessions[dayRec.activeSession] || null;
+            if (!sessObj || !sessObj.as || typeof sessObj.as !== 'object') return occupied;
+            Object.entries(sessObj.as).forEach(([pid, hid]) => {
+                if (pid && hid) occupied.add(String(pid));
+            });
+            return occupied;
+        }
+
         function buildSatelliteZonesMapHtml(zoneFilterId = '') {
             const allZones = Array.isArray(s.zones) ? s.zones.filter(Boolean) : [];
             const allPostes = Array.isArray(s.postes) ? s.postes.filter(Boolean) : [];
@@ -6863,6 +6885,16 @@
                 ? allPostes.filter(p => p && doesPostBelongToZone(p, chosenZone))
                 : allPostes;
 
+            const occupiedSet = getOccupiedPostIdsForDateSession(D, SESS);
+            const occupiedCount = postesToInclude.filter(p => p && occupiedSet.has(String(p.id))).length;
+            const zoneTitleNom = chosenZone
+                ? String(chosenZone.nom || 'Zone').trim()
+                : `Toutes les zones (${allZones.length})`;
+            const headerLeft = `${String(s.name || 'ACCA MOSSET').trim()} – ${zoneTitleNom}`;
+            const headerRight = `${fd(D)} · ${sessLabel(SESS)}`;
+            const footerLeft = `Vue satellite/hybride · Postes : ${postesToInclude.length} · Occupés : ${occupiedCount}`;
+            const zoneBorderColor = (chosenZone && chosenZone.col) ? chosenZone.col : '#facc15';
+
             const geojsonData = {
                 type: 'FeatureCollection',
                 features: [
@@ -6872,7 +6904,7 @@
                             type: 'zone',
                             id: String(z.id || ''),
                             nom: String(z.nom || 'Zone').trim(),
-                            couleur: z.col || '#235946'
+                            couleur: chosenZone ? zoneBorderColor : (z.col || '#facc15')
                         },
                         geometry: {
                             type: 'Polygon',
@@ -6884,6 +6916,7 @@
                         const zNames = zIds
                             .map(zid => allZones.find(z => String(z.id) === zid)?.nom)
                             .filter(Boolean);
+                        const isOcc = occupiedSet.has(String(p.id));
                         return {
                             type: 'Feature',
                             properties: {
@@ -6892,7 +6925,8 @@
                                 titre: getPostDisplayTitle(p),
                                 numero: String(p.numero || '').trim(),
                                 nom: String(p.nom || '').trim(),
-                                zones: zNames
+                                zones: zNames,
+                                occupied: isOcc
                             },
                             geometry: {
                                 type: 'Point',
@@ -6903,81 +6937,84 @@
                 ]
             };
 
-            const scopeLabel = chosenZone
-                ? `Zone : ${String(chosenZone.nom || 'Zone').trim()}`
-                : `Toutes les zones (${allZones.length})`;
-
             return `<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Carte Satellite – ${E(scopeLabel)} (${E(s.name || 'ACCA MOSSET')})</title>
+<title>${E(headerLeft)} (${E(headerRight)})</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"><\/script>
 <style>
-html,body,#satmap{height:100%;margin:0;font-family:system-ui,-apple-system,sans-serif}
-.hdr{position:fixed;top:10px;left:10px;right:10px;z-index:1000;background:rgba(19,37,30,.92);color:#fff;padding:10px 14px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.3)}
-.post-lbl{background:rgba(15,46,36,.92);color:#fff;border:1.5px solid #fff;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;white-space:nowrap;transform:translate(-50%,-115%);box-shadow:0 2px 6px rgba(0,0,0,.4)}
-.zone-lbl{background:rgba(255,255,255,.92);color:#13251e;border:1.5px solid #153b2e;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;white-space:nowrap;transform:translate(-50%,-50%)}
+html,body{height:100%;margin:0;background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-serif}
+.wrap{min-height:100%;display:flex;flex-direction:column;background:#ffffff}
+.top-bar{background:#153b2e;color:#ffffff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top-title{font-size:18px;font-weight:800;letter-spacing:-0.01em}
+.top-meta{font-size:13px;font-weight:700;color:#d1fae5}
+.map-frame{position:relative;flex:1;min-height:420px;background:#1e293b}
+#satmap{width:100%;height:100%;min-height:420px}
+.post-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(15,23,42,0.88);color:#ffffff;border:1.5px solid rgba(255,255,255,0.85);border-radius:999px;padding:3px 9px 3px 5px;font-size:11.5px;font-weight:800;white-space:nowrap;transform:translate(-14px,-50%);box-shadow:0 3px 10px rgba(0,0,0,0.45)}
+.post-dot{width:11px;height:11px;border-radius:9999px;background:#16a34a;border:2px solid #ffffff;flex-shrink:0}
+.post-dot.is-occ{background:#ea580c}
 .lf{background:none!important;border:0!important}
+.bot-bar{background:#ffffff;color:#1e293b;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:700;border-top:1px solid #e2e8f0}
+.print-btn{background:#153b2e;color:#ffffff;border:0;border-radius:10px;padding:6px 12px;font-size:12px;font-weight:800;cursor:pointer}
+@media print{.no-print{display:none!important}.wrap{min-height:auto}}
 </style>
 </head>
 <body>
-<div class="hdr">
-  <span>🛰️ ${E(s.name || 'ACCA MOSSET')} · ${E(scopeLabel)} (${E(D)})</span>
-  <span>${zonesToInclude.length} zone(s) · ${postesToInclude.length} poste(s)</span>
+<div class="wrap">
+  <header class="top-bar">
+    <div class="top-title">${E(headerLeft)}</div>
+    <div class="top-meta">${E(headerRight)}</div>
+  </header>
+  <div class="map-frame">
+    <div id="satmap"></div>
+  </div>
+  <footer class="bot-bar">
+    <div>${E(footerLeft)}</div>
+    <button type="button" onclick="window.print()" class="print-btn no-print">🖨️ Imprimer / Enregistrer</button>
+  </footer>
 </div>
-<div id="satmap"></div>
 <script>
-const m = L.map('satmap').setView([42.675, 2.31], 13);
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Satellite' }).addTo(m);
+const m = L.map('satmap', { zoomControl: true }).setView([42.675, 2.31], 14);
+const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Satellite' }).addTo(m);
+const labelsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, opacity: 0.72 }).addTo(m);
 const gj = ${JSON.stringify(geojsonData)};
 const boundsPts = [];
 
 gj.features.forEach(f => {
   if (f.geometry && f.geometry.type === 'Polygon') {
     const coordsLatLng = f.geometry.coordinates[0].map(c => [c[1], c[0]]);
+    const col = f.properties.couleur || '#facc15';
     const poly = L.polygon(coordsLatLng, {
-      color: f.properties.couleur || '#facc15',
-      weight: 3,
-      fillColor: f.properties.couleur || '#facc15',
-      fillOpacity: 0.22
+      color: col,
+      weight: 3.5,
+      opacity: 0.98,
+      fillColor: col,
+      fillOpacity: 0.14
     }).addTo(m);
     poly.bindPopup('<b>Zone : ' + (f.properties.nom || 'Zone') + '</b>');
     coordsLatLng.forEach(pt => boundsPts.push(pt));
-    if (coordsLatLng.length) {
-      let sumLat = 0, sumLng = 0;
-      const ring = coordsLatLng.slice(0, -1);
-      const pts = ring.length ? ring : coordsLatLng;
-      pts.forEach(p => { sumLat += p[0]; sumLng += p[1]; });
-      L.marker([sumLat / pts.length, sumLng / pts.length], {
-        interactive: false,
-        icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: '<div class="zone-lbl">' + (f.properties.nom || 'Zone') + '</div>' })
-      }).addTo(m);
-    }
   } else if (f.geometry && f.geometry.type === 'Point') {
     const lat = f.geometry.coordinates[1];
     const lng = f.geometry.coordinates[0];
     const titre = f.properties.titre || f.properties.numero || f.properties.nom || 'Poste';
+    const isOcc = Boolean(f.properties.occupied);
     const zTxt = (f.properties.zones && f.properties.zones.length) ? '<br>Zone(s) : ' + f.properties.zones.join(', ') : '';
-    L.circleMarker([lat, lng], {
-      radius: 7,
-      color: '#ffffff',
-      weight: 2.5,
-      fillColor: '#dc2626',
-      fillOpacity: 1
-    }).bindPopup('<b>' + titre + '</b>' + zTxt).addTo(m);
     L.marker([lat, lng], {
-      interactive: false,
-      icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: '<div class="post-lbl">' + titre + '</div>' })
-    }).addTo(m);
+      icon: L.divIcon({
+        className: 'lf',
+        iconSize: [0, 0],
+        html: '<div class="post-pill"><span class="post-dot' + (isOcc ? ' is-occ' : '') + '"></span><span>' + titre + '</span></div>'
+      })
+    }).bindPopup('<b>' + titre + '</b>' + zTxt).addTo(m);
     boundsPts.push([lat, lng]);
   }
 });
 
 if (boundsPts.length) {
-  m.fitBounds(L.latLngBounds(boundsPts).pad(0.12));
+  m.fitBounds(L.latLngBounds(boundsPts).pad(0.14));
 }
 <\/script>
 </body>
@@ -6995,6 +7032,21 @@ if (boundsPts.length) {
             const msg = chosenZone
                 ? `✓ Carte satellite exportée pour la zone « ${chosenZone.nom} » avec les noms des postes.`
                 : '✓ Carte satellite exportée pour toutes les zones avec les noms des postes.';
+            if ($('data-export-msg')) $('data-export-msg').textContent = msg;
+        }
+
+        function downloadAllZonesSatelliteMapsSeparately() {
+            const zones = Array.isArray(s.zones) ? s.zones.filter(Boolean) : [];
+            if (!zones.length) {
+                alert('Aucune zone définie à exporter.');
+                return;
+            }
+            zones.forEach((z, idx) => {
+                setTimeout(() => {
+                    downloadSatelliteZonesMap(String(z.id));
+                }, idx * 220);
+            });
+            const msg = `✓ Export lancé pour les ${zones.length} zone(s) séparément.`;
             if ($('data-export-msg')) $('data-export-msg').textContent = msg;
         }
 
@@ -7051,17 +7103,24 @@ if (boundsPts.length) {
                 </div>`;
             };
 
+            const zoneChipsHtml = zones.map(z => {
+                const cnt = postes.filter(p => p && doesPostBelongToZone(p, z)).length;
+                return `<button type="button" onclick="downloadSatelliteZonesMap('${E(z.id)}')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-[#d9d1c1] text-[11px] font-extrabold text-[#13251e] cursor-pointer text-left">
+                    🛰️ ${E(z.nom || 'Zone')} <span class="text-[#235946]">(${cnt})</span>
+                </button>`;
+            }).join('');
+
             $('mc').innerHTML = `
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <h3 class="font-display font-extrabold text-lg text-[#13251e]">🛰️ Carte satellite · Choisir une zone &amp; postes</h3>
-                        <div class="text-xs font-bold text-[#235946]">Exportez la carte satellite avec le nom de chaque poste de la zone</div>
+                        <h3 class="font-display font-extrabold text-lg text-[#13251e]">🛰️ Export carte satellite par zone</h3>
+                        <div class="text-xs font-bold text-[#235946]">Choisissez une zone ou exportez chaque zone indépendamment</div>
                     </div>
                     <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
                 </div>
                 <div class="space-y-2.5 pt-1 text-xs">
                     <div>
-                        <label>Choisir la zone à exporter</label>
+                        <label>Zone sélectionnée</label>
                         <select id="sat-zone-export-sel" class="in text-xs font-bold" onchange="if($('sat-zone-posts-preview'))$('sat-zone-posts-preview').innerHTML=renderZonePreviewHtml(this.value)">
                             <option value="">— Toutes les zones (${zones.length}) —</option>
                             ${zones.map(z => {
@@ -7073,12 +7132,19 @@ if (boundsPts.length) {
                     <div id="sat-zone-posts-preview">${renderZonePostsPreview(defaultZoneId)}</div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                         <button type="button" onclick="downloadSatelliteZonesMap($('sat-zone-export-sel').value)" class="btn text-xs py-2 px-2.5 text-center">
-                            🛰️ Télécharger carte satellite (.html)
+                            🛰️ Télécharger la zone choisie (.html)
                         </button>
                         <button type="button" onclick="downloadZonePostsListCsv($('sat-zone-export-sel').value)" class="btn btn-accent text-xs py-2 px-2.5 text-center">
                             📍 Télécharger noms des postes (.csv)
                         </button>
                     </div>
+                    ${zones.length ? `<div class="sheet-alt space-y-2 pt-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-extrabold text-[#153b2e]">Exporter chaque zone indépendamment</span>
+                            <button type="button" onclick="downloadAllZonesSatelliteMapsSeparately()" class="text-[11px] font-extrabold text-[#9a470e] underline cursor-pointer">Tout exporter (1 fichier / zone)</button>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">${zoneChipsHtml}</div>
+                    </div>` : ''}
                 </div>
             `;
             window.renderZonePreviewHtml = renderZonePostsPreview;
@@ -7093,7 +7159,6 @@ if (boundsPts.length) {
             openSatelliteZoneExportModal();
         }
 
-        
         function buildCarnetFicheHtml(mode = 'day', targetDate = D) {
             const battuesObj = (s.battues && typeof s.battues === 'object') ? s.battues : {};
             const allDates = Object.keys(battuesObj).sort();
