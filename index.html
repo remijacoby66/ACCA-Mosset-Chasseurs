@@ -11420,43 +11420,16 @@ return {
                 <div class="sheet space-y-3" style="border-top:4px solid #153b2e">
                     <div class="rubrique-hdr">
                         <div class="min-w-0">
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Mode Chasseur · ${E(s.commune || 'Mosset (66500)')}</div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Aperçu Chasseur · Lecture seule · ${E(s.commune || 'Mosset (66500)')}</div>
                             <h2 class="font-display font-extrabold text-base sm:text-lg text-[#13251e] break-words">Bonjour ${me ? E(me.prenom || hn(me)) : 'chasseur'} · ${fd(D)} (${sessLabel(SESS)})</h2>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${isMePresent ? 'bg-emerald-100 text-[#153b2e]' : 'bg-amber-100 text-[#9a470e]'}">${isMePresent ? '✓ Présent' : 'En attente'}</span>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                        <button type="button" onclick="D=toIsoLocal(new Date());syncSessionForDate(D);renderAll()" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1] shrink-0 cursor-pointer">Aujourd’hui</button>
-                        <button type="button" onclick="SESS='1';renderAll()" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer ${SESS === '1' ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1]'}">Matin</button>
-                        <button type="button" onclick="SESS='2';renderAll()" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer ${SESS === '2' ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1]'}">Après-midi</button>
-                        ${upcomingDays.map(item => {
-                            const active = item.iso === D;
-                            return `<button type="button" onclick="D='${E(item.iso)}';syncSessionForDate(D);renderAll()" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer ${active ? 'bg-[#b85d19] text-white' : 'bg-[#f9f6ef] text-[#13251e] border border-[#d9d1c1]'}">${E(item.info.dayName.slice(0, 3))} ${fd(item.iso).slice(0, 5)}</button>`;
-                        }).join('')}
-                    </div>
-
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        <button type="button" onclick="subTabs.action='kill';go('action')" class="btn btn-accent text-xs py-2.5 px-3 flex items-center justify-center gap-1.5">
-                            <span>🎯</span><span>Déclarer tir</span>
-                        </button>
-                        <button type="button" onclick="${myPost ? `subTabs.territoire='map';go('territoire');setTimeout(()=>focusMyPost(),160)` : `subTabs.territoire='map';go('territoire')`}" class="btn text-xs py-2.5 px-3 flex items-center justify-center gap-1.5">
-                            <span>📍</span><span>${myPost ? 'Mon poste' : 'Carte zone'}</span>
-                        </button>
-                        <button type="button" onclick="openCommuneTeamInfoModal()" class="btn btn-soft text-xs py-2.5 px-3 flex items-center justify-center gap-1.5">
-                            <span>📞</span><span>Équipe (${commTeamList.length})</span>
-                        </button>
-                        <button type="button" onclick="homeInteractiveMode = (homeInteractiveMode === 'bagues' ? 'overview' : 'bagues');renderAll()" class="btn btn-soft text-xs py-2.5 px-3 flex items-center justify-center gap-1.5">
-                            <span>🏷️</span><span>Bagues (${remAccaTotal + remOnfTotal})</span>
-                        </button>
+                        <span class="px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0 ${isMePresent ? 'bg-emerald-100 text-[#153b2e]' : 'bg-amber-100 text-[#9a470e]'}">${isMePresent ? '✓ Présent' : 'Non marqué présent'}</span>
                     </div>
 
                     <div class="sheet-alt !bg-[#f9f6ef] space-y-2 text-xs">
                         <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <span class="font-extrabold uppercase tracking-wider text-[10px] text-[#235946]">📋 Infos de la battue · ${fd(D)} (${sessLabel(SESS)})</span>
-                            ${me && (!ack || !ack.acked) ? `<button type="button" onclick="subTabs.action='sec';go('action')" class="px-2.5 py-1 rounded-xl bg-[#c9661e] text-white text-[11px] font-extrabold cursor-pointer">✍️ Émarger consignes</button>` : (me ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-[#153b2e] text-[10px] font-extrabold">✓ Consignes émargées</span>` : '')}
+                            <span class="font-extrabold uppercase tracking-wider text-[10px] text-[#235946]">📋 Aperçu de la battue mis par le chef · ${fd(D)} (${sessLabel(SESS)})</span>
+                            <button type="button" onclick="openCommuneTeamInfoModal()" class="px-2.5 py-1 rounded-xl bg-white border border-[#d9d1c1] text-[11px] font-extrabold text-[#153b2e] cursor-pointer">📞 Équipe (${commTeamList.length})</button>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -11469,7 +11442,7 @@ return {
                                 <div class="font-extrabold text-xs text-[#13251e] mt-0.5 break-words">${E(chiefNameFull)}${secLabelDisplay ? ` · <span class="text-slate-600 font-bold">${E(secLabelDisplay)}</span>` : ''}</div>
                             </div>
                             <div class="p-2.5 rounded-xl bg-white border border-[#d9d1c1]">
-                                <div class="text-[10px] font-bold text-slate-500">Mon affectation</div>
+                                <div class="text-[10px] font-bold text-slate-500">Mon poste / affectation</div>
                                 <div class="font-extrabold text-xs text-[#b85d19] mt-0.5 break-words">${E(myPostLabel)}</div>
                             </div>
                         </div>
@@ -11494,17 +11467,10 @@ return {
                     </div>
 
                     <div class="sheet-alt space-y-2">
-                        <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <div>
-                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Aperçu de la zone du jour</div>
-                                <div class="font-display font-extrabold text-sm text-[#13251e]">🗺️ ${E(zoneLabel)}</div>
-                            </div>
-                            <button type="button" onclick="subTabs.territoire='map';go('territoire')" class="btn btn-soft text-xs py-1.5 px-3">Ouvrir la carte →</button>
-                        </div>
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Aperçu carte de la zone du jour</div>
+                        <div class="font-display font-extrabold text-sm text-[#13251e]">🗺️ ${E(zoneLabel)}</div>
                         <div id="hunter-zone-preview" class="w-full h-48 rounded-2xl overflow-hidden border border-[#d9d1c1] bg-[#e9e4d8]"></div>
                     </div>
-
-
                 </div>
             `;
 
