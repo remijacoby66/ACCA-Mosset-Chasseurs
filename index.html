@@ -7554,6 +7554,36 @@
             renderAll();
         }
 
+        function getDefaultSmsInviteTemplate() {
+            return 'Bonjour {prenom}, voici votre accès pour {association} : Identifiant {identifiant} · Code {code}{lien_bloc}';
+        }
+
+        function getAppPublicUrl() {
+            const saved = String(s.appUrl || '').trim();
+            if (saved) return saved;
+            if (typeof window !== 'undefined' && window.location && /^https?:/i.test(window.location.href)) {
+                return window.location.href.split('#')[0];
+            }
+            return '';
+        }
+
+        function buildHunterSmsMessage(h, codeOverride = '') {
+            const code = String(codeOverride || getHunterPin(h) || '').trim();
+            const login = getHunterLoginId(h) || `${stripAccents(h?.prenom || '')}.${stripAccents(h?.nom || '')}`;
+            const appUrl = getAppPublicUrl();
+            const tpl = String(s.smsInviteTemplate || '').trim() || getDefaultSmsInviteTemplate();
+            const lienBloc = appUrl ? ` · Lien : ${appUrl}` : '';
+            return tpl
+                .replace(/\{prenom\}/gi, String(h?.prenom || '').trim())
+                .replace(/\{nom\}/gi, String(h?.nom || '').trim())
+                .replace(/\{identifiant\}/gi, login)
+                .replace(/\{code\}/gi, code)
+                .replace(/\{association\}/gi, String(s.name || 'ACCA Mosset').trim())
+                .replace(/\{url\}|\{lien\}/gi, appUrl)
+                .replace(/\{lien_bloc\}/gi, lienBloc)
+                .trim();
+        }
+
         function sendHunterCodeBySms(hid) {
             const h = (s.hunters || []).find(x => String(x.id) === String(hid));
             if (!h) return;
@@ -7569,8 +7599,7 @@
                 h.pin = code;
                 saveState();
             }
-            const login = getHunterLoginId(h) || `${stripAccents(h.prenom)}.${stripAccents(h.nom)}`;
-            const msg = `Bonjour ${h.prenom || ''}, voici votre code d’accès pour ${s.name || 'ACCA Mosset'} : Identifiant ${login} · Code ${code}.`;
+            const msg = buildHunterSmsMessage(h, code);
             const sep = (typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/i.test(navigator.userAgent || ''))) ? '&' : '?';
             window.location.href = `sms:${encodeURIComponent(phone)}${sep}body=${encodeURIComponent(msg)}`;
         }
@@ -11176,6 +11205,34 @@
                                     <div><label>Lieu</label><input class="in text-xs" value="${E(s.weatherCityLabel||'Mosset (66500)')}" onchange="s.weatherCityLabel=this.value;saveState();renderAll()"></div>
                                     <div><label>Latitude</label><input type="number" step="any" class="in text-xs" value="${E(s.weatherLat??42.7)}" onchange="s.weatherLat=+this.value||42.7;saveState();renderAll()"></div>
                                     <div><label>Longitude</label><input type="number" step="any" class="in text-xs" value="${E(s.weatherLng??2.3)}" onchange="s.weatherLng=+this.value||2.3;saveState();renderAll()"></div>
+                                </div>
+                            </details>
+
+                            <details class="sheet" style="border-top:4px solid #b85d19">
+                                <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
+                                    <span>✉️ SMS Codes &amp; Adresse de l’application</span>
+                                    <span class="text-xs text-[#b85d19]">Appuyer pour ouvrir</span>
+                                </summary>
+                                <div class="pt-3 space-y-2.5">
+                                    <div>
+                                        <label>Adresse internet de l’application (URL)</label>
+                                        <div class="flex gap-1.5">
+                                            <input id="chief-app-url" type="url" class="in text-xs flex-1" value="${E(s.appUrl || '')}" placeholder="https://votre-lien-application.fr" onchange="s.appUrl=this.value.trim();saveState();render()">
+                                            ${(typeof window !== 'undefined' && window.location && /^https?:/i.test(window.location.href)) ? `<button type="button" class="btn btn-soft text-[11px] py-1 px-2.5 shrink-0" onclick="s.appUrl=window.location.href.split('#')[0];saveState();render()">URL actuelle</button>` : ''}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center justify-between gap-2">
+                                            <label class="!m-0">Message SMS prédéfini (envoi de code)</label>
+                                            <button type="button" class="text-[11px] font-extrabold underline text-[#b85d19] cursor-pointer" onclick="s.smsInviteTemplate='';saveState();render()">Réinitialiser</button>
+                                        </div>
+                                        <textarea rows="3" class="in text-xs mt-1" onchange="s.smsInviteTemplate=this.value;saveState();render()">${E(s.smsInviteTemplate || getDefaultSmsInviteTemplate())}</textarea>
+                                        <div class="text-[10px] text-slate-500 mt-1">Variables : <b>{prenom}</b>, <b>{nom}</b>, <b>{identifiant}</b>, <b>{code}</b>, <b>{association}</b>, <b>{url}</b>, <b>{lien_bloc}</b>.</div>
+                                    </div>
+                                    <div class="sheet-alt text-xs space-y-1">
+                                        <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Aperçu envoyé par SMS</div>
+                                        <div class="font-bold text-[#13251e] whitespace-pre-wrap">${E(buildHunterSmsMessage({ prenom: 'Jean', nom: 'DUPONT', identifiant: 'jean.dupont', pin: '4821' }, '4821'))}</div>
+                                    </div>
                                 </div>
                             </details>
 
