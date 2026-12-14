@@ -6403,6 +6403,73 @@
         }
 
         
+        
+        function livePreviewChiefHeader(hid, presetOrigLogin = '') {
+            const pre = ($('chief-edit-pre-' + hid)?.value || '').trim();
+            const nom = ($('chief-edit-nom-' + hid)?.value || '').trim();
+            const lid = ($('chief-edit-id-' + hid)?.value || '').trim();
+            const full = `${pre} ${nom}`.trim() || lid || 'Chef de battue';
+            const hdrTitle = $('chief-card-hdr-' + hid);
+            if (hdrTitle) hdrTitle.textContent = `👤 ${full}`;
+            const optEl = document.querySelector(`#login-chief-sel option[data-chief-key="${CSS.escape(stripAccents(presetOrigLogin || lid || hid))}"]`);
+            if (optEl) {
+                const effId = lid || optEl.value;
+                optEl.value = effId;
+                optEl.textContent = `${full} — ${effId}`;
+            }
+        }
+
+        function deleteChiefAccountById(hid, presetOrigLogin = '') {
+            const presetMap = {
+                'preset_chef_mosset': 'chef.mosset',
+                'preset_remi_jacoby': 'remi.jacoby',
+                'preset_damien_jacoby': 'damien.jacoby'
+            };
+            const pLogin = presetOrigLogin || presetMap[hid] || '';
+            const curInputId = stripAccents(($('chief-edit-id-' + hid)?.value || '').trim());
+            const keysToRemove = new Set([stripAccents(pLogin), curInputId].filter(Boolean));
+
+            if (!confirm('Supprimer cet accès Chef de battue ?')) return;
+
+            if (pLogin) {
+                if (!s.deletedPresetChiefs || typeof s.deletedPresetChiefs !== 'object') s.deletedPresetChiefs = {};
+                s.deletedPresetChiefs[pLogin] = true;
+                if (s.chiefPresetOverrides && typeof s.chiefPresetOverrides === 'object') {
+                    delete s.chiefPresetOverrides[pLogin];
+                }
+            }
+
+            if (Array.isArray(s.hunters)) {
+                s.hunters = s.hunters.filter(h => {
+                    if (!h) return false;
+                    const sameId = String(h.id) === String(hid);
+                    const sameLogin = keysToRemove.has(stripAccents(getHunterLoginId(h)));
+                    if ((sameId || sameLogin) && stripAccents(h.role || '').includes('chef')) {
+                        h.role = 'Posté';
+                        return true;
+                    }
+                    return !sameId;
+                });
+            }
+
+            const cSel = $('login-chief-sel');
+            if (cSel) {
+                Array.from(cSel.options).forEach(opt => {
+                    const optKey = stripAccents(opt.getAttribute('data-chief-key') || opt.value || '');
+                    if (opt.value && keysToRemove.has(optKey)) {
+                        opt.remove();
+                    }
+                });
+                if (cSel.value && keysToRemove.has(stripAccents(cSel.value))) {
+                    cSel.value = '';
+                }
+            }
+
+            saveState();
+            renderLoginSelect();
+            renderAll();
+        }
+
         function saveChiefAccountById(hid) {
             const presetMap = {
                 'preset_chef_mosset': { prenom: 'Chef de battue', nom: 'Mosset', identifiant: 'chef.mosset', role: 'Chef de battue' },
@@ -6488,6 +6555,10 @@
                 });
             }
 
+            if (s.deletedPresetChiefs && typeof s.deletedPresetChiefs === 'object') {
+                if (presetMap[hid]) delete s.deletedPresetChiefs[presetMap[hid].identifiant];
+                delete s.deletedPresetChiefs[s.hunters[idx].identifiant];
+            }
             if (String(curH.id) === String(loggedHunterId) || stripAccents(getHunterLoginId(curH)) === loggedHunterLogin) {
                 persistHunterSession(s.hunters[idx]);
             }
@@ -8000,16 +8071,44 @@
             const cSel = $('login-chief-sel');
             if (cSel) {
                 const prevC = cSel.value;
+                const deletedPresets = (s.deletedPresetChiefs && typeof s.deletedPresetChiefs === 'object') ? s.deletedPresetChiefs : {};
+                const overrides = (s.chiefPresetOverrides && typeof s.chiefPresetOverrides === 'object') ? s.chiefPresetOverrides : {};
+                const defaultPresets = [
+                    { origId: 'chef.mosset', label: 'Chef de battue', id: 'chef.mosset' },
+                    { origId: 'remi.jacoby', label: 'Rémy JACOBI', id: 'remi.jacoby' },
+                    { origId: 'damien.jacoby', label: 'Damien JACOBI', id: 'damien.jacoby' }
+                ].filter(p => !deletedPresets[p.origId]);
+
                 const createdChiefs = (s.hunters || []).filter(h => stripAccents(h.role || '').includes('chef'));
-                const baseOpts = [
-                    `<option value="">— Choisir un compte Chef de battue —</option>`,
-                    ...createdChiefs.map(h => `<option value="${E(getHunterLoginId(h))}">${E(hn(h))} — ${E(getHunterLoginId(h))}</option>`),
-                    `<option value="chef.mosset">Chef de battue — chef.mosset</option>`,
-                    `<option value="remi.jacoby">Rémy JACOBI — remi.jacoby</option>`,
-                    `<option value="damien.jacoby">Damien JACOBI — damien.jacoby</option>`
-                ];
-                cSel.innerHTML = baseOpts.join('');
-                if (prevC) cSel.value = prevC;
+                const seenKeys = new Set();
+                const items = [];
+
+                defaultPresets.forEach(p => {
+                    const ov = overrides[p.origId] || {};
+                    const effName = `${ov.prenom || ''} ${ov.nom || ''}`.trim() || p.label;
+                    const effId = (ov.identifiant || p.id).trim();
+                    const k = stripAccents(p.origId);
+                    if (!seenKeys.has(k)) {
+                        seenKeys.add(k);
+                        items.push({ key: k, value: effId, text: `${effName} — ${effId}` });
+                    }
+                });
+
+                createdChiefs.forEach(h => {
+                    const effId = getHunterLoginId(h) || String(h.id);
+                    const k = stripAccents(effId);
+                    const effName = hn(h) || effId;
+                    if (!seenKeys.has(k)) {
+                        seenKeys.add(k);
+                        items.push({ key: k, value: effId, text: `${effName} — ${effId}` });
+                    }
+                });
+
+                cSel.innerHTML = `<option value="">— Choisir un compte Chef de battue —</option>` +
+                    items.map(it => `<option data-chief-key="${E(it.key)}" value="${E(it.value)}">${E(it.text)}</option>`).join('');
+                if (prevC && Array.from(cSel.options).some(o => o.value === prevC)) {
+                    cSel.value = prevC;
+                }
             }
             refreshBiometricButtonVisibility();
         }
@@ -9370,31 +9469,70 @@
             }
 
             const canDragPosts = isChiefAuthenticated();
+            if (!window._selectedMovablePostId) window._selectedMovablePostId = '';
             postsToShow.forEach(p => {
                 const hid = (sd.as || {})[p.id];
                 const h = (s.hunters || []).find(x => String(x.id) === String(hid));
                 const isMe = loggedHunterId && String(hid) === String(loggedHunterId);
+                const isSelectedToMove = canDragPosts && String(window._selectedMovablePostId) === String(p.id);
                 const bg = isMe ? '#0f766e' : (h ? '#ea580c' : '#16a34a');
                 const mk = L.marker([p.lat, p.lng], {
-                    draggable: canDragPosts,
+                    draggable: isSelectedToMove,
                     icon: L.divIcon({
                         className: 'lf',
                         iconSize: [0, 0],
-                        html: `<div class="pm"><b style="background:${bg}">${E(p.numero)}${isMe ? ' · MOI' : ''}</b>${h ? `<i>${E(hn(h))}</i>` : ''}</div>`
+                        html: `<div class="pm" style="${isSelectedToMove ? 'outline:3px solid #facc15;border-radius:999px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : ''}"><b style="background:${bg}">${E(p.numero)}${isMe ? ' · MOI' : ''}${isSelectedToMove ? ' · DÉPLACER' : ''}</b>${h ? `<i>${E(hn(h))}</i>` : ''}</div>`
                     })
                 });
                 if (canDragPosts) {
+                    let holdTimer = null;
+                    let heldMoved = false;
+                    const startHold = () => {
+                        heldMoved = false;
+                        clearTimeout(holdTimer);
+                        holdTimer = setTimeout(() => {
+                            window._selectedMovablePostId = String(p.id);
+                            if (mk.dragging) mk.dragging.enable();
+                            if (typeof navigator !== 'undefined' && navigator.vibrate) {
+                                try { navigator.vibrate(30); } catch (e) {}
+                            }
+                            syncMapLayers();
+                        }, 420);
+                    };
+                    const cancelHold = () => {
+                        clearTimeout(holdTimer);
+                    };
+                    mk.on('mousedown', startHold);
+                    mk.on('touchstart', startHold);
+                    mk.on('mouseup', cancelHold);
+                    mk.on('touchend', cancelHold);
+                    mk.on('dragstart', () => {
+                        heldMoved = true;
+                        clearTimeout(holdTimer);
+                    });
                     mk.on('dragend', ev => {
                         const pos = ev.target.getLatLng();
                         p.lat = +pos.lat.toFixed(6);
                         p.lng = +pos.lng.toFixed(6);
+                        window._selectedMovablePostId = '';
                         saveState();
+                        syncMapLayers();
                     });
+                    mk.on('click', () => {
+                        if (heldMoved) {
+                            heldMoved = false;
+                            return;
+                        }
+                        if (String(window._selectedMovablePostId) === String(p.id)) {
+                            window._selectedMovablePostId = '';
+                            syncMapLayers();
+                        }
+                        chiefEditPostModal(p.id);
+                    });
+                } else {
+                    mk.on('click', () => openPostInfoModal(p.id));
                 }
-                mk.on('click', () => {
-                    if (canDragPosts) chiefEditPostModal(p.id);
-                    else openPostInfoModal(p.id);
-                }).addTo(ML);
+                mk.addTo(ML);
             });
         }
 
@@ -11871,19 +12009,22 @@
                                 <div class="pt-3 space-y-2.5">
                                     <div class="text-[11px] text-slate-500">Toutes les personnes pouvant s’identifier en tant que Chef de battue pour ouvrir l’application :</div>
                                     ${(() => {
+                                        const deletedPresets = (s.deletedPresetChiefs && typeof s.deletedPresetChiefs === 'object') ? s.deletedPresetChiefs : {};
                                         const presetChiefs = [
-                                            { id: 'preset_chef_mosset', prenom: 'Chef de battue', nom: 'Mosset', identifiant: 'chef.mosset', role: 'Chef de battue', isPreset: true },
-                                            { id: 'preset_remi_jacoby', prenom: 'Rémy', nom: 'JACOBI', identifiant: 'remi.jacoby', role: 'Chef de battue', isPreset: true },
-                                            { id: 'preset_damien_jacoby', prenom: 'Damien', nom: 'JACOBI', identifiant: 'damien.jacoby', role: 'Chef de battue', isPreset: true }
-                                        ];
+                                            { id: 'preset_chef_mosset', origLogin: 'chef.mosset', prenom: 'Chef de battue', nom: 'Mosset', identifiant: 'chef.mosset', role: 'Chef de battue', isPreset: true },
+                                            { id: 'preset_remi_jacoby', origLogin: 'remi.jacoby', prenom: 'Rémy', nom: 'JACOBI', identifiant: 'remi.jacoby', role: 'Chef de battue', isPreset: true },
+                                            { id: 'preset_damien_jacoby', origLogin: 'damien.jacoby', prenom: 'Damien', nom: 'JACOBI', identifiant: 'damien.jacoby', role: 'Chef de battue', isPreset: true }
+                                        ].filter(pc => !deletedPresets[pc.origLogin]);
+
                                         const registeredChiefs = (s.hunters || []).filter(h => stripAccents(h.role || '').includes('chef'));
                                         const byLogin = new Map();
                                         presetChiefs.forEach(pc => {
-                                            const ov = (s.chiefPresetOverrides && s.chiefPresetOverrides[pc.identifiant]) || {};
-                                            byLogin.set(stripAccents(pc.identifiant), {
+                                            const ov = (s.chiefPresetOverrides && s.chiefPresetOverrides[pc.origLogin]) || {};
+                                            byLogin.set(stripAccents(pc.origLogin), {
                                                 ...pc,
                                                 ...ov,
                                                 id: pc.id,
+                                                origLogin: pc.origLogin,
                                                 identifiant: ov.identifiant || pc.identifiant,
                                                 isPreset: true
                                             });
@@ -11895,6 +12036,7 @@
                                             byLogin.set(key, {
                                                 ...prev,
                                                 ...rc,
+                                                origLogin: prev.origLogin || lid,
                                                 identifiant: lid,
                                                 isPreset: Boolean(prev.isPreset)
                                             });
@@ -11905,30 +12047,33 @@
                                         }
                                         return allChiefAccounts.map(ca => {
                                             const cid = String(ca.id);
+                                            const origL = String(ca.origLogin || ca.identifiant || '');
                                             const curSecret = String(ca.password || getHunterPin(ca) || '');
+                                            const hdrName = hn(ca) || ca.identifiant || 'Chef de battue';
                                             return `
                                                 <div class="sheet-alt space-y-2 text-xs">
                                                     <div class="flex items-center justify-between gap-2 flex-wrap">
-                                                        <div class="font-extrabold text-[#153b2e]">👤 ${E(hn(ca) || ca.identifiant || 'Chef de battue')}</div>
-                                                        <div class="flex items-center gap-1">
+                                                        <div id="chief-card-hdr-${E(cid)}" class="font-extrabold text-[#153b2e]">👤 ${E(hdrName)}</div>
+                                                        <div class="flex items-center gap-1 flex-wrap">
                                                             ${ca.isPreset ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-[#153b2e] text-[10px] font-extrabold">Pré-enregistré connexion</span>' : ''}
                                                             <span class="px-2 py-0.5 rounded-full bg-amber-100 text-[#9a470e] text-[10px] font-extrabold">${E(ca.role || 'Chef de battue')}</span>
+                                                            <button type="button" onclick="deleteChiefAccountById('${E(cid)}','${E(origL)}')" class="px-2 py-0.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-[#b91c1c] text-[10px] font-extrabold cursor-pointer">🗑️ Supprimer</button>
                                                         </div>
                                                     </div>
                                                     <div class="grid grid-cols-2 gap-1.5">
                                                         <div>
                                                             <label class="!mt-0">Prénom</label>
-                                                            <input id="chief-edit-pre-${E(cid)}" class="in !py-1.5 !px-2 text-xs" value="${E(ca.prenom || '')}" placeholder="Prénom">
+                                                            <input id="chief-edit-pre-${E(cid)}" oninput="livePreviewChiefHeader('${E(cid)}','${E(origL)}')" class="in !py-1.5 !px-2 text-xs" value="${E(ca.prenom || '')}" placeholder="Prénom">
                                                         </div>
                                                         <div>
                                                             <label class="!mt-0">Nom</label>
-                                                            <input id="chief-edit-nom-${E(cid)}" class="in !py-1.5 !px-2 text-xs" value="${E(ca.nom || '')}" placeholder="Nom">
+                                                            <input id="chief-edit-nom-${E(cid)}" oninput="livePreviewChiefHeader('${E(cid)}','${E(origL)}')" class="in !py-1.5 !px-2 text-xs" value="${E(ca.nom || '')}" placeholder="Nom">
                                                         </div>
                                                     </div>
                                                     <div class="grid grid-cols-2 gap-1.5">
                                                         <div>
                                                             <label class="!mt-0">Identifiant connexion</label>
-                                                            <input id="chief-edit-id-${E(cid)}" class="in !py-1.5 !px-2 text-xs" value="${E(getHunterLoginId(ca) || '')}" placeholder="identifiant">
+                                                            <input id="chief-edit-id-${E(cid)}" oninput="livePreviewChiefHeader('${E(cid)}','${E(origL)}')" class="in !py-1.5 !px-2 text-xs" value="${E(getHunterLoginId(ca) || '')}" placeholder="identifiant">
                                                         </div>
                                                         <div>
                                                             <label class="!mt-0">Mot de passe / PIN</label>
