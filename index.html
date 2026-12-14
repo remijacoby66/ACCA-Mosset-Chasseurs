@@ -7725,8 +7725,11 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             (async () => {
                 try {
                     if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
-                    saveState({ immediate: true });
                     localStorage.setItem(APP_VERSION_KEY, APP_BUILD_VERSION);
+                    await Promise.race([
+                        saveState({ immediate: true }),
+                        new Promise(r => setTimeout(r, 1500))
+                    ]);
                 } catch (e) {}
                 if (typeof caches !== 'undefined' && caches.keys) {
                     try {
@@ -8297,35 +8300,65 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
         function saveState(opts = {}) {
             const immediate = Boolean(opts && opts.immediate);
             const hhmm = new Date().toTimeString().slice(0, 5);
-            _suppressRemoteEchoUntil = Date.now() + 2500;
+            s.updatedAt = Date.now();
+            _suppressRemoteEchoUntil = Date.now() + 3000;
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
                 window._lastSyncStatus = `Enregistré localement à ${hhmm}`;
             } catch (e) {}
             if (typeof navigator !== 'undefined' && navigator.onLine === false) {
                 window._lastSyncStatus = `Hors ligne · Local (${hhmm})`;
-                return;
+                return Promise.resolve(false);
             }
             const pushFb = () => {
-                fbRef.set(s).then(() => {
+                return fbRef.set(s).then(() => {
                     window._lastSyncStatus = `Synchronisé serveur (${new Date().toTimeString().slice(0, 5)})`;
+                    return true;
                 }).catch(() => {
                     window._lastSyncStatus = `Local uniquement (${new Date().toTimeString().slice(0, 5)})`;
+                    return false;
                 });
             };
             if (immediate) {
                 if (_fbSyncTimer) { clearTimeout(_fbSyncTimer); _fbSyncTimer = null; }
-                pushFb();
+                return pushFb();
             } else {
                 if (_fbSyncTimer) clearTimeout(_fbSyncTimer);
-                _fbSyncTimer = setTimeout(pushFb, 180);
+                return new Promise(resolve => {
+                    _fbSyncTimer = setTimeout(() => {
+                        pushFb().then(resolve);
+                    }, 150);
+                });
             }
+        }
+
+        if (typeof window !== 'undefined') {
+            const flushPendingSyncOnLeave = () => {
+                if (_fbSyncTimer) {
+                    clearTimeout(_fbSyncTimer);
+                    _fbSyncTimer = null;
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
+                    try { fbRef.set(s); } catch (e) {}
+                }
+            };
+            window.addEventListener('pagehide', flushPendingSyncOnLeave);
+            window.addEventListener('beforeunload', flushPendingSyncOnLeave);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') flushPendingSyncOnLeave();
+            });
         }
 
         fbRef.on('value', snap => {
             if (Date.now() < _suppressRemoteEchoUntil) return;
             const remote = snap.val();
             if (remote && typeof remote === 'object') {
+                const localTs = Number(s.updatedAt || 0);
+                const remoteTs = Number(remote.updatedAt || 0);
+                if (localTs > 0 && remoteTs < localTs) {
+                    // Local state is newer than the server snapshot: push local state up instead of reverting!
+                    try { fbRef.set(s); } catch (e) {}
+                    return;
+                }
                 if (!isMossetLabel(s.commune || MOSSET_COMMUNE_LABEL) && isMossetLabel(remote.commune || MOSSET_COMMUNE_LABEL)) {
                     return;
                 }
