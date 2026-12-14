@@ -486,22 +486,22 @@
     </div>
 
     <!-- Barre supérieure compacte -->
-    <header id="main-hdr" class="relative w-full px-3.5 sm:px-6 py-3 text-white flex items-center justify-between gap-2 shrink-0" style="background:linear-gradient(135deg,#0d241c 0%,#153b2e 55%,#235946 100%);border-bottom:2px solid rgba(255,255,255,0.14);z-index:20">
-        <div class="flex items-center gap-2.5 flex-1 min-w-0">
-            <div class="catalan-badge w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-xl sm:text-2xl shrink-0">
+    <header id="main-hdr" class="relative w-full px-4 sm:px-7 py-4 sm:py-5 text-white flex items-center justify-between gap-3 shrink-0" style="background:linear-gradient(135deg,#0d241c 0%,#153b2e 55%,#235946 100%);border-bottom:3px solid rgba(255,255,255,0.18);z-index:20">
+        <div class="flex items-center gap-3.5 flex-1 min-w-0">
+            <div class="catalan-badge w-13 h-13 sm:w-15 sm:h-15 rounded-3xl flex items-center justify-center text-2xl sm:text-3xl shrink-0" style="width:52px;height:52px">
                 <span>🐗</span>
             </div>
             <div class="min-w-0">
-                <h1 id="ttl" class="font-display font-extrabold text-base sm:text-lg leading-tight tracking-tight truncate">ACCA MOSSET</h1>
-                <div id="sub-info" class="text-[11px] font-bold text-emerald-100/85 truncate">Espace Chasseur</div>
+                <h1 id="ttl" class="font-display font-extrabold text-lg sm:text-2xl leading-tight tracking-tight truncate">ACCA MOSSET</h1>
+                <div id="sub-info" class="text-xs sm:text-sm font-bold text-emerald-100/90 truncate mt-0.5">Espace Chasseur</div>
             </div>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="openTopAccount()" title="Mon compte" aria-label="Mon compte" class="top-ctrl !bg-white/20 hover:!bg-white/30 !px-2.5 !py-1.5 text-sm leading-none">👤</button>
-            <input type="date" id="dt" class="top-ctrl w-[112px] sm:w-auto" style="color-scheme:dark">
-            <button type="button" id="notif-top-btn" onclick="openPersonalNotifModal()" class="top-ctrl relative !bg-amber-500/25 !border-amber-200/50 flex items-center gap-1" title="Notifications">
+        <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="openTopAccount()" title="Mon compte" aria-label="Mon compte" class="top-ctrl !bg-white/20 hover:!bg-white/30 !px-3.5 !py-2.5 text-base leading-none rounded-2xl">👤</button>
+            <input type="date" id="dt" class="top-ctrl w-[124px] sm:w-auto !px-3 !py-2 text-xs sm:text-sm rounded-2xl" style="color-scheme:dark">
+            <button type="button" id="notif-top-btn" onclick="openPersonalNotifModal()" class="top-ctrl relative !bg-amber-500/25 !border-amber-200/50 !px-3 !py-2 flex items-center gap-1.5 text-sm rounded-2xl" title="Notifications">
                 <span>🔔</span>
-                <span id="notif-badge-count" class="px-1.5 py-0.2 rounded-full bg-[#dc2626] text-white text-[10px] font-extrabold">0</span>
+                <span id="notif-badge-count" class="px-1.5 py-0.5 rounded-full bg-[#dc2626] text-white text-[11px] font-extrabold">0</span>
             </button>
         </div>
     </header>
@@ -614,7 +614,7 @@
     </main>
 
     <!-- Barre de navigation principale épurée (Accueil, Carte, Compte, Réglages) -->
-    <nav id="nav" class="grid grid-cols-4 gap-1 mx-2.5 mb-2 mt-1 p-1.5 rounded-3xl bg-white shrink-0 border-2 border-[#d9d1c1]" style="box-shadow:0 6px 20px rgba(19, 37, 30, 0.12)"></nav>
+    <nav id="nav" class="grid grid-cols-4 gap-2 mx-1.5 sm:mx-3 mb-2.5 mt-1.5 p-2 rounded-[28px] bg-white shrink-0 border-2 border-[#d9d1c1]" style="min-height:66px;box-shadow:0 8px 24px rgba(19, 37, 30, 0.14)"></nav>
 
     <!-- Fenêtre modale -->
     <div id="modal" class="fixed inset-0 hidden bg-black/55 flex items-end justify-center" style="z-index:2000" onclick="if(event.target===this)closeModal()">
@@ -8211,11 +8211,13 @@
             if (isChiefAuthenticated()) {
                 updateChefBottomNav();
             } else {
-                $('nav').className = 'grid grid-cols-4 gap-1 mx-2.5 mb-2 mt-1 p-1.5 rounded-3xl bg-white shrink-0 border-2 border-[#d9d1c1]';
+                $('nav').className = 'grid grid-cols-4 gap-2 mx-1.5 sm:mx-3 mb-2.5 mt-1.5 p-2 rounded-[28px] bg-white shrink-0 border-2 border-[#d9d1c1]';
+                $('nav').style.minHeight = '66px';
+                $('nav').style.boxShadow = '0 8px 24px rgba(19, 37, 30, 0.14)';
                 $('nav').innerHTML = TABS.map(([k, i]) => {
                     const on = k === t;
-                    return `<button onclick="go('${k}')" class="flex flex-col items-center justify-center rounded-2xl py-2.5 transition-all cursor-pointer ${on ? 'bg-[#153b2e] text-white shadow' : 'text-[#57675f] hover:bg-[#f4f0e6]'}">
-                        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${i}</svg>
+                    return `<button onclick="go('${k}')" class="flex flex-col items-center justify-center rounded-2xl py-3.5 px-2 transition-all cursor-pointer ${on ? 'bg-[#153b2e] text-white shadow-md scale-[1.02]' : 'text-[#57675f] hover:bg-[#f4f0e6]'}">
+                        <svg class="w-6 h-6 sm:w-7 sm:h-7 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${i}</svg>
                     </button>`;
                 }).join('');
             }
@@ -10909,18 +10911,20 @@ return {
             ];
             const curCTab = (typeof ChiefConsole !== 'undefined' && ChiefConsole.getTab) ? ChiefConsole.getTab() : 'carnet';
             const mappedActive = tab === 'accueil' ? 'accueil' : (tab === 'territoire' ? 'territoire' : (tab === 'carnet' ? 'carnet' : ((curCTab === 'zones' || curCTab === 'postes') ? 'zones' : curCTab)));
-            navEl.className = 'grid grid-cols-7 gap-0.5 mx-1.5 mb-2 mt-2 p-1 rounded-3xl bg-white shrink-0 border-2 border-[#d9d1c1]';
+            navEl.className = 'grid grid-cols-7 gap-1 mx-1 sm:mx-2.5 mb-2.5 mt-1.5 p-2 rounded-[28px] bg-white shrink-0 border-2 border-[#d9d1c1]';
+            navEl.style.minHeight = '66px';
+            navEl.style.boxShadow = '0 8px 24px rgba(19, 37, 30, 0.14)';
             navEl.innerHTML = chefBottomTabs.map(([k, ico, lbl, isMap]) => {
                 const on = (mappedActive === k);
                 let cls = 'text-[#57675f] hover:bg-[#f4f0e6]';
                 if (isMap) {
                     cls = on ? 'map-tab-center is-active-map' : 'map-tab-center';
                 } else if (on) {
-                    cls = 'bg-[#9a470e] text-white shadow';
+                    cls = 'bg-[#9a470e] text-white shadow-md scale-[1.03]';
                 }
                 const actionExpr = k === 'accueil' ? "go('accueil')" : (k === 'carnet' ? "go('carnet')" : (isMap ? "go('territoire')" : `ChiefConsole.setTab('${k}')`));
-                return `<button type="button" onclick="${actionExpr}" title="${E(lbl)}" class="flex flex-col items-center justify-center rounded-2xl py-2 px-0.5 transition-all cursor-pointer ${cls}">
-                    <span class="${isMap ? 'text-base' : 'text-sm'} leading-none">${ico}</span>
+                return `<button type="button" onclick="${actionExpr}" title="${E(lbl)}" class="flex flex-col items-center justify-center rounded-2xl py-3 px-1 transition-all cursor-pointer ${cls}">
+                    <span class="${isMap ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'} leading-none">${ico}</span>
                 </button>`;
             }).join('');
         }
