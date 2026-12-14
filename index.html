@@ -10661,11 +10661,7 @@ return {
             const panStatusLabel = sd.signalRetire ? 'Panneaux retirés' : (sd.signalPose ? 'Panneaux posés' : 'Signalisation à vérifier');
             const chiefNameDisplay = sd.chefBattue || (s.hunters || []).find(h => stripAccents(h.role || '').includes('chef'))?.prenom || 'Chef de battue';
             const chefNameFull = sd.chefBattue || hn((s.hunters || []).find(h => stripAccents(h.role || '').includes('chef'))) || 'Non renseigné';
-
             const todaySessionKills = (s.kills || []).filter(k => k && k.date === D && ((k.session || '1') === SESS || (!k.session && SESS === '1')));
-            const activeTrackersList = Array.isArray(sd.trackers) ? sd.trackers : [];
-            const panStatusLabel = sd.signalRetire ? 'Panneaux retirés' : (sd.signalPose ? 'Panneaux posés' : 'Accès à signaler');
-            const chiefNameFull = sd.chefBattue || hn((s.hunters || []).find(h => stripAccents(h.role || '').includes('chef'))) || 'Non renseigné';
             const totalRemAcca = (s.tags || []).reduce((acc, t) => {
                 const usedA = seasonKillsAll.filter(k => k && k.code === t.c && (k.src || 'A') !== 'O' && k.sp !== 'Sanglier').length;
                 return acc + Math.max(0, (Number(t.q) || 0) - usedA);
