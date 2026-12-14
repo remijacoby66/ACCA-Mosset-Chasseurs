@@ -523,8 +523,48 @@
     <!-- Barre supérieure -->
     <header id="main-hdr" class="relative w-full px-5 sm:px-9 py-4 sm:py-5 text-white flex items-center justify-between gap-3 shrink-0" style="background:linear-gradient(135deg,#0d241c 0%,#153b2e 55%,#235946 100%);border-bottom:3px solid rgba(255,255,255,0.2);z-index:20">
         <div class="flex items-center gap-4 flex-1 min-w-0">
-            <div class="catalan-badge rounded-3xl flex items-center justify-center text-3xl sm:text-4xl shrink-0" style="width:64px;height:64px">
-                <span>🐗</span>
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="catalan-badge rounded-3xl flex items-center justify-center text-2xl sm:text-3xl shrink-0" style="width:54px;height:54px">
+                    <span>🐗</span>
+                </div>
+                <div class="rounded-full overflow-hidden border-2 border-[#d4af37] shadow-lg shrink-0 bg-[#f8f5ec]" style="width:64px;height:64px" title="Battue de Mosset">
+                    <svg viewBox="0 0 200 200" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Battue de Mosset">
+                        <defs>
+                            <path id="mosset-top-arc" d="M 24,104 A 76,76 0 1,1 176,104" />
+                        </defs>
+                        <circle cx="100" cy="100" r="97" fill="#f7f4eb" stroke="#163a2b" stroke-width="4" />
+                        <circle cx="100" cy="100" r="91" fill="none" stroke="#c89d28" stroke-width="2.5" />
+                        <circle cx="100" cy="100" r="65" fill="#163a2b" />
+                        <circle cx="100" cy="100" r="62" fill="#eef2ea" />
+                        <text fill="#163a2b" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="16.5" letter-spacing="2">
+                            <textPath href="#mosset-top-arc" startOffset="50%" text-anchor="middle">BATTUE DE MOSSET</textPath>
+                        </text>
+                        <polygon points="48,100 50.5,105 56,105 51.5,108.5 53,114 48,110.5 43,114 44.5,108.5 40,105 45.5,105" fill="#163a2b" />
+                        <polygon points="152,100 154.5,105 160,105 155.5,108.5 157,114 152,110.5 147,114 148.5,108.5 144,105 149.5,105" fill="#163a2b" />
+                        <g fill="#2e5a44" opacity="0.85">
+                            <polygon points="62,118 70,92 78,118" />
+                            <polygon points="73,118 82,86 91,118" />
+                            <polygon points="110,118 119,88 128,118" />
+                            <polygon points="122,118 130,94 138,118" />
+                        </g>
+                        <!-- Cerf -->
+                        <path d="M78,84 C74,74 66,70 62,60 M72,72 C66,68 64,63 66,57 M76,78 C79,68 77,60 72,54" fill="none" stroke="#6b4423" stroke-width="2.8" stroke-linecap="round" />
+                        <path d="M94,84 C98,74 106,70 110,60 M100,72 C106,68 108,63 106,57 M96,78 C93,68 95,60 100,54" fill="none" stroke="#6b4423" stroke-width="2.8" stroke-linecap="round" />
+                        <path d="M66,134 C66,110 74,92 86,86 C94,86 100,94 102,108 L104,134 Z" fill="#8b5a2b" />
+                        <ellipse cx="76" cy="96" rx="6" ry="3.5" transform="rotate(-25 76 96)" fill="#6b4423" />
+                        <ellipse cx="96" cy="96" rx="6" ry="3.5" transform="rotate(25 96 96)" fill="#6b4423" />
+                        <circle cx="81" cy="98" r="2.2" fill="#13251e" />
+                        <circle cx="91" cy="98" r="2.2" fill="#13251e" />
+                        <!-- Sanglier -->
+                        <path d="M104,134 C104,114 114,100 130,100 C142,100 150,108 152,120 L150,134 Z" fill="#4a3525" />
+                        <path d="M144,122 Q154,117 151,111" fill="none" stroke="#f5efe0" stroke-width="2.2" stroke-linecap="round" />
+                        <path d="M138,125 Q148,121 146,115" fill="none" stroke="#f5efe0" stroke-width="2" stroke-linecap="round" />
+                        <circle cx="136" cy="112" r="2" fill="#13251e" />
+                        <!-- Cors de chasse & ruban -->
+                        <path d="M46,134 Q72,148 100,148 Q128,148 154,134 L158,146 Q128,162 100,162 Q72,162 42,146 Z" fill="#d4af37" stroke="#163a2b" stroke-width="2" />
+                        <text x="100" y="154" text-anchor="middle" fill="#163a2b" font-family="Arial, sans-serif" font-weight="900" font-size="10.5" letter-spacing="0.8">CHASSE &amp; TRADITION</text>
+                    </svg>
+                </div>
             </div>
             <div class="min-w-0">
                 <h1 id="ttl" class="font-display font-extrabold text-xl sm:text-3xl leading-tight tracking-tight truncate">Mousset</h1>
