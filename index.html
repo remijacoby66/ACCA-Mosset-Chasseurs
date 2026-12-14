@@ -11161,18 +11161,9 @@
                                     <span>⚠️ Sécurité &amp; Accès</span>
                                     <span class="text-xs text-[#235946]">Appuyer pour ouvrir</span>
                                 </summary>
-                                <div class="pt-3 space-y-3">
-                                    <div>
-                                        <label>Consigne par défaut</label>
-                                        <textarea rows="2" class="in text-xs" onchange="s.defaultConsigneText=this.value;saveState();renderAll()">${E(s.defaultConsigneText||'Tir fichant 30° - gilet fluo - arme déchargée hors poste')}</textarea>
-                                    </div>
-                                    <div class="pt-2 border-t border-[#d9d1c1] space-y-2">
-                                        <div class="text-xs font-extrabold text-[#153b2e]">🔐 Accès &amp; Comptes de la commune (${E(activeComm)})</div>
-                                        <div class="text-[11px] text-slate-600">Chefs de battue actifs : <b>${chefMembers.length}</b> · Membres / chasseurs : <b>${nonChefMembers.length}</b></div>
-                                        <div class="space-y-1.5 max-h-60 overflow-y-auto">
-                                            ${commMembers.length ? commMembers.map(renderCommMemberCard).join('') : '<div class="text-xs text-slate-400">Aucun compte enregistré.</div>'}
-                                        </div>
-                                    </div>
+                                <div class="pt-3">
+                                    <label>Consigne par défaut</label>
+                                    <textarea rows="2" class="in text-xs" onchange="s.defaultConsigneText=this.value;saveState();renderAll()">${E(s.defaultConsigneText||'Tir fichant 30° - gilet fluo - arme déchargée hors poste')}</textarea>
                                 </div>
                             </details>
 
@@ -13148,7 +13139,8 @@ return {
         if ($('login-commune-sel')) {
             $('login-commune-sel').value = s.commune || MOSSET_COMMUNE_LABEL;
         }
-        go('accueil');
+        const startTab = (hunterPrefs.defaultStartTab === 'territoire') ? 'territoire' : 'accueil';
+        go(startTab);
         if (hunterPrefs.autoFocusPost && startTab === 'territoire') {
             setTimeout(() => focusMyPost(), 350);
         }
