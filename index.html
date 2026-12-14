@@ -696,6 +696,17 @@
         let homeInteractiveMode = 'overview';
         let hunterHistDate = '';
         let hunterHistSess = '';
+        let hunterRegOpen = {
+            affichage: true,
+            carte: false,
+            notifs: false,
+            securite: false,
+            session: false
+        };
+        function toggleHunterRegSection(key) {
+            hunterRegOpen[key] = !hunterRegOpen[key];
+            renderAll();
+        }
         let selectedZoneFilter = '';
         let eqFilter = '';
         let eqScope = 'all';
