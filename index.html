@@ -6840,62 +6840,258 @@
             return str;
         }
 
-        function exportSatelliteZonesMapHtml() {
-            const zones = Array.isArray(s.zones) ? s.zones.filter(Boolean) : [];
-            const postes = Array.isArray(s.postes) ? s.postes.filter(Boolean) : [];
+        function getPostDisplayTitle(p) {
+            if (!p) return 'Poste';
+            const num = String(p.numero || '').trim();
+            const nom = String(p.nom || '').trim();
+            if (num && nom && stripAccents(nom) !== stripAccents(num)) {
+                return `${num} – ${nom}`;
+            }
+            return num || nom || 'Poste';
+        }
+
+        function buildSatelliteZonesMapHtml(zoneFilterId = '') {
+            const allZones = Array.isArray(s.zones) ? s.zones.filter(Boolean) : [];
+            const allPostes = Array.isArray(s.postes) ? s.postes.filter(Boolean) : [];
+            const chosenZone = zoneFilterId
+                ? allZones.find(z => String(z.id) === String(zoneFilterId)) || null
+                : null;
+            const zonesToInclude = chosenZone ? [chosenZone] : allZones;
+            const zoneIdsSet = new Set(zonesToInclude.map(z => String(z.id)));
+
+            const postesToInclude = chosenZone
+                ? allPostes.filter(p => p && doesPostBelongToZone(p, chosenZone))
+                : allPostes;
+
             const geojsonData = {
                 type: 'FeatureCollection',
                 features: [
-                    ...zones.filter(z => Array.isArray(z.pts) && z.pts.length >= 3).map(z => ({
+                    ...zonesToInclude.filter(z => Array.isArray(z.pts) && z.pts.length >= 3).map(z => ({
                         type: 'Feature',
-                        properties: { type: 'zone', nom: z.nom || 'Zone', couleur: z.col || '#235946' },
+                        properties: {
+                            type: 'zone',
+                            id: String(z.id || ''),
+                            nom: String(z.nom || 'Zone').trim(),
+                            couleur: z.col || '#235946'
+                        },
                         geometry: {
                             type: 'Polygon',
                             coordinates: [[...z.pts.map(pt => [Number(pt[1]), Number(pt[0])]), [Number(z.pts[0][1]), Number(z.pts[0][0])]]]
                         }
                     })),
-                    ...postes.filter(p => Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng))).map(p => ({
-                        type: 'Feature',
-                        properties: { type: 'poste', numero: p.numero || 'Poste', nom: p.nom || '', zoneId: p.zoneId || '' },
-                        geometry: {
-                            type: 'Point',
-                            coordinates: [Number(p.lng), Number(p.lat)]
-                        }
-                    }))
+                    ...postesToInclude.filter(p => Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng))).map(p => {
+                        const zIds = posteZones(p).map(String).filter(zid => !chosenZone || zoneIdsSet.has(zid));
+                        const zNames = zIds
+                            .map(zid => allZones.find(z => String(z.id) === zid)?.nom)
+                            .filter(Boolean);
+                        return {
+                            type: 'Feature',
+                            properties: {
+                                type: 'poste',
+                                id: String(p.id || ''),
+                                titre: getPostDisplayTitle(p),
+                                numero: String(p.numero || '').trim(),
+                                nom: String(p.nom || '').trim(),
+                                zones: zNames
+                            },
+                            geometry: {
+                                type: 'Point',
+                                coordinates: [Number(p.lng), Number(p.lat)]
+                            }
+                        };
+                    })
                 ]
             };
 
-            const html = `<!DOCTYPE html>
+            const scopeLabel = chosenZone
+                ? `Zone : ${String(chosenZone.nom || 'Zone').trim()}`
+                : `Toutes les zones (${allZones.length})`;
+
+            return `<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Carte Satellite – Zones & Postes (${E(s.name || 'ACCA MOSSET')})</title>
+<title>Carte Satellite – ${E(scopeLabel)} (${E(s.name || 'ACCA MOSSET')})</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"><\/script>
 <style>
-html,body,#satmap{height:100%;margin:0;font-family:system-ui,sans-serif}
-.hdr{position:fixed;top:10px;left:10px;right:10px;z-index:1000;background:rgba(19,37,30,.9);color:#fff;padding:10px 14px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700}
+html,body,#satmap{height:100%;margin:0;font-family:system-ui,-apple-system,sans-serif}
+.hdr{position:fixed;top:10px;left:10px;right:10px;z-index:1000;background:rgba(19,37,30,.92);color:#fff;padding:10px 14px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.post-lbl{background:rgba(15,46,36,.92);color:#fff;border:1.5px solid #fff;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;white-space:nowrap;transform:translate(-50%,-115%);box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.zone-lbl{background:rgba(255,255,255,.92);color:#13251e;border:1.5px solid #153b2e;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;white-space:nowrap;transform:translate(-50%,-50%)}
+.lf{background:none!important;border:0!important}
 </style>
 </head>
 <body>
-<div class="hdr"><span>🛰️ ${E(s.name || 'ACCA MOSSET')} · Zones & Postes (${E(D)})</span><span>${zones.length} zone(s) · ${postes.length} poste(s)</span></div>
+<div class="hdr">
+  <span>🛰️ ${E(s.name || 'ACCA MOSSET')} · ${E(scopeLabel)} (${E(D)})</span>
+  <span>${zonesToInclude.length} zone(s) · ${postesToInclude.length} poste(s)</span>
+</div>
 <div id="satmap"></div>
 <script>
 const m = L.map('satmap').setView([42.675, 2.31], 13);
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Satellite' }).addTo(m);
 const gj = ${JSON.stringify(geojsonData)};
-const layer = L.geoJSON(gj, {
-  style: f => ({ color: f.properties.couleur || '#facc15', weight: 2.5, fillColor: f.properties.couleur || '#facc15', fillOpacity: 0.25 }),
-  pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius: 6, color: '#fff', weight: 2, fillColor: '#dc2626', fillOpacity: 1 }).bindPopup('<b>' + (f.properties.numero || 'Poste') + '</b>' + (f.properties.nom ? ' – ' + f.properties.nom : ''))
-}).addTo(m);
-if (layer.getBounds && layer.getBounds().isValid()) m.fitBounds(layer.getBounds().pad(0.12));
+const boundsPts = [];
+
+gj.features.forEach(f => {
+  if (f.geometry && f.geometry.type === 'Polygon') {
+    const coordsLatLng = f.geometry.coordinates[0].map(c => [c[1], c[0]]);
+    const poly = L.polygon(coordsLatLng, {
+      color: f.properties.couleur || '#facc15',
+      weight: 3,
+      fillColor: f.properties.couleur || '#facc15',
+      fillOpacity: 0.22
+    }).addTo(m);
+    poly.bindPopup('<b>Zone : ' + (f.properties.nom || 'Zone') + '</b>');
+    coordsLatLng.forEach(pt => boundsPts.push(pt));
+    if (coordsLatLng.length) {
+      let sumLat = 0, sumLng = 0;
+      const ring = coordsLatLng.slice(0, -1);
+      const pts = ring.length ? ring : coordsLatLng;
+      pts.forEach(p => { sumLat += p[0]; sumLng += p[1]; });
+      L.marker([sumLat / pts.length, sumLng / pts.length], {
+        interactive: false,
+        icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: '<div class="zone-lbl">' + (f.properties.nom || 'Zone') + '</div>' })
+      }).addTo(m);
+    }
+  } else if (f.geometry && f.geometry.type === 'Point') {
+    const lat = f.geometry.coordinates[1];
+    const lng = f.geometry.coordinates[0];
+    const titre = f.properties.titre || f.properties.numero || f.properties.nom || 'Poste';
+    const zTxt = (f.properties.zones && f.properties.zones.length) ? '<br>Zone(s) : ' + f.properties.zones.join(', ') : '';
+    L.circleMarker([lat, lng], {
+      radius: 7,
+      color: '#ffffff',
+      weight: 2.5,
+      fillColor: '#dc2626',
+      fillOpacity: 1
+    }).bindPopup('<b>' + titre + '</b>' + zTxt).addTo(m);
+    L.marker([lat, lng], {
+      interactive: false,
+      icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: '<div class="post-lbl">' + titre + '</div>' })
+    }).addTo(m);
+    boundsPts.push([lat, lng]);
+  }
+});
+
+if (boundsPts.length) {
+  m.fitBounds(L.latLngBounds(boundsPts).pad(0.12));
+}
 <\/script>
 </body>
 </html>`;
-            triggerDownloadFile(`carte-satellite-zones-postes-${D}.html`, html, 'text/html;charset=utf-8');
-            const msg = '✓ Carte satellite avec zones et postes exportée (.html).';
+        }
+
+        function downloadSatelliteZonesMap(zoneFilterId = '') {
+            const zones = Array.isArray(s.zones) ? s.zones.filter(Boolean) : [];
+            const chosenZone = zoneFilterId ? zones.find(z => String(z.id) === String(zoneFilterId)) : null;
+            const slug = chosenZone
+                ? stripAccents(chosenZone.nom || 'zone').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'zone'
+                : 'toutes-zones';
+            const html = buildSatelliteZonesMapHtml(zoneFilterId);
+            triggerDownloadFile(`carte-satellite-${slug}-${D}.html`, html, 'text/html;charset=utf-8');
+            const msg = chosenZone
+                ? `✓ Carte satellite exportée pour la zone « ${chosenZone.nom} » avec les noms des postes.`
+                : '✓ Carte satellite exportée pour toutes les zones avec les noms des postes.';
             if ($('data-export-msg')) $('data-export-msg').textContent = msg;
+        }
+
+        function downloadZonePostsListCsv(zoneFilterId = '') {
+            const allZones = Array.isArray(s.zones) ? s.zones.filter(Boolean) : [];
+            const allPostes = Array.isArray(s.postes) ? s.postes.filter(Boolean) : [];
+            const chosenZone = zoneFilterId ? allZones.find(z => String(z.id) === String(zoneFilterId)) : null;
+            const postesToExport = chosenZone
+                ? allPostes.filter(p => p && doesPostBelongToZone(p, chosenZone))
+                : allPostes;
+
+            const lines = ['Zone;Poste_intitule;Numero;Nom;Latitude;Longitude'];
+            postesToExport.forEach(p => {
+                const zNames = posteZones(p)
+                    .map(zid => allZones.find(z => String(z.id) === String(zid))?.nom)
+                    .filter(Boolean);
+                const zLabel = chosenZone ? (chosenZone.nom || '') : zNames.join(' / ');
+                lines.push([
+                    zLabel,
+                    getPostDisplayTitle(p),
+                    p.numero || '',
+                    p.nom || '',
+                    p.lat ?? '',
+                    p.lng ?? ''
+                ].map(csvEscapeCell).join(';'));
+            });
+            const slug = chosenZone
+                ? stripAccents(chosenZone.nom || 'zone').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'zone'
+                : 'toutes-zones';
+            triggerDownloadFile(`postes-${slug}-${D}.csv`, '﻿' + lines.join('
+'), 'text/csv;charset=utf-8');
+            const msg = chosenZone
+                ? `✓ Liste des postes de la zone « ${chosenZone.nom} » téléchargée (.csv).`
+                : '✓ Liste de tous les postes par zone téléchargée (.csv).';
+            if ($('data-export-msg')) $('data-export-msg').textContent = msg;
+        }
+
+        function openSatelliteZoneExportModal() {
+            const zones = Array.isArray(s.zones) ? s.zones.filter(Boolean) : [];
+            const postes = Array.isArray(s.postes) ? s.postes.filter(Boolean) : [];
+            const defaultZoneId = zones[0] ? String(zones[0].id) : '';
+
+            const renderZonePostsPreview = (zid) => {
+                const zObj = zid ? zones.find(z => String(z.id) === String(zid)) : null;
+                const list = zObj
+                    ? postes.filter(p => p && doesPostBelongToZone(p, zObj))
+                    : postes;
+                return `<div class="sheet-alt space-y-1.5">
+                    <div class="text-[11px] font-extrabold text-[#153b2e]">
+                        ${zObj ? `Zone « ${E(zObj.nom)} » · ${list.length} poste(s)` : `Toutes les zones · ${list.length} poste(s)`}
+                    </div>
+                    ${list.length ? `<div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pt-0.5">
+                        ${list.map(p => `<span class="px-2 py-1 rounded-lg bg-white border border-[#d9d1c1] text-[11px] font-bold text-[#13251e]">📍 ${E(getPostDisplayTitle(p))}</span>`).join('')}
+                    </div>` : '<div class="text-xs text-slate-400">Aucun poste rattaché à cette sélection.</div>'}
+                </div>`;
+            };
+
+            $('mc').innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h3 class="font-display font-extrabold text-lg text-[#13251e]">🛰️ Carte satellite · Choisir une zone &amp; postes</h3>
+                        <div class="text-xs font-bold text-[#235946]">Exportez la carte satellite avec le nom de chaque poste de la zone</div>
+                    </div>
+                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
+                </div>
+                <div class="space-y-2.5 pt-1 text-xs">
+                    <div>
+                        <label>Choisir la zone à exporter</label>
+                        <select id="sat-zone-export-sel" class="in text-xs font-bold" onchange="if($('sat-zone-posts-preview'))$('sat-zone-posts-preview').innerHTML=renderZonePreviewHtml(this.value)">
+                            <option value="">— Toutes les zones (${zones.length}) —</option>
+                            ${zones.map(z => {
+                                const cnt = postes.filter(p => p && doesPostBelongToZone(p, z)).length;
+                                return `<option value="${E(z.id)}" ${String(z.id) === defaultZoneId ? 'selected' : ''}>${E(z.nom || 'Zone')} (${cnt} poste(s))</option>`;
+                            }).join('')}
+                        </select>
+                    </div>
+                    <div id="sat-zone-posts-preview">${renderZonePostsPreview(defaultZoneId)}</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                        <button type="button" onclick="downloadSatelliteZonesMap($('sat-zone-export-sel').value)" class="btn text-xs py-2 px-2.5 text-center">
+                            🛰️ Télécharger carte satellite (.html)
+                        </button>
+                        <button type="button" onclick="downloadZonePostsListCsv($('sat-zone-export-sel').value)" class="btn btn-accent text-xs py-2 px-2.5 text-center">
+                            📍 Télécharger noms des postes (.csv)
+                        </button>
+                    </div>
+                </div>
+            `;
+            window.renderZonePreviewHtml = renderZonePostsPreview;
+            $('modal').classList.remove('hidden');
+        }
+
+        function exportSatelliteZonesMapHtml(zoneFilterId = '') {
+            if (zoneFilterId) {
+                downloadSatelliteZonesMap(zoneFilterId);
+                return;
+            }
+            openSatelliteZoneExportModal();
         }
 
         
