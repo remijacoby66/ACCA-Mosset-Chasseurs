@@ -9533,11 +9533,16 @@
                         <option value="">— Aucune —</option>
                         ${(s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(p.zoneId) ? 'selected' : ''}>${E(z.nom)}</option>`).join('')}
                     </select>
-                    <label>Chasseur affecté (${fd(D)} · ${sessLabel(SESS)})</label>
+                    ${(() => {
+                        const presList = getPresentHuntersForAssign(curHid);
+                        return `<label>Chasseur affecté — présents uniquement (${presList.length}) · ${fd(D)} (${sessLabel(SESS)})</label>
                     <select id="ep-h" class="in">
                         <option value="">— Libre —</option>
-                        ${(s.hunters || []).map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))} (${E(h.role || 'Posté')})</option>`).join('')}
-                    </select>
+                        ${presList.length
+                            ? presList.map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))} (${E(h.role || 'Posté')})</option>`).join('')
+                            : '<option value="" disabled>Aucun chasseur coché présent</option>'}
+                    </select>`;
+                    })()}
                     <div class="grid grid-cols-2 gap-2">
                         <div><label>Latitude</label><input id="ep-lat" type="number" step="any" class="in" value="${E(p.lat)}"></div>
                         <div><label>Longitude</label><input id="ep-lng" type="number" step="any" class="in" value="${E(p.lng)}"></div>
@@ -10476,7 +10481,10 @@
                                             </div>
                                             <div class="text-[11px] mt-0.5 ${ack ? 'text-[#153b2e] font-extrabold' : 'text-[#b91c1c] font-bold'}">${ack ? `✓ Émargé à ${E(ack.at)}` : (sentAt ? `Envoyé à ${E(sentAt)} · En attente` : 'En attente d’émargement')}</div>
                                         </div>
-                                        <button type="button" onclick="ChiefConsole.toggleAck('${E(h.id)}')" class="btn ${ack ? '' : 'btn-soft'} text-[11px] py-1 px-2.5 shrink-0">${ack ? '✓ Émargé' : 'Valider'}</button>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <button type="button" onclick="openKillModal('${E(postObj ? postObj.id : '')}','${E(h.id)}',false,false)" class="btn btn-accent text-[11px] py-1 px-2 shrink-0" title="Déclarer un prélèvement pour ${E(hn(h))}${postObj ? ' (' + E(postObj.numero) + ')' : ''}">+ 🎯</button>
+                                            <button type="button" onclick="ChiefConsole.toggleAck('${E(h.id)}')" class="btn ${ack ? '' : 'btn-soft'} text-[11px] py-1 px-2.5 shrink-0">${ack ? '✓ Émargé' : 'Valider'}</button>
+                                        </div>
                                     </div>`;
                                 }).join('') : '<div class="text-xs text-slate-400">Aucun participant présent ou posté sur cette séance.</div>'}
                             </div>
