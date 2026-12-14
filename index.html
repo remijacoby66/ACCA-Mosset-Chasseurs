@@ -12347,7 +12347,8 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                     `;
                 } else if (cTab === 'gibier') {
                     const seasonKills = (s.kills || []).filter(k => k && k.date >= (s.season || '1900-01-01') && k.date <= (s.seasonEnd || '2999-12-31'));
-                    const boarKillsCount = seasonKills.filter(k => k && k.sp === 'Sanglier').length;
+                    const boarKillsCount = seasonKills.filter(k => k && stripAccents(k.sp || '').includes('sanglier')).length;
+                    const boarCount = Number(s.boarSeasonTotal) || 0;
                     const allTags = (s.tags || []).filter(Boolean);
                     const gibierSource = ['ACCA', 'ONF', 'TABLEAU'].includes(window._gibierSourceView) ? window._gibierSourceView : 'ACCA';
 
