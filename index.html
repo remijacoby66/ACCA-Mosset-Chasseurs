@@ -485,23 +485,23 @@
         </div>
     </div>
 
-    <!-- Barre supérieure compacte -->
-    <header id="main-hdr" class="relative w-full px-4 sm:px-7 py-4 sm:py-5 text-white flex items-center justify-between gap-3 shrink-0" style="background:linear-gradient(135deg,#0d241c 0%,#153b2e 55%,#235946 100%);border-bottom:3px solid rgba(255,255,255,0.18);z-index:20">
-        <div class="flex items-center gap-3.5 flex-1 min-w-0">
-            <div class="catalan-badge w-13 h-13 sm:w-15 sm:h-15 rounded-3xl flex items-center justify-center text-2xl sm:text-3xl shrink-0" style="width:52px;height:52px">
+    <!-- Barre supérieure -->
+    <header id="main-hdr" class="relative w-full px-5 sm:px-9 py-4 sm:py-5 text-white flex items-center justify-between gap-3 shrink-0" style="background:linear-gradient(135deg,#0d241c 0%,#153b2e 55%,#235946 100%);border-bottom:3px solid rgba(255,255,255,0.2);z-index:20">
+        <div class="flex items-center gap-4 flex-1 min-w-0">
+            <div class="catalan-badge rounded-3xl flex items-center justify-center text-3xl sm:text-4xl shrink-0" style="width:64px;height:64px">
                 <span>🐗</span>
             </div>
             <div class="min-w-0">
-                <h1 id="ttl" class="font-display font-extrabold text-lg sm:text-2xl leading-tight tracking-tight truncate">ACCA MOSSET</h1>
+                <h1 id="ttl" class="font-display font-extrabold text-xl sm:text-3xl leading-tight tracking-tight truncate">Mousset</h1>
                 <div id="sub-info" class="text-xs sm:text-sm font-bold text-emerald-100/90 truncate mt-0.5">Espace Chasseur</div>
             </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-            <button type="button" onclick="openTopAccount()" title="Mon compte" aria-label="Mon compte" class="top-ctrl !bg-white/20 hover:!bg-white/30 !px-3.5 !py-2.5 text-base leading-none rounded-2xl">👤</button>
-            <input type="date" id="dt" class="top-ctrl w-[124px] sm:w-auto !px-3 !py-2 text-xs sm:text-sm rounded-2xl" style="color-scheme:dark">
-            <button type="button" id="notif-top-btn" onclick="openPersonalNotifModal()" class="top-ctrl relative !bg-amber-500/25 !border-amber-200/50 !px-3 !py-2 flex items-center gap-1.5 text-sm rounded-2xl" title="Notifications">
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openTopAccount()" title="Mon compte" aria-label="Mon compte" class="top-ctrl !bg-white/20 hover:!bg-white/30 !px-2.5 !py-1.5 text-xs sm:text-sm leading-none rounded-xl">👤</button>
+            <input type="date" id="dt" class="top-ctrl w-[120px] sm:w-auto !px-2.5 !py-1.5 text-xs sm:text-sm rounded-xl" style="color-scheme:dark">
+            <button type="button" id="notif-top-btn" onclick="openPersonalNotifModal()" class="top-ctrl relative !bg-amber-500/25 !border-amber-200/50 !px-2.5 !py-1.5 flex items-center gap-1 text-xs sm:text-sm rounded-xl" title="Notifications">
                 <span>🔔</span>
-                <span id="notif-badge-count" class="px-1.5 py-0.5 rounded-full bg-[#dc2626] text-white text-[11px] font-extrabold">0</span>
+                <span id="notif-badge-count" class="px-1.5 py-0.2 rounded-full bg-[#dc2626] text-white text-[10px] font-extrabold">0</span>
             </button>
         </div>
     </header>
@@ -7171,7 +7171,7 @@
                 };
             }
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
-            if ($('ttl')) $('ttl').textContent = s.name;
+            if ($('ttl')) $('ttl').textContent = 'Mousset';
             if ($('login-club')) $('login-club').textContent = s.name;
         }
 
@@ -10205,6 +10205,7 @@
                     const seasonKills = (s.kills || []).filter(k => k && k.date >= (s.season || '1900-01-01') && k.date <= (s.seasonEnd || '2999-12-31'));
                     const boarKillsCount = seasonKills.filter(k => k && k.sp === 'Sanglier').length;
                     const allTags = (s.tags || []).filter(Boolean);
+                    const gibierSource = window._gibierSourceView === 'ONF' ? 'ONF' : 'ACCA';
 
                     const accaCardsHtml = allTags.map(t => {
                         const attrAcca = Number(t.q) || 0;
@@ -10238,41 +10239,48 @@
                         </div>`;
                     }).join('');
 
+                    const activeSourcePanel = gibierSource === 'ONF'
+                        ? `<div class="sheet space-y-2.5" style="border-top:4px solid #b85d19;background:#fff9f2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#b85d19]">Fichier ONF · Forêt domaniale</div>
+                                    <div class="font-display font-extrabold text-sm text-[#13251e]">🌲 Bagues ONF</div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] text-[11px] font-extrabold">ONF</span>
+                            </div>
+                            <div class="space-y-2">
+                                ${onfCardsHtml || '<div class="text-xs text-slate-400">Aucune bague ONF configurée.</div>'}
+                            </div>
+                        </div>`
+                        : `<div class="sheet space-y-2.5" style="border-top:4px solid #153b2e;background:#f4fbf7">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#153b2e]">Fichier ACCA · Territoire communal</div>
+                                    <div class="font-display font-extrabold text-sm text-[#13251e]">🏷️ Bagues ACCA</div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-[#153b2e] text-[11px] font-extrabold">ACCA</span>
+                            </div>
+                            <div class="space-y-2">
+                                ${accaCardsHtml || '<div class="text-xs text-slate-400">Aucune bague ACCA configurée.</div>'}
+                            </div>
+                        </div>`;
+
                     body = `
                         <div class="space-y-3">
                             <div class="flex items-center justify-between gap-2 px-1">
                                 <div>
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Plan de chasse · Saison ${E(s.seasonLabel || '')}</div>
-                                    <h2 class="font-display font-extrabold text-base text-[#13251e]">Gibier · ACCA &amp; ONF distincts</h2>
+                                    <h2 class="font-display font-extrabold text-base text-[#13251e]">Gibier · ${E(gibierSource)}</h2>
                                 </div>
                                 <button type="button" onclick="openKillModal()" class="btn btn-accent text-xs py-1.5 px-2.5">+ Déclarer tir</button>
                             </div>
 
-                            <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e;background:#f4fbf7">
-                                <div class="flex items-center justify-between gap-2">
-                                    <div>
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#153b2e]">Territoire communal · ACCA</div>
-                                        <div class="font-display font-extrabold text-sm text-[#13251e]">🏷️ Bagues ACCA</div>
-                                    </div>
-                                    <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-[#153b2e] text-[11px] font-extrabold">ACCA</span>
-                                </div>
-                                <div class="space-y-2">
-                                    ${accaCardsHtml || '<div class="text-xs text-slate-400">Aucune bague ACCA configurée.</div>'}
-                                </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="window._gibierSourceView='ACCA';ChiefConsole.render();" class="p-3 rounded-2xl font-extrabold text-sm cursor-pointer transition-all border-2 ${gibierSource === 'ACCA' ? 'bg-[#153b2e] text-white border-[#153b2e] shadow-md' : 'bg-[#f4fbf7] text-[#153b2e] border-[#b7decb] hover:bg-emerald-50'}">🏷️ ACCA</button>
+                                <button type="button" onclick="window._gibierSourceView='ONF';ChiefConsole.render();" class="p-3 rounded-2xl font-extrabold text-sm cursor-pointer transition-all border-2 ${gibierSource === 'ONF' ? 'bg-[#b85d19] text-white border-[#b85d19] shadow-md' : 'bg-[#fff9f2] text-[#9a470e] border-[#f2cfa8] hover:bg-amber-50'}">🌲 ONF</button>
                             </div>
 
-                            <div class="sheet space-y-2.5" style="border-top:4px solid #b85d19;background:#fff9f2">
-                                <div class="flex items-center justify-between gap-2">
-                                    <div>
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#b85d19]">Forêt domaniale · ONF</div>
-                                        <div class="font-display font-extrabold text-sm text-[#13251e]">🌲 Bagues ONF</div>
-                                    </div>
-                                    <span class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] text-[11px] font-extrabold">ONF</span>
-                                </div>
-                                <div class="space-y-2">
-                                    ${onfCardsHtml || '<div class="text-xs text-slate-400">Aucune bague ONF configurée.</div>'}
-                                </div>
-                            </div>
+                            ${activeSourcePanel}
 
                             <div class="sheet space-y-2" style="border-top:4px solid #7c4a27">
                                 <div class="flex items-center justify-between gap-2 text-xs">
@@ -10934,7 +10942,7 @@ return {
             updateLoginVisibility();
             const me = getCurrentHunter();
             updateCollectiveAndNotifUi(me);
-            $('ttl').textContent = s.name || 'ACCA MOSSET';
+            $('ttl').textContent = 'Mousset';
             $('dt').value = D;
 
             const sd = getSessionData(D, SESS);
