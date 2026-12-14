@@ -11594,6 +11594,22 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 render();
             }
 
+            function toggleAddHunterPanel() {
+                window.addHunterOpen = !window.addHunterOpen;
+                const drawer = $('c-add-hunter-drawer');
+                const badge = $('c-add-hunter-badge');
+                if (badge) badge.textContent = window.addHunterOpen ? '▲ Fermer' : '▼ Ouvrir';
+                if (drawer) {
+                    drawer.classList.toggle('hidden', !window.addHunterOpen);
+                    if (window.addHunterOpen) {
+                        const firstInp = $('c-hnom');
+                        if (firstInp) setTimeout(() => firstInp.focus(), 10);
+                    }
+                    return;
+                }
+                render();
+            }
+
             function addHunter(e) {
                 e.preventDefault();
                 const prenom = ($('c-hpre')?.value || '').trim();
@@ -12295,11 +12311,12 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
 
                     body = `
                         <div class="sheet space-y-2.5">
-                            <button type="button" onclick="window.addHunterOpen=!window.addHunterOpen;render()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer py-0.5">
+                            <button type="button" onclick="ChiefConsole.toggleAddHunterPanel()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer py-0.5">
                                 <span class="font-display font-extrabold text-sm text-[#13251e]">➕ Ajouter un chasseur</span>
-                                <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-[#153b2e] text-[11px] font-extrabold">${window.addHunterOpen ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                                <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-[#153b2e] text-[11px] font-extrabold"><span id="c-add-hunter-badge">${window.addHunterOpen ? '▲ Fermer' : '▼ Ouvrir'}</span></span>
                             </button>
-                            ${window.addHunterOpen ? `<form onsubmit="ChiefConsole.addHunter(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-[#d9d1c1] text-xs">
+                            <div id="c-add-hunter-drawer" class="${window.addHunterOpen ? '' : 'hidden'} pt-2 border-t border-[#d9d1c1]">
+                            <form onsubmit="ChiefConsole.addHunter(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                                 <div>
                                     <label>Nom *</label>
                                     <input id="c-hnom" class="in" placeholder="Ex. JACOBI" required>
@@ -12357,7 +12374,8 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                     <span>Marquer présent sur la séance du jour (${fd(D)})</span>
                                 </label>
                                 <button type="submit" class="btn sm:col-span-2 text-xs py-2.5">+ Ajouter le chasseur et synchroniser</button>
-                            </form>` : ''}
+                            </form>
+                            </div>
                         </div>
                         <div class="sheet space-y-2">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -13332,7 +13350,7 @@ return {
                 setSess, setZone, saveCarnet, toggleAck, ackAllPresent, sendAckRequest,
                 addIncident, delIncident, exportCsv, addZone, renameZone, delZone,
                 addPost, setPostZone, assignPost, delPost, openGuestModal, saveGuest,
-                addHunter, togglePresence, setAllPresence, delHunter, adjustBoar,
+                addHunter, toggleAddHunterPanel, togglePresence, setAllPresence, delHunter, adjustBoar,
                 setQuota, addAdmin, delAdmin, deleteBattueHistory, sess,
                 setPostFilter: v => { postFilter = v; render(); },
                 setEqQ: v => { eqQ = v; render(); },
