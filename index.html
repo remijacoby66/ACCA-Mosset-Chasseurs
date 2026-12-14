@@ -574,6 +574,8 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
+        const APP_BUILD_VERSION = '2026.12.14.4';
+        const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
         const BIOMETRIC_CREDS_KEY = 'acca_mosset_biometric_v1';
@@ -620,6 +622,7 @@
         let tab = 'accueil';
         let subTabs = { territoire: 'map', action: 'kill', saison: 'bilan' };
         let homeOpenSection = 'jour';
+        let homeInteractiveMode = 'overview';
         let selectedZoneFilter = '';
         let eqFilter = '';
         let eqScope = 'all';
@@ -6136,7 +6139,8 @@
         function saveHunterPrefs(patch = {}) {
             hunterPrefs = { ...hunterPrefs, ...patch };
             try { localStorage.setItem(HUNTER_PREFS_KEY, JSON.stringify(hunterPrefs)); } catch (e) {}
-            applyVisualPreferences();
+            refreshAppCacheOnNewBuild();
+        applyVisualPreferences();
             syncMapLayers();
             renderAll();
         }
@@ -6267,6 +6271,41 @@
                     alert('Synchronisation terminée avec succès.');
                 }
             }).catch(() => alert('Impossible de joindre le serveur (mode hors ligne).'));
+        }
+
+        async function refreshAppCacheOnNewBuild() {
+            let prevBuild = '';
+            try { prevBuild = String(localStorage.getItem(APP_VERSION_KEY) || ''); } catch (e) {}
+            if (prevBuild !== APP_BUILD_VERSION) {
+                try { localStorage.setItem(APP_VERSION_KEY, APP_BUILD_VERSION); } catch (e) {}
+                if (typeof caches !== 'undefined' && caches.keys) {
+                    try {
+                        const keys = await caches.keys();
+                        await Promise.all(keys.map(k => caches.delete(k)));
+                    } catch (e) {}
+                }
+                if (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+                    try {
+                        const regs = await navigator.serviceWorker.getRegistrations();
+                        await Promise.all(regs.map(r => r.update().catch(() => {})));
+                    } catch (e) {}
+                }
+            }
+        }
+
+        function triggerManualAppUpdate() {
+            (async () => {
+                try { localStorage.setItem(APP_VERSION_KEY, APP_BUILD_VERSION); } catch (e) {}
+                if (typeof caches !== 'undefined' && caches.keys) {
+                    try {
+                        const keys = await caches.keys();
+                        await Promise.all(keys.map(k => caches.delete(k)));
+                    } catch (e) {}
+                }
+                const url = new URL(window.location.href);
+                url.searchParams.set('v', APP_BUILD_VERSION + '_' + Date.now());
+                window.location.replace(url.toString());
+            })();
         }
 
         function applyVisualPreferences() {
@@ -10569,26 +10608,45 @@ return {
                 : '';
 
             // 1. ACCUEIL PAR RUBRIQUES & SOUS-PARTIES
+            const todaySessionKills = (s.kills || []).filter(k => k && k.date === D && ((k.session || '1') === SESS || (!k.session && SESS === '1')));
+            const activeTrackersList = Array.isArray(sd.trackers) ? sd.trackers : [];
+            const panStatusLabel = sd.signalRetire ? 'Panneaux retirés' : (sd.signalPose ? 'Panneaux posés' : 'Signalisation à vérifier');
+            const chiefNameDisplay = sd.chefBattue || (s.hunters || []).find(h => stripAccents(h.role || '').includes('chef'))?.prenom || 'Chef de battue';
+            const chefNameFull = sd.chefBattue || hn((s.hunters || []).find(h => stripAccents(h.role || '').includes('chef'))) || 'Non renseigné';
+
             $('v-accueil').innerHTML = `
-                <!-- RUBRIQUE 1 : MA JOURNÉE & PRÉSENCE -->
-                <div class="sheet space-y-3" style="border-top:4px solid #153b2e">
+                <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e">
                     <div class="rubrique-hdr">
                         <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Rubrique 01 · Ma journée</div>
-                            <h2 class="font-display font-extrabold text-base text-[#13251e]">${me ? `${E(hn(me))}` : 'Chasseur'} · ${fd(D)}</h2>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Accueil · ${E(s.commune || 'Mosset (66500)')}</div>
+                            <h2 class="font-display font-extrabold text-base text-[#13251e]">${me ? E(hn(me)) : 'Espace Chasseur'} · ${fd(D)} (${sessLabel(SESS)})</h2>
                         </div>
                         <span class="px-3 py-1 rounded-full text-xs font-extrabold ${isMePresent ? 'bg-emerald-100 text-[#153b2e] border border-emerald-300' : 'bg-red-100 text-[#b91c1c] border border-red-300'}">${isMePresent ? '✓ Présent' : 'Absent'}</span>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-2 text-xs">
-                        <div class="sheet-alt">
-                            <div class="text-[10px] font-bold uppercase text-slate-500">Secteur / Zone</div>
+                    <div class="seg-bar">
+                        <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="seg-btn ${homeInteractiveMode==='overview' ? 'active' : ''}">⚡ Essentiel</button>
+                        <button type="button" onclick="homeInteractiveMode='meteo';renderAll()" class="seg-btn ${homeInteractiveMode==='meteo' ? 'active' : ''}">🌤️ Météo</button>
+                        <button type="button" onclick="homeInteractiveMode='battue';renderAll()" class="seg-btn ${homeInteractiveMode==='battue' ? 'active' : ''}">🐗 Battue du jour</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <button type="button" onclick="subTabs.territoire='map';go('territoire')" class="sheet-alt text-left hover:border-[#235946] cursor-pointer">
+                            <div class="text-[10px] font-bold uppercase text-slate-500">Zone / Secteur</div>
                             <div class="font-extrabold text-[#13251e] mt-0.5 truncate">${E(zoneLabel)}</div>
-                        </div>
-                        <div class="sheet-alt">
-                            <div class="text-[10px] font-bold uppercase text-slate-500">Affectation</div>
+                        </button>
+                        <button type="button" onclick="subTabs.territoire='map';go('territoire');focusMyPost()" class="sheet-alt text-left hover:border-[#235946] cursor-pointer">
+                            <div class="text-[10px] font-bold uppercase text-slate-500">Mon affectation</div>
                             <div class="font-extrabold text-[#153b2e] mt-0.5 truncate">${myPost ? `Poste ${E(myPost.numero)}` : (isTrackerToday ? 'Traqueur' : 'Non posté')}</div>
-                        </div>
+                        </button>
+                        <button type="button" onclick="subTabs.saison='equipe';go('saison')" class="sheet-alt text-left hover:border-[#235946] cursor-pointer">
+                            <div class="text-[10px] font-bold uppercase text-slate-500">Équipe sur place</div>
+                            <div class="font-extrabold text-[#13251e] mt-0.5">${presentCount} présent(s) · ${assignedCount} posté(s)</div>
+                        </button>
+                        <button type="button" onclick="subTabs.saison='bilan';go('saison')" class="sheet-alt text-left hover:border-[#b85d19] cursor-pointer">
+                            <div class="text-[10px] font-bold uppercase text-slate-500">Saison ${E(s.seasonLabel || '')}</div>
+                            <div class="font-extrabold text-[#b85d19] mt-0.5">${boarCount} sangl. · ${ringCount} bag.</div>
+                        </button>
                     </div>
 
                     <div class="p-3 rounded-2xl bg-[#fef2f2] border-2 border-[#dc2626] space-y-2">
@@ -10599,59 +10657,73 @@ return {
                         ${me ? `<button type="button" onclick="signSafetyFromHunterApp()" class="w-full py-2.5 px-3 rounded-xl font-extrabold text-xs text-white shadow cursor-pointer" style="background:${ack ? '#153b2e' : '#dc2626'}">${ack ? '✓ Signature électronique valide (Présent)' : '✍️ Signer électroniquement (Valider &amp; Présent)'}</button>` : ''}
                     </div>
 
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="subTabs.territoire='map';go('territoire')" class="btn btn-soft text-xs py-2">🗺️ Ouvrir la carte</button>
-                        <button type="button" onclick="subTabs.action='kill';go('action')" class="btn btn-accent text-xs py-2">🎯 Déclarer un tir</button>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                        <button type="button" onclick="subTabs.territoire='map';go('territoire')" class="btn btn-soft text-xs py-2">🗺️ Carte</button>
+                        <button type="button" onclick="subTabs.action='kill';go('action')" class="btn btn-accent text-xs py-2">🎯 Déclarer tir</button>
+                        <button type="button" onclick="subTabs.action='sec';go('action')" class="btn btn-soft text-xs py-2">⚠️ Sécurité</button>
+                        <button type="button" onclick="go('compte')" class="btn btn-soft text-xs py-2">🪪 Mes papiers</button>
                     </div>
                 </div>
 
-                <!-- RUBRIQUE 2 : CONDITIONS MÉTÉO & SÉCURITÉ -->
+                ${homeInteractiveMode !== 'battue' ? `
                 <div class="sheet space-y-2.5" style="border-top:4px solid #b85d19">
                     <div class="rubrique-hdr">
                         <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Rubrique 02 · Terrain &amp; Sécurité</div>
-                            <h2 class="font-display font-extrabold text-base text-[#13251e]">Météo Mosset &amp; Consignes</h2>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Météo locale · Terrain</div>
+                            <h2 class="font-display font-extrabold text-base text-[#13251e]">Météo à ${E(s.weatherCityLabel || 'Mosset (66500)')}</h2>
                         </div>
-                        <button type="button" onclick="subTabs.action='sec';go('action')" class="btn btn-soft text-[11px] py-1 px-2.5">Règles 66</button>
+                        <button type="button" onclick="homeInteractiveMode='battue';renderAll()" class="btn btn-soft text-[11px] py-1 px-2.5">Voir battue →</button>
                     </div>
                     <div id="home-weather-box" class="space-y-1">
                         <div class="text-xs text-slate-500">Chargement de la météo à Mosset...</div>
                     </div>
+                </div>
+                ` : ''}
+
+                <div class="sheet space-y-2.5" style="border-top:4px solid #235946">
+                    <div class="rubrique-hdr">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Infos du jour · Battue</div>
+                            <h2 class="font-display font-extrabold text-base text-[#13251e]">Séance, Consignes &amp; Activité</h2>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="openSeasonBoardModal()" class="btn btn-soft text-[11px] py-1 px-2">Tableau</button>
+                            ${(isChiefAuthenticated() || (me && stripAccents(me.role || '').includes('chef'))) ? `<button type="button" onclick="activeRoleMode='chief';persistHunterSession(me||{id:loggedHunterId,prenom:loggedHunterName,role:'Chef de battue'});go('chef')" class="btn btn-accent text-[11px] py-1 px-2">📋 Carnet</button>` : ''}
+                        </div>
+                    </div>
+
                     <div class="p-2.5 rounded-xl bg-[#fff8f8] border border-[#dc2626]/35 flex items-center justify-between gap-2 text-xs">
                         <div class="min-w-0">
-                            <div class="font-extrabold text-[#b91c1c]">Consigne active :</div>
+                            <div class="font-extrabold text-[#b91c1c]">Consigne de sécurité active :</div>
                             <div class="font-bold text-[#13251e] truncate">${E(safetyText)}</div>
                         </div>
                         <a href="tel:112" class="btn btn-danger text-xs py-1.5 px-2.5 shrink-0">SOS 112</a>
                     </div>
-                </div>
 
-                <!-- RUBRIQUE 3 : SAISON, ÉQUIPE & DOCUMENTS -->
-                <div class="sheet space-y-2.5" style="border-top:4px solid #235946">
-                    <div class="rubrique-hdr">
-                        <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Rubrique 03 · Saison ${E(s.seasonLabel || '')}</div>
-                            <h2 class="font-display font-extrabold text-base text-[#13251e]">Activité &amp; Accès rapides</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                        <div class="sheet-alt">
+                            <div class="text-[10px] font-bold uppercase text-slate-500">Chef de battue</div>
+                            <div class="font-extrabold text-[#13251e] mt-0.5 truncate">${E(chefNameFull)}</div>
+                            <div class="text-[11px] text-slate-600 mt-0.5">${E(panStatusLabel)}</div>
                         </div>
-                        <button type="button" onclick="openSeasonBoardModal()" class="btn btn-soft text-[11px] py-1 px-2.5">Tableau</button>
+                        <div class="sheet-alt">
+                            <div class="text-[10px] font-bold uppercase text-slate-500">Traqueurs actifs</div>
+                            <div class="font-extrabold text-[#153b2e] mt-0.5">${activeTrackersList.length} chien(s) / traqueur(s)</div>
+                            <div class="text-[11px] text-slate-600 truncate">${activeTrackersList.length ? E(trackersNames.join(', ')) : 'Aucun traqueur noté'}</div>
+                        </div>
+                        <div class="sheet-alt">
+                            <div class="text-[10px] font-bold uppercase text-slate-500">Prélèvements séance</div>
+                            <div class="font-extrabold text-[#b85d19] mt-0.5">${todaySessionKills.length} animal(aux)</div>
+                            <div class="text-[11px] text-slate-600 truncate">${todaySessionKills.length ? E(todaySessionKills.map(k => k.sp).join(', ')) : 'Aucun tir déclaré'}</div>
+                        </div>
                     </div>
 
-                    <div class="grid grid-cols-3 gap-2 text-center">
-                        <button type="button" onclick="subTabs.saison='equipe';go('saison')" class="sheet-alt hover:border-[#235946] cursor-pointer">
-                            <div class="text-[10px] font-bold text-slate-500">Présents</div>
-                            <div class="font-display text-lg font-extrabold text-[#153b2e]">${presentCount}</div>
-                        </button>
-                        <button type="button" onclick="subTabs.territoire='posts';go('territoire')" class="sheet-alt hover:border-[#235946] cursor-pointer">
-                            <div class="text-[10px] font-bold text-slate-500">Postes pris</div>
-                            <div class="font-display text-lg font-extrabold text-[#153b2e]">${assignedCount}</div>
-                        </button>
-                        <button type="button" onclick="subTabs.saison='bilan';go('saison')" class="sheet-alt hover:border-[#b85d19] cursor-pointer">
-                            <div class="text-[10px] font-bold text-slate-500">Saison</div>
-                            <div class="font-display text-xs font-extrabold text-[#b85d19] mt-1.5">${boarCount} sangl. · ${ringCount} bag.</div>
-                        </button>
+                    <div class="sheet-alt text-xs space-y-1">
+                        <div class="font-extrabold text-[#153b2e]">📌 Avis &amp; rappel ACCA</div>
+                        <div class="text-slate-700 leading-snug">${E(accaText)}</div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-2 pt-1">
+                    <div class="grid grid-cols-2 gap-2 pt-0.5">
                         <button type="button" onclick="subTabs.saison='bilan';go('saison')" class="sheet-alt text-left hover:border-[#235946] cursor-pointer">
                             <div class="font-extrabold text-xs text-[#13251e]">🏆 Bilan &amp; Classement</div>
                             <div class="text-[11px] text-slate-500">${seasonBattues.length} sortie(s) enregistrée(s)</div>
@@ -10660,18 +10732,10 @@ return {
                             <div class="font-extrabold text-xs text-[#13251e]">🏷️ Bagues ACCA / ONF</div>
                             <div class="text-[11px] text-slate-500">Quota &amp; bracelets restants</div>
                         </button>
-                        <button type="button" onclick="subTabs.saison='equipe';go('saison')" class="sheet-alt text-left hover:border-[#235946] cursor-pointer">
-                            <div class="font-extrabold text-xs text-[#13251e]">👥 Équipe de chasse</div>
-                            <div class="text-[11px] text-slate-500">${(s.hunters || []).length} chasseurs</div>
-                        </button>
-                        <button type="button" onclick="go('compte')" class="sheet-alt text-left hover:border-[#235946] cursor-pointer">
-                            <div class="font-extrabold text-xs text-[#13251e]">🪪 Permis &amp; Documents</div>
-                            <div class="text-[11px] text-slate-500">Permis, assurance &amp; timbre</div>
-                        </button>
                     </div>
 
-                    <div class="pt-1">
-                        <div class="text-[11px] font-extrabold text-[#153b2e] mb-1">Prochains jours de chasse :</div>
+                    <div class="pt-0.5">
+                        <div class="text-[11px] font-extrabold text-[#153b2e] mb-1">Prochains jours de chasse (cliquer pour basculer) :</div>
                         <div class="flex gap-1.5 overflow-x-auto pb-0.5">
                             ${upcomingDays.map(item => {
                                 const active = item.iso === D;
@@ -11198,8 +11262,12 @@ return {
                         <div>• <b>Association :</b> ${E(s.name || 'ACCA MOSSET')} · Saison ${E(s.seasonLabel || '')}</div>
                         <div>• <b>Réseau :</b> ${typeof navigator !== 'undefined' && navigator.onLine === false ? '<span class="text-[#b91c1c] font-bold">Hors ligne (données locales actives)</span>' : '<span class="text-[#153b2e] font-bold">Connecté en temps réel</span>'}</div>
                     </div>
+                    <div class="text-[11px] text-slate-500">• <b>Version appli :</b> <span class="font-extrabold text-[#153b2e]">${E(APP_BUILD_VERSION)}</span></div>
                     <div class="grid grid-cols-2 gap-2 pt-1">
                         <button type="button" onclick="forceSyncFromServer()" class="btn text-xs py-2">🔄 Forcer la synchro</button>
+                        <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent text-xs py-2">⬆️ Mettre à jour l'appli</button>
+                    </div>
+                    <div class="grid grid-cols-1 pt-1">
                         <button type="button" onclick="resetHunterPrefs()" class="btn btn-soft text-xs py-2">Réinitialiser réglages</button>
                     </div>
                     <div class="grid grid-cols-2 gap-2 pt-1">
