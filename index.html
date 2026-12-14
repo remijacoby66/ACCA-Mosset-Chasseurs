@@ -540,7 +540,10 @@
                     <div id="map-top-left-slot" class="flex items-center gap-1.5">
                         <span class="px-3 py-1.5 rounded-xl bg-[#0f2e24]/90 text-white text-xs font-extrabold shadow-md">🗺️ Carte</span>
                     </div>
-                    <button type="button" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md" onclick="locateMe()">📡 GPS</button>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" class="btn btn-accent !py-1.5 !px-2.5 !text-[11px] shadow-md" onclick="isChiefAuthenticated() ? openKillModal() : openHunterKillDeclaration()">🎯 Prélèvement</button>
+                        <button type="button" class="btn btn-soft !py-1.5 !px-2.5 !text-[11px] shadow-md" onclick="locateMe()">📡 GPS</button>
+                    </div>
                 </div>
                 <div id="map-tools-bar" class="hidden absolute left-2.5 right-2.5 bg-[#0f2e24]/95 text-white border border-white/20 rounded-2xl p-2.5 shadow-xl space-y-2" style="top:52px;z-index:1001">
                     <div class="flex items-center justify-between gap-2">
@@ -11931,25 +11934,20 @@ return {
                                 <span class="text-sm font-extrabold">Consignes</span>
                                 <span class="mega-sub">Sécurité &amp; ACCA</span>
                             </button>
-                            <button type="button" onclick="selectHomeRubrique('bagues_acca')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='bagues_acca' ? 'is-active' : ''}">
+                            <button type="button" onclick="window._hunterBaguesTab=window._hunterBaguesTab||'ACCA';selectHomeRubrique('bagues')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${(homeInteractiveMode==='bagues' || homeInteractiveMode==='bagues_acca' || homeInteractiveMode==='bagues_onf') ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">🏷️</span>
-                                <span class="text-sm font-extrabold">Bagues ACCA</span>
-                                <span class="mega-sub">Restants &amp; sangliers</span>
-                            </button>
-                            <button type="button" onclick="selectHomeRubrique('bagues_onf')" class="home-mega-tab tab-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='bagues_onf' ? 'is-active' : ''}">
-                                <span class="mega-ico !text-2xl">🌲</span>
-                                <span class="text-sm font-extrabold">Bagues ONF</span>
-                                <span class="mega-sub">Restants &amp; sangliers</span>
+                                <span class="text-sm font-extrabold">Bagues ACCA / ONF</span>
+                                <span class="mega-sub">Tableaux restants</span>
                             </button>
                             <button type="button" onclick="selectHomeRubrique('historique')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">📚</span>
                                 <span class="text-sm font-extrabold">Historique</span>
                                 <span class="mega-sub">Battues passées</span>
                             </button>
-                            <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab tab-amber col-span-2 sm:col-span-3 !min-h-[70px] !py-2 !px-3 ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab tab-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">🏆</span>
                                 <span class="text-sm font-extrabold">Tableau de chasse</span>
-                                <span class="mega-sub">Sangliers, cervidés &amp; classement des chasseurs</span>
+                                <span class="mega-sub">Sangliers &amp; classement</span>
                             </button>
                         </div>
 
@@ -11998,33 +11996,45 @@ return {
 
                     <div id="home-rubrique-content"></div>
                     ${homeInteractiveMode !== 'overview' ? `
-                        ${(homeInteractiveMode === 'bagues_acca' || homeInteractiveMode === 'bagues_onf') ? (() => {
-                            const modeLabel = homeInteractiveMode === 'bagues_onf' ? 'ONF' : 'ACCA';
-                            const rows = getHunterTagsBreakdown(modeLabel);
+                        ${(homeInteractiveMode === 'bagues' || homeInteractiveMode === 'bagues_acca' || homeInteractiveMode === 'bagues_onf') ? (() => {
+                            const activeTab = (window._hunterBaguesTab === 'ONF' || homeInteractiveMode === 'bagues_onf') ? 'ONF' : 'ACCA';
+                            const accaRows = getHunterTagsBreakdown('ACCA');
+                            const onfRows = getHunterTagsBreakdown('ONF');
+                            const remAcca = accaRows.reduce((acc, r) => acc + r.rem, 0);
+                            const remOnf = onfRows.reduce((acc, r) => acc + r.rem, 0);
+                            const rows = activeTab === 'ONF' ? onfRows : accaRows;
                             const boarTotal = getHunterBoarSeasonTotal();
-                            const totalRem = rows.reduce((acc, r) => acc + r.rem, 0);
                             return `
-                            <div class="sheet space-y-2.5" style="border-top:4px solid ${modeLabel === 'ONF' ? '#b85d19' : '#153b2e'}">
+                            <div class="sheet space-y-3" style="border-top:4px solid ${activeTab === 'ONF' ? '#b85d19' : '#153b2e'}">
                                 <div class="rubrique-hdr">
                                     <div>
                                         <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Plan de chasse · Saison ${E(s.seasonLabel || '2026-2027')}</div>
-                                        <div class="font-display font-extrabold text-base text-[#13251e]">🏷️ Bagues ${E(modeLabel)}</div>
+                                        <div class="font-display font-extrabold text-base text-[#13251e]">🏷️ Bagues ACCA &amp; ONF</div>
                                     </div>
                                     <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
                                 </div>
+
+                                <!-- Deux tableaux cliquables ACCA / ONF -->
                                 <div class="grid grid-cols-2 gap-2">
-                                    <div class="p-3 rounded-2xl bg-[#fffaf3] border-2 border-[#e6cfb3]">
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#9a470e]">🐗 Total sangliers tués</div>
-                                        <div class="font-display font-extrabold text-xl text-[#b85d19] mt-0.5">${boarTotal}</div>
-                                        <div class="text-[10px] text-slate-600">Saison en cours</div>
-                                    </div>
-                                    <div class="p-3 rounded-2xl bg-[#f4f8f5] border-2 border-[#c8ddd2]">
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#153b2e]">🎟️ Bagues ${E(modeLabel)} restantes</div>
-                                        <div class="font-display font-extrabold text-xl text-[#153b2e] mt-0.5">${totalRem}</div>
-                                        <div class="text-[10px] text-slate-600">Toutes espèces confondues</div>
-                                    </div>
+                                    <button type="button" onclick="window._hunterBaguesTab='ACCA';homeInteractiveMode='bagues';renderAll()" class="p-3 rounded-2xl text-left cursor-pointer transition-all border-2 ${activeTab === 'ACCA' ? 'bg-[#153b2e] text-white border-[#153b2e] shadow-md' : 'bg-[#f4fbf7] text-[#153b2e] border-[#b7decb] hover:bg-emerald-50'}">
+                                        <div class="text-[10px] font-extrabold uppercase tracking-wider ${activeTab === 'ACCA' ? 'text-emerald-200' : 'text-[#235946]'}">🏷️ Tableau ACCA</div>
+                                        <div class="font-display font-extrabold text-xl mt-0.5">${remAcca} <span class="text-xs font-bold">restante(s)</span></div>
+                                        <div class="text-[10px] ${activeTab === 'ACCA' ? 'text-emerald-100' : 'text-slate-600'}">Cliquer pour voir le détail</div>
+                                    </button>
+                                    <button type="button" onclick="window._hunterBaguesTab='ONF';homeInteractiveMode='bagues';renderAll()" class="p-3 rounded-2xl text-left cursor-pointer transition-all border-2 ${activeTab === 'ONF' ? 'bg-[#b85d19] text-white border-[#9a470e] shadow-md' : 'bg-[#fff9f2] text-[#9a470e] border-[#f2cfa8] hover:bg-amber-50'}">
+                                        <div class="text-[10px] font-extrabold uppercase tracking-wider ${activeTab === 'ONF' ? 'text-amber-100' : 'text-[#b85d19]'}">🌲 Tableau ONF</div>
+                                        <div class="font-display font-extrabold text-xl mt-0.5">${remOnf} <span class="text-xs font-bold">restante(s)</span></div>
+                                        <div class="text-[10px] ${activeTab === 'ONF' ? 'text-amber-100' : 'text-slate-600'}">Cliquer pour voir le détail</div>
+                                    </button>
                                 </div>
+
+                                <div class="p-2.5 rounded-2xl bg-[#fffaf3] border border-[#e6cfb3] flex items-center justify-between gap-2 text-xs">
+                                    <span class="font-extrabold text-[#9a470e]">🐗 Sangliers prélevés (saison)</span>
+                                    <span class="px-2.5 py-0.5 rounded-xl bg-[#b85d19] text-white font-extrabold">${boarTotal}</span>
+                                </div>
+
                                 <div class="space-y-1.5">
+                                    <div class="text-xs font-extrabold ${activeTab === 'ONF' ? 'text-[#b85d19]' : 'text-[#153b2e]'}">Détail du tableau ${E(activeTab)} :</div>
                                     ${rows.length ? rows.map(r => `
                                         <div class="sheet-alt flex items-center justify-between gap-2 text-xs">
                                             <div class="min-w-0">
@@ -12143,9 +12153,10 @@ return {
                     <!-- Carte d'aperçu de la zone + infos complémentaires de battue -->
                     <div class="sheet space-y-2.5">
                         <div class="rubrique-hdr">
-                            <div>
+                            <div class="min-w-0">
                                 <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Repérage terrain</div>
-                                <div class="font-display font-extrabold text-base text-[#13251e]">🗺️ Zone : ${E(zoneLabel)}</div>
+                                <div class="font-display font-extrabold text-base text-[#13251e] truncate">🗺️ Zone : ${E(zoneLabel)}</div>
+                                <div class="text-xs font-extrabold text-[#b85d19] mt-0.5 truncate">📍 Mon poste : ${E(myPostLabel)}</div>
                             </div>
                             <button type="button" onclick="go('territoire')" class="btn btn-soft text-xs py-1 px-2.5">Plein écran →</button>
                         </div>
