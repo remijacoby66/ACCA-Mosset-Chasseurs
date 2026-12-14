@@ -6484,6 +6484,275 @@
             };
         }
 
+        
+        function inferSpeciesFromCodeOrLabel(rawCode = '', rawSpecies = '') {
+            const cUp = String(rawCode || '').trim().toUpperCase();
+            const spNorm = stripAccents(rawSpecies || '');
+            if (spNorm.includes('sanglier') || cUp === 'B' || cUp === 'SAN' || cUp === 'SANGLIER') {
+                return { sp: 'Sanglier', code: '' };
+            }
+            const codeMap = {
+                'CEM': 'Cerf',
+                'CEF': 'Biche',
+                'CEJ': 'Daguet',
+                'CEI': 'Cerf élaphe indéterminé',
+                'CHI': 'Brocard'
+            };
+            if (codeMap[cUp]) {
+                return { sp: codeMap[cUp], code: cUp };
+            }
+            for (const [label, code] of ANI) {
+                if (stripAccents(label) === spNorm || (spNorm && stripAccents(label).includes(spNorm))) {
+                    return { sp: label, code: code || '' };
+                }
+            }
+            if (spNorm.includes('biche')) return { sp: 'Biche', code: 'CEF' };
+            if (spNorm.includes('daguet')) return { sp: 'Daguet', code: 'CEJ' };
+            if (spNorm.includes('faon')) return { sp: 'Faon', code: 'CEJ' };
+            if (spNorm.includes('cerf')) return { sp: 'Cerf', code: 'CEM' };
+            if (spNorm.includes('chevrette')) return { sp: 'Chevrette', code: 'CHI' };
+            if (spNorm.includes('chevrillard')) return { sp: 'Chevrillard', code: 'CHI' };
+            if (spNorm.includes('chevreuil') || spNorm.includes('brocard')) return { sp: 'Brocard', code: 'CHI' };
+            return { sp: String(rawSpecies || cUp || 'Sanglier').trim() || 'Sanglier', code: cUp };
+        }
+
+        function parseDelimitedStatsRows(text) {
+            const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            if (!lines.length) return [];
+            const delim = lines[0].includes(';') ? ';' : (lines[0].includes('\t') ? '\t' : ',');
+            const rows = lines.map(l => l.split(delim).map(cell => cell.replace(/^"|"$/g, '').trim()));
+            const firstLower = rows[0].map(c => stripAccents(c));
+            const hasHeader = firstLower.some(c =>
+                ['espece', 'categorie', 'catégorie', 'gibier', 'code', 'quantite', 'quantité', 'nombre', 'total', 'tue', 'tué', 'date', 'tireur', 'poste', 'poids'].some(k => c.includes(k))
+            );
+            return hasHeader ? rows.slice(1) : rows;
+        }
+
+        function importStatsFile(inp, mode = 'category') {
+            const f = inp && inp.files && inp.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => {
+                try {
+                    const rawText = String(ev.target.result || '').trim();
+                    if (!rawText) {
+                        alert('Le fichier sélectionné est vide.');
+                        return;
+                    }
+                    if (!Array.isArray(s.kills)) s.kills = [];
+                    let addedCount = 0;
+                    let addedCombinedTotal = 0;
+
+                    if (rawText.startsWith('{') || rawText.startsWith('[')) {
+                        const parsed = JSON.parse(rawText);
+                        if (mode === 'combined') {
+                            const totalVal = typeof parsed === 'number'
+                                ? parsed
+                                : Number(parsed?.combinedTotal ?? parsed?.total ?? parsed?.allGameTotal ?? parsed?.boarSeasonTotal ?? 0);
+                            if (!Number.isFinite(totalVal) || totalVal < 0) {
+                                alert('Total confondu invalide dans le fichier JSON.');
+                                return;
+                            }
+                            const currentDeclared = s.kills.length;
+                            const needed = Math.max(0, Math.round(totalVal) - currentDeclared);
+                            for (let i = 0; i < needed; i++) {
+                                s.kills.push({
+                                    id: 'k_imp_comb_' + Date.now() + '_' + i,
+                                    date: D,
+                                    session: SESS,
+                                    sp: 'Sanglier',
+                                    code: '',
+                                    src: 'B',
+                                    tireur: 'Import total confondu',
+                                    poste: '',
+                                    posteId: '',
+                                    w: '',
+                                    br: '',
+                                    importedCombined: true
+                                });
+                                addedCount++;
+                            }
+                            addedCombinedTotal = Math.round(totalVal);
+                        } else {
+                            const entries = Array.isArray(parsed)
+                                ? parsed
+                                : (Array.isArray(parsed?.kills) ? parsed.kills : (Array.isArray(parsed?.stats) ? parsed.stats : (parsed?.categories && typeof parsed.categories === 'object' ? Object.entries(parsed.categories).map(([categorie, count]) => ({ categorie, count })) : [])));
+                            entries.forEach((item, idx) => {
+                                if (!item) return;
+                                const qty = Math.max(1, parseInt(item.count ?? item.total ?? item.quantite ?? item.quantité ?? item.qte ?? item.nb ?? 1, 10) || 1);
+                                const inferred = inferSpeciesFromCodeOrLabel(item.code || item.tag || '', item.sp || item.espece || item.espèce || item.categorie || item.catégorie || item.gibier || '');
+                                const isBoar = inferred.sp === 'Sanglier';
+                                const rowDate = String(item.date || D).slice(0, 10) || D;
+                                const rowSess = (String(item.session || SESS) === '2') ? '2' : '1';
+                                const rowSrc = isBoar ? 'B' : ((String(item.src || 'A').toUpperCase() === 'O') ? 'O' : 'A');
+                                for (let c = 0; c < qty; c++) {
+                                    s.kills.push({
+                                        id: 'k_imp_' + Date.now() + '_' + idx + '_' + c,
+                                        date: rowDate,
+                                        session: rowSess,
+                                        sp: inferred.sp,
+                                        code: isBoar ? '' : (item.code || inferred.code || ''),
+                                        src: rowSrc,
+                                        tireur: String(item.tireur || item.chasseur || 'Import statistiques').trim(),
+                                        poste: String(item.poste || '').trim(),
+                                        posteId: String(item.posteId || '').trim(),
+                                        w: String(item.w ?? item.poids ?? '').trim(),
+                                        br: String(item.br ?? item.bracelet ?? '').trim()
+                                    });
+                                    addedCount++;
+                                }
+                            });
+                        }
+                    } else {
+                        const rows = parseDelimitedStatsRows(rawText);
+                        if (!rows.length) {
+                            alert('Aucune ligne exploitable trouvée dans ce fichier.');
+                            return;
+                        }
+                        if (mode === 'combined') {
+                            let sumAll = 0;
+                            rows.forEach(cols => {
+                                if (!cols.length) return;
+                                const numericCandidates = cols.map(v => Number(String(v || '').replace(/\s+/g, '').replace(',', '.'))).filter(n => Number.isFinite(n) && n > 0);
+                                if (numericCandidates.length) {
+                                    sumAll += Math.round(numericCandidates[numericCandidates.length - 1]);
+                                }
+                            });
+                            const currentDeclared = s.kills.length;
+                            const needed = Math.max(0, sumAll - currentDeclared);
+                            for (let i = 0; i < needed; i++) {
+                                s.kills.push({
+                                    id: 'k_imp_comb_' + Date.now() + '_' + i,
+                                    date: D,
+                                    session: SESS,
+                                    sp: 'Sanglier',
+                                    code: '',
+                                    src: 'B',
+                                    tireur: 'Import total confondu',
+                                    poste: '',
+                                    posteId: '',
+                                    w: '',
+                                    br: '',
+                                    importedCombined: true
+                                });
+                                addedCount++;
+                            }
+                            addedCombinedTotal = sumAll;
+                        } else {
+                            rows.forEach((cols, rIdx) => {
+                                if (!cols.length) return;
+                                const c0 = cols[0] || '';
+                                const c1 = cols[1] || '';
+                                const c2 = cols[2] || '';
+                                const c3 = cols[3] || '';
+                                const c4 = cols[4] || '';
+                                const qtyRaw = [c2, c1, c3].find(v => /^\d+$/.test(String(v || '').trim()));
+                                const qty = qtyRaw ? Math.max(1, parseInt(qtyRaw, 10)) : 1;
+                                const inferred = inferSpeciesFromCodeOrLabel(
+                                    /^[A-Z]{2,4}$/.test(c1.trim()) ? c1.trim() : '',
+                                    c0 || c1
+                                );
+                                const isBoar = inferred.sp === 'Sanglier';
+                                const rowDate = /^\d{4}-\d{2}-\d{2}$/.test(c3.trim()) ? c3.trim() : D;
+                                const rowSess = (String(c4 || SESS).trim() === '2') ? '2' : '1';
+                                const rowSrc = isBoar ? 'B' : 'A';
+                                for (let n = 0; n < qty; n++) {
+                                    s.kills.push({
+                                        id: 'k_imp_' + Date.now() + '_' + rIdx + '_' + n,
+                                        date: rowDate,
+                                        session: rowSess,
+                                        sp: inferred.sp,
+                                        code: isBoar ? '' : inferred.code,
+                                        src: rowSrc,
+                                        tireur: 'Import statistiques',
+                                        poste: '',
+                                        posteId: '',
+                                        w: '',
+                                        br: ''
+                                    });
+                                    addedCount++;
+                                }
+                            });
+                        }
+                    }
+
+                    const boarTotalDeclared = (s.kills || []).filter(k => k && stripAccents(k.sp || '').includes('sanglier')).length;
+                    s.boarSeasonTotal = Math.max(Number(s.boarSeasonTotal) || 0, boarTotalDeclared);
+                    saveState();
+                    renderAll();
+                    const msgText = mode === 'combined'
+                        ? `✓ Statistiques confondues importées (${addedCombinedTotal} animal/animaux au total, +${addedCount} entrée(s) ajoutée(s)).`
+                        : `✓ Statistiques par catégorie importées (+${addedCount} prélèvement(s) ajouté(s)).`;
+                    if ($('stats-import-msg')) $('stats-import-msg').textContent = msgText;
+                    if ($('json-import-msg')) $('json-import-msg').textContent = msgText;
+                    alert(msgText);
+                } catch (err) {
+                    alert('Impossible de lire ce fichier de statistiques (JSON, CSV ou TXT).');
+                }
+                if (inp) inp.value = '';
+            };
+            r.readAsText(f);
+        }
+
+        function importEssentialChiefDataFile(inp, scope = 'all') {
+            const f = inp && inp.files && inp.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => {
+                try {
+                    const parsed = JSON.parse(String(ev.target.result || ''));
+                    if (!parsed || typeof parsed !== 'object') {
+                        alert('Fichier JSON invalide.');
+                        return;
+                    }
+                    const importedKills = Array.isArray(parsed.kills) ? parsed.kills.filter(Boolean) : [];
+                    if (scope === 'stats') {
+                        if (importedKills.length) {
+                            s.kills = [...(Array.isArray(s.kills) ? s.kills : []), ...importedKills];
+                        }
+                        if (typeof parsed.boarSeasonTotal === 'number') {
+                            s.boarSeasonTotal = parsed.boarSeasonTotal;
+                        }
+                        if (Array.isArray(parsed.tags)) {
+                            s.tags = parsed.tags.filter(Boolean);
+                        }
+                    } else if (scope === 'equipe') {
+                        if (Array.isArray(parsed.hunters)) s.hunters = parsed.hunters.filter(Boolean);
+                    } else if (scope === 'territoire') {
+                        if (Array.isArray(parsed.zones)) s.zones = parsed.zones.filter(Boolean);
+                        if (Array.isArray(parsed.postes)) s.postes = parsed.postes.filter(Boolean);
+                        if (Array.isArray(parsed.mossetPts) && parsed.mossetPts.length >= 3) s.mossetPts = parsed.mossetPts;
+                    } else if (scope === 'carnets') {
+                        if (parsed.battues && typeof parsed.battues === 'object') {
+                            s.battues = { ...(s.battues || {}), ...parsed.battues };
+                        }
+                        if (importedKills.length) {
+                            s.kills = [...(Array.isArray(s.kills) ? s.kills : []), ...importedKills];
+                        }
+                    } else {
+                        const nextState = normalizeImportedBackup(parsed);
+                        if (!nextState) {
+                            alert('Données essentielles invalides.');
+                            return;
+                        }
+                        s = nextState;
+                    }
+                    saveState();
+                    renderLoginSelect();
+                    syncMapLayers();
+                    renderAll();
+                    const doneMsg = '✓ Importation réussie dans l’espace chef de battue.';
+                    if ($('stats-import-msg')) $('stats-import-msg').textContent = doneMsg;
+                    if ($('json-import-msg')) $('json-import-msg').textContent = doneMsg;
+                    alert(doneMsg);
+                } catch (err) {
+                    alert('Format JSON non reconnu pour cet import.');
+                }
+                if (inp) inp.value = '';
+            };
+            r.readAsText(f);
+        }
+
         function importAdminJsonBackup(inp) {
             const f = inp.files && inp.files[0];
             if (!f) return;
@@ -10988,6 +11257,25 @@
                                 </div>
                             </div>
                         </div>
+
+                            <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e">
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Statistiques &amp; Prélèvements</div>
+                                    <div class="font-display font-extrabold text-sm text-[#13251e]">📥 Importer le fichier des statistiques</div>
+                                    <div class="text-[11px] text-slate-500 mt-0.5">Importez par catégorie / espèce (CSV, TXT ou JSON) ou un total confondu sangliers + cervidés.</div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <label class="btn text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case">
+                                        📊 Par catégorie / espèce
+                                        <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" class="hidden" onchange="importStatsFile(this,'category')">
+                                    </label>
+                                    <label class="btn btn-accent text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case">
+                                        🐗 Total confondu (tout ensemble)
+                                        <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" class="hidden" onchange="importStatsFile(this,'combined')">
+                                    </label>
+                                </div>
+                                <div id="stats-import-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
+                            </div>
                     `;
                 } else if (cTab === 'histo') {
                     const hasSessionActivity = (d, sn) => {
@@ -11253,17 +11541,43 @@
                                 </div>
                             </details>
 
-                            <details class="sheet" ${regSec === 'donnees' ? 'open' : ''}>
+                            <details class="sheet" ${regSec === 'donnees' ? 'open' : ''} style="border-top:4px solid #153b2e">
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
-                                    <span>☁️ Données &amp; Sauvegarde</span>
+                                    <span>☁️ Données, Imports Essentiels &amp; Sauvegarde</span>
                                     <span class="text-xs text-[#235946]">Appuyer pour ouvrir</span>
                                 </summary>
-                                <div class="pt-3 space-y-2">
+                                <div class="pt-3 space-y-3">
                                     <div class="grid grid-cols-2 gap-2">
                                         <button type="button" onclick="forceSyncFromServer()" class="btn text-xs py-2">🔄 Forcer la synchro</button>
                                         <button type="button" onclick="resetHunterPrefs()" class="btn btn-soft text-xs py-2">Réinitialiser réglages</button>
-                                        <label class="btn btn-soft text-xs py-2 text-center cursor-pointer !m-0 !normal-case">📥 Importer .json<input type="file" accept=".json,application/json" class="hidden" onchange="importAdminJsonBackup(this)"></label>
+                                        <label class="btn btn-soft text-xs py-2 text-center cursor-pointer !m-0 !normal-case">📥 Sauvegarde complète .json<input type="file" accept=".json,application/json" class="hidden" onchange="importAdminJsonBackup(this)"></label>
                                         <button type="button" onclick="exportHunterJsonBackup()" class="btn btn-soft text-xs py-2">📤 Exporter .json</button>
+                                    </div>
+
+                                    <div class="sheet-alt space-y-2">
+                                        <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Importation des données essentielles · Espace Chef de battue</div>
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                            <label class="btn btn-soft text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case">
+                                                📊 Stats par catégorie (CSV/JSON)
+                                                <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" class="hidden" onchange="importStatsFile(this,'category')">
+                                            </label>
+                                            <label class="btn btn-soft text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case">
+                                                🐗 Stats total confondu
+                                                <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" class="hidden" onchange="importStatsFile(this,'combined')">
+                                            </label>
+                                            <label class="btn btn-soft text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case">
+                                                👥 Équipe &amp; chasseurs (.json)
+                                                <input type="file" accept=".json,application/json" class="hidden" onchange="importEssentialChiefDataFile(this,'equipe')">
+                                            </label>
+                                            <label class="btn btn-soft text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case">
+                                                🗺️ Zones &amp; postes (.json)
+                                                <input type="file" accept=".json,application/json" class="hidden" onchange="importEssentialChiefDataFile(this,'territoire')">
+                                            </label>
+                                            <label class="btn btn-soft text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case sm:col-span-2">
+                                                📋 Carnets &amp; séances de battue (.json)
+                                                <input type="file" accept=".json,application/json" class="hidden" onchange="importEssentialChiefDataFile(this,'carnets')">
+                                            </label>
+                                        </div>
                                     </div>
                                     <div id="json-import-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
                                 </div>
