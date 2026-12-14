@@ -6568,7 +6568,7 @@
             catMap.forEach(entry => {
                 lines.push(`${entry.categorie};${entry.code};${entry.count}`);
             });
-            triggerDownloadFile(`stats-par-categorie-${D}.csv`, lines.join('\n'), 'text/csv;charset=utf-8');
+            triggerDownloadFile(`stats-par-categorie-${D}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
             const msg = `✓ Fichier des statistiques par catégorie exporté (${D}).`;
             if ($('stats-export-msg')) $('stats-export-msg').textContent = msg;
             if ($('data-export-msg')) $('data-export-msg').textContent = msg;
@@ -6588,51 +6588,101 @@
                 `Cervides / autres declares;${cervidDeclared}`,
                 `Total lignes de tir enregistrees;${kills.length}`
             ];
-            triggerDownloadFile(`stats-total-confondu-${D}.csv`, lines.join('\n'), 'text/csv;charset=utf-8');
+            triggerDownloadFile(`stats-total-confondu-${D}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
             const msg = `✓ Fichier du total confondu exporté (${combinedTotal} au total).`;
             if ($('stats-export-msg')) $('stats-export-msg').textContent = msg;
             if ($('data-export-msg')) $('data-export-msg').textContent = msg;
         }
 
+        function csvEscapeCell(val) {
+            const str = String(val ?? '').replace(/[\r\n]+/g, ' ').trim();
+            if (/[;"\n]/.test(str)) {
+                return `"${str.replace(/"/g, '""')}"`;
+            }
+            return str;
+        }
+
         function exportEssentialChiefDataFile(scope = 'all') {
             if (scope === 'stats') {
-                const payload = {
-                    exportedAt: new Date().toISOString(),
-                    seasonLabel: s.seasonLabel || '',
-                    boarSeasonTotal: Number(s.boarSeasonTotal) || 0,
-                    tags: Array.isArray(s.tags) ? s.tags : [],
-                    kills: Array.isArray(s.kills) ? s.kills : []
-                };
-                triggerDownloadFile(`statistiques-completes-${D}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+                const kills = Array.isArray(s.kills) ? s.kills.filter(Boolean) : [];
+                const lines = ['Date;Seance;Espece;Code;Origine;Tireur;Poste;Poids;Bracelet'];
+                kills.forEach(k => {
+                    lines.push([
+                        k.date || '',
+                        k.session === '2' ? 'Apres-midi' : 'Matin',
+                        k.sp || '',
+                        k.code || '',
+                        k.src || '',
+                        k.tireur || '',
+                        k.poste || '',
+                        k.w || '',
+                        k.br || ''
+                    ].map(csvEscapeCell).join(';'));
+                });
+                triggerDownloadFile(`statistiques-completes-${D}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
             } else if (scope === 'equipe') {
-                const payload = {
-                    exportedAt: new Date().toISOString(),
-                    commune: s.commune || '',
-                    hunters: Array.isArray(s.hunters) ? s.hunters : []
-                };
-                triggerDownloadFile(`equipe-chasseurs-${D}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+                const hunters = Array.isArray(s.hunters) ? s.hunters.filter(Boolean) : [];
+                const lines = ['Prenom;Nom;Role;Telephone;Permis;Identifiant;Email;Adresse'];
+                hunters.forEach(h => {
+                    const pInfo = getPermitInfo(h);
+                    lines.push([
+                        h.prenom || '',
+                        h.nom || '',
+                        h.role || '',
+                        h.telephone || '',
+                        pInfo.numero || '',
+                        getHunterLoginId(h) || '',
+                        h.email || '',
+                        h.adresse || ''
+                    ].map(csvEscapeCell).join(';'));
+                });
+                triggerDownloadFile(`equipe-chasseurs-${D}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
             } else if (scope === 'territoire') {
-                const payload = {
-                    exportedAt: new Date().toISOString(),
-                    commune: s.commune || '',
-                    mossetPts: Array.isArray(s.mossetPts) ? s.mossetPts : [],
-                    zones: Array.isArray(s.zones) ? s.zones : [],
-                    postes: Array.isArray(s.postes) ? s.postes : []
-                };
-                triggerDownloadFile(`zones-postes-${D}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+                const zonesById = new Map((s.zones || []).map(z => [String(z.id), z.nom || '']));
+                const postes = Array.isArray(s.postes) ? s.postes.filter(Boolean) : [];
+                const lines = ['Poste;Nom;Zone_principale;Zone_secondaire;Latitude;Longitude'];
+                postes.forEach(p => {
+                    const z1 = zonesById.get(String(p.zoneId || '')) || '';
+                    const z2 = zonesById.get(String(p.zone2Id || '')) || '';
+                    lines.push([
+                        p.numero || '',
+                        p.nom || '',
+                        z1,
+                        z2,
+                        p.lat ?? '',
+                        p.lng ?? ''
+                    ].map(csvEscapeCell).join(';'));
+                });
+                triggerDownloadFile(`zones-postes-${D}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
             } else if (scope === 'carnets') {
-                const payload = {
-                    exportedAt: new Date().toISOString(),
-                    commune: s.commune || '',
-                    battues: s.battues && typeof s.battues === 'object' ? s.battues : {},
-                    kills: Array.isArray(s.kills) ? s.kills : []
-                };
-                triggerDownloadFile(`carnets-battues-${D}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+                const lines = ['Date;Seance;Secteur;Chef_de_battue;Debut_traque;Fin_traque;Cloture;Consignes'];
+                const battuesObj = s.battues && typeof s.battues === 'object' ? s.battues : {};
+                Object.keys(battuesObj).sort().forEach(dateKey => {
+                    const dayRec = battuesObj[dateKey] || {};
+                    const sessionsObj = dayRec.sessions && typeof dayRec.sessions === 'object' ? dayRec.sessions : {};
+                    ['1', '2'].forEach(sn => {
+                        const sessObj = sessionsObj[sn];
+                        if (!sessObj) return;
+                        const zObj = (s.zones || []).find(z => String(z.id) === String(sessObj.zoneId || ''));
+                        const secteurLabel = (zObj && zObj.nom) || sessObj.secteur || '';
+                        lines.push([
+                            dateKey,
+                            sn === '2' ? 'Apres-midi' : 'Matin',
+                            secteurLabel,
+                            sessObj.chefBattue || '',
+                            sessObj.heureDebutTraque || '',
+                            sessObj.heureFinTraque || '',
+                            sessObj.heureCloture || '',
+                            sessObj.consignes || ''
+                        ].map(csvEscapeCell).join(';'));
+                    });
+                });
+                triggerDownloadFile(`carnets-battues-${D}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
             } else {
                 exportHunterJsonBackup();
                 return;
             }
-            const msg = `✓ Fichier d’export (${scope}) téléchargé.`;
+            const msg = `✓ Fichier CSV (${scope}) téléchargé.`;
             if ($('data-export-msg')) $('data-export-msg').textContent = msg;
         }
 
@@ -11767,26 +11817,30 @@
                                     <div class="grid grid-cols-2 gap-2">
                                         <button type="button" onclick="forceSyncFromServer()" class="btn text-xs py-2">🔄 Forcer la synchro</button>
                                         <button type="button" onclick="resetHunterPrefs()" class="btn btn-soft text-xs py-2">Réinitialiser réglages</button>
-                                        <button type="button" onclick="exportHunterJsonBackup()" class="btn btn-soft text-xs py-2 sm:col-span-2">📤 Exporter sauvegarde complète</button>
+                                        <button type="button" onclick="exportHunterJsonBackup()" class="btn btn-soft text-xs py-2 text-center">📤 Exporter sauvegarde</button>
+                                        <label class="btn btn-soft text-xs py-2 text-center cursor-pointer !m-0 !normal-case">📥 Importer sauvegarde JSON<input type="file" accept=".json,application/json" class="hidden" onchange="importAdminJsonBackup(this)"></label>
                                     </div>
 
                                     <div class="sheet-alt space-y-2">
-                                        <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Exportation des données essentielles · Espace Chef de battue</div>
+                                        <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Exportation CSV (ouvrable sur téléphone) · Espace Chef de battue</div>
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                             <button type="button" onclick="exportStatsByCategoryFile()" class="btn btn-soft text-xs py-2 px-2.5 text-center">
-                                                📊 Exporter stats par catégorie
+                                                📊 Exporter stats par catégorie (.csv)
                                             </button>
                                             <button type="button" onclick="exportStatsCombinedFile()" class="btn btn-soft text-xs py-2 px-2.5 text-center">
-                                                🐗 Exporter stats total confondu
+                                                🐗 Exporter stats total confondu (.csv)
+                                            </button>
+                                            <button type="button" onclick="exportEssentialChiefDataFile('stats')" class="btn btn-soft text-xs py-2 px-2.5 text-center">
+                                                🎯 Exporter détail des prélèvements (.csv)
                                             </button>
                                             <button type="button" onclick="exportEssentialChiefDataFile('equipe')" class="btn btn-soft text-xs py-2 px-2.5 text-center">
-                                                👥 Exporter équipe &amp; chasseurs
+                                                👥 Exporter équipe &amp; chasseurs (.csv)
                                             </button>
                                             <button type="button" onclick="exportEssentialChiefDataFile('territoire')" class="btn btn-soft text-xs py-2 px-2.5 text-center">
-                                                🗺️ Exporter zones &amp; postes
+                                                🗺️ Exporter zones &amp; postes (.csv)
                                             </button>
-                                            <button type="button" onclick="exportEssentialChiefDataFile('carnets')" class="btn btn-soft text-xs py-2 px-2.5 text-center sm:col-span-2">
-                                                📋 Exporter carnets &amp; séances de battue
+                                            <button type="button" onclick="exportEssentialChiefDataFile('carnets')" class="btn btn-soft text-xs py-2 px-2.5 text-center">
+                                                📋 Exporter carnets &amp; séances (.csv)
                                             </button>
                                         </div>
                                     </div>
