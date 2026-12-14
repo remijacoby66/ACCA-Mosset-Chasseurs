@@ -11096,6 +11096,14 @@ return {
             }, 80);
         }
 
+
+        function isHunterOnActiveCommune(h) {
+            if (!h) return false;
+            const activeComm = s.commune || MOSSET_COMMUNE_LABEL;
+            if (!h.commune) return isMossetLabel(activeComm);
+            return stripAccents(h.commune) === stripAccents(activeComm);
+        }
+
         function renderAll() {
             applyVisualPreferences();
             updateLoginVisibility();
@@ -11199,7 +11207,7 @@ return {
                 : (isTrackerToday ? 'Traqueur' : 'Non encore attribué');
 
             const commTeamList = (s.hunters || [])
-                .filter(h => h && isOnActiveCommune(h))
+                .filter(h => h && isHunterOnActiveCommune(h))
                 .slice()
                 .sort((a, b) => hn(a).localeCompare(hn(b), 'fr', { sensitivity: 'base' }));
             window._hunterCommTeamCache = commTeamList.map(h => ({
