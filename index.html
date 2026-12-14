@@ -11216,7 +11216,185 @@ return {
             }));
 
             const chiefNameFull = sd.chefBattue || hn((s.hunters || []).find(h => stripAccents(h.role || '').includes('chef'))) || 'Non renseigné';
-            $('v-accueil').innerHTML = `
+            $('v-accueil').innerHTML = isChefNow ? `
+                <div class="sheet space-y-3" style="border-top:4px solid #153b2e">
+                    <div class="rubrique-hdr">
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Mode Chef de battue · ${E(s.commune || 'Mosset (66500)')}</div>
+                            <h2 class="font-display font-extrabold text-base sm:text-lg text-[#13251e] break-words">Bonjour ${me ? E(me.prenom || hn(me)) : 'Chef de battue'} · ${fd(D)} (${sessLabel(SESS)})</h2>
+                        </div>
+                        <button type="button" onclick="go('carnet')" class="btn text-xs py-2 px-3 shrink-0">📋 Console Chef →</button>
+                    </div>
+
+                    <div class="home-mega-grid">
+                        <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="home-mega-tab ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
+                            <span class="mega-ico">⚡</span>
+                            <span>Essentiel</span>
+                            <span class="mega-sub">Jour &amp; postes</span>
+                        </button>
+                        <button type="button" onclick="homeInteractiveMode='meteo';renderAll()" class="home-mega-tab tab-amber ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
+                            <span class="mega-ico">🌤️</span>
+                            <span>Météo</span>
+                            <span class="mega-sub">Vent &amp; prévisions</span>
+                        </button>
+                        <button type="button" onclick="homeInteractiveMode='battue';renderAll()" class="home-mega-tab ${homeInteractiveMode==='battue' ? 'is-active' : ''}">
+                            <span class="mega-ico">🐗</span>
+                            <span>Battue &amp; Bagues</span>
+                            <span class="mega-sub">ACCA &amp; ONF</span>
+                        </button>
+                        <button type="button" onclick="homeInteractiveMode='historique';renderAll()" class="home-mega-tab tab-amber ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
+                            <span class="mega-ico">📜</span>
+                            <span>Historique</span>
+                            <span class="mega-sub">Dernière battue</span>
+                        </button>
+                    </div>
+
+                    ${homeInteractiveMode === 'overview' ? `
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                            <button type="button" onclick="goToHomeTeam()" class="sheet-alt text-left hover:border-[#153b2e] transition-all cursor-pointer">
+                                <div class="text-[10px] font-bold text-slate-500">👥 Équipe</div>
+                                <div class="font-extrabold text-[#13251e] mt-0.5">${presentCount} présent(s)</div>
+                                <div class="text-[11px] text-slate-600">Voir listing équipe →</div>
+                            </button>
+                            <button type="button" onclick="goToHomeBoars()" class="sheet-alt text-left hover:border-[#153b2e] transition-all cursor-pointer">
+                                <div class="text-[10px] font-bold text-slate-500">🐗 Sangliers saison</div>
+                                <div class="font-extrabold text-[#13251e] mt-0.5">${boarCount} sanglier(s)</div>
+                                <div class="text-[11px] text-slate-600">Voir onglet gibier →</div>
+                            </button>
+                            <button type="button" onclick="goToGibierSource('ACCA')" class="sheet-alt text-left hover:border-[#153b2e] transition-all cursor-pointer">
+                                <div class="text-[10px] font-bold text-slate-500">🏷️ BAG ACCA</div>
+                                <div class="font-extrabold text-[#153b2e] mt-0.5">${remAccaTotal} restante(s)</div>
+                                <div class="text-[11px] text-slate-600">Voir fichier ACCA →</div>
+                            </button>
+                            <button type="button" onclick="goToGibierSource('ONF')" class="sheet-alt text-left hover:border-[#b85d19] transition-all cursor-pointer">
+                                <div class="text-[10px] font-bold text-slate-500">🌲 BAG ONF · ONF</div>
+                                <div class="font-extrabold text-[#b85d19] mt-0.5">${remOnfTotal} restante(s)</div>
+                                <div class="text-[11px] text-slate-600">Voir fichier ONF →</div>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            <div class="sheet-alt">
+                                <div><b>Zone / Secteur :</b> <span class="font-extrabold text-[#153b2e]">${E(zoneLabel)}</span></div>
+                                <div class="mt-0.5"><b>Chef de battue :</b> ${E(chiefDisplay)}</div>
+                                <div class="mt-0.5 text-[11px] text-slate-600">${E(panLabel)} · ${trackersList.length} traqueur(s)</div>
+                            </div>
+                            <div class="sheet-alt">
+                                <div class="font-extrabold text-[#b91c1c]">Consigne active</div>
+                                <div class="text-slate-700 mt-0.5">${E(safetyText)}</div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                            <button type="button" onclick="subTabs.territoire='map';go('territoire')" class="btn btn-soft text-xs py-2">🗺️ Carte</button>
+                            <button type="button" onclick="subTabs.action='kill';go('action')" class="btn btn-accent text-xs py-2">🎯 Déclarer tir</button>
+                            <button type="button" onclick="go('compte')" class="btn btn-soft text-xs py-2">👤 Mon compte</button>
+                            <button type="button" onclick="go('carnet')" class="btn text-xs py-2">📋 Carnet battue</button>
+                        </div>
+
+                        <div class="pt-0.5">
+                            <div class="text-[11px] font-extrabold text-[#153b2e] mb-1">Prochains jours de chasse :</div>
+                            <div class="flex gap-1.5 overflow-x-auto pb-0.5">
+                                ${upcomingDays.map(item => {
+                                    const active = item.iso === D;
+                                    return `<button type="button" onclick="D='${E(item.iso)}';syncSessionForDate(D);renderAll()" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer ${active ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1]'}">${E(item.info.dayName.slice(0, 3))} ${fd(item.iso).slice(0, 5)}</button>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    ${homeInteractiveMode === 'meteo' ? `
+                        <div class="space-y-2 pt-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="text-xs font-extrabold text-[#b85d19]">🌤️ Météo · ${E(s.weatherCityLabel || 'Mosset (66500)')}</div>
+                                <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-[11px] py-1 px-2.5">Retour essentiel</button>
+                            </div>
+                            <div id="home-weather-box" class="text-xs text-slate-600">Chargement de la météo...</div>
+                        </div>
+                    ` : ''}
+
+                    ${homeInteractiveMode === 'battue' ? (() => {
+                        const homeBattueSrc = window._homeBattueSourceView === 'ONF' ? 'ONF' : 'ACCA';
+                        const homeTagsList = Array.isArray(s.tags) ? s.tags.filter(Boolean) : [];
+                        const homeTagRows = homeTagsList.map(t => {
+                            const attrVal = homeBattueSrc === 'ONF' ? (Number(t.o) || 0) : (Number(t.q) || 0);
+                            const usedVal = homeBattueSrc === 'ONF'
+                                ? seasonKillsAll.filter(k => k && k.code === t.c && k.src === 'O' && k.sp !== 'Sanglier').length
+                                : seasonKillsAll.filter(k => k && k.code === t.c && (k.src || 'A') !== 'O' && k.sp !== 'Sanglier').length;
+                            const remVal = Math.max(0, attrVal - usedVal);
+                            const borderCls = homeBattueSrc === 'ONF' ? 'border-[#f2cfa8]' : 'border-[#b7decb]';
+                            const badgeCls = remVal > 0
+                                ? (homeBattueSrc === 'ONF' ? 'bg-amber-100 text-[#9a470e]' : 'bg-emerald-100 text-[#153b2e]')
+                                : 'bg-red-100 text-[#b91c1c]';
+                            return `<div class="p-2.5 rounded-xl bg-white border ${borderCls} flex items-center justify-between gap-2 text-xs">
+                                <div class="min-w-0">
+                                    <div class="font-extrabold text-[#13251e]">${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-600">· ${E(t.l)}</span>` : ''}</div>
+                                    <div class="text-[11px] text-slate-500 mt-0.5">Tirs ${E(homeBattueSrc)} : <b>${usedVal}</b> · Attribués : <b>${attrVal}</b></div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg font-extrabold text-[11px] shrink-0 ${badgeCls}">Reste : ${remVal}</span>
+                            </div>`;
+                        }).join('');
+
+                        const homeSourcePanel = homeBattueSrc === 'ONF'
+                            ? `<div class="sheet-alt space-y-2" style="border-top:4px solid #b85d19;background:#fff9f2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#b85d19]">Fichier ONF · Forêt domaniale</div>
+                                        <div class="font-display font-extrabold text-sm text-[#13251e]">🌲 Bagues ONF</div>
+                                    </div>
+                                    <button type="button" onclick="goToGibierSource('ONF')" class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] text-[11px] font-extrabold cursor-pointer">Ouvrir Gibier ONF →</button>
+                                </div>
+                                <div class="space-y-1.5">${homeTagRows || '<div class="text-xs text-slate-400">Aucune bague ONF configurée.</div>'}</div>
+                            </div>`
+                            : `<div class="sheet-alt space-y-2" style="border-top:4px solid #153b2e;background:#f4fbf7">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#153b2e]">Fichier ACCA · Territoire communal</div>
+                                        <div class="font-display font-extrabold text-sm text-[#13251e]">🏷️ Bagues ACCA</div>
+                                    </div>
+                                    <button type="button" onclick="goToGibierSource('ACCA')" class="px-2.5 py-1 rounded-full bg-emerald-100 text-[#153b2e] text-[11px] font-extrabold cursor-pointer">Ouvrir Gibier ACCA →</button>
+                                </div>
+                                <div class="space-y-1.5">${homeTagRows || '<div class="text-xs text-slate-400">Aucune bague ACCA configurée.</div>'}</div>
+                            </div>`;
+
+                        return `
+                            <div class="space-y-2.5 pt-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="text-xs font-extrabold text-[#153b2e]">🐗 Battue &amp; Bagues (${fd(D)} · ${sessLabel(SESS)})</div>
+                                    <button type="button" onclick="openSeasonBoardModal()" class="btn btn-soft text-[11px] py-1 px-2.5">Tableau saison</button>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button type="button" onclick="window._homeBattueSourceView='ACCA';renderAll();" class="p-2.5 rounded-2xl font-extrabold text-xs cursor-pointer transition-all border-2 ${homeBattueSrc === 'ACCA' ? 'bg-[#153b2e] text-white border-[#153b2e] shadow-md' : 'bg-[#f4fbf7] text-[#153b2e] border-[#b7decb] hover:bg-emerald-50'}">🏷️ ACCA</button>
+                                    <button type="button" onclick="window._homeBattueSourceView='ONF';renderAll();" class="p-2.5 rounded-2xl font-extrabold text-xs cursor-pointer transition-all border-2 ${homeBattueSrc === 'ONF' ? 'bg-[#b85d19] text-white border-[#b85d19] shadow-md' : 'bg-[#fff9f2] text-[#9a470e] border-[#f2cfa8] hover:bg-amber-50'}">🌲 ONF</button>
+                                </div>
+                                ${homeSourcePanel}
+                            </div>
+                        `;
+                    })() : ''}
+
+                    ${homeInteractiveMode === 'historique' ? (() => {
+                        const lastHunt = (seasonBattues || [])[0] || null;
+                        if (!lastHunt) {
+                            return `<div class="sheet-alt text-xs text-slate-500">Aucune battue enregistrée sur la saison pour le moment.</div>`;
+                        }
+                        const killsTxt = lastHunt.kills && lastHunt.kills.length
+                            ? lastHunt.kills.map(k => `${E(k.sp)}${k.sp === 'Sanglier' ? ' (hors bague)' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''})`}${k.tireur ? ` – ${E(k.tireur)}` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}`).join(' · ')
+                            : 'Aucun prélèvement déclaré';
+                        return `
+                            <div class="space-y-2 pt-1 text-xs">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="font-extrabold text-[#13251e]">📜 Dernière battue : ${fd(lastHunt.date)} · ${E(lastHunt.sessionLabel || '')}</div>
+                                    <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-[11px] py-1 px-2.5">Fermer</button>
+                                </div>
+                                <div class="sheet-alt space-y-1">
+                                    <div><b>Zone :</b> ${E(lastHunt.zone || 'Non précisée')} · <b>Chef :</b> ${E(lastHunt.chef || 'Non renseigné')}</div>
+                                    <div><b>Participants :</b> ${(lastHunt.participants || []).length} chasseur(s) · <b>Prélèvements :</b> ${killsTxt}</div>
+                                </div>
+                            </div>
+                        `;
+                    })() : ''}
+                </div>
+            ` : `
                 <div class="sheet space-y-3" style="border-top:4px solid #153b2e">
                     <div class="rubrique-hdr">
                         <div class="min-w-0">
@@ -11973,7 +12151,9 @@ return {
             `;
 
             if (tab === 'accueil') {
-                renderHunterZonePreview(sd, zObj, myPost);
+                if (!isChefNow && typeof renderHunterZonePreview === 'function') {
+                    renderHunterZonePreview(sd, zObj, myPost);
+                }
                 if (homeInteractiveMode === 'meteo') {
                     loadMossetWeather('home-weather-box', D);
                 }
