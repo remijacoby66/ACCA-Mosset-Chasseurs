@@ -10648,13 +10648,7 @@ return {
                 </button>`;
             }).join('');
         }
-                const actionExpr = isMap ? "go('territoire')" : `ChiefConsole.setTab('${k}')`;
-                return `<button type="button" onclick="${actionExpr}" class="flex flex-col items-center justify-center rounded-2xl py-2 px-0.5 transition-all cursor-pointer ${cls}">
-                    <span class="${isMap ? 'text-base' : 'text-sm'} leading-none">${ico}</span>
-                </button>`;
-            }).join('');
-        }
-
+              
         function renderAll() {
             applyVisualPreferences();
             updateLoginVisibility();
