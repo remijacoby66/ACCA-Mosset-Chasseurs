@@ -9787,25 +9787,11 @@
                             <div><label>Consigne du jour</label><textarea id="c-cons" rows="2" class="in text-xs">${E(obj.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste')}</textarea></div>
                         </div>
 
-                        <div class="sheet space-y-2">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="font-display font-extrabold text-sm text-[#13251e]">🐕 Traqueurs actifs de la séance (${activeTrackers.length})</div>
-                                <button type="button" onclick="activateMapTool('tracker');subTabs.territoire='map';go('territoire')" class="btn btn-soft text-[11px] py-1 px-2">+ Sur carte</button>
-                            </div>
-                            ${activeTrackers.length ? activeTrackers.map(tr => {
-                                const trH = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
-                                const trZ = (s.zones || []).find(z => String(z.id) === String(tr.zoneId));
-                                return `<div class="sheet-alt flex items-center justify-between gap-2 text-xs">
-                                    <div><b>${E(trH ? hn(trH) : 'Traqueur')}</b> · ${E(trZ ? trZ.nom : zoneLabel)} · Rayon ${E(tr.radius || 150)} m</div>
-                                    <button type="button" onclick="ChiefConsole.removeTrackerFromSession('${E(tr.id)}')" class="btn btn-danger text-[10px] py-0.5 px-2">Retirer</button>
-                                </div>`;
-                            }).join('') : '<div class="text-xs text-slate-400">Aucun traqueur positionné sur cette séance.</div>'}
-                        </div>
-
                         <div class="sheet !border-[#dc2626]/50 !bg-[#fff8f8] space-y-2">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <div class="font-display font-extrabold text-sm text-[#b91c1c]">✍️ Émargement des consignes (${ackCount} / ${partList.length})</div>
-                                <div class="flex gap-1.5">
+                                <div class="font-display font-extrabold text-sm text-[#b91c1c]">✍️ Émargement &amp; Listing de la journée (${ackCount} / ${partList.length})</div>
+                                <div class="flex gap-1.5 flex-wrap">
+                                    <button type="button" onclick="activateMapTool('tracker');subTabs.territoire='map';go('territoire')" class="btn btn-soft text-[11px] py-1 px-2">+ Tracker</button>
                                     <button type="button" onclick="ChiefConsole.sendAckRequest()" class="btn btn-accent text-[11px] py-1 px-2">Envoyer aux présents (${presCount})</button>
                                     <button type="button" onclick="ChiefConsole.ackAllPresent()" class="btn text-[11px] py-1 px-2">Valider tous</button>
                                 </div>
@@ -9821,10 +9807,18 @@
                                     const ack = obj.consignesAck[h.id];
                                     const sentAt = obj.consignesSent[h.id];
                                     const postObj = getMyTodayPost(h.id, obj);
-                                    return `<div class="sheet-alt flex items-center justify-between gap-2 text-xs">
+                                    const trObj = (activeTrackers || []).find(t => String(t.hunterId) === String(h.id));
+                                    const isTracker = Boolean(trObj || stripAccents(h.role || '').includes('traqueur'));
+                                    const badgeHtml = isTracker
+                                        ? `<span class="px-2 py-0.5 rounded-lg bg-blue-100 text-blue-800 text-[10px] font-extrabold">🐕 Tracker${trObj && trObj.radius ? ` · ${E(trObj.radius)} m` : ''}</span>`
+                                        : `<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-[#153b2e] text-[10px] font-extrabold">🎯 Posté${postObj ? ` · ${E(postObj.numero)}${postObj.nom ? ' (' + E(postObj.nom) + ')' : ''}` : ''}</span>`;
+                                    return `<div class="sheet-alt !bg-white flex items-center justify-between gap-2 text-xs">
                                         <div class="min-w-0">
-                                            <b>${E(hn(h))}</b> <span class="text-slate-500">(${E(postObj ? postObj.numero : (h.role || 'Posté'))})</span>
-                                            <div class="text-[11px] ${ack ? 'text-[#153b2e] font-extrabold' : 'text-[#b91c1c] font-bold'}">${ack ? `✓ Émargé à ${E(ack.at)}` : (sentAt ? `Envoyé à ${E(sentAt)} · En attente` : 'En attente d’émargement')}</div>
+                                            <div class="flex items-center gap-1.5 flex-wrap">
+                                                <b>${E(hn(h))}</b>
+                                                ${badgeHtml}
+                                            </div>
+                                            <div class="text-[11px] mt-0.5 ${ack ? 'text-[#153b2e] font-extrabold' : 'text-[#b91c1c] font-bold'}">${ack ? `✓ Émargé à ${E(ack.at)}` : (sentAt ? `Envoyé à ${E(sentAt)} · En attente` : 'En attente d’émargement')}</div>
                                         </div>
                                         <button type="button" onclick="ChiefConsole.toggleAck('${E(h.id)}')" class="btn ${ack ? '' : 'btn-soft'} text-[11px] py-1 px-2.5 shrink-0">${ack ? '✓ Émargé' : 'Valider'}</button>
                                     </div>`;
@@ -10952,85 +10946,93 @@ return {
                         <button type="button" onclick="homeInteractiveMode='battue';renderAll()" class="seg-btn ${homeInteractiveMode==='battue' ? 'active' : ''}">🐗 Battue &amp; Bagues</button>
                     </div>
 
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                        <div class="sheet-alt">
-                            <div class="text-[10px] font-bold text-slate-500">Équipe</div>
-                            <div class="font-extrabold text-[#13251e] mt-0.5">${presentCount} présent(s)</div>
-                            <div class="text-[11px] text-slate-600">${assignedCount} poste(s) pris</div>
+                    ${homeInteractiveMode === 'overview' ? `
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                            <div class="sheet-alt">
+                                <div class="text-[10px] font-bold text-slate-500">Équipe</div>
+                                <div class="font-extrabold text-[#13251e] mt-0.5">${presentCount} présent(s)</div>
+                                <div class="text-[11px] text-slate-600">${assignedCount} poste(s) pris</div>
+                            </div>
+                            <div class="sheet-alt">
+                                <div class="text-[10px] font-bold text-slate-500">Sangliers saison</div>
+                                <div class="font-extrabold text-[#153b2e] mt-0.5">${boarCount} sanglier(s)</div>
+                                <div class="text-[11px] text-slate-600">${todayKillsList.length} tir(s) séance</div>
+                            </div>
+                            <div class="sheet-alt">
+                                <div class="text-[10px] font-bold text-slate-500">Bagues ACCA</div>
+                                <div class="font-extrabold text-[#153b2e] mt-0.5">${remAccaTotal} restante(s)</div>
+                                <div class="text-[11px] text-slate-600">Plan de chasse</div>
+                            </div>
+                            <div class="sheet-alt">
+                                <div class="text-[10px] font-bold text-slate-500">Bagues ONF</div>
+                                <div class="font-extrabold text-[#b85d19] mt-0.5">${remOnfTotal} restante(s)</div>
+                                <div class="text-[11px] text-slate-600">Plan de chasse</div>
+                            </div>
                         </div>
-                        <div class="sheet-alt">
-                            <div class="text-[10px] font-bold text-slate-500">Sangliers saison</div>
-                            <div class="font-extrabold text-[#153b2e] mt-0.5">${boarCount} sanglier(s)</div>
-                            <div class="text-[11px] text-slate-600">${todayKillsList.length} tir(s) séance</div>
-                        </div>
-                        <div class="sheet-alt">
-                            <div class="text-[10px] font-bold text-slate-500">Bagues ACCA</div>
-                            <div class="font-extrabold text-[#153b2e] mt-0.5">${remAccaTotal} restante(s)</div>
-                            <div class="text-[11px] text-slate-600">Plan de chasse</div>
-                        </div>
-                        <div class="sheet-alt">
-                            <div class="text-[10px] font-bold text-slate-500">Bagues ONF</div>
-                            <div class="font-extrabold text-[#b85d19] mt-0.5">${remOnfTotal} restante(s)</div>
-                            <div class="text-[11px] text-slate-600">Plan de chasse</div>
-                        </div>
-                    </div>
 
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                        <button type="button" onclick="subTabs.territoire='map';go('territoire')" class="btn btn-soft text-xs py-2">🗺️ Carte</button>
-                        <button type="button" onclick="subTabs.action='kill';go('action')" class="btn btn-accent text-xs py-2">🎯 Déclarer tir</button>
-                        <button type="button" onclick="go('compte')" class="btn btn-soft text-xs py-2">👤 Mon compte</button>
-                        ${isChefNow ? `<button type="button" onclick="go('carnet')" class="btn text-xs py-2">📋 Carnet battue</button>` : `<button type="button" onclick="subTabs.action='sec';go('action')" class="btn btn-soft text-xs py-2">⚠️ Sécurité</button>`}
-                    </div>
-                </div>
-
-                ${homeInteractiveMode === 'meteo' ? `
-                <div class="sheet space-y-2" style="border-top:4px solid #b85d19">
-                    <div class="rubrique-hdr">
-                        <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Météo simple</div>
-                            <h2 class="font-display font-extrabold text-base text-[#13251e]">${E(s.weatherCityLabel || 'Mosset (66500)')}</h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            <div class="sheet-alt">
+                                <div><b>Zone / Secteur :</b> <span class="font-extrabold text-[#153b2e]">${E(zoneLabel)}</span></div>
+                                <div class="mt-0.5"><b>Chef de battue :</b> ${E(chiefDisplay)}</div>
+                                <div class="mt-0.5 text-[11px] text-slate-600">${E(panLabel)} · ${trackersList.length} traqueur(s)</div>
+                            </div>
+                            <div class="sheet-alt">
+                                <div class="font-extrabold text-[#b91c1c]">Consigne active</div>
+                                <div class="text-slate-700 mt-0.5">${E(safetyText)}</div>
+                            </div>
                         </div>
-                        <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-[11px] py-1 px-2.5">Retour essentiel</button>
-                    </div>
-                    <div id="home-weather-box" class="text-xs text-slate-600">Chargement de la météo...</div>
-                </div>
-                ` : ''}
 
-                <div class="sheet space-y-2.5" style="border-top:4px solid #235946">
-                    <div class="rubrique-hdr">
-                        <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Récapitulatif du jour</div>
-                            <h2 class="font-display font-extrabold text-base text-[#13251e]">Zone, Consignes &amp; Bagues</h2>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                            <button type="button" onclick="subTabs.territoire='map';go('territoire')" class="btn btn-soft text-xs py-2">🗺️ Carte</button>
+                            <button type="button" onclick="subTabs.action='kill';go('action')" class="btn btn-accent text-xs py-2">🎯 Déclarer tir</button>
+                            <button type="button" onclick="go('compte')" class="btn btn-soft text-xs py-2">👤 Mon compte</button>
+                            ${isChefNow ? `<button type="button" onclick="go('carnet')" class="btn text-xs py-2">📋 Carnet battue</button>` : `<button type="button" onclick="subTabs.action='sec';go('action')" class="btn btn-soft text-xs py-2">⚠️ Sécurité</button>`}
                         </div>
-                        <button type="button" onclick="openSeasonBoardModal()" class="btn btn-soft text-[11px] py-1 px-2.5">Tableau saison</button>
-                    </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                        <div class="sheet-alt">
-                            <div><b>Zone / Secteur :</b> <span class="font-extrabold text-[#153b2e]">${E(zoneLabel)}</span></div>
-                            <div class="mt-0.5"><b>Chef de battue :</b> ${E(chiefDisplay)}</div>
-                            <div class="mt-0.5 text-[11px] text-slate-600">${E(panLabel)} · ${trackersList.length} traqueur(s)</div>
+                        <div class="pt-0.5">
+                            <div class="text-[11px] font-extrabold text-[#153b2e] mb-1">Prochains jours de chasse :</div>
+                            <div class="flex gap-1.5 overflow-x-auto pb-0.5">
+                                ${upcomingDays.map(item => {
+                                    const active = item.iso === D;
+                                    return `<button type="button" onclick="D='${E(item.iso)}';syncSessionForDate(D);renderAll()" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer ${active ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1]'}">${E(item.info.dayName.slice(0, 3))} ${fd(item.iso).slice(0, 5)}</button>`;
+                                }).join('')}
+                            </div>
                         </div>
-                        <div class="sheet-alt">
-                            <div class="font-extrabold text-[#b91c1c]">Consigne active</div>
-                            <div class="text-slate-700 mt-0.5">${E(safetyText)}</div>
-                        </div>
-                    </div>
+                    ` : ''}
 
-                    ${tagsSummary ? `<div class="space-y-1.5">
-                        <div class="text-[11px] font-extrabold text-[#153b2e]">🏷️ Bagues restantes (ACCA / ONF)</div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${tagsSummary}</div>
-                    </div>` : ''}
-
-                    <div class="pt-0.5">
-                        <div class="text-[11px] font-extrabold text-[#153b2e] mb-1">Prochains jours de chasse :</div>
-                        <div class="flex gap-1.5 overflow-x-auto pb-0.5">
-                            ${upcomingDays.map(item => {
-                                const active = item.iso === D;
-                                return `<button type="button" onclick="D='${E(item.iso)}';syncSessionForDate(D);renderAll()" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer ${active ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1]'}">${E(item.info.dayName.slice(0, 3))} ${fd(item.iso).slice(0, 5)}</button>`;
-                            }).join('')}
+                    ${homeInteractiveMode === 'meteo' ? `
+                        <div class="space-y-2 pt-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="text-xs font-extrabold text-[#b85d19]">🌤️ Météo · ${E(s.weatherCityLabel || 'Mosset (66500)')}</div>
+                                <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-[11px] py-1 px-2.5">Retour essentiel</button>
+                            </div>
+                            <div id="home-weather-box" class="text-xs text-slate-600">Chargement de la météo...</div>
                         </div>
-                    </div>
+                    ` : ''}
+
+                    ${homeInteractiveMode === 'battue' ? `
+                        <div class="space-y-2.5 pt-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="text-xs font-extrabold text-[#153b2e]">🐗 Battue &amp; Bagues (${fd(D)} · ${sessLabel(SESS)})</div>
+                                <button type="button" onclick="openSeasonBoardModal()" class="btn btn-soft text-[11px] py-1 px-2.5">Tableau saison</button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                <div class="sheet-alt">
+                                    <div><b>Zone / Secteur :</b> <span class="font-extrabold text-[#153b2e]">${E(zoneLabel)}</span></div>
+                                    <div class="mt-0.5"><b>Chef de battue :</b> ${E(chiefDisplay)}</div>
+                                    <div class="mt-0.5 text-[11px] text-slate-600">${E(panLabel)} · ${trackersList.length} traqueur(s)</div>
+                                </div>
+                                <div class="sheet-alt">
+                                    <div class="font-extrabold text-[#b91c1c]">Consigne active</div>
+                                    <div class="text-slate-700 mt-0.5">${E(safetyText)}</div>
+                                </div>
+                            </div>
+                            ${tagsSummary ? `<div class="space-y-1.5">
+                                <div class="text-[11px] font-extrabold text-[#153b2e]">🏷️ Bagues restantes (ACCA / ONF)</div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${tagsSummary}</div>
+                            </div>` : ''}
+                        </div>
+                    ` : ''}
                 </div>
             `;
 
