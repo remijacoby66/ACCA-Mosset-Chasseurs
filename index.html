@@ -9011,10 +9011,19 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             if (activeRoleMode === 'chief') {
                 const normId = stripAccents(rawId);
                 const matchedHunter = (s.hunters || []).find(h => {
+                    if (!h) return false;
                     const lid = stripAccents(getHunterLoginId(h));
+                    const rawIdent = stripAccents(h.identifiant || '');
                     const em = stripAccents(h.email || '');
                     const full = stripAccents(hn(h));
-                    return (normId && (lid === normId || em === normId || full === normId));
+                    const slugFull = full.replace(/\s+/g, '.');
+                    return Boolean(normId && (
+                        lid === normId ||
+                        rawIdent === normId ||
+                        em === normId ||
+                        full === normId ||
+                        slugFull === normId
+                    ));
                 });
                 if (!matchedHunter) {
                     errEl.textContent = 'Compte Chef de battue introuvable. Créez votre compte ou vérifiez votre identifiant.';
@@ -9022,7 +9031,9 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 }
                 const hPin = getHunterPin(matchedHunter);
                 const hPass = String(matchedHunter.password || '').trim();
-                const validPinOrPass = (hPin && pin === hPin) || (hPass && pin === hPass) || (!hPin && !hPass && !pin);
+                const validPinOrPass = (!hPin && !hPass)
+                    ? true
+                    : ((hPin && pin === hPin) || (hPass && pin === hPass));
                 if (!validPinOrPass) {
                     errEl.textContent = 'Code PIN ou mot de passe incorrect pour ce compte.';
                     return;
@@ -12284,11 +12295,11 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
 
                     body = `
                         <div class="sheet space-y-2.5">
-                            <button type="button" onclick="addHunterOpen=!addHunterOpen;render()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer py-0.5">
+                            <button type="button" onclick="window.addHunterOpen=!window.addHunterOpen;render()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer py-0.5">
                                 <span class="font-display font-extrabold text-sm text-[#13251e]">➕ Ajouter un chasseur</span>
-                                <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-[#153b2e] text-[11px] font-extrabold">${addHunterOpen ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                                <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-[#153b2e] text-[11px] font-extrabold">${window.addHunterOpen ? '▲ Fermer' : '▼ Ouvrir'}</span>
                             </button>
-                            ${addHunterOpen ? `<form onsubmit="ChiefConsole.addHunter(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-[#d9d1c1] text-xs">
+                            ${window.addHunterOpen ? `<form onsubmit="ChiefConsole.addHunter(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-[#d9d1c1] text-xs">
                                 <div>
                                     <label>Nom *</label>
                                     <input id="c-hnom" class="in" placeholder="Ex. JACOBI" required>
@@ -13088,8 +13099,10 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                     s.hunters[idx].password = nextPin;
                 }
                 editingTeamHunterId = '';
+                window._preferredChiefLogin = identifiant;
+                if ($('login-id')) $('login-id').value = identifiant;
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
-                saveState();
+                saveState({ immediate: true });
                 renderLoginSelect();
                 renderAll();
             }
