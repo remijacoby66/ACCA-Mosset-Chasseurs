@@ -7024,8 +7024,7 @@ if (boundsPts.length) {
             const slug = chosenZone
                 ? stripAccents(chosenZone.nom || 'zone').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'zone'
                 : 'toutes-zones';
-            triggerDownloadFile(`postes-${slug}-${D}.csv`, '﻿' + lines.join('
-'), 'text/csv;charset=utf-8');
+            triggerDownloadFile(`postes-${slug}-${D}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
             const msg = chosenZone
                 ? `✓ Liste des postes de la zone « ${chosenZone.nom} » téléchargée (.csv).`
                 : '✓ Liste de tous les postes par zone téléchargée (.csv).';
