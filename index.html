@@ -6425,30 +6425,41 @@
                 'preset_remi_jacoby': 'remi.jacoby',
                 'preset_damien_jacoby': 'damien.jacoby'
             };
-            const pLogin = presetOrigLogin || presetMap[hid] || '';
+            const pLogin = (presetOrigLogin || presetMap[hid] || '').trim();
             const curInputId = stripAccents(($('chief-edit-id-' + hid)?.value || '').trim());
-            const keysToRemove = new Set([stripAccents(pLogin), curInputId].filter(Boolean));
+            const keysToRemove = new Set([
+                stripAccents(hid),
+                stripAccents(pLogin),
+                curInputId
+            ].filter(Boolean));
 
-            if (!confirm('Supprimer cet accès Chef de battue ?')) return;
+            if (!confirm('Supprimer cet accès Chef de battue de la liste ?')) return;
 
+            if (!s.deletedChiefAccounts || typeof s.deletedChiefAccounts !== 'object') s.deletedChiefAccounts = {};
+            if (!s.deletedPresetChiefs || typeof s.deletedPresetChiefs !== 'object') s.deletedPresetChiefs = {};
+
+            keysToRemove.forEach(k => {
+                s.deletedChiefAccounts[k] = true;
+            });
             if (pLogin) {
-                if (!s.deletedPresetChiefs || typeof s.deletedPresetChiefs !== 'object') s.deletedPresetChiefs = {};
                 s.deletedPresetChiefs[pLogin] = true;
+                s.deletedPresetChiefs[stripAccents(pLogin)] = true;
                 if (s.chiefPresetOverrides && typeof s.chiefPresetOverrides === 'object') {
                     delete s.chiefPresetOverrides[pLogin];
+                    delete s.chiefPresetOverrides[stripAccents(pLogin)];
                 }
             }
 
             if (Array.isArray(s.hunters)) {
                 s.hunters = s.hunters.filter(h => {
                     if (!h) return false;
-                    const sameId = String(h.id) === String(hid);
-                    const sameLogin = keysToRemove.has(stripAccents(getHunterLoginId(h)));
-                    if ((sameId || sameLogin) && stripAccents(h.role || '').includes('chef')) {
+                    const hIdKey = stripAccents(h.id);
+                    const hLidKey = stripAccents(getHunterLoginId(h));
+                    const isMatch = keysToRemove.has(hIdKey) || (hLidKey && keysToRemove.has(hLidKey));
+                    if (isMatch && stripAccents(h.role || '').includes('chef')) {
                         h.role = 'Posté';
-                        return true;
                     }
-                    return !sameId;
+                    return !isMatch;
                 });
             }
 
@@ -6456,11 +6467,12 @@
             if (cSel) {
                 Array.from(cSel.options).forEach(opt => {
                     const optKey = stripAccents(opt.getAttribute('data-chief-key') || opt.value || '');
-                    if (opt.value && keysToRemove.has(optKey)) {
+                    const optValKey = stripAccents(opt.value || '');
+                    if (opt.value && (keysToRemove.has(optKey) || keysToRemove.has(optValKey))) {
                         opt.remove();
                     }
                 });
-                if (cSel.value && keysToRemove.has(stripAccents(cSel.value))) {
+                if (cSel.value && (keysToRemove.has(stripAccents(cSel.value)))) {
                     cSel.value = '';
                 }
             }
@@ -6468,6 +6480,66 @@
             saveState();
             renderLoginSelect();
             renderAll();
+        }
+
+        function addChiefAccountFromSettings() {
+            const prenom = ($('chief-add-pre')?.value || '').trim();
+            const nom = ($('chief-add-nom')?.value || '').trim();
+            const rawIdent = ($('chief-add-id')?.value || '').trim();
+            const identifiant = (rawIdent || `${stripAccents(prenom)}.${stripAccents(nom)}`.replace(/^\.+|\.+$/g, '')).toLowerCase().replace(/[^a-z0-9._-]+/g, '.').replace(/^\.+|\.+$/g, '');
+            const secretVal = ($('chief-add-secret')?.value || '').trim();
+            const telephone = ($('chief-add-tel')?.value || '').trim();
+            const email = ($('chief-add-email')?.value || '').trim();
+            const role = ($('chief-add-role')?.value || '').trim() || 'Chef de battue';
+
+            if (!prenom && !nom && !identifiant) {
+                alert('Renseignez au moins le prénom, le nom ou l’identifiant du nouveau Chef de battue.');
+                return;
+            }
+            const effId = identifiant || `chef.${Date.now()}`;
+            if (!Array.isArray(s.hunters)) s.hunters = [];
+
+            if (s.deletedChiefAccounts && typeof s.deletedChiefAccounts === 'object') {
+                delete s.deletedChiefAccounts[stripAccents(effId)];
+            }
+            if (s.deletedPresetChiefs && typeof s.deletedPresetChiefs === 'object') {
+                delete s.deletedPresetChiefs[effId];
+                delete s.deletedPresetChiefs[stripAccents(effId)];
+            }
+
+            const existingIdx = s.hunters.findIndex(h => h && stripAccents(getHunterLoginId(h)) === stripAccents(effId));
+            const newRecord = {
+                id: existingIdx >= 0 ? s.hunters[existingIdx].id : ('h_chef_' + Date.now()),
+                prenom: prenom || (existingIdx >= 0 ? s.hunters[existingIdx].prenom : '') || '',
+                nom: nom || (existingIdx >= 0 ? s.hunters[existingIdx].nom : '') || '',
+                identifiant: effId,
+                telephone: telephone || (existingIdx >= 0 ? s.hunters[existingIdx].telephone : '') || '',
+                email: email || (existingIdx >= 0 ? s.hunters[existingIdx].email : '') || '',
+                role,
+                present: existingIdx >= 0 ? Boolean(s.hunters[existingIdx].present) : false,
+                ...(secretVal ? {
+                    password: secretVal,
+                    ...(/^\d{4,10}$/.test(secretVal) ? { pin: secretVal } : {})
+                } : {})
+            };
+
+            if (existingIdx >= 0) {
+                s.hunters[existingIdx] = { ...s.hunters[existingIdx], ...newRecord };
+            } else {
+                s.hunters.push(newRecord);
+            }
+
+            if ($('chief-add-pre')) $('chief-add-pre').value = '';
+            if ($('chief-add-nom')) $('chief-add-nom').value = '';
+            if ($('chief-add-id')) $('chief-add-id').value = '';
+            if ($('chief-add-secret')) $('chief-add-secret').value = '';
+            if ($('chief-add-tel')) $('chief-add-tel').value = '';
+            if ($('chief-add-email')) $('chief-add-email').value = '';
+
+            saveState();
+            renderLoginSelect();
+            renderAll();
+            alert(`Compte Chef de battue ajouté : ${hn(newRecord) || effId}.`);
         }
 
         function saveChiefAccountById(hid) {
@@ -8072,14 +8144,20 @@
             if (cSel) {
                 const prevC = cSel.value;
                 const deletedPresets = (s.deletedPresetChiefs && typeof s.deletedPresetChiefs === 'object') ? s.deletedPresetChiefs : {};
+                const deletedChiefs = (s.deletedChiefAccounts && typeof s.deletedChiefAccounts === 'object') ? s.deletedChiefAccounts : {};
+                const isDeletedChief = (idVal, lidVal) => {
+                    const k1 = stripAccents(idVal || '');
+                    const k2 = stripAccents(lidVal || '');
+                    return Boolean((k1 && (deletedChiefs[k1] || deletedPresets[k1])) || (k2 && (deletedChiefs[k2] || deletedPresets[k2])));
+                };
                 const overrides = (s.chiefPresetOverrides && typeof s.chiefPresetOverrides === 'object') ? s.chiefPresetOverrides : {};
                 const defaultPresets = [
                     { origId: 'chef.mosset', label: 'Chef de battue', id: 'chef.mosset' },
                     { origId: 'remi.jacoby', label: 'Rémy JACOBI', id: 'remi.jacoby' },
                     { origId: 'damien.jacoby', label: 'Damien JACOBI', id: 'damien.jacoby' }
-                ].filter(p => !deletedPresets[p.origId]);
+                ].filter(p => !isDeletedChief(p.origId, p.id));
 
-                const createdChiefs = (s.hunters || []).filter(h => stripAccents(h.role || '').includes('chef'));
+                const createdChiefs = (s.hunters || []).filter(h => h && stripAccents(h.role || '').includes('chef') && !isDeletedChief(h.id, getHunterLoginId(h)));
                 const seenKeys = new Set();
                 const items = [];
 
@@ -12008,15 +12086,60 @@
                                 </summary>
                                 <div class="pt-3 space-y-2.5">
                                     <div class="text-[11px] text-slate-500">Toutes les personnes pouvant s’identifier en tant que Chef de battue pour ouvrir l’application :</div>
+                                    <div class="sheet-alt space-y-2 text-xs" style="border-left:4px solid #153b2e">
+                                        <div class="font-extrabold text-[#153b2e]">➕ Ajouter un compte Chef de battue</div>
+                                        <div class="grid grid-cols-2 gap-1.5">
+                                            <div>
+                                                <label class="!mt-0">Prénom</label>
+                                                <input id="chief-add-pre" class="in !py-1.5 !px-2 text-xs" placeholder="Prénom">
+                                            </div>
+                                            <div>
+                                                <label class="!mt-0">Nom</label>
+                                                <input id="chief-add-nom" class="in !py-1.5 !px-2 text-xs" placeholder="Nom">
+                                            </div>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-1.5">
+                                            <div>
+                                                <label class="!mt-0">Identifiant connexion</label>
+                                                <input id="chief-add-id" class="in !py-1.5 !px-2 text-xs" placeholder="ex. paul.martin">
+                                            </div>
+                                            <div>
+                                                <label class="!mt-0">Mot de passe / PIN</label>
+                                                <input id="chief-add-secret" type="text" class="in !py-1.5 !px-2 text-xs font-extrabold" placeholder="Mot de passe ou PIN">
+                                            </div>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-1.5">
+                                            <div>
+                                                <label class="!mt-0">Téléphone</label>
+                                                <input id="chief-add-tel" class="in !py-1.5 !px-2 text-xs" placeholder="06...">
+                                            </div>
+                                            <div>
+                                                <label class="!mt-0">E-mail</label>
+                                                <input id="chief-add-email" class="in !py-1.5 !px-2 text-xs" placeholder="mail@exemple.fr">
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label class="!mt-0">Rôle d’accès</label>
+                                            <input id="chief-add-role" class="in !py-1.5 !px-2 text-xs" value="Chef de battue" placeholder="Chef de battue">
+                                        </div>
+                                        <button type="button" onclick="addChiefAccountFromSettings()" class="btn w-full text-xs py-1.5">➕ Ajouter ce Chef de battue à la liste</button>
+                                    </div>
+
                                     ${(() => {
                                         const deletedPresets = (s.deletedPresetChiefs && typeof s.deletedPresetChiefs === 'object') ? s.deletedPresetChiefs : {};
+                                        const deletedChiefs = (s.deletedChiefAccounts && typeof s.deletedChiefAccounts === 'object') ? s.deletedChiefAccounts : {};
+                                        const isDeletedChief = (idVal, lidVal) => {
+                                            const k1 = stripAccents(idVal || '');
+                                            const k2 = stripAccents(lidVal || '');
+                                            return Boolean((k1 && (deletedChiefs[k1] || deletedPresets[k1])) || (k2 && (deletedChiefs[k2] || deletedPresets[k2])));
+                                        };
                                         const presetChiefs = [
                                             { id: 'preset_chef_mosset', origLogin: 'chef.mosset', prenom: 'Chef de battue', nom: 'Mosset', identifiant: 'chef.mosset', role: 'Chef de battue', isPreset: true },
                                             { id: 'preset_remi_jacoby', origLogin: 'remi.jacoby', prenom: 'Rémy', nom: 'JACOBI', identifiant: 'remi.jacoby', role: 'Chef de battue', isPreset: true },
                                             { id: 'preset_damien_jacoby', origLogin: 'damien.jacoby', prenom: 'Damien', nom: 'JACOBI', identifiant: 'damien.jacoby', role: 'Chef de battue', isPreset: true }
-                                        ].filter(pc => !deletedPresets[pc.origLogin]);
+                                        ].filter(pc => !isDeletedChief(pc.id, pc.origLogin));
 
-                                        const registeredChiefs = (s.hunters || []).filter(h => stripAccents(h.role || '').includes('chef'));
+                                        const registeredChiefs = (s.hunters || []).filter(h => h && stripAccents(h.role || '').includes('chef') && !isDeletedChief(h.id, getHunterLoginId(h)));
                                         const byLogin = new Map();
                                         presetChiefs.forEach(pc => {
                                             const ov = (s.chiefPresetOverrides && s.chiefPresetOverrides[pc.origLogin]) || {};
@@ -12041,7 +12164,7 @@
                                                 isPreset: Boolean(prev.isPreset)
                                             });
                                         });
-                                        const allChiefAccounts = Array.from(byLogin.values());
+                                        const allChiefAccounts = Array.from(byLogin.values()).filter(ca => !isDeletedChief(ca.id, ca.identifiant || ca.origLogin));
                                         if (!allChiefAccounts.length) {
                                             return '<div class="text-xs text-slate-400">Aucun compte Chef de battue trouvé.</div>';
                                         }
