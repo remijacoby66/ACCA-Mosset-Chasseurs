@@ -6402,6 +6402,63 @@
             alert('Identifiant et/ou mot de passe / code PIN mis à jour.');
         }
 
+        
+        function saveChiefAccountById(hid) {
+            const idx = (s.hunters || []).findIndex(h => String(h.id) === String(hid));
+            if (idx === -1) return;
+            const curH = s.hunters[idx];
+            const prenom = ($('chief-edit-pre-' + hid)?.value || '').trim();
+            const nom = ($('chief-edit-nom-' + hid)?.value || '').trim();
+            const identifiant = ($('chief-edit-id-' + hid)?.value || '').trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '.').replace(/^\.+|\.+$/g, '');
+            const telephone = ($('chief-edit-tel-' + hid)?.value || '').trim();
+            const email = ($('chief-edit-email-' + hid)?.value || '').trim();
+            const role = ($('chief-edit-role-' + hid)?.value || '').trim() || 'Chef de battue';
+            const secretVal = ($('chief-edit-secret-' + hid)?.value || '').trim();
+
+            if (!prenom && !nom && !identifiant) {
+                alert('Renseignez au moins le prénom, le nom ou l’identifiant.');
+                return;
+            }
+
+            const prevFull = hn(curH);
+            s.hunters[idx] = {
+                ...curH,
+                prenom: prenom || curH.prenom || '',
+                nom: nom || curH.nom || '',
+                identifiant: identifiant || getHunterLoginId(curH) || '',
+                telephone,
+                email,
+                role
+            };
+            if (secretVal) {
+                s.hunters[idx].password = secretVal;
+                if (/^\d{4,10}$/.test(secretVal)) {
+                    s.hunters[idx].pin = secretVal;
+                }
+            }
+
+            const newFull = hn(s.hunters[idx]);
+            if (prevFull && newFull && prevFull !== newFull && s.battues && typeof s.battues === 'object') {
+                Object.values(s.battues).forEach(dayRec => {
+                    if (dayRec && dayRec.sessions && typeof dayRec.sessions === 'object') {
+                        Object.values(dayRec.sessions).forEach(sessObj => {
+                            if (sessObj && sessObj.chefBattue && stripAccents(sessObj.chefBattue) === stripAccents(prevFull)) {
+                                sessObj.chefBattue = newFull;
+                            }
+                        });
+                    }
+                });
+            }
+
+            if (String(curH.id) === String(loggedHunterId)) {
+                persistHunterSession(s.hunters[idx]);
+            }
+            saveState();
+            renderLoginSelect();
+            renderAll();
+            alert(`Compte chef de battue mis à jour : ${hn(s.hunters[idx]) || s.hunters[idx].identifiant}.`);
+        }
+
         function updateChiefIdentity(e) {
             e.preventDefault();
             const me = getCurrentHunter();
@@ -11768,6 +11825,69 @@
                                 </div>
                             </details>
 
+                            <details class="sheet" style="border-top:4px solid #9a470e">
+                                <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
+                                    <span>🛡️ Comptes Chef de battue (Connexion &amp; Mots de passe)</span>
+                                    <span class="text-xs text-[#b85d19]">Appuyer pour ouvrir</span>
+                                </summary>
+                                <div class="pt-3 space-y-2.5">
+                                    <div class="text-[11px] text-slate-500">Toutes les personnes pouvant s’identifier en tant que Chef de battue pour ouvrir l’application :</div>
+                                    ${(() => {
+                                        const chiefAccounts = (s.hunters || []).filter(h => stripAccents(h.role || '').includes('chef'));
+                                        if (!chiefAccounts.length) {
+                                            return '<div class="text-xs text-slate-400">Aucun compte Chef de battue trouvé.</div>';
+                                        }
+                                        return chiefAccounts.map(ca => {
+                                            const cid = String(ca.id);
+                                            const curSecret = String(ca.password || getHunterPin(ca) || '');
+                                            return `
+                                                <div class="sheet-alt space-y-2 text-xs">
+                                                    <div class="flex items-center justify-between gap-2">
+                                                        <div class="font-extrabold text-[#153b2e]">👤 ${E(hn(ca) || ca.identifiant || 'Chef de battue')}</div>
+                                                        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-[#9a470e] text-[10px] font-extrabold">${E(ca.role || 'Chef de battue')}</span>
+                                                    </div>
+                                                    <div class="grid grid-cols-2 gap-1.5">
+                                                        <div>
+                                                            <label class="!mt-0">Prénom</label>
+                                                            <input id="chief-edit-pre-${E(cid)}" class="in !py-1.5 !px-2 text-xs" value="${E(ca.prenom || '')}" placeholder="Prénom">
+                                                        </div>
+                                                        <div>
+                                                            <label class="!mt-0">Nom</label>
+                                                            <input id="chief-edit-nom-${E(cid)}" class="in !py-1.5 !px-2 text-xs" value="${E(ca.nom || '')}" placeholder="Nom">
+                                                        </div>
+                                                    </div>
+                                                    <div class="grid grid-cols-2 gap-1.5">
+                                                        <div>
+                                                            <label class="!mt-0">Identifiant connexion</label>
+                                                            <input id="chief-edit-id-${E(cid)}" class="in !py-1.5 !px-2 text-xs" value="${E(getHunterLoginId(ca) || '')}" placeholder="identifiant">
+                                                        </div>
+                                                        <div>
+                                                            <label class="!mt-0">Mot de passe / PIN</label>
+                                                            <input id="chief-edit-secret-${E(cid)}" type="text" class="in !py-1.5 !px-2 text-xs font-extrabold" value="${E(curSecret)}" placeholder="Mot de passe ou PIN">
+                                                        </div>
+                                                    </div>
+                                                    <div class="grid grid-cols-2 gap-1.5">
+                                                        <div>
+                                                            <label class="!mt-0">Téléphone</label>
+                                                            <input id="chief-edit-tel-${E(cid)}" class="in !py-1.5 !px-2 text-xs" value="${E(ca.telephone || '')}" placeholder="06...">
+                                                        </div>
+                                                        <div>
+                                                            <label class="!mt-0">E-mail</label>
+                                                            <input id="chief-edit-email-${E(cid)}" class="in !py-1.5 !px-2 text-xs" value="${E(ca.email || '')}" placeholder="mail@exemple.fr">
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <label class="!mt-0">Rôle d’accès</label>
+                                                        <input id="chief-edit-role-${E(cid)}" class="in !py-1.5 !px-2 text-xs" value="${E(ca.role || 'Chef de battue')}" placeholder="Chef de battue">
+                                                    </div>
+                                                    <button type="button" onclick="saveChiefAccountById('${E(cid)}')" class="btn btn-accent w-full text-xs py-1.5">💾 Enregistrer ce compte Chef de battue</button>
+                                                </div>
+                                            `;
+                                        }).join('');
+                                    })()}
+                                </div>
+                            </details>
+
                             <details class="sheet" ${regSec === 'meteo' ? 'open' : ''}>
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
                                     <span>🌤️ Météo &amp; Station</span>
@@ -13586,6 +13706,30 @@ return {
                                     <button type="button" onclick="enrollBiometricForCurrentHunter()" class="btn btn-soft text-xs py-1.5 px-3">${bioEnabled ? 'Mettre à jour Face ID' : 'Activer Face ID / Empreinte'}</button>
                                 </div>
                             </div>
+                        ` : ''}
+                    </div>
+
+                    <!-- Rubrique 5 : Sécurité · Connexion -->
+                    <div id="compte-sec-connexion" class="sheet space-y-2" style="border-top:4px solid #9a470e">
+                        <button type="button" onclick="toggleHunterCompteSection('connexion')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
+                            <div>
+                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Sécurité · Connexion</div>
+                                <div class="font-display font-extrabold text-sm text-[#13251e]">🔑 Identifiant &amp; mot de passe / PIN</div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.connexion ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                        </button>
+                        ${hunterCompteOpen.connexion ? `
+                            <form onsubmit="updateAccountCredentialsFromSettings(event)" class="space-y-2.5 pt-2 border-t border-dashed border-[#d9d1c1]">
+                                <div>
+                                    <label>Nouvel identifiant de connexion</label>
+                                    <input id="regl-new-login" class="in text-xs" value="${E(getHunterLoginId(me) || '')}" placeholder="Ex. prenom.nom">
+                                </div>
+                                <div>
+                                    <label>Nouveau mot de passe ou code PIN</label>
+                                    <input id="regl-new-pin" type="password" class="in text-xs" value="" placeholder="Laisser vide pour ne pas changer">
+                                </div>
+                                <button type="submit" class="btn btn-accent w-full text-xs py-2">Enregistrer mon identifiant et mot de passe / PIN</button>
+                            </form>
                         ` : ''}
                     </div>
                 `;
