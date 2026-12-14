@@ -8254,6 +8254,9 @@
         const ALL_SECTIONS = ['accueil', 'territoire', 'action', 'saison', 'compte', 'reglages', 'chef'];
 
         function go(t) {
+            if ((t === 'carnet' || t === 'chef') && !isChiefAuthenticated()) {
+                t = 'accueil';
+            }
             const targetSection = (t === 'carnet') ? 'chef' : t;
             tab = t;
             if (t === 'carnet' && typeof ChiefConsole !== 'undefined' && ChiefConsole.setTab) {
@@ -10986,7 +10989,7 @@ return {
                 render
             };
         })();
-        function renderChiefConsole() { ChiefConsole.render(); }
+        function renderChiefConsole() { if (!isChiefAuthenticated()) return; ChiefConsole.render(); }
         function updateChefBottomNav() {
             const navEl = $('nav');
             if (!navEl || !isChiefAuthenticated()) return;
@@ -11420,15 +11423,15 @@ return {
                 <div class="sheet space-y-3" style="border-top:4px solid #153b2e">
                     <div class="rubrique-hdr">
                         <div class="min-w-0">
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Aperçu Chasseur · Lecture seule · ${E(s.commune || 'Mosset (66500)')}</div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Mode Chasseur · Aperçu lecture seule · ${E(s.commune || 'Mosset (66500)')}</div>
                             <h2 class="font-display font-extrabold text-base sm:text-lg text-[#13251e] break-words">Bonjour ${me ? E(me.prenom || hn(me)) : 'chasseur'} · ${fd(D)} (${sessLabel(SESS)})</h2>
                         </div>
-                        <span class="px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0 ${isMePresent ? 'bg-emerald-100 text-[#153b2e]' : 'bg-amber-100 text-[#9a470e]'}">${isMePresent ? '✓ Présent' : 'Non marqué présent'}</span>
+                        <span class="px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0 ${isMePresent ? 'bg-emerald-100 text-[#153b2e]' : 'bg-amber-100 text-[#9a470e]'}">${isMePresent ? '✓ Présent' : 'Absent'}</span>
                     </div>
 
                     <div class="sheet-alt !bg-[#f9f6ef] space-y-2 text-xs">
                         <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <span class="font-extrabold uppercase tracking-wider text-[10px] text-[#235946]">📋 Aperçu de la battue mis par le chef · ${fd(D)} (${sessLabel(SESS)})</span>
+                            <span class="font-extrabold uppercase tracking-wider text-[10px] text-[#235946]">📋 Informations de la battue · ${fd(D)} (${sessLabel(SESS)})</span>
                             <button type="button" onclick="openCommuneTeamInfoModal()" class="px-2.5 py-1 rounded-xl bg-white border border-[#d9d1c1] text-[11px] font-extrabold text-[#153b2e] cursor-pointer">📞 Équipe (${commTeamList.length})</button>
                         </div>
 
@@ -11442,7 +11445,7 @@ return {
                                 <div class="font-extrabold text-xs text-[#13251e] mt-0.5 break-words">${E(chiefNameFull)}${secLabelDisplay ? ` · <span class="text-slate-600 font-bold">${E(secLabelDisplay)}</span>` : ''}</div>
                             </div>
                             <div class="p-2.5 rounded-xl bg-white border border-[#d9d1c1]">
-                                <div class="text-[10px] font-bold text-slate-500">Mon poste / affectation</div>
+                                <div class="text-[10px] font-bold text-slate-500">Mon affectation</div>
                                 <div class="font-extrabold text-xs text-[#b85d19] mt-0.5 break-words">${E(myPostLabel)}</div>
                             </div>
                         </div>
@@ -11467,7 +11470,7 @@ return {
                     </div>
 
                     <div class="sheet-alt space-y-2">
-                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Aperçu carte de la zone du jour</div>
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Aperçu de la zone du jour</div>
                         <div class="font-display font-extrabold text-sm text-[#13251e]">🗺️ ${E(zoneLabel)}</div>
                         <div id="hunter-zone-preview" class="w-full h-48 rounded-2xl overflow-hidden border border-[#d9d1c1] bg-[#e9e4d8]"></div>
                     </div>
