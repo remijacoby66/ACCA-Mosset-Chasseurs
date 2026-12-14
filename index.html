@@ -8297,20 +8297,30 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
         let _fbSyncTimer = null;
         let _suppressRemoteEchoUntil = 0;
 
+        let _localSaveTimer = null;
+        function persistLocalStateNow() {
+            if (_localSaveTimer) { clearTimeout(_localSaveTimer); _localSaveTimer = null; }
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+            } catch (e) {}
+        }
+
         function saveState(opts = {}) {
             const immediate = Boolean(opts && opts.immediate);
             const hhmm = new Date().toTimeString().slice(0, 5);
             s.updatedAt = Date.now();
             _suppressRemoteEchoUntil = Date.now() + 3000;
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-                window._lastSyncStatus = `Enregistré localement à ${hhmm}`;
-            } catch (e) {}
+            window._lastSyncStatus = `Enregistré localement à ${hhmm}`;
+
+            if (_localSaveTimer) clearTimeout(_localSaveTimer);
+            _localSaveTimer = setTimeout(persistLocalStateNow, immediate ? 16 : 120);
+
             if (typeof navigator !== 'undefined' && navigator.onLine === false) {
                 window._lastSyncStatus = `Hors ligne · Local (${hhmm})`;
                 return Promise.resolve(false);
             }
             const pushFb = () => {
+                persistLocalStateNow();
                 return fbRef.set(s).then(() => {
                     window._lastSyncStatus = `Synchronisé serveur (${new Date().toTimeString().slice(0, 5)})`;
                     return true;
@@ -8321,19 +8331,26 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             };
             if (immediate) {
                 if (_fbSyncTimer) { clearTimeout(_fbSyncTimer); _fbSyncTimer = null; }
-                return pushFb();
+                return new Promise(resolve => {
+                    setTimeout(() => { pushFb().then(resolve); }, 0);
+                });
             } else {
                 if (_fbSyncTimer) clearTimeout(_fbSyncTimer);
                 return new Promise(resolve => {
                     _fbSyncTimer = setTimeout(() => {
                         pushFb().then(resolve);
-                    }, 150);
+                    }, 180);
                 });
             }
         }
 
         if (typeof window !== 'undefined') {
             const flushPendingSyncOnLeave = () => {
+                if (_localSaveTimer) {
+                    clearTimeout(_localSaveTimer);
+                    _localSaveTimer = null;
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
+                }
                 if (_fbSyncTimer) {
                     clearTimeout(_fbSyncTimer);
                     _fbSyncTimer = null;
@@ -8510,10 +8527,13 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             try { localStorage.setItem(COMMUNE_VAULT_KEY, JSON.stringify(vault)); } catch (e) {}
         }
 
-        function snapshotCurrentCommuneToVault() {
-            const k = stripAccents(s.commune || MOSSET_COMMUNE_LABEL);
-            if (!k) return;
-            const vault = readCommuneVault();
+        let _vaultSnapTimer = null;
+        function snapshotCurrentCommuneToVault(immediate = false) {
+            const runSnap = () => {
+                _vaultSnapTimer = null;
+                const k = stripAccents(s.commune || MOSSET_COMMUNE_LABEL);
+                if (!k) return;
+                const vault = readCommuneVault();
             vault[k] = {
                 name: s.name,
                 departement: s.departement,
@@ -8544,6 +8564,14 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 mapTrackerColor: s.mapTrackerColor || '#2563eb'
             };
             writeCommuneVault(vault);
+            };
+            if (immediate) {
+                if (_vaultSnapTimer) clearTimeout(_vaultSnapTimer);
+                runSnap();
+            } else {
+                if (_vaultSnapTimer) clearTimeout(_vaultSnapTimer);
+                _vaultSnapTimer = setTimeout(runSnap, 120);
+            }
         }
 
         function ensureCommuneOptionExists(selEl, labelVal) {
@@ -10093,29 +10121,65 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             return [+(sumLat / pts.length).toFixed(6), +(sumLng / pts.length).toFixed(6)];
         }
 
-        function setCustomMapColor(key, hexVal) {
+        function setAppThemeFast(themeKey) {
+            const k = ['forest', 'autumn', 'slate', 'dark'].includes(themeKey) ? themeKey : 'forest';
+            s.uiTheme = k;
+            if (typeof hunterPrefs === 'object' && hunterPrefs) {
+                hunterPrefs.theme = k;
+                try { localStorage.setItem(HUNTER_PREFS_KEY, JSON.stringify(hunterPrefs)); } catch (e) {}
+            }
+            applyVisualPreferences();
+            document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+                const isAct = btn.getAttribute('data-theme-btn') === k;
+                btn.classList.toggle('bg-[#153b2e]', isAct);
+                btn.classList.toggle('text-white', isAct);
+                btn.classList.toggle('border-[#153b2e]', isAct);
+                btn.classList.toggle('bg-[#f9f6ef]', !isAct);
+                btn.classList.toggle('text-[#13251e]', !isAct);
+                btn.classList.toggle('border-[#d9d1c1]', !isAct);
+            });
+            saveState();
+        }
+
+        function previewCustomMapColor(key, hexVal) {
             const cleanHex = String(hexVal || '').trim();
             if (!cleanHex) return;
             s[key] = cleanHex;
             if (typeof hunterPrefs === 'object' && hunterPrefs) {
                 hunterPrefs[key] = cleanHex;
-                try { localStorage.setItem(HUNTER_PREFS_KEY, JSON.stringify(hunterPrefs)); } catch (e) {}
             }
-            saveState({ immediate: true });
+            document.querySelectorAll(`[data-map-color="${CSS.escape(key)}"]`).forEach(inp => {
+                if (inp.value !== cleanHex) inp.value = cleanHex;
+            });
             syncMapLayers();
-            renderAll();
+        }
+
+        function setCustomMapColor(key, hexVal) {
+            const cleanHex = String(hexVal || '').trim();
+            if (!cleanHex) return;
+            previewCustomMapColor(key, cleanHex);
+            try { localStorage.setItem(HUNTER_PREFS_KEY, JSON.stringify(hunterPrefs)); } catch (e) {}
+            saveState();
         }
 
         function resetCustomMapColors() {
-            const keys = ['mapMossetColor', 'mapPostFreeColor', 'mapPostBusyColor', 'mapMyPostColor', 'mapTrackerColor'];
-            keys.forEach(k => {
+            const defaults = {
+                mapMossetColor: '#dc2626',
+                mapPostFreeColor: '#16a34a',
+                mapPostBusyColor: '#ea580c',
+                mapMyPostColor: '#0f766e',
+                mapTrackerColor: '#2563eb'
+            };
+            Object.entries(defaults).forEach(([k, defHex]) => {
                 delete s[k];
                 if (typeof hunterPrefs === 'object' && hunterPrefs) delete hunterPrefs[k];
+                document.querySelectorAll(`[data-map-color="${CSS.escape(k)}"]`).forEach(inp => {
+                    inp.value = defHex;
+                });
             });
             try { localStorage.setItem(HUNTER_PREFS_KEY, JSON.stringify(hunterPrefs)); } catch (e) {}
-            saveState({ immediate: true });
             syncMapLayers();
-            renderAll();
+            saveState();
         }
 
         function syncMapLayers() {
@@ -11712,6 +11776,19 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 alert(`Chasseur ajouté : ${prenom} ${nom} (identifiant : ${baseLog} · PIN : ${pin.slice(0, 6)}).`);
             }
 
+            function updatePresenceDomFast(hid, nextPres) {
+                const btnEl = document.querySelector(`[data-pres-btn="${CSS.escape(String(hid))}"]`);
+                if (btnEl) {
+                    btnEl.classList.toggle('btn-soft', !nextPres);
+                    btnEl.textContent = nextPres ? '✓ Présent' : 'Absent';
+                }
+                const cntEl = $('c-team-pres-count');
+                if (cntEl) {
+                    const totalPres = (s.hunters || []).filter(h => isHunterPresentForDate(h, D, SESS)).length;
+                    cntEl.textContent = `${totalPres} / ${(s.hunters || []).length} présent(s)`;
+                }
+            }
+
             function togglePresence(hid) {
                 const key = String(hid);
                 const idx = (s.hunters || []).findIndex(h => String(h.id) === key);
@@ -11744,11 +11821,11 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                     const at = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
                     obj.consignesSent[key] = obj.consignesSent[key] || at;
                 }
+                updatePresenceDomFast(key, nextPres);
                 if (typeof snapshotCurrentCommuneToVault === 'function') {
-                    snapshotCurrentCommuneToVault();
+                    snapshotCurrentCommuneToVault(false);
                 }
                 saveState({ immediate: true });
-                render();
             }
 
             function setAllPresence(val) {
@@ -11774,9 +11851,17 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                         obj.consignesSent[h.id] = obj.consignesSent[h.id] || at;
                     }
                 });
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
+                document.querySelectorAll('[data-pres-btn]').forEach(btnEl => {
+                    btnEl.classList.toggle('btn-soft', !boolVal);
+                    btnEl.textContent = boolVal ? '✓ Présent' : 'Absent';
+                });
+                const cntEl = $('c-team-pres-count');
+                if (cntEl) {
+                    const totalPres = (s.hunters || []).filter(h => isHunterPresentForDate(h, D, SESS)).length;
+                    cntEl.textContent = `${totalPres} / ${(s.hunters || []).length} présent(s)`;
+                }
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 saveState({ immediate: true });
-                render();
             }
 
 
@@ -12404,7 +12489,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                 </div>
                                 <div class="flex gap-1 shrink-0 flex-wrap justify-end">
                                     <button type="button" onclick="ChiefConsole.toggleEditTeamHunter('${E(h.id)}')" class="btn ${isMissing ? 'btn-danger' : 'btn-soft'} text-[11px] py-1 px-2">${isEd ? 'Fermer' : '✏️ Permis'}</button>
-                                    <button type="button" onclick="ChiefConsole.togglePresence('${E(h.id)}')" class="btn ${pres ? '' : 'btn-soft'} text-[11px] py-1 px-2">${pres ? '✓ Présent' : 'Absent'}</button>
+                                    <button type="button" data-pres-btn="${E(h.id)}" onclick="ChiefConsole.togglePresence('${E(h.id)}')" class="btn ${pres ? '' : 'btn-soft'} text-[11px] py-1 px-2">${pres ? '✓ Présent' : 'Absent'}</button>
                                     <button type="button" onclick="sendHunterCodeBySms('${E(h.id)}')" class="btn btn-accent text-[11px] py-1 px-2">SMS</button>
                                     <button type="button" onclick="ChiefConsole.delHunter('${E(h.id)}')" class="btn btn-danger text-[11px] py-1 px-1.5">✕</button>
                                 </div>
@@ -12866,7 +12951,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                     <div>
                                         <label class="!mt-0"><strong>Thème général de l’application</strong></label>
                                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                                            ${[['forest','🌲 Forêt'],['autumn','🍂 Automne'],['slate','⛰️ Ardoise'],['dark','🌙 Nuit']].map(([k,lbl]) => `<button type="button" onclick="s.uiTheme='${k}';if(typeof hunterPrefs!=='undefined'){hunterPrefs.theme='';try{localStorage.setItem(HUNTER_PREFS_KEY,JSON.stringify(hunterPrefs));}catch(e){}}saveState({immediate:true});applyVisualPreferences();renderAll()" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border-2 cursor-pointer ${(s.uiTheme||'forest')===k?'bg-[#153b2e] text-white border-[#153b2e]':'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]'}">${lbl}</button>`).join('')}
+                                            ${[['forest','🌲 Forêt'],['autumn','🍂 Automne'],['slate','⛰️ Ardoise'],['dark','🌙 Nuit']].map(([k,lbl]) => `<button type="button" data-theme-btn="${k}" onclick="setAppThemeFast('${k}')" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border-2 cursor-pointer ${(s.uiTheme||'forest')===k?'bg-[#153b2e] text-white border-[#153b2e]':'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]'}">${lbl}</button>`).join('')}
                                         </div>
                                     </div>
 
@@ -12878,23 +12963,23 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                         <div class="grid grid-cols-2 gap-2 text-xs">
                                             <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
                                                 <span class="font-bold text-[#13251e]">Contour <strong>MOSSET</strong></span>
-                                                <input type="color" value="${E(s.mapMossetColor || '#dc2626')}" onchange="setCustomMapColor('mapMossetColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                                <input type="color" value="${E(s.mapMossetColor || '#dc2626')}" data-map-color="mapMossetColor" oninput="previewCustomMapColor('mapMossetColor', this.value)" onchange="setCustomMapColor('mapMossetColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
                                             </label>
                                             <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
                                                 <span class="font-bold text-[#13251e]"><strong>Postes libres</strong></span>
-                                                <input type="color" value="${E(s.mapPostFreeColor || '#16a34a')}" onchange="setCustomMapColor('mapPostFreeColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                                <input type="color" value="${E(s.mapPostFreeColor || '#16a34a')}" data-map-color="mapPostFreeColor" oninput="previewCustomMapColor('mapPostFreeColor', this.value)" onchange="setCustomMapColor('mapPostFreeColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
                                             </label>
                                             <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
                                                 <span class="font-bold text-[#13251e]"><strong>Postes occupés</strong></span>
-                                                <input type="color" value="${E(s.mapPostBusyColor || '#ea580c')}" onchange="setCustomMapColor('mapPostBusyColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                                <input type="color" value="${E(s.mapPostBusyColor || '#ea580c')}" data-map-color="mapPostBusyColor" oninput="previewCustomMapColor('mapPostBusyColor', this.value)" onchange="setCustomMapColor('mapPostBusyColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
                                             </label>
                                             <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
                                                 <span class="font-bold text-[#13251e]"><strong>Mon poste</strong></span>
-                                                <input type="color" value="${E(s.mapMyPostColor || '#0f766e')}" onchange="setCustomMapColor('mapMyPostColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                                <input type="color" value="${E(s.mapMyPostColor || '#0f766e')}" data-map-color="mapMyPostColor" oninput="previewCustomMapColor('mapMyPostColor', this.value)" onchange="setCustomMapColor('mapMyPostColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
                                             </label>
                                             <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer col-span-2">
                                                 <span class="font-bold text-[#13251e]"><strong>Traqueurs &amp; périmètres</strong></span>
-                                                <input type="color" value="${E(s.mapTrackerColor || '#2563eb')}" onchange="setCustomMapColor('mapTrackerColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                                <input type="color" value="${E(s.mapTrackerColor || '#2563eb')}" data-map-color="mapTrackerColor" oninput="previewCustomMapColor('mapTrackerColor', this.value)" onchange="setCustomMapColor('mapTrackerColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
                                             </label>
                                         </div>
                                         ${Array.isArray(s.zones) && s.zones.length ? `
@@ -12904,7 +12989,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                                     ${s.zones.map(z => `
                                                         <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1 !m-0 !normal-case cursor-pointer text-xs">
                                                             <span class="font-extrabold text-[#13251e] truncate">${E((z.nom || 'Zone').toUpperCase())}</span>
-                                                            <input type="color" value="${E(z.col || '#16a34a')}" onchange="ChiefConsole.changeZoneColor('${E(z.id)}', this.value)" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent shrink-0">
+                                                            <input type="color" value="${E(z.col || '#16a34a')}" oninput="const zObj=(s.zones||[]).find(x=>String(x.id)==='${E(z.id)}');if(zObj){zObj.col=this.value;syncMapLayers();}" onchange="ChiefConsole.changeZoneColor('${E(z.id)}', this.value)" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent shrink-0">
                                                         </label>
                                                     `).join('')}
                                                 </div>
@@ -15015,7 +15100,7 @@ return {
                                 ${['forest', 'autumn', 'slate', 'dark'].map(k => {
                                     const lblMap = { forest: '🌲 Forêt & Topo', autumn: '🍂 Automne', slate: '⛰️ Ardoise', dark: '🌙 Mode Nuit' };
                                     const cls = curTheme === k ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]';
-                                    return `<button type="button" onclick="saveHunterPrefs({theme:'${k}'})" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
+                                    return `<button type="button" data-theme-btn="${k}" onclick="setAppThemeFast('${k}')" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
                                 }).join('')}
                             </div>
 
@@ -15073,23 +15158,23 @@ return {
                                 <div class="grid grid-cols-2 gap-2 text-xs">
                                     <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
                                         <span class="font-bold text-[#13251e]">Contour <strong>MOSSET</strong></span>
-                                        <input type="color" value="${E(hunterPrefs.mapMossetColor || s.mapMossetColor || '#dc2626')}" onchange="setCustomMapColor('mapMossetColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                        <input type="color" value="${E(hunterPrefs.mapMossetColor || s.mapMossetColor || '#dc2626')}" data-map-color="mapMossetColor" oninput="previewCustomMapColor('mapMossetColor', this.value)" onchange="setCustomMapColor('mapMossetColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
                                     </label>
                                     <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
                                         <span class="font-bold text-[#13251e]"><strong>Postes libres</strong></span>
-                                        <input type="color" value="${E(hunterPrefs.mapPostFreeColor || s.mapPostFreeColor || '#16a34a')}" onchange="setCustomMapColor('mapPostFreeColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                        <input type="color" value="${E(hunterPrefs.mapPostFreeColor || s.mapPostFreeColor || '#16a34a')}" data-map-color="mapPostFreeColor" oninput="previewCustomMapColor('mapPostFreeColor', this.value)" onchange="setCustomMapColor('mapPostFreeColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
                                     </label>
                                     <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
                                         <span class="font-bold text-[#13251e]"><strong>Postes occupés</strong></span>
-                                        <input type="color" value="${E(hunterPrefs.mapPostBusyColor || s.mapPostBusyColor || '#ea580c')}" onchange="setCustomMapColor('mapPostBusyColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                        <input type="color" value="${E(hunterPrefs.mapPostBusyColor || s.mapPostBusyColor || '#ea580c')}" data-map-color="mapPostBusyColor" oninput="previewCustomMapColor('mapPostBusyColor', this.value)" onchange="setCustomMapColor('mapPostBusyColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
                                     </label>
                                     <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
                                         <span class="font-bold text-[#13251e]"><strong>Mon poste</strong></span>
-                                        <input type="color" value="${E(hunterPrefs.mapMyPostColor || s.mapMyPostColor || '#0f766e')}" onchange="setCustomMapColor('mapMyPostColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                        <input type="color" value="${E(hunterPrefs.mapMyPostColor || s.mapMyPostColor || '#0f766e')}" data-map-color="mapMyPostColor" oninput="previewCustomMapColor('mapMyPostColor', this.value)" onchange="setCustomMapColor('mapMyPostColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
                                     </label>
                                     <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer col-span-2">
                                         <span class="font-bold text-[#13251e]"><strong>Traqueurs &amp; périmètres</strong></span>
-                                        <input type="color" value="${E(hunterPrefs.mapTrackerColor || s.mapTrackerColor || '#2563eb')}" onchange="setCustomMapColor('mapTrackerColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                        <input type="color" value="${E(hunterPrefs.mapTrackerColor || s.mapTrackerColor || '#2563eb')}" data-map-color="mapTrackerColor" oninput="previewCustomMapColor('mapTrackerColor', this.value)" onchange="setCustomMapColor('mapTrackerColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
                                     </label>
                                 </div>
                             </div>
