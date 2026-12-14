@@ -6434,6 +6434,7 @@
             ].filter(Boolean));
 
             if (!confirm('Supprimer cet accès Chef de battue de la liste ?')) return;
+            recordUndoSnapshot('compte Chef de battue');
 
             if (!s.deletedChiefAccounts || typeof s.deletedChiefAccounts !== 'object') s.deletedChiefAccounts = {};
             if (!s.deletedPresetChiefs || typeof s.deletedPresetChiefs !== 'object') s.deletedPresetChiefs = {};
@@ -6916,7 +6917,12 @@
                         const zNames = zIds
                             .map(zid => allZones.find(z => String(z.id) === zid)?.nom)
                             .filter(Boolean);
-                        const isOcc = occupiedSet.has(String(p.id));
+                        const dayRecOcc = (s.battues && typeof s.battues === 'object') ? s.battues[D] : null;
+                        const sessObjOcc = dayRecOcc && dayRecOcc.sessions ? (dayRecOcc.sessions[SESS] || dayRecOcc.sessions[dayRecOcc.activeSession]) : null;
+                        const assignedHid = sessObjOcc && sessObjOcc.as ? String(sessObjOcc.as[String(p.id)] || '') : '';
+                        const assignedHunterObj = assignedHid ? (s.hunters || []).find(h => String(h.id) === assignedHid) : null;
+                        const assignedHunterName = assignedHunterObj ? hn(assignedHunterObj) : '';
+                        const isOcc = Boolean(assignedHid || occupiedSet.has(String(p.id)));
                         return {
                             type: 'Feature',
                             properties: {
@@ -6926,7 +6932,8 @@
                                 numero: String(p.numero || '').trim(),
                                 nom: String(p.nom || '').trim(),
                                 zones: zNames,
-                                occupied: isOcc
+                                occupied: isOcc,
+                                hunter: assignedHunterName
                             },
                             geometry: {
                                 type: 'Point',
@@ -6980,6 +6987,7 @@ html,body{height:100%;margin:0;background:#f4f0e6;color:#13251e;font-family:syst
 const m = L.map('satmap', { zoomControl: true }).setView([42.675, 2.31], 14);
 const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Satellite' }).addTo(m);
 const labelsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, opacity: 0.72 }).addTo(m);
+L.control.layers({ 'Hybride': L.layerGroup([satLayer, labelsLayer]), 'Satellite seul': satLayer }).addTo(m);
 const gj = ${JSON.stringify(geojsonData)};
 const boundsPts = [];
 
@@ -7001,14 +7009,17 @@ gj.features.forEach(f => {
     const lng = f.geometry.coordinates[0];
     const titre = f.properties.titre || f.properties.numero || f.properties.nom || 'Poste';
     const isOcc = Boolean(f.properties.occupied);
+    const hName = f.properties.hunter ? String(f.properties.hunter) : '';
+    const pillLabel = hName ? (titre + ' · ' + hName) : titre;
     const zTxt = (f.properties.zones && f.properties.zones.length) ? '<br>Zone(s) : ' + f.properties.zones.join(', ') : '';
+    const hTxt = hName ? '<br>Chasseur : <b>' + hName + '</b>' : '';
     L.marker([lat, lng], {
       icon: L.divIcon({
         className: 'lf',
         iconSize: [0, 0],
-        html: '<div class="post-pill"><span class="post-dot' + (isOcc ? ' is-occ' : '') + '"></span><span>' + titre + '</span></div>'
+        html: '<div class="post-pill"><span class="post-dot' + (isOcc ? ' is-occ' : '') + '"></span><span>' + pillLabel + '</span></div>'
       })
-    }).bindPopup('<b>' + titre + '</b>' + zTxt).addTo(m);
+    }).bindPopup('<b>' + titre + '</b>' + hTxt + zTxt).addTo(m);
     boundsPts.push([lat, lng]);
   }
 });
@@ -8412,10 +8423,49 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             });
         }
 
+        window._lastUndoSnapshot = null;
+        window._lastUndoLabel = '';
+        window._lastSyncStatus = 'Sauvegarde locale prête';
+
+        function recordUndoSnapshot(label = 'action') {
+            try {
+                window._lastUndoSnapshot = JSON.parse(JSON.stringify(s));
+                window._lastUndoLabel = String(label || 'action');
+            } catch (e) {}
+        }
+
+        function undoLastDestructiveAction() {
+            if (!window._lastUndoSnapshot) {
+                alert('Aucune suppression récente à annuler.');
+                return;
+            }
+            const prev = normalizeImportedBackup(window._lastUndoSnapshot);
+            if (!prev) return;
+            s = prev;
+            window._lastUndoSnapshot = null;
+            window._lastUndoLabel = '';
+            saveState();
+            renderLoginSelect();
+            syncMapLayers();
+            renderAll();
+            alert('✓ Dernière suppression annulée.');
+        }
+
         function saveState() {
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
-            if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-            fbRef.set(s).catch(() => {});
+            const hhmm = new Date().toTimeString().slice(0, 5);
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+                window._lastSyncStatus = `Enregistré localement à ${hhmm}`;
+            } catch (e) {}
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                window._lastSyncStatus = `Hors ligne · Local (${hhmm})`;
+                return;
+            }
+            fbRef.set(s).then(() => {
+                window._lastSyncStatus = `Synchronisé serveur (${new Date().toTimeString().slice(0, 5)})`;
+            }).catch(() => {
+                window._lastSyncStatus = `Local uniquement (${new Date().toTimeString().slice(0, 5)})`;
+            });
         }
 
         fbRef.on('value', snap => {
@@ -13566,7 +13616,27 @@ return {
             }));
 
             const chiefNameFull = sd.chefBattue || hn((s.hunters || []).find(h => stripAccents(h.role || '').includes('chef'))) || 'Non renseigné';
+            const unassignedPostsCount = Math.max(0, (s.postes || []).length - assignedCount);
+            const fieldStatusBanner = `
+                <div class="sheet-alt flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs" style="border-left:4px solid ${isChefNow ? '#9a470e' : '#235946'}">
+                    <div class="space-y-0.5">
+                        ${isChefNow
+                            ? `<div class="font-extrabold text-[#9a470e]">📋 Pilotage battue · ${fd(D)} (${sessLabel(SESS)})</div>
+                               <div><b>Postes occupés :</b> <b>${assignedCount}</b> / ${(s.postes || []).length} (${unassignedPostsCount} libre(s)) · <b>Présents :</b> <b>${presentCount}</b></div>`
+                            : `<div class="font-extrabold text-[#153b2e]">🎯 Statut du jour · ${fd(D)} (${sessLabel(SESS)})</div>
+                               <div><b>Mon affectation :</b> <span class="font-extrabold text-[#13251e]">${E(myPostLabel)}</span> · <b>Zone :</b> <b>${E(zoneLabel)}</b></div>`
+                        }
+                        <div class="text-[11px] text-slate-600">${E(panLabel)} · ${E(window._lastSyncStatus || 'Prêt')}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                        ${!isChefNow && myPost ? `<button type="button" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>focusMyPost(),140)" class="btn text-[11px] py-1.5 px-2.5">📍 Voir mon poste</button>` : ''}
+                        ${!isChefNow ? `<button type="button" onclick="openHunterKillDeclaration()" class="btn btn-accent text-[11px] py-1.5 px-2.5">🎯 Déclarer un tir</button>` : ''}
+                        ${isChefNow && window._lastUndoSnapshot ? `<button type="button" onclick="undoLastDestructiveAction()" class="btn btn-soft text-[11px] py-1.5 px-2.5">↩️ Annuler (${E(window._lastUndoLabel || 'suppression')})</button>` : ''}
+                    </div>
+                </div>
+            `;
             $('v-accueil').innerHTML = isChefNow ? `
+                ${fieldStatusBanner}
                 <div class="sheet space-y-3" style="border-top:4px solid #153b2e">
                     <div class="rubrique-hdr">
                         <div class="min-w-0">
@@ -14032,6 +14102,7 @@ return {
                             </div>
                         ` : ''}
                     ` : `
+                ${fieldStatusBanner}
                     <!-- Carte d'aperçu de la zone + infos complémentaires de battue -->
                     <div class="sheet space-y-2.5">
                         <div class="rubrique-hdr">
