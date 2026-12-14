@@ -709,6 +709,7 @@
         let chiefSubTab = 'carnet'; // 'carnet' | 'zones' | 'equipe' | 'gibier' | 'reglages'
         let chiefDraftZonePts = [];
         let chiefDrawingZone = false;
+        let addHunterOpen = false;
         let map, curBase, BL, ZL, TL, ML, mosPoly, officialMossetLayer = null, officialMossetLoading = false;
         let miniMap = null;
         const _weatherCache = {};
@@ -10101,8 +10102,11 @@
 
                     body = `
                         <div class="sheet space-y-2.5">
-                            <div class="font-display font-extrabold text-sm text-[#13251e]">Ajouter un chasseur</div>
-                            <form onsubmit="ChiefConsole.addHunter(event)" class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="addHunterOpen=!addHunterOpen;render()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer py-0.5">
+                                <span class="font-display font-extrabold text-sm text-[#13251e]">➕ Ajouter un chasseur</span>
+                                <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-[#153b2e] text-[11px] font-extrabold">${addHunterOpen ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                            </button>
+                            ${addHunterOpen ? `<form onsubmit="ChiefConsole.addHunter(event)" class="grid grid-cols-2 gap-2 pt-1 border-t border-[#d9d1c1]">
                                 <input id="c-hnom" class="in" placeholder="Nom">
                                 <input id="c-hpre" class="in" placeholder="Prénom">
                                 <input id="c-htel" class="in" placeholder="Téléphone">
@@ -10111,7 +10115,7 @@
                                 <input id="c-hpin" class="in" placeholder="PIN (auto)">
                                 <select id="c-hrole" class="in col-span-2">${ROLES.map(r => `<option>${E(r)}</option>`).join('')}</select>
                                 <button type="submit" class="btn col-span-2 text-xs py-2">+ Ajouter le chasseur</button>
-                            </form>
+                            </form>` : ''}
                         </div>
                         <div class="sheet space-y-2">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -10198,19 +10202,79 @@
                 } else if (cTab === 'gibier') {
                     const seasonKills = (s.kills || []).filter(k => k && k.date >= (s.season || '1900-01-01') && k.date <= (s.seasonEnd || '2999-12-31'));
                     const boarKillsCount = seasonKills.filter(k => k && k.sp === 'Sanglier').length;
+                    const allTags = (s.tags || []).filter(Boolean);
+
+                    const accaCardsHtml = allTags.map(t => {
+                        const attrAcca = Number(t.q) || 0;
+                        const usedAcca = seasonKills.filter(k => k && k.code === t.c && (k.src || 'A') !== 'O' && k.sp !== 'Sanglier').length;
+                        const remAcca = Math.max(0, attrAcca - usedAcca);
+                        return `<div class="p-2.5 rounded-xl bg-white border border-[#b7decb] flex items-center justify-between gap-2 text-xs">
+                            <div class="min-w-0">
+                                <div class="font-extrabold text-[#13251e]">${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-600">· ${E(t.l)}</span>` : ''}</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">Tirs ACCA : <b>${usedAcca}</b> · Attribués : <b>${attrAcca}</b></div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <input type="number" min="0" class="in !w-16 !py-1 !px-2 text-xs font-bold text-center" value="${attrAcca}" onchange="ChiefConsole.setQuota('${E(t.c)}','q',this.value)">
+                                <span class="px-2.5 py-1 rounded-lg font-extrabold text-[11px] ${remAcca > 0 ? 'bg-emerald-100 text-[#153b2e]' : 'bg-red-100 text-[#b91c1c]'}">Reste : ${remAcca}</span>
+                            </div>
+                        </div>`;
+                    }).join('');
+
+                    const onfCardsHtml = allTags.map(t => {
+                        const attrOnf = Number(t.o) || 0;
+                        const usedOnf = seasonKills.filter(k => k && k.code === t.c && k.src === 'O' && k.sp !== 'Sanglier').length;
+                        const remOnf = Math.max(0, attrOnf - usedOnf);
+                        return `<div class="p-2.5 rounded-xl bg-white border border-[#f2cfa8] flex items-center justify-between gap-2 text-xs">
+                            <div class="min-w-0">
+                                <div class="font-extrabold text-[#13251e]">${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-600">· ${E(t.l)}</span>` : ''}</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">Tirs ONF : <b>${usedOnf}</b> · Attribués : <b>${attrOnf}</b></div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <input type="number" min="0" class="in !w-16 !py-1 !px-2 text-xs font-bold text-center" value="${attrOnf}" onchange="ChiefConsole.setQuota('${E(t.c)}','o',this.value)">
+                                <span class="px-2.5 py-1 rounded-lg font-extrabold text-[11px] ${remOnf > 0 ? 'bg-amber-100 text-[#9a470e]' : 'bg-red-100 text-[#b91c1c]'}">Reste : ${remOnf}</span>
+                            </div>
+                        </div>`;
+                    }).join('');
+
                     body = `
-                        <div class="sheet space-y-3" style="border-top:4px solid #b85d19">
-                            <div class="rubrique-hdr">
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between gap-2 px-1">
                                 <div>
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Plan de chasse · Saison ${E(s.seasonLabel || '')}</div>
-                                    <h2 class="font-display font-extrabold text-base text-[#13251e]">Bagues ACCA &amp; ONF</h2>
+                                    <h2 class="font-display font-extrabold text-base text-[#13251e]">Gibier · ACCA &amp; ONF distincts</h2>
                                 </div>
-                                <button type="button" onclick="openKillModal()" class="btn btn-accent text-xs py-1.5 px-2.5">+ Tir</button>
+                                <button type="button" onclick="openKillModal()" class="btn btn-accent text-xs py-1.5 px-2.5">+ Déclarer tir</button>
                             </div>
 
-                            <div class="sheet-alt space-y-2">
+                            <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e;background:#f4fbf7">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#153b2e]">Territoire communal · ACCA</div>
+                                        <div class="font-display font-extrabold text-sm text-[#13251e]">🏷️ Bagues ACCA</div>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-[#153b2e] text-[11px] font-extrabold">ACCA</span>
+                                </div>
+                                <div class="space-y-2">
+                                    ${accaCardsHtml || '<div class="text-xs text-slate-400">Aucune bague ACCA configurée.</div>'}
+                                </div>
+                            </div>
+
+                            <div class="sheet space-y-2.5" style="border-top:4px solid #b85d19;background:#fff9f2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#b85d19]">Forêt domaniale · ONF</div>
+                                        <div class="font-display font-extrabold text-sm text-[#13251e]">🌲 Bagues ONF</div>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] text-[11px] font-extrabold">ONF</span>
+                                </div>
+                                <div class="space-y-2">
+                                    ${onfCardsHtml || '<div class="text-xs text-slate-400">Aucune bague ONF configurée.</div>'}
+                                </div>
+                            </div>
+
+                            <div class="sheet space-y-2" style="border-top:4px solid #7c4a27">
                                 <div class="flex items-center justify-between gap-2 text-xs">
-                                    <span class="font-extrabold text-[#13251e]">🐗 Sangliers</span>
+                                    <span class="font-extrabold text-[#13251e]">🐗 Sangliers (saison)</span>
                                     <span class="text-[11px] text-slate-500">Déclarés : <b>${boarKillsCount}</b></span>
                                 </div>
                                 <div class="flex items-center gap-2">
@@ -10218,46 +10282,6 @@
                                     <div class="flex-1 text-center font-display text-2xl font-extrabold text-[#153b2e]">${boarCount}</div>
                                     <button type="button" onclick="ChiefConsole.adjustBoar(1)" class="btn px-3 py-1.5">+1</button>
                                 </div>
-                            </div>
-
-                            <div class="space-y-2">
-                                ${(s.tags || []).map(t => {
-                                    const attrAcca = Number(t.q) || 0;
-                                    const usedAcca = seasonKills.filter(k => k && k.code === t.c && (k.src || 'A') !== 'O' && k.sp !== 'Sanglier').length;
-                                    const remAcca = Math.max(0, attrAcca - usedAcca);
-
-                                    const attrOnf = Number(t.o) || 0;
-                                    const usedOnf = seasonKills.filter(k => k && k.code === t.c && k.src === 'O' && k.sp !== 'Sanglier').length;
-                                    const remOnf = Math.max(0, attrOnf - usedOnf);
-
-                                    return `<div class="sheet-alt text-xs space-y-2">
-                                        <div class="flex items-center justify-between gap-2">
-                                            <div class="font-extrabold text-[#13251e]">${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-500">· ${E(t.l)}</span>` : ''}</div>
-                                            <div class="flex gap-1.5 shrink-0 font-extrabold text-[11px]">
-                                                <span class="px-2 py-0.5 rounded-lg ${remAcca > 0 ? 'bg-emerald-100 text-[#153b2e]' : 'bg-red-100 text-[#b91c1c]'}">ACCA reste : ${remAcca}</span>
-                                                <span class="px-2 py-0.5 rounded-lg ${remOnf > 0 ? 'bg-amber-100 text-[#9a470e]' : 'bg-red-100 text-[#b91c1c]'}">ONF reste : ${remOnf}</span>
-                                            </div>
-                                        </div>
-                                        <div class="grid grid-cols-2 gap-2 pt-1 border-t border-[#d9d1c1]">
-                                            <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
-                                                <div class="flex items-center justify-between text-[11px] font-extrabold text-[#153b2e] mb-1">
-                                                    <span>🏷️ ACCA</span>
-                                                    <span>${remAcca} / ${attrAcca}</span>
-                                                </div>
-                                                <input type="number" min="0" class="in !py-1 !px-2 text-xs font-bold" value="${attrAcca}" onchange="ChiefConsole.setQuota('${E(t.c)}','q',this.value)">
-                                                <div class="text-[10px] text-slate-500 mt-1">Tirs : <b>${usedAcca}</b></div>
-                                            </div>
-                                            <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
-                                                <div class="flex items-center justify-between text-[11px] font-extrabold text-[#b85d19] mb-1">
-                                                    <span>🌲 ONF</span>
-                                                    <span>${remOnf} / ${attrOnf}</span>
-                                                </div>
-                                                <input type="number" min="0" class="in !py-1 !px-2 text-xs font-bold" value="${attrOnf}" onchange="ChiefConsole.setQuota('${E(t.c)}','o',this.value)">
-                                                <div class="text-[10px] text-slate-500 mt-1">Tirs : <b>${usedOnf}</b></div>
-                                            </div>
-                                        </div>
-                                    </div>`;
-                                }).join('')}
                             </div>
                         </div>
                     `;
@@ -11777,10 +11801,7 @@ return {
         if ($('login-commune-sel')) {
             $('login-commune-sel').value = s.commune || MOSSET_COMMUNE_LABEL;
         }
-        const startTab = (activeRoleMode === 'chief' && (loggedHunterId || loggedHunterLogin))
-            ? 'chef'
-            : (['accueil', 'territoire', 'compte', 'reglages'].includes(hunterPrefs.defaultStartTab) ? hunterPrefs.defaultStartTab : 'accueil');
-        go(startTab);
+        go('accueil');
         if (hunterPrefs.autoFocusPost && startTab === 'territoire') {
             setTimeout(() => focusMyPost(), 350);
         }
