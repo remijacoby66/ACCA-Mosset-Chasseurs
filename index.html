@@ -6528,6 +6528,114 @@
             return hasHeader ? rows.slice(1) : rows;
         }
 
+        
+        function triggerDownloadFile(filename, content, mimeType = 'text/csv;charset=utf-8') {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function exportStatsByCategoryFile() {
+            const kills = Array.isArray(s.kills) ? s.kills.filter(Boolean) : [];
+            const catMap = new Map();
+            (ANI || []).forEach(([spLabel, codeVal]) => {
+                const key = `${spLabel}__${codeVal || ''}`;
+                catMap.set(key, { categorie: spLabel, code: codeVal || '', count: 0 });
+            });
+            kills.forEach(k => {
+                const spRaw = String(k.sp || '').trim() || 'Autre';
+                const codeRaw = String(k.code || '').trim();
+                const key = `${spRaw}__${codeRaw}`;
+                if (!catMap.has(key)) {
+                    catMap.set(key, { categorie: spRaw, code: codeRaw, count: 0 });
+                }
+                catMap.get(key).count += 1;
+            });
+            const boarManual = Number(s.boarSeasonTotal) || 0;
+            const boarDeclared = kills.filter(k => stripAccents(k.sp || '').includes('sanglier')).length;
+            const boarFinal = Math.max(boarManual, boarDeclared);
+            const boarKey = 'Sanglier__';
+            if (catMap.has(boarKey)) {
+                catMap.get(boarKey).count = boarFinal;
+            }
+            const lines = ['Categorie;Code;Quantite'];
+            catMap.forEach(entry => {
+                lines.push(`${entry.categorie};${entry.code};${entry.count}`);
+            });
+            triggerDownloadFile(`stats-par-categorie-${D}.csv`, lines.join('\n'), 'text/csv;charset=utf-8');
+            const msg = `✓ Fichier des statistiques par catégorie exporté (${D}).`;
+            if ($('stats-export-msg')) $('stats-export-msg').textContent = msg;
+            if ($('data-export-msg')) $('data-export-msg').textContent = msg;
+        }
+
+        function exportStatsCombinedFile() {
+            const kills = Array.isArray(s.kills) ? s.kills.filter(Boolean) : [];
+            const boarManual = Number(s.boarSeasonTotal) || 0;
+            const boarDeclared = kills.filter(k => stripAccents(k.sp || '').includes('sanglier')).length;
+            const boarFinal = Math.max(boarManual, boarDeclared);
+            const cervidDeclared = kills.filter(k => k && !stripAccents(k.sp || '').includes('sanglier')).length;
+            const combinedTotal = boarFinal + cervidDeclared;
+            const lines = [
+                'Indicateur;Valeur',
+                `Total confondu (sangliers + cervides);${combinedTotal}`,
+                `Sangliers (saison);${boarFinal}`,
+                `Cervides / autres declares;${cervidDeclared}`,
+                `Total lignes de tir enregistrees;${kills.length}`
+            ];
+            triggerDownloadFile(`stats-total-confondu-${D}.csv`, lines.join('\n'), 'text/csv;charset=utf-8');
+            const msg = `✓ Fichier du total confondu exporté (${combinedTotal} au total).`;
+            if ($('stats-export-msg')) $('stats-export-msg').textContent = msg;
+            if ($('data-export-msg')) $('data-export-msg').textContent = msg;
+        }
+
+        function exportEssentialChiefDataFile(scope = 'all') {
+            if (scope === 'stats') {
+                const payload = {
+                    exportedAt: new Date().toISOString(),
+                    seasonLabel: s.seasonLabel || '',
+                    boarSeasonTotal: Number(s.boarSeasonTotal) || 0,
+                    tags: Array.isArray(s.tags) ? s.tags : [],
+                    kills: Array.isArray(s.kills) ? s.kills : []
+                };
+                triggerDownloadFile(`statistiques-completes-${D}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+            } else if (scope === 'equipe') {
+                const payload = {
+                    exportedAt: new Date().toISOString(),
+                    commune: s.commune || '',
+                    hunters: Array.isArray(s.hunters) ? s.hunters : []
+                };
+                triggerDownloadFile(`equipe-chasseurs-${D}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+            } else if (scope === 'territoire') {
+                const payload = {
+                    exportedAt: new Date().toISOString(),
+                    commune: s.commune || '',
+                    mossetPts: Array.isArray(s.mossetPts) ? s.mossetPts : [],
+                    zones: Array.isArray(s.zones) ? s.zones : [],
+                    postes: Array.isArray(s.postes) ? s.postes : []
+                };
+                triggerDownloadFile(`zones-postes-${D}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+            } else if (scope === 'carnets') {
+                const payload = {
+                    exportedAt: new Date().toISOString(),
+                    commune: s.commune || '',
+                    battues: s.battues && typeof s.battues === 'object' ? s.battues : {},
+                    kills: Array.isArray(s.kills) ? s.kills : []
+                };
+                triggerDownloadFile(`carnets-battues-${D}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+            } else {
+                exportHunterJsonBackup();
+                return;
+            }
+            const msg = `✓ Fichier d’export (${scope}) téléchargé.`;
+            if ($('data-export-msg')) $('data-export-msg').textContent = msg;
+        }
+
         function importStatsFile(inp, mode = 'category') {
             const f = inp && inp.files && inp.files[0];
             if (!f) return;
@@ -11372,20 +11480,18 @@
                             <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e">
                                 <div>
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Statistiques &amp; Prélèvements</div>
-                                    <div class="font-display font-extrabold text-sm text-[#13251e]">📥 Importer le fichier des statistiques</div>
-                                    <div class="text-[11px] text-slate-500 mt-0.5">Importez par catégorie / espèce (CSV, TXT ou JSON) ou un total confondu sangliers + cervidés.</div>
+                                    <div class="font-display font-extrabold text-sm text-[#13251e]">📤 Exporter le fichier des statistiques</div>
+                                    <div class="text-[11px] text-slate-500 mt-0.5">Téléchargez toutes les statistiques par catégorie ou le total confondu (sangliers et cervidés).</div>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    <label class="btn text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case">
-                                        📊 Par catégorie / espèce
-                                        <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" class="hidden" onchange="importStatsFile(this,'category')">
-                                    </label>
-                                    <label class="btn btn-accent text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case">
-                                        🐗 Total confondu (tout ensemble)
-                                        <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" class="hidden" onchange="importStatsFile(this,'combined')">
-                                    </label>
+                                    <button type="button" onclick="exportStatsByCategoryFile()" class="btn text-xs py-2 px-2.5 text-center">
+                                        📊 Exporter par catégorie
+                                    </button>
+                                    <button type="button" onclick="exportStatsCombinedFile()" class="btn btn-accent text-xs py-2 px-2.5 text-center">
+                                        🐗 Exporter total confondu
+                                    </button>
                                 </div>
-                                <div id="stats-import-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
+                                <div id="stats-export-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
                             </div>
                     `;
                 } else if (cTab === 'histo') {
@@ -11654,43 +11760,37 @@
 
                             <details class="sheet" ${regSec === 'donnees' ? 'open' : ''} style="border-top:4px solid #153b2e">
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
-                                    <span>☁️ Données, Imports Essentiels &amp; Sauvegarde</span>
+                                    <span>☁️ Données, Exports Essentiels &amp; Sauvegarde</span>
                                     <span class="text-xs text-[#235946]">Appuyer pour ouvrir</span>
                                 </summary>
                                 <div class="pt-3 space-y-3">
                                     <div class="grid grid-cols-2 gap-2">
                                         <button type="button" onclick="forceSyncFromServer()" class="btn text-xs py-2">🔄 Forcer la synchro</button>
                                         <button type="button" onclick="resetHunterPrefs()" class="btn btn-soft text-xs py-2">Réinitialiser réglages</button>
-                                        <label class="btn btn-soft text-xs py-2 text-center cursor-pointer !m-0 !normal-case">📥 Sauvegarde complète .json<input type="file" accept=".json,application/json" class="hidden" onchange="importAdminJsonBackup(this)"></label>
-                                        <button type="button" onclick="exportHunterJsonBackup()" class="btn btn-soft text-xs py-2">📤 Exporter .json</button>
+                                        <button type="button" onclick="exportHunterJsonBackup()" class="btn btn-soft text-xs py-2 sm:col-span-2">📤 Exporter sauvegarde complète</button>
                                     </div>
 
                                     <div class="sheet-alt space-y-2">
-                                        <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Importation des données essentielles · Espace Chef de battue</div>
+                                        <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Exportation des données essentielles · Espace Chef de battue</div>
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                            <label class="btn btn-soft text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case">
-                                                📊 Stats par catégorie (CSV/JSON)
-                                                <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" class="hidden" onchange="importStatsFile(this,'category')">
-                                            </label>
-                                            <label class="btn btn-soft text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case">
-                                                🐗 Stats total confondu
-                                                <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" class="hidden" onchange="importStatsFile(this,'combined')">
-                                            </label>
-                                            <label class="btn btn-soft text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case">
-                                                👥 Équipe &amp; chasseurs
-                                                <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" class="hidden" onchange="importEssentialChiefDataFile(this,'equipe')">
-                                            </label>
-                                            <label class="btn btn-soft text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case">
-                                                🗺️ Zones &amp; postes
-                                                <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" class="hidden" onchange="importEssentialChiefDataFile(this,'territoire')">
-                                            </label>
-                                            <label class="btn btn-soft text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case sm:col-span-2">
-                                                📋 Carnets &amp; séances de battue
-                                                <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" class="hidden" onchange="importEssentialChiefDataFile(this,'carnets')">
-                                            </label>
+                                            <button type="button" onclick="exportStatsByCategoryFile()" class="btn btn-soft text-xs py-2 px-2.5 text-center">
+                                                📊 Exporter stats par catégorie
+                                            </button>
+                                            <button type="button" onclick="exportStatsCombinedFile()" class="btn btn-soft text-xs py-2 px-2.5 text-center">
+                                                🐗 Exporter stats total confondu
+                                            </button>
+                                            <button type="button" onclick="exportEssentialChiefDataFile('equipe')" class="btn btn-soft text-xs py-2 px-2.5 text-center">
+                                                👥 Exporter équipe &amp; chasseurs
+                                            </button>
+                                            <button type="button" onclick="exportEssentialChiefDataFile('territoire')" class="btn btn-soft text-xs py-2 px-2.5 text-center">
+                                                🗺️ Exporter zones &amp; postes
+                                            </button>
+                                            <button type="button" onclick="exportEssentialChiefDataFile('carnets')" class="btn btn-soft text-xs py-2 px-2.5 text-center sm:col-span-2">
+                                                📋 Exporter carnets &amp; séances de battue
+                                            </button>
                                         </div>
                                     </div>
-                                    <div id="json-import-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
+                                    <div id="data-export-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
                                 </div>
                             </details>
 
