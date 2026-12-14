@@ -6246,6 +6246,11 @@
             if (local && typeof local === 'object') s = { ...s, ...local };
         } catch (e) {}
 
+        const _forceLoginFromLink = (typeof window !== 'undefined' && window.location && (
+            /(?:^|[#&?])login(?:=|&|$)/i.test(window.location.hash || '') ||
+            /(?:[?&])login(?:=|&|$)/i.test(window.location.search || '')
+        ));
+
         try {
             const savedSess = JSON.parse(localStorage.getItem(SESSION_HUNTER_KEY) || sessionStorage.getItem(SESSION_HUNTER_KEY) || 'null');
             if (savedSess) {
@@ -6257,6 +6262,17 @@
                 }
             }
         } catch (e) {}
+
+        if (_forceLoginFromLink) {
+            loggedHunterId = '';
+            loggedHunterLogin = '';
+            loggedHunterName = '';
+            activeRoleMode = 'hunter';
+            try {
+                localStorage.removeItem(SESSION_HUNTER_KEY);
+                sessionStorage.removeItem(SESSION_HUNTER_KEY);
+            } catch (e) {}
+        }
 
         function getHeaderCommuneName() {
             const raw = String(s.commune || s.weatherCityLabel || s.name || 'Mosset').trim();
@@ -7559,12 +7575,13 @@
         }
 
         function getAppPublicUrl() {
-            const saved = String(s.appUrl || '').trim();
-            if (saved) return saved;
-            if (typeof window !== 'undefined' && window.location && /^https?:/i.test(window.location.href)) {
-                return window.location.href.split('#')[0];
+            let base = String(s.appUrl || '').trim();
+            if (!base && typeof window !== 'undefined' && window.location && /^https?:/i.test(window.location.href)) {
+                base = window.location.href.split('#')[0];
             }
-            return '';
+            if (!base) return '';
+            base = base.split('#')[0];
+            return `${base}#login`;
         }
 
         function buildHunterSmsMessage(h, codeOverride = '') {
