@@ -539,15 +539,18 @@
                     <button type="button" id="btn-map-tools-toggle" onclick="toggleMapToolsBar()" class="btn !py-2 !px-3 !text-xs shadow-md">🛠️ Outils carte</button>
                     <button type="button" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md" onclick="locateMe()">📡 GPS</button>
                 </div>
-                <div id="map-tools-bar" class="hidden absolute left-2.5 right-2.5 bg-[#0f2e24]/95 text-white border border-white/20 rounded-2xl p-2.5 shadow-xl space-y-2.5" style="top:52px;z-index:1001">
-                    <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-200">🛠️ Outils carte</span>
-                        <div class="flex gap-1.5 flex-wrap">
-                            <button type="button" onclick="activateMapTool('post')" class="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">+ Posté</button>
-                            <button type="button" onclick="activateMapTool('tracker')" class="px-2.5 py-1 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold cursor-pointer">+ Tracker</button>
-                            <button type="button" onclick="activateMapTool('zone')" class="px-2.5 py-1 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold cursor-pointer">+ Zone</button>
-                            <button type="button" onclick="toggleMapToolsBar(false)" class="px-2 py-1 rounded-xl bg-white/15 text-white text-xs font-extrabold cursor-pointer">✕</button>
+                <div id="map-tools-bar" class="hidden absolute left-2.5 right-2.5 bg-[#0f2e24]/95 text-white border border-white/20 rounded-2xl p-2.5 shadow-xl space-y-2" style="top:52px;z-index:1001">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-emerald-200">🛠️ Outils carte</span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="returnFromHomeShortcut()" class="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">← Accueil</button>
+                            <button type="button" onclick="toggleMapToolsBar(false)" class="px-2 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">✕</button>
                         </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="activateMapTool('post')" class="py-1.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">+ Posté</button>
+                        <button type="button" onclick="activateMapTool('tracker')" class="py-1.5 px-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold cursor-pointer">+ Tracker</button>
+                        <button type="button" onclick="activateMapTool('zone')" class="py-1.5 px-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold cursor-pointer">+ Zone</button>
                     </div>
                     <div class="grid grid-cols-2 gap-1.5">
                         <select id="map-layer-sel" onchange="setBaseLayer(this.value)" class="in !py-1.5 !px-2 !text-xs text-[#13251e] font-bold">
@@ -557,13 +560,12 @@
                         </select>
                         <select id="map-zone-sel" onchange="selectZoneFilter(this.value)" class="in !py-1.5 !px-2 !text-xs text-[#13251e] font-extrabold"></select>
                     </div>
-                    <div class="flex gap-1.5 flex-wrap">
-                        <button type="button" id="btn-show-all-zones" onclick="toggleShowAllZonesOnMap()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">🗺️ Toutes zones</button>
-                        <button type="button" onclick="openAllZonesModal()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">📋 Liste zones</button>
-                        <button type="button" onclick="focusMyPost()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">🎯 Mon poste</button>
-                        <button type="button" onclick="openKillModalForMyPost()" class="px-2.5 py-1.5 rounded-xl bg-[#c9661e] hover:bg-[#b85d19] text-white text-xs font-extrabold ml-auto cursor-pointer">+ Tir</button>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" id="btn-show-all-zones" onclick="toggleShowAllZonesOnMap()" class="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">Toutes zones</button>
+                        <button type="button" onclick="focusMyPost()" class="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">🎯 Mon poste</button>
+                        <button type="button" onclick="openKillModalForMyPost()" class="px-2.5 py-1 rounded-xl bg-[#c9661e] hover:bg-[#b85d19] text-white text-xs font-extrabold ml-auto cursor-pointer">+ Tir</button>
                     </div>
-                    <div id="map-tool-active-panel" class="text-xs text-emerald-100">Choisissez <b>+ Posté</b>, <b>+ Tracker</b> ou <b>+ Zone</b> puis touchez la carte.</div>
+                    <div id="map-tool-active-panel" class="text-[11px] text-emerald-100/90">Touchez la carte pour placer ou tracer.</div>
                 </div>
 
             </div>
@@ -9809,7 +9811,8 @@
                                 <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Chef de battue · ${E(loggedHunterName || 'Chef')} · ${E(s.commune || 'Mosset (66500)')}</div>
                                 <h2 class="font-display font-extrabold text-base text-[#13251e]">${E(s.name || 'ACCA MOSSET')} · ${fd(D)} (${sessLabel(SESS)})</h2>
                             </div>
-                            <div class="flex gap-1.5">
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="returnFromHomeShortcut()" class="btn btn-soft text-xs py-1.5 px-2.5">← Retour accueil</button>
                                 <button type="button" onclick="ChiefConsole.openGuestModal()" class="btn btn-accent text-xs py-1.5 px-2.5">+ Invité</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger text-xs py-1.5 px-2.5">Sortir</button>
                             </div>
@@ -9832,7 +9835,7 @@
                     const activeTrackers = Array.isArray(obj.trackers) ? obj.trackers : [];
                     const panelStatusOk = Boolean(obj.signalPose || obj.signalRetire);
 
-                    body = `
+                    body = chiefCompteBackBar + `
                         <div class="sheet space-y-2.5">
                             <div class="flex gap-1.5 flex-wrap">
                                 <button type="button" onclick="ChiefConsole.setSess('1')" class="flex-1 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${SESS === '1' ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">Matin</button>
@@ -10064,8 +10067,11 @@
                     const pList = postFilter === 'unassigned' ? (s.postes || []).filter(p => posteZones(p).length === 0) : (s.postes || []);
                     body = `
                         <div class="sheet space-y-2.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="font-display font-extrabold text-sm text-[#13251e]">Zones &amp; Postes (${(s.zones || []).length} zones · ${(s.postes || []).length} postes)</div>
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="returnFromHomeShortcut()" class="btn btn-soft text-[11px] py-1 px-2.5">← Retour accueil</button>
+                                    <div class="font-display font-extrabold text-sm text-[#13251e]">Zones &amp; Postes (${(s.zones || []).length} zones · ${(s.postes || []).length} postes)</div>
+                                </div>
                                 <button type="button" onclick="toggleMapToolsBar(true);subTabs.territoire='map';go('territoire')" class="btn btn-soft text-xs py-1 px-2.5">🗺️ Carte</button>
                             </div>
                             <div class="seg-bar">
@@ -10444,6 +10450,10 @@
                     const chefMembers = commMembers.filter(h => stripAccents(h.role || '').includes('chef'));
                     const nonChefMembers = commMembers.filter(h => !stripAccents(h.role || '').includes('chef'));
 
+                    const chiefCompteBackBar = `<div class="sheet flex items-center justify-between gap-2 py-2.5 px-3">
+                        <button type="button" onclick="returnFromHomeShortcut()" class="btn btn-soft text-xs py-1.5 px-2.5">← Retour accueil</button>
+                        <div class="text-xs font-extrabold text-[#153b2e]">Réglages &amp; Comptes · ${E(activeComm)}</div>
+                    </div>`;
                     const renderCommMemberCard = (h) => {
                         const isChef = stripAccents(h.role || '').includes('chef');
                         const isEd = editingChiefId === String(h.id);
