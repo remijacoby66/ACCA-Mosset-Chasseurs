@@ -6177,9 +6177,27 @@
             }
         } catch (e) {}
 
+        function getHeaderCommuneName() {
+            const raw = String(s.commune || s.weatherCityLabel || s.name || 'Mosset').trim();
+            const base = raw.replace(/\s*\([^)]*\)\s*$/, '').replace(/^ACCA\s+/i, '').trim();
+            return base || 'Mosset';
+        }
+
+        function getActiveChefHeaderLabel(me, sd) {
+            if (sd && sd.chefBattue && String(sd.chefBattue).trim()) {
+                return String(sd.chefBattue).trim();
+            }
+            if (me && stripAccents(me.role || '').includes('chef')) {
+                return hn(me) || 'Chef de battue';
+            }
+            const foundChef = (s.hunters || []).find(h => stripAccents(h.role || '').includes('chef'));
+            return foundChef ? (hn(foundChef) || 'Chef de battue') : 'Chef de battue';
+        }
+
         function goToGibierSource(srcMode) {
             const mode = String(srcMode || '').toUpperCase() === 'ONF' ? 'ONF' : 'ACCA';
             window._gibierSourceView = mode;
+            window._homeReturnFromSub = 'gibier';
             if (typeof ChiefConsole !== 'undefined' && ChiefConsole.setTab) {
                 ChiefConsole.setTab('gibier');
                 if (ChiefConsole.render) setTimeout(() => ChiefConsole.render(), 20);
@@ -6187,6 +6205,34 @@
                 subTabs.saison = 'bagues';
                 go('saison');
             }
+        }
+
+        function goToHomeBoars() {
+            window._gibierSourceView = 'ACCA';
+            window._homeReturnFromSub = 'gibier';
+            if (typeof ChiefConsole !== 'undefined' && ChiefConsole.setTab) {
+                ChiefConsole.setTab('gibier');
+                if (ChiefConsole.render) setTimeout(() => ChiefConsole.render(), 20);
+            } else {
+                subTabs.saison = 'bilan';
+                go('saison');
+            }
+        }
+
+        function goToHomeTeam() {
+            window._homeReturnFromSub = 'equipe';
+            if (typeof ChiefConsole !== 'undefined' && ChiefConsole.setTab) {
+                ChiefConsole.setTab('equipe');
+                if (ChiefConsole.render) setTimeout(() => ChiefConsole.render(), 20);
+            } else {
+                subTabs.saison = 'equipe';
+                go('saison');
+            }
+        }
+
+        function returnFromHomeShortcut() {
+            window._homeReturnFromSub = '';
+            go('accueil');
         }
 
         function openTopAccount() {
@@ -10135,7 +10181,10 @@
                         </div>
                         <div class="sheet space-y-2">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <div class="font-display font-extrabold text-sm text-[#13251e]">Équipe (${list.length} / ${(s.hunters || []).length})</div>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="returnFromHomeShortcut()" class="btn btn-soft text-[11px] py-1 px-2.5">← Retour accueil</button>
+                                    <div class="font-display font-extrabold text-sm text-[#13251e]">Équipe (${list.length} / ${(s.hunters || []).length})</div>
+                                </div>
                                 <div class="flex gap-1 flex-wrap">
                                     <button type="button" onclick="eqScope=(eqScope==='missing'?'all':'missing');render()" class="btn ${missingOnly ? 'btn-danger' : 'btn-soft'} text-[11px] py-1 px-2">⚠️ Incomplets (${missingTotal})</button>
                                     <button type="button" onclick="ChiefConsole.setAllPresence(true)" class="btn btn-soft text-[11px] py-1 px-2">Tous présents</button>
@@ -10282,11 +10331,14 @@
                     body = `
                         <div class="space-y-3">
                             <div class="flex items-center justify-between gap-2 px-1">
-                                <div>
-                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Plan de chasse · Saison ${E(s.seasonLabel || '')}</div>
-                                    <h2 class="font-display font-extrabold text-base text-[#13251e]">Gibier · ${E(gibierSource)}</h2>
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <button type="button" onclick="returnFromHomeShortcut()" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">← Retour accueil</button>
+                                    <div class="min-w-0">
+                                        <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Plan de chasse · Saison ${E(s.seasonLabel || '')}</div>
+                                        <h2 class="font-display font-extrabold text-base text-[#13251e] truncate">Gibier · ${E(gibierSource)}</h2>
+                                    </div>
                                 </div>
-                                <button type="button" onclick="openKillModal()" class="btn btn-accent text-xs py-1.5 px-2.5">+ Déclarer tir</button>
+                                <button type="button" onclick="openKillModal()" class="btn btn-accent text-xs py-1.5 px-2.5 shrink-0">+ Déclarer tir</button>
                             </div>
 
                             <div class="grid grid-cols-2 gap-2">
@@ -10956,23 +11008,24 @@ return {
             updateLoginVisibility();
             const me = getCurrentHunter();
             updateCollectiveAndNotifUi(me);
-            $('ttl').textContent = 'Mousset';
-            $('dt').value = D;
-
             const sd = getSessionData(D, SESS);
             const zObj = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));
             const hasZoneDefined = Boolean(zObj || (sd.secteur && sd.secteur.trim()));
             const zoneLabel = zObj ? zObj.nom : (sd.secteur || 'Zone non définie');
             const safetyText = sd.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
-            const accaText = (sd.avisAcca && sd.avisAcca.trim()) || (s.avisAcca && sd.avisAcca.trim()) || 'Consignes et avis de l’ACCA à respecter (règlement intérieur de battue, jours autorisés mercredis, samedis, dimanches et jours fériés, marquage/bagues et compte rendu au chef de battue).';
+            const accaText = (sd.avisAcca && sd.avisAcca.trim()) || (s.avisAcca && s.avisAcca.trim()) || 'Consignes et avis de l’ACCA à respecter (règlement intérieur de battue, jours autorisés mercredis, samedis, dimanches et jours fériés, marquage/bagues et compte rendu au chef de battue).';
             const myPost = me ? getMyTodayPost(me.id, sd) : null;
             const isTrackerToday = me ? (sd.trackers || []).some(t => String(t.hunterId) === String(me.id)) : false;
             const dayInfo = getHuntDayInfo(D);
             const ack = me ? getSafetyAckState(D, SESS, me.id) : null;
             const isMePresent = me ? isHunterPresentForDate(me, D, SESS) : false;
 
+            $('ttl').textContent = getHeaderCommuneName();
+            $('dt').value = D;
+
+            const chefHdr = getActiveChefHeaderLabel(me, sd);
             const whoTxt = me ? `${hn(me)} · ` : '';
-            $('sub-info').textContent = `${whoTxt}${fd(D)} (${dayInfo.label}) · ${zoneLabel}`;
+            $('sub-info').textContent = `${whoTxt}Chef : ${chefHdr} · ${fd(D)}`;
             if ($('map-zone-lbl')) $('map-zone-lbl').textContent = zoneLabel;
             if ($('map-safety-txt')) $('map-safety-txt').textContent = safetyText;
 
@@ -11073,16 +11126,16 @@ return {
 
                     ${homeInteractiveMode === 'overview' ? `
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                            <div class="sheet-alt">
-                                <div class="text-[10px] font-bold text-slate-500">Équipe</div>
+                            <button type="button" onclick="goToHomeTeam()" class="sheet-alt text-left hover:border-[#153b2e] transition-all cursor-pointer">
+                                <div class="text-[10px] font-bold text-slate-500">👥 Équipe</div>
                                 <div class="font-extrabold text-[#13251e] mt-0.5">${presentCount} présent(s)</div>
-                                <div class="text-[11px] text-slate-600">${assignedCount} poste(s) pris</div>
-                            </div>
-                            <div class="sheet-alt">
-                                <div class="text-[10px] font-bold text-slate-500">Sangliers saison</div>
+                                <div class="text-[11px] text-slate-600">Voir listing équipe →</div>
+                            </button>
+                            <button type="button" onclick="goToHomeBoars()" class="sheet-alt text-left hover:border-[#153b2e] transition-all cursor-pointer">
+                                <div class="text-[10px] font-bold text-slate-500">🐗 Sangliers saison</div>
                                 <div class="font-extrabold text-[#153b2e] mt-0.5">${boarCount} sanglier(s)</div>
-                                <div class="text-[11px] text-slate-600">${todayKillsList.length} tir(s) séance</div>
-                            </div>
+                                <div class="text-[11px] text-slate-600">Voir onglet gibier →</div>
+                            </button>
                             <button type="button" onclick="goToGibierSource('ACCA')" class="sheet-alt text-left hover:border-[#153b2e] transition-all cursor-pointer">
                                 <div class="text-[10px] font-bold text-slate-500">🏷️ BAG ACCA</div>
                                 <div class="font-extrabold text-[#153b2e] mt-0.5">${remAccaTotal} restante(s)</div>
