@@ -538,7 +538,7 @@
                 <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2" style="z-index:1000">
                     <div class="flex items-center gap-1.5">
                         ${!isChiefAuthenticated() ? `<button type="button" onclick="go('accueil')" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md">← Accueil</button>` : ''}
-                        ${isChiefAuthenticated() ? `<button type="button" id="btn-map-tools-toggle" onclick="toggleMapToolsBar()" class="btn !py-2 !px-3 !text-xs shadow-md">🛠️ Outils carte</button>` : `<span class="px-3 py-1.5 rounded-xl bg-[#0f2e24]/90 text-white text-xs font-extrabold shadow-md">🗺️ Aperçu lecture seule</span>`}
+                        ${isChiefAuthenticated() ? `<button type="button" id="btn-map-tools-toggle" onclick="toggleMapToolsBar()" class="btn !py-2 !px-3 !text-xs shadow-md">🛠️ Outils carte</button>` : `<span class="px-3 py-1.5 rounded-xl bg-[#0f2e24]/90 text-white text-xs font-extrabold shadow-md">🗺️ Carte</span>`}
                     </div>
                     <button type="button" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md" onclick="locateMe()">📡 GPS</button>
                 </div>
@@ -693,6 +693,8 @@
         let subTabs = { territoire: 'map', action: 'kill', saison: 'bilan' };
         let homeOpenSection = 'jour';
         let homeInteractiveMode = 'overview';
+        let hunterHistDate = '';
+        let hunterHistSess = '';
         let selectedZoneFilter = '';
         let eqFilter = '';
         let eqScope = 'all';
@@ -11644,27 +11646,70 @@ return {
 
                     ${homeInteractiveMode === 'historique' ? (() => {
                         const histRows = getHunterBattueHistoryRows();
+                        const byDate = {};
+                        histRows.forEach(r => {
+                            if (!byDate[r.dateIso]) byDate[r.dateIso] = { dateIso: r.dateIso, dateFr: r.dateFr, sessions: {} };
+                            byDate[r.dateIso].sessions[r.session] = r;
+                        });
+                        const datesList = Object.values(byDate).sort((a, b) => b.dateIso.localeCompare(a.dateIso));
+                        const activeDate = (hunterHistDate && byDate[hunterHistDate]) ? hunterHistDate : (datesList[0]?.dateIso || '');
+                        const curDayGroup = activeDate ? byDate[activeDate] : null;
+                        const availSessions = curDayGroup ? ['1', '2'].filter(sn => Boolean(curDayGroup.sessions[sn])) : [];
+                        const activeSn = (curDayGroup && hunterHistSess && curDayGroup.sessions[hunterHistSess])
+                            ? hunterHistSess
+                            : (availSessions[availSessions.length - 1] || '');
+                        const detail = (curDayGroup && activeSn) ? curDayGroup.sessions[activeSn] : null;
+
                         return `
                         <div class="sheet space-y-2.5" style="border-top:4px solid #235946">
                             <div class="rubrique-hdr">
                                 <div>
-                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Lecture seule</div>
-                                    <div class="font-display font-extrabold text-base text-[#13251e]">📚 Historique des battues (${histRows.length})</div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Saison ${E(s.seasonLabel || '2026-2027')}</div>
+                                    <div class="font-display font-extrabold text-base text-[#13251e]">📚 Historique des battues (${datesList.length} jour(s))</div>
                                 </div>
                                 <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Battues</button>
                             </div>
-                            <div class="space-y-1.5 max-h-80 overflow-y-auto">
-                                ${histRows.length ? histRows.map(item => `
-                                    <div class="sheet-alt space-y-1 text-xs">
-                                        <div class="flex items-center justify-between gap-2">
-                                            <div class="font-extrabold text-[#13251e]">${E(item.dateFr)} · <span class="text-[#235946]">${E(item.sessionLabel)}</span></div>
-                                            <span class="px-2 py-0.5 rounded-lg bg-white border border-[#d9d1c1] font-extrabold text-[#153b2e]">${E(item.zoneName)}</span>
+                            ${datesList.length ? `
+                                <div class="space-y-1.5">
+                                    <div class="text-[11px] font-extrabold text-[#153b2e]">1. Choisir une date :</div>
+                                    <div class="flex gap-1.5 overflow-x-auto pb-1">
+                                        ${datesList.map(dGrp => {
+                                            const isSelD = dGrp.dateIso === activeDate;
+                                            return `<button type="button" onclick="hunterHistDate='${E(dGrp.dateIso)}';hunterHistSess='';renderAll()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer border ${isSelD ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-white text-[#13251e] border-[#d9d1c1]'}">${E(dGrp.dateFr)}</button>`;
+                                        }).join('')}
+                                    </div>
+                                </div>
+                                ${curDayGroup ? `
+                                    <div class="space-y-1.5">
+                                        <div class="text-[11px] font-extrabold text-[#153b2e]">2. Choisir le matin ou l’après-midi :</div>
+                                        <div class="grid grid-cols-2 gap-2">
+                                            ${['1', '2'].map(sn => {
+                                                const sRow = curDayGroup.sessions[sn];
+                                                const lbl = sn === '2' ? '🌅 Après-midi' : '🌄 Matin';
+                                                if (!sRow) {
+                                                    return `<div class="p-2.5 rounded-xl bg-[#f4f0e6] border border-[#d9d1c1] text-xs font-bold text-slate-400 text-center">${lbl} · Non renseigné</div>`;
+                                                }
+                                                const isSelS = sn === activeSn;
+                                                return `<button type="button" onclick="hunterHistSess='${sn}';renderAll()" class="p-2.5 rounded-xl text-xs font-extrabold text-center cursor-pointer border-2 transition-all ${isSelS ? 'bg-[#b85d19] text-white border-[#9a470e] shadow-sm' : 'bg-[#fffaf3] text-[#13251e] border-[#e6cfb3]'}">${lbl} · ${E(sRow.zoneName)}</button>`;
+                                            }).join('')}
                                         </div>
-                                        <div class="text-[11px] text-slate-600 flex items-center justify-between gap-2 flex-wrap">
-                                            <span>Postés : <b>${item.postCount}</b> · Traqueurs : <b>${item.trCount}</b></span>
-                                            <span>Prélèvements : <b>${item.totalKills}</b> (${item.boars} sanglier(s))</span>
+                                    </div>
+                                ` : ''}
+                                ${detail ? `
+                                    <div class="sheet-alt space-y-1.5 text-xs">
+                                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                                            <span class="font-extrabold text-[#153b2e]">Résumé · ${E(detail.dateFr)} (${E(detail.sessionLabel)})</span>
+                                            <span class="px-2 py-0.5 rounded-lg bg-white border border-[#d9d1c1] font-extrabold text-[#13251e]">Zone : ${E(detail.zoneName)}</span>
                                         </div>
-                                        ${item.horaires ? `<div class="text-[10.5px] text-slate-500">Horaires : ${E(item.horaires)}</div>` : ''}
+                                        <div><b>Chef de battue :</b> ${E(detail.chef || 'Non renseigné')}</div>
+                                        <div><b>Effectif :</b> ${detail.postCount} posté(s) · ${detail.trCount} traqueur(s)</div>
+                                        <div><b>Prélèvements :</b> ${detail.totalKills} animal(aux) dont <b>${detail.boars}</b> sanglier(s) et <b>${detail.others}</b> autre(s)</div>
+                                        ${detail.horaires ? `<div><b>Horaires :</b> ${E(detail.horaires)}</div>` : ''}
+                                    </div>
+                                ` : ''}
+                            ` : '<div class="text-xs text-slate-400 text-center py-4">Aucune battue enregistrée pour le moment.</div>'}
+                        </div>`;
+                    })() : ''}
                                     </div>
                                 `).join('') : '<div class="text-xs text-slate-400 text-center py-4">Aucune battue enregistrée pour le moment.</div>'}
                             </div>
@@ -12164,156 +12209,156 @@ return {
             const curBio = me ? hasBiometricForHunter(me.id) : false;
 
             $('v-reglages').innerHTML = `
-                <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e">
-                    <div class="rubrique-hdr">
+                <div class="sheet space-y-2" style="border-top:4px solid #153b2e">
+                    <button type="button" onclick="toggleHunterRegSection('affichage')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Préférences · Apparence</div>
                             <h2 class="font-display font-extrabold text-base text-[#13251e]">🎨 Affichage &amp; Lisibilité terrain</h2>
                         </div>
-                    </div>
+                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.affichage ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                    </button>
+                    ${hunterRegOpen.affichage ? `
+                        <div class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
+                            <label>Thème de couleurs</label>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                                ${['forest', 'autumn', 'slate', 'dark'].map(k => {
+                                    const lblMap = { forest: '🌲 Forêt & Topo', autumn: '🍂 Automne', slate: '⛰️ Ardoise', dark: '🌙 Mode Nuit' };
+                                    const cls = curTheme === k ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]';
+                                    return `<button type="button" onclick="saveHunterPrefs({theme:'${k}'})" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
+                                }).join('')}
+                            </div>
 
-                    <label>Thème de couleurs</label>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                        ${[
-                            ['forest', '🌲 Forêt & Topo'],
-                            ['autumn', '🍂 Automne'],
-                            ['slate', '⛰️ Ardoise'],
-                            ['dark', '🌙 Mode Nuit']
-                        ].map(([k, lbl]) => `<button type="button" onclick="saveHunterPrefs({theme:'${k}'})" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${curTheme === k ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]'}">${lbl}</button>`).join('')}
-                    </div>
+                            <label>Taille du texte</label>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                ${['small', 'normal', 'large'].map(k => {
+                                    const lblMap = { small: 'Compacte', normal: 'Normale', large: 'Grande (+7%)' };
+                                    const cls = curFont === k ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]';
+                                    return `<button type="button" onclick="saveHunterPrefs({fontSize:'${k}'})" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
+                                }).join('')}
+                            </div>
 
-                    <label>Taille du texte</label>
-                    <div class="grid grid-cols-3 gap-1.5">
-                        ${[
-                            ['small', 'Compacte'],
-                            ['normal', 'Normale'],
-                            ['large', 'Grande (+7%)']
-                        ].map(([k, lbl]) => `<button type="button" onclick="saveHunterPrefs({fontSize:'${k}'})" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${curFont === k ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]'}">${lbl}</button>`).join('')}
-                    </div>
-
-                    <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
-                        <span>Cartes compactes (afficher plus d’infos à l’écran)</span>
-                        <input type="checkbox" ${curCompact ? 'checked' : ''} onchange="saveHunterPrefs({compactCards:this.checked})" class="w-4 h-4 rounded">
-                    </label>
+                            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
+                                <span>Cartes compactes (afficher plus d’infos à l’écran)</span>
+                                <input type="checkbox" ${curCompact ? 'checked' : ''} onchange="saveHunterPrefs({compactCards:this.checked})" class="w-4 h-4 rounded">
+                            </label>
+                        </div>
+                    ` : ''}
                 </div>
 
-                <div class="sheet space-y-2.5" style="border-top:4px solid #b85d19">
-                    <div class="rubrique-hdr">
+                <div class="sheet space-y-2" style="border-top:4px solid #b85d19">
+                    <button type="button" onclick="toggleHunterRegSection('carte')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Préférences · Cartographie &amp; GPS</div>
                             <h2 class="font-display font-extrabold text-base text-[#13251e]">🗺️ Réglages de la carte</h2>
                         </div>
-                    </div>
+                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.carte ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                    </button>
+                    ${hunterRegOpen.carte ? `
+                        <div class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
+                            <label>Fond de carte par défaut</label>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                ${['hyb', 'sat', 'topo'].map(k => {
+                                    const lblMap = { hyb: '🛰️ Hybride', sat: '🌍 Satellite', topo: '🗻 Topo IGN/OSM' };
+                                    const cls = curMapLayer === k ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]';
+                                    return `<button type="button" onclick="saveHunterPrefs({mapLayer:'${k}'});setBaseLayer('${k}')" class="py-2 px-2 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
+                                }).join('')}
+                            </div>
 
-                    <label>Fond de carte par défaut</label>
-                    <div class="grid grid-cols-3 gap-1.5">
-                        ${[
-                            ['hyb', '🛰️ Hybride'],
-                            ['sat', '🌍 Satellite'],
-                            ['topo', '🗻 Topo IGN/OSM']
-                        ].map(([k, lbl]) => `<button type="button" onclick="saveHunterPrefs({mapLayer:'${k}'});setBaseLayer('${k}')" class="py-2 px-2 rounded-xl text-xs font-extrabold border cursor-pointer ${curMapLayer === k ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]'}">${lbl}</button>`).join('')}
-                    </div>
+                            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
+                                <span>Afficher le contour officiel de Mosset (66119)</span>
+                                <input type="checkbox" ${curShowMosset ? 'checked' : ''} onchange="saveHunterPrefs({showMosset:this.checked})" class="w-4 h-4 rounded">
+                            </label>
 
-                    <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
-                        <span>Afficher le contour officiel de Mosset (66119)</span>
-                        <input type="checkbox" ${curShowMosset ? 'checked' : ''} onchange="saveHunterPrefs({showMosset:this.checked})" class="w-4 h-4 rounded">
-                    </label>
+                            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
+                                <span>Afficher toutes les zones de chasse sur la carte</span>
+                                <input type="checkbox" ${curShowAllZones ? 'checked' : ''} onchange="saveHunterPrefs({showAllZones:this.checked})" class="w-4 h-4 rounded">
+                            </label>
 
-                    <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
-                        <span>Afficher toutes les zones de chasse sur la carte</span>
-                        <input type="checkbox" ${curShowAllZones ? 'checked' : ''} onchange="saveHunterPrefs({showAllZones:this.checked})" class="w-4 h-4 rounded">
-                    </label>
-
-                    <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
-                        <span>Centrer automatiquement sur mon poste à l’ouverture</span>
-                        <input type="checkbox" ${hunterPrefs.autoFocusPost ? 'checked' : ''} onchange="saveHunterPrefs({autoFocusPost:this.checked})" class="w-4 h-4 rounded">
-                    </label>
+                            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
+                                <span>Centrer automatiquement sur mon poste à l’ouverture</span>
+                                <input type="checkbox" ${hunterPrefs.autoFocusPost ? 'checked' : ''} onchange="saveHunterPrefs({autoFocusPost:this.checked})" class="w-4 h-4 rounded">
+                            </label>
+                        </div>
+                    ` : ''}
                 </div>
 
-                <div class="sheet space-y-2.5" style="border-top:4px solid #235946">
-                    <div class="rubrique-hdr">
+                <div class="sheet space-y-2" style="border-top:4px solid #235946">
+                    <button type="button" onclick="toggleHunterRegSection('notifs')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Préférences · Démarrage &amp; Alertes</div>
                             <h2 class="font-display font-extrabold text-base text-[#13251e]">🔔 Navigation, sécurité &amp; notifications</h2>
                         </div>
-                    </div>
+                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.notifs ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                    </button>
+                    ${hunterRegOpen.notifs ? `
+                        <div class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
+                            <label>Écran affiché au démarrage</label>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                ${['accueil', 'territoire'].map(k => {
+                                    const lblMap = { accueil: '🏠 Accueil (Rubriques)', territoire: '🗺️ Carte directe' };
+                                    const isAct = (hunterPrefs.defaultStartTab || 'accueil') === k;
+                                    const cls = isAct ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]';
+                                    return `<button type="button" onclick="saveHunterPrefs({defaultStartTab:'${k}'})" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
+                                }).join('')}
+                            </div>
 
-                    <label>Écran affiché au démarrage</label>
-                    <div class="grid grid-cols-2 gap-1.5">
-                        ${[
-                            ['accueil', '🏠 Accueil (Rubriques)'],
-                            ['territoire', '🗺️ Carte directe']
-                        ].map(([k, lbl]) => `<button type="button" onclick="saveHunterPrefs({defaultStartTab:'${k}'})" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${(hunterPrefs.defaultStartTab || 'accueil') === k ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]'}">${lbl}</button>`).join('')}
-                    </div>
+                            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
+                                <span>Alertes sonores &amp; vibrations aux messages du chef</span>
+                                <input type="checkbox" ${hunterPrefs.soundNotif !== false ? 'checked' : ''} onchange="saveHunterPrefs({soundNotif:this.checked})" class="w-4 h-4 rounded">
+                            </label>
 
-                    <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
-                        <span>Alertes sonores &amp; vibrations aux messages du chef</span>
-                        <input type="checkbox" ${hunterPrefs.soundNotif !== false ? 'checked' : ''} onchange="saveHunterPrefs({soundNotif:this.checked})" class="w-4 h-4 rounded">
-                    </label>
-
-                    ${me ? `<div class="sheet-alt flex items-center justify-between gap-2 text-xs">
-                        <div>
-                            <div class="font-extrabold text-[#13251e]">🔐 Déverrouillage biométrique</div>
-                            <div class="text-[11px] text-slate-500">${curBio ? 'Face ID / Empreinte activé sur cet appareil' : 'Connexion rapide sans saisir le PIN'}</div>
+                            ${me ? `<div class="sheet-alt flex items-center justify-between gap-2 text-xs">
+                                <div>
+                                    <div class="font-extrabold text-[#13251e]">🔐 Déverrouillage biométrique</div>
+                                    <div class="text-[11px] text-slate-500">${curBio ? 'Face ID / Empreinte activé sur cet appareil' : 'Connexion rapide sans saisir le PIN'}</div>
+                                </div>
+                                <button type="button" onclick="enrollBiometricForCurrentHunter()" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">${curBio ? 'Reconfigurer' : 'Activer'}</button>
+                            </div>` : ''}
                         </div>
-                        <button type="button" onclick="enrollBiometricForCurrentHunter()" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">${curBio ? 'Reconfigurer' : 'Activer'}</button>
-                    </div>` : ''}
+                    ` : ''}
                 </div>
 
-                <div class="sheet space-y-2.5">
-                    <div class="rubrique-hdr">
-                        <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">Maintenance &amp; Données</div>
-                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🔄 Synchronisation &amp; Cache</h2>
-                        </div>
-                    </div>
-                    <div class="text-xs text-slate-600">
-                        <div>• <b>Association :</b> ${E(s.name || 'ACCA MOSSET')} · Saison ${E(s.seasonLabel || '')}</div>
-                        <div>• <b>Réseau :</b> ${typeof navigator !== 'undefined' && navigator.onLine === false ? '<span class="text-[#b91c1c] font-bold">Hors ligne (données locales actives)</span>' : '<span class="text-[#153b2e] font-bold">Connecté en temps réel</span>'}</div>
-                    </div>
-                    <div class="text-[11px] text-slate-500">• <b>Version appli :</b> <span class="font-extrabold text-[#153b2e]">${E(APP_BUILD_VERSION)}</span></div>
-                    <div class="grid grid-cols-2 gap-2 pt-1">
-                        <button type="button" onclick="forceSyncFromServer()" class="btn text-xs py-2">🔄 Forcer la synchro</button>
-                        <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent text-xs py-2">⬆️ Mettre à jour l'appli</button>
-                    </div>
-                    <div class="grid grid-cols-1 pt-1">
-                        <button type="button" onclick="resetHunterPrefs()" class="btn btn-soft text-xs py-2">Réinitialiser réglages</button>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2 pt-1">
-                        <label class="btn btn-soft text-xs py-2 text-center cursor-pointer !m-0 !normal-case !tracking-normal">
-                            📥 Importer .json (Admin)
-                            <input type="file" accept=".json,application/json" class="hidden" onchange="importAdminJsonBackup(this)">
-                        </label>
-                        <button type="button" onclick="exportHunterJsonBackup()" class="btn btn-soft text-xs py-2">📤 Exporter .json</button>
-                    </div>
-                    <div id="json-import-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
-                    ${me ? `<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5 mt-1">🚪 Se déconnecter (${E(hn(me))})</button>` : ''}
-                </div>
-
-                ${me ? `<form onsubmit="updateAccountCredentialsFromSettings(event)" class="sheet space-y-2.5" style="border-top:4px solid #9a470e">
-                    <div class="rubrique-hdr">
+                ${me ? `
+                <div class="sheet space-y-2" style="border-top:4px solid #9a470e">
+                    <button type="button" onclick="toggleHunterRegSection('securite')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Sécurité · Connexion</div>
-                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🔑 Changer mon identifiant &amp; mot de passe / PIN</h2>
+                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🔑 Identifiant &amp; mot de passe / PIN</h2>
                         </div>
-                    </div>
-                    <div>
-                        <label>Nouvel identifiant de connexion</label>
-                        <input id="regl-new-login" class="in text-xs" value="${E(getHunterLoginId(me) || '')}" placeholder="Ex. chef.mosset ou prenom.nom">
-                    </div>
-                    <div>
-                        <label>Nouveau mot de passe ou code PIN</label>
-                        <input id="regl-new-pin" type="password" class="in text-xs" value="" placeholder="Laisser vide pour ne pas changer">
-                    </div>
-                    <button type="submit" class="btn btn-accent w-full text-xs py-2">Enregistrer mon identifiant et mot de passe / PIN</button>
-                </form>` : ''}
+                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.securite ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                    </button>
+                    ${hunterRegOpen.securite ? `
+                        <form onsubmit="updateAccountCredentialsFromSettings(event)" class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
+                            <div>
+                                <label>Nouvel identifiant de connexion</label>
+                                <input id="regl-new-login" class="in text-xs" value="${E(getHunterLoginId(me) || '')}" placeholder="Ex. prenom.nom">
+                            </div>
+                            <div>
+                                <label>Nouveau mot de passe ou code PIN</label>
+                                <input id="regl-new-pin" type="password" class="in text-xs" value="" placeholder="Laisser vide pour ne pas changer">
+                            </div>
+                            <button type="submit" class="btn btn-accent w-full text-xs py-2">Enregistrer mon identifiant et mot de passe / PIN</button>
+                        </form>
+                    ` : ''}
+                </div>` : ''}
 
                 <div class="sheet space-y-2" style="border-top:4px solid #153b2e">
-                    <div class="text-xs font-extrabold text-[#153b2e]">Application &amp; Session · v${E(APP_BUILD_VERSION)}</div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
-                        <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Sortir / Déconnexion</button>
-                    </div>
+                    <button type="button" onclick="toggleHunterRegSection('session')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
+                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.session ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                    </button>
+                    ${hunterRegOpen.session ? `
+                        <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">${E(APP_BUILD_VERSION)}</b></div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
+                                <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Sortir / Déconnexion</button>
+                            </div>
+                        </div>
+                    ` : ''}
                 </div>
             `;
 
