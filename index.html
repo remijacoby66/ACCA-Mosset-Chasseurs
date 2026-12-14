@@ -6158,7 +6158,8 @@
             subTabs[section] = sub;
             renderAll();
             if (section === 'territoire' && sub === 'map' && map) {
-                setTimeout(() => map.invalidateSize(), 100);
+                syncMapLayers({ force: true });
+                setTimeout(() => map.invalidateSize(), 60);
             }
         }
 
@@ -9837,14 +9838,17 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
 
         const ALL_SECTIONS = ['accueil', 'territoire', 'action', 'saison', 'compte', 'reglages', 'chef'];
 
+        let _hunterViewsDirty = true;
+        let _mapLayersDirty = true;
+
         function go(t) {
             if ((t === 'carnet' || t === 'chef') && !isChiefAuthenticated()) {
                 t = 'accueil';
             }
             const targetSection = (t === 'carnet') ? 'chef' : t;
-            tab = t;
-            if (t === 'carnet' && typeof ChiefConsole !== 'undefined' && ChiefConsole.setTab) {
-                ChiefConsole.setTab('carnet');
+            tab = targetSection;
+            if (t === 'carnet' && typeof ChiefConsole !== 'undefined' && ChiefConsole.setTabSilent) {
+                ChiefConsole.setTabSilent('carnet');
             }
             ALL_SECTIONS.forEach(k => {
                 const el = $('v-' + k);
@@ -9865,7 +9869,8 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             }
             renderAll();
             if (targetSection === 'territoire' && subTabs.territoire === 'map' && map) {
-                setTimeout(() => map.invalidateSize(), 100);
+                syncMapLayers({ force: true });
+                setTimeout(() => map.invalidateSize(), 60);
             }
         }
 
@@ -10182,8 +10187,16 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             saveState();
         }
 
-        function syncMapLayers() {
+        function syncMapLayers(opts = {}) {
             if (!map || !ZL || !TL || !ML || !mosPoly) return;
+            const terSec = $('v-territoire');
+            const mapPanel = $('ter-panel-map');
+            const isMapHidden = Boolean((terSec && terSec.classList.contains('hidden')) || (mapPanel && mapPanel.classList.contains('hidden')));
+            if (isMapHidden && !opts.force) {
+                _mapLayersDirty = true;
+                return;
+            }
+            _mapLayersDirty = false;
             const mosCol = hunterPrefs.mapMossetColor || s.mapMossetColor || '#dc2626';
             const postFreeCol = hunterPrefs.mapPostFreeColor || s.mapPostFreeColor || '#16a34a';
             const postBusyCol = hunterPrefs.mapPostBusyColor || s.mapPostBusyColor || '#ea580c';
@@ -11422,16 +11435,22 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 return s.admins;
             }
 
-            function setTab(t) {
+            function setTabSilent(t) {
                 if (t === 'zones') { cTab = 'territoire'; terrSub = 'zones'; }
                 else if (t === 'postes') { cTab = 'territoire'; terrSub = 'postes'; }
                 else { cTab = t; }
+            }
+
+            function setTab(t) {
+                setTabSilent(t);
                 if (typeof tab !== 'undefined' && tab !== 'chef') {
                     go('chef');
                     return;
                 }
                 if (typeof updateChefBottomNav === 'function') updateChefBottomNav();
                 render();
+                const chefEl = $('v-chef');
+                if (chefEl) chefEl.scrollTop = 0;
             }
 
             function setTerrSub(sub) { terrSub = sub; render(); }
@@ -11452,12 +11471,11 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 const z = (s.zones || []).find(x => String(x.id) === String(zid));
                 if (z) obj.secteur = z.nom;
                 selectedZoneFilter = zid || '';
-                saveState();
-                syncMapLayers();
-                renderAll();
+                _hunterViewsDirty = true;
+                _mapLayersDirty = true;
                 render();
+                saveState();
                 if (z && Array.isArray(z.pts) && z.pts.length >= 3 && map) {
-                    map.invalidateSize();
                     map.fitBounds(L.latLngBounds(z.pts), { padding: [24, 24] });
                 }
             }
@@ -12006,18 +12024,21 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 const parsed = Math.max(0, parseInt(nextVal, 10) || 0);
                 s.boarSeasonTotal = parsed;
                 s.boarManualOverride = parsed;
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
-                saveState({ immediate: true });
-                if (!opts.skipRender) {
-                    if (typeof renderAll === 'function') renderAll();
-                    render();
+                _hunterViewsDirty = true;
+                const inpEl = $('c-boar-season-input');
+                if (inpEl && String(inpEl.value) !== String(parsed) && document.activeElement !== inpEl) {
+                    inpEl.value = parsed;
                 }
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                saveState({ immediate: true });
             }
 
             function adjustBoar(d) {
                 const delta = Number(d) || 0;
                 const nextVal = Math.max(0, (Number(s.boarSeasonTotal) || 0) + delta);
-                setBoarSeasonManual(nextVal);
+                const inpEl = $('c-boar-season-input');
+                if (inpEl) inpEl.value = nextVal;
+                setBoarSeasonManual(nextVal, { skipRender: true });
             }
 
             function setQuota(code, field, val) {
@@ -13637,7 +13658,7 @@ return {
                 removeTrackerFromSession,
                 toggleEditTeamHunter, saveTeamHunterEdit,
                 toggleHistoSummary, deleteHistoSession,
-                setTab, changeZoneColor: chiefChangeZoneColor,
+                setTab, setTabSilent, changeZoneColor: chiefChangeZoneColor,
                      getTab: () => (cTab === 'territoire' ? terrSub : cTab), setTerrSub, setRegSec,
                 setSess, setZone, saveCarnet, toggleAck, ackAllPresent, sendAckRequest,
                 addIncident, delIncident, exportCsv, addZone, renameZone, delZone,
@@ -13931,6 +13952,20 @@ return {
             const me = getCurrentHunter();
             updateCollectiveAndNotifUi(me);
             const sd = getSessionData(D, SESS);
+            if ($('ttl')) $('ttl').textContent = getHeaderCommuneName().toUpperCase();
+            if ($('dt')) $('dt').value = D;
+            const chefHdrTop = getActiveChefHeaderLabel(me, sd);
+            const whoTxtTop = me ? `${hn(me)} · ` : '';
+            if ($('sub-info')) $('sub-info').textContent = `${whoTxtTop}Chef : ${chefHdrTop} · ${fd(D)}`;
+
+            if (tab === 'chef') {
+                _hunterViewsDirty = true;
+                _mapLayersDirty = true;
+                updateChefBottomNav();
+                renderChiefConsole();
+                return;
+            }
+            _hunterViewsDirty = false;
             const zObj = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));
             const hasZoneDefined = Boolean(zObj || (sd.secteur && sd.secteur.trim()));
             const zoneLabel = zObj ? zObj.nom : (sd.secteur || 'Zone non définie');
