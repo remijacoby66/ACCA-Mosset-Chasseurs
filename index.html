@@ -536,7 +536,10 @@
             <div id="ter-panel-map" class="flex-1 relative min-h-0">
                 <div id="map" class="w-full h-full"></div>
                 <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2" style="z-index:1000">
-                    <button type="button" id="btn-map-tools-toggle" onclick="toggleMapToolsBar()" class="btn !py-2 !px-3 !text-xs shadow-md">🛠️ Outils carte</button>
+                    <div class="flex items-center gap-1.5">
+                        ${!isChiefAuthenticated() ? `<button type="button" onclick="go('accueil')" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md">← Accueil</button>` : ''}
+                        ${isChiefAuthenticated() ? `<button type="button" id="btn-map-tools-toggle" onclick="toggleMapToolsBar()" class="btn !py-2 !px-3 !text-xs shadow-md">🛠️ Outils carte</button>` : `<span class="px-3 py-1.5 rounded-xl bg-[#0f2e24]/90 text-white text-xs font-extrabold shadow-md">🗺️ Aperçu lecture seule</span>`}
+                    </div>
                     <button type="button" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md" onclick="locateMe()">📡 GPS</button>
                 </div>
                 <div id="map-tools-bar" class="hidden absolute left-2.5 right-2.5 bg-[#0f2e24]/95 text-white border border-white/20 rounded-2xl p-2.5 shadow-xl space-y-2" style="top:52px;z-index:1001">
@@ -7853,13 +7856,11 @@
         }
 
         function canShowPostsOnMap(sd = getSessionData(D, SESS)) {
-            const me = getCurrentHunter();
-            const effShowAllZones = hunterPrefs.showAllZones !== null ? Boolean(hunterPrefs.showAllZones) : Boolean(s.showAllZones);
-            const hasZoneSelected = Boolean(selectedZoneFilter || sd.zoneId || (sd.secteur && sd.secteur.trim()) || effShowAllZones);
-            if (!hasZoneSelected) return false;
-            if (isChiefAuthenticated() || selectedZoneFilter || effShowAllZones) return true;
-            const meAssigned = me ? isHunterAssignedToday(me.id, sd) : false;
-            return meAssigned || Boolean(sd.zoneId || (sd.secteur && sd.secteur.trim()));
+            if (isChiefAuthenticated()) {
+                const effShowAllZones = hunterPrefs.showAllZones !== null ? Boolean(hunterPrefs.showAllZones) : Boolean(s.showAllZones);
+                return Boolean(selectedZoneFilter || sd.zoneId || (sd.secteur && sd.secteur.trim()) || effShowAllZones);
+            }
+            return Boolean(sd && sd.zoneId);
         }
 
         function toggleShowAllZonesOnMap() {
@@ -8448,12 +8449,13 @@
             ML.clearLayers();
 
             const sd = getSessionData(D, SESS);
+            const chiefNow = isChiefAuthenticated();
             const allowed = canShowPostsOnMap(sd);
 
             if (!allowed) return;
 
-            const activeZ = selectedZoneFilter || sd.zoneId || '';
-            const effShowAllZones = hunterPrefs.showAllZones !== null ? Boolean(hunterPrefs.showAllZones) : Boolean(s.showAllZones);
+            const activeZ = chiefNow ? (selectedZoneFilter || sd.zoneId || '') : (sd.zoneId || '');
+            const effShowAllZones = chiefNow && (hunterPrefs.showAllZones !== null ? Boolean(hunterPrefs.showAllZones) : Boolean(s.showAllZones));
             const zonesToShow = effShowAllZones ? (s.zones || []) : (activeZ ? (s.zones || []).filter(z => String(z.id) === String(activeZ)) : []);
 
             zonesToShow.forEach(z => {
@@ -8516,7 +8518,6 @@
                 }
                 mk.on('click', () => {
                     if (canDragPosts) chiefEditPostModal(p.id);
-                    else if (isMe) openKillModal(p.id, hid);
                     else openPostInfoModal(p.id);
                 }).addTo(ML);
             });
@@ -8691,6 +8692,13 @@
         let mapToolListener = null;
 
         function toggleMapToolsBar(forceOpen = null) {
+            if (!isChiefAuthenticated()) {
+                mapToolsOpen = false;
+                cancelActiveMapTool();
+                const bar = $('map-tools-bar');
+                if (bar) bar.classList.add('hidden');
+                return;
+            }
             mapToolsOpen = typeof forceOpen === 'boolean' ? forceOpen : !mapToolsOpen;
             const bar = $('map-tools-bar');
             if (bar) bar.classList.toggle('hidden', !mapToolsOpen);
@@ -8711,6 +8719,7 @@
         }
 
         function activateMapTool(kind) {
+            if (!isChiefAuthenticated()) return;
             mapToolsOpen = true;
             const bar = $('map-tools-bar');
             if (bar) bar.classList.remove('hidden');
@@ -11141,6 +11150,80 @@ return {
             return stripAccents(h.commune) === stripAccents(activeComm);
         }
 
+        
+        function getHunterBoarSeasonTotal() {
+            const killsAll = Array.isArray(s.kills) ? s.kills.filter(Boolean) : [];
+            const boarKillsCount = killsAll.filter(k => stripAccents(k.sp || '').includes('sanglier')).length;
+            const manualTotal = Number(s.boarSeasonTotal);
+            return Number.isFinite(manualTotal) && manualTotal > 0 ? Math.max(manualTotal, boarKillsCount) : boarKillsCount;
+        }
+
+        function getHunterTagsBreakdown(sourceMode = 'ACCA') {
+            const isOnf = String(sourceMode || '').toUpperCase() === 'ONF';
+            const killsAll = Array.isArray(s.kills) ? s.kills.filter(Boolean) : [];
+            const tagsList = Array.isArray(s.tags) ? s.tags.filter(Boolean) : [];
+            return tagsList.map(t => {
+                const code = String(t.c || '').trim();
+                const label = String(t.l || code || 'Bracelet').trim();
+                const attr = isOnf ? (Number(t.o) || 0) : (Number(t.q) || 0);
+                const used = killsAll.filter(k => {
+                    if (!k || stripAccents(k.sp || '').includes('sanglier')) return false;
+                    const kSrc = String(k.src || 'A').toUpperCase() === 'O' ? 'ONF' : 'ACCA';
+                    if (kSrc !== (isOnf ? 'ONF' : 'ACCA')) return false;
+                    return String(k.code || '').trim().toUpperCase() === code.toUpperCase();
+                }).length;
+                const rem = Math.max(0, attr - used);
+                return { code, label, attr, used, rem };
+            });
+        }
+
+        function getHunterBattueHistoryRows() {
+            const battuesObj = (s.battues && typeof s.battues === 'object') ? s.battues : {};
+            const killsAll = Array.isArray(s.kills) ? s.kills.filter(Boolean) : [];
+            const rows = [];
+            Object.keys(battuesObj).sort().reverse().forEach(dateIso => {
+                const dayRec = battuesObj[dateIso];
+                if (!dayRec || !dayRec.sessions || typeof dayRec.sessions !== 'object') return;
+                ['2', '1'].forEach(sn => {
+                    const sessObj = dayRec.sessions[sn];
+                    if (!sessObj) return;
+                    const hasContent = Boolean(
+                        sessObj.zoneId ||
+                        (sessObj.secteur && String(sessObj.secteur).trim()) ||
+                        (sessObj.as && Object.keys(sessObj.as).length > 0) ||
+                        (Array.isArray(sessObj.trackers) && sessObj.trackers.length > 0) ||
+                        sessObj.heureDebutTraque ||
+                        sessObj.heureFinTraque ||
+                        sessObj.heureCloture ||
+                        killsAll.some(k => k && k.date === dateIso && (k.session || '1') === sn)
+                    );
+                    if (!hasContent) return;
+                    const zObj = (s.zones || []).find(z => String(z.id) === String(sessObj.zoneId));
+                    const zoneName = zObj ? zObj.nom : (sessObj.secteur || 'Zone non précisée');
+                    const postCount = sessObj.as ? Object.values(sessObj.as).filter(Boolean).length : 0;
+                    const trCount = Array.isArray(sessObj.trackers) ? sessObj.trackers.length : 0;
+                    const sessKills = killsAll.filter(k => k && k.date === dateIso && (k.session || '1') === sn);
+                    const boars = sessKills.filter(k => stripAccents(k.sp || '').includes('sanglier')).length;
+                    const others = sessKills.length - boars;
+                    rows.push({
+                        dateIso,
+                        dateFr: fd(dateIso),
+                        session: sn,
+                        sessionLabel: sessLabel(sn),
+                        zoneName,
+                        chef: sessObj.chefBattue || '',
+                        postCount,
+                        trCount,
+                        totalKills: sessKills.length,
+                        boars,
+                        others,
+                        horaires: [sessObj.heureDebutTraque, sessObj.heureFinTraque, sessObj.heureCloture].filter(Boolean).join(' · ')
+                    });
+                });
+            });
+            return rows;
+        }
+
         function renderAll() {
             applyVisualPreferences();
             updateLoginVisibility();
@@ -11433,7 +11516,7 @@ return {
                 </div>
             ` : `
                 <div class="space-y-3">
-                    <!-- En-tête Chasseur design -->
+                    <!-- En-tête Chasseur + Gros boutons principaux en haut -->
                     <div class="sheet space-y-3" style="border-top:4px solid #153b2e;background:linear-gradient(180deg,#ffffff 0%,#fbf8f1 100%)">
                         <div class="flex items-start justify-between gap-2 flex-wrap">
                             <div class="min-w-0">
@@ -11454,54 +11537,145 @@ return {
                             </span>
                         </div>
 
-                        <!-- 3 cartes repères essentielles pour le chasseur -->
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                            <div class="p-3 rounded-2xl bg-white border-2 border-[#d9d1c1] shadow-sm">
-                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">🗺️ Secteur / Zone</div>
-                                <div class="font-display font-extrabold text-base text-[#153b2e] mt-1 break-words">${E(zoneLabel)}</div>
-                                <div class="text-[11px] font-bold text-slate-500 mt-0.5">${E(panLabel)}</div>
-                            </div>
-                            <div class="p-3 rounded-2xl bg-[#fffaf3] border-2 border-[#e6cfb3] shadow-sm">
-                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#9a470e]">📍 Mon poste du jour</div>
-                                <div class="font-display font-extrabold text-base text-[#b85d19] mt-1 break-words">${E(myPostLabel)}</div>
-                                <div class="text-[11px] font-bold text-slate-600 mt-0.5">Chef : ${E(chiefNameFull)}</div>
-                            </div>
-                            <div class="p-3 rounded-2xl bg-white border-2 border-[#d9d1c1] shadow-sm flex flex-col justify-between">
-                                <div>
-                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">⏱️ Horaires &amp; Équipe</div>
-                                    <div class="text-xs font-extrabold text-[#13251e] mt-1">
-                                        ${horairesParts.length ? horairesParts.join(' · ') : 'Horaires à confirmer'}
-                                    </div>
-                                </div>
-                                <div class="flex items-center gap-1.5 mt-2">
-                                    <button type="button" onclick="openCommuneTeamInfoModal()" class="btn btn-soft !py-1.5 !px-2.5 !text-xs flex-1">📞 Équipe (${commTeamList.length})</button>
-                                    <button type="button" onclick="go('territoire')" class="btn !py-1.5 !px-2.5 !text-xs">🗺️ Carte</button>
-                                </div>
-                            </div>
+                        <!-- Gros boutons d'accès rapide au-dessus -->
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
+                                <span class="mega-ico !text-2xl">📋</span>
+                                <span class="text-sm font-extrabold">Battues</span>
+                                <span class="mega-sub">Infos du jour</span>
+                            </button>
+                            <button type="button" onclick="homeInteractiveMode='meteo';renderAll()" class="home-mega-tab tab-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
+                                <span class="mega-ico !text-2xl">🌤️</span>
+                                <span class="text-sm font-extrabold">Météo</span>
+                                <span class="mega-sub">Prévisions terrain</span>
+                            </button>
+                            <button type="button" onclick="homeInteractiveMode='securite';renderAll()" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='securite' ? 'is-active' : ''}">
+                                <span class="mega-ico !text-2xl">🛡️</span>
+                                <span class="text-sm font-extrabold">Consignes</span>
+                                <span class="mega-sub">Sécurité &amp; ACCA</span>
+                            </button>
+                            <button type="button" onclick="homeInteractiveMode='bagues_acca';renderAll()" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='bagues_acca' ? 'is-active' : ''}">
+                                <span class="mega-ico !text-2xl">🏷️</span>
+                                <span class="text-sm font-extrabold">Bagues ACCA</span>
+                                <span class="mega-sub">Restants &amp; sangliers</span>
+                            </button>
+                            <button type="button" onclick="homeInteractiveMode='bagues_onf';renderAll()" class="home-mega-tab tab-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='bagues_onf' ? 'is-active' : ''}">
+                                <span class="mega-ico !text-2xl">🌲</span>
+                                <span class="text-sm font-extrabold">Bagues ONF</span>
+                                <span class="mega-sub">Restants &amp; sangliers</span>
+                            </button>
+                            <button type="button" onclick="homeInteractiveMode='historique';renderAll()" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
+                                <span class="mega-ico !text-2xl">📚</span>
+                                <span class="text-sm font-extrabold">Historique</span>
+                                <span class="mega-sub">Battues passées</span>
+                            </button>
                         </div>
 
-                        <!-- Sous-onglets d'accueil chasseur (lecture seule) -->
-                        <div class="grid grid-cols-3 gap-1.5 pt-1">
-                            <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="home-mega-tab !min-h-[58px] !py-2 ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
-                                <span class="mega-ico !text-lg">📋</span>
-                                <span>Battue</span>
-                            </button>
-                            <button type="button" onclick="homeInteractiveMode='meteo';renderAll()" class="home-mega-tab tab-amber !min-h-[58px] !py-2 ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
-                                <span class="mega-ico !text-lg">🌤️</span>
-                                <span>Météo</span>
-                            </button>
-                            <button type="button" onclick="homeInteractiveMode='securite';renderAll()" class="home-mega-tab !min-h-[58px] !py-2 ${homeInteractiveMode==='securite' ? 'is-active' : ''}">
-                                <span class="mega-ico !text-lg">🛡️</span>
-                                <span>Consignes</span>
-                            </button>
+                        <!-- 3 bandeaux compacts en dessous : Secteur / Zone, Mon poste du jour, Horaires & Équipe -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-0.5">
+                            <div class="px-2.5 py-2 rounded-xl bg-white border border-[#d9d1c1] flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-[#235946]">🗺️ Secteur / Zone</div>
+                                    <div class="font-display font-extrabold text-xs sm:text-sm text-[#153b2e] truncate">${E(zoneLabel)}</div>
+                                </div>
+                                <span class="text-[10px] font-bold text-slate-500 shrink-0">${E(panLabel)}</span>
+                            </div>
+                            <div class="px-2.5 py-2 rounded-xl bg-[#fffaf3] border border-[#e6cfb3] flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-[#9a470e]">📍 Mon poste du jour</div>
+                                    <div class="font-display font-extrabold text-xs sm:text-sm text-[#b85d19] truncate">${E(myPostLabel)}</div>
+                                </div>
+                                <span class="text-[10px] font-bold text-slate-600 truncate max-w-[90px]">${E(chiefNameFull)}</span>
+                            </div>
+                            <div class="px-2.5 py-2 rounded-xl bg-white border border-[#d9d1c1] flex items-center justify-between gap-1.5">
+                                <div class="min-w-0">
+                                    <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-[#235946]">⏱️ Horaires &amp; Équipe</div>
+                                    <div class="text-[11px] font-extrabold text-[#13251e] truncate">${horairesParts.length ? horairesParts.join(' · ') : 'À confirmer'}</div>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" onclick="openCommuneTeamInfoModal()" class="btn btn-soft !py-1 !px-2 !text-[10.5px]">📞 (${commTeamList.length})</button>
+                                    <button type="button" onclick="go('territoire')" class="btn !py-1 !px-2 !text-[10.5px]">🗺️</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
+
+                    ${(homeInteractiveMode === 'bagues_acca' || homeInteractiveMode === 'bagues_onf') ? (() => {
+                        const modeLabel = homeInteractiveMode === 'bagues_onf' ? 'ONF' : 'ACCA';
+                        const rows = getHunterTagsBreakdown(modeLabel);
+                        const boarTotal = getHunterBoarSeasonTotal();
+                        const totalRem = rows.reduce((acc, r) => acc + r.rem, 0);
+                        return `
+                        <div class="sheet space-y-2.5" style="border-top:4px solid ${modeLabel === 'ONF' ? '#b85d19' : '#153b2e'}">
+                            <div class="rubrique-hdr">
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Plan de chasse · Saison ${E(s.seasonLabel || '2026-2027')}</div>
+                                    <div class="font-display font-extrabold text-base text-[#13251e]">🏷️ Bagues ${E(modeLabel)}</div>
+                                </div>
+                                <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Battues</button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="p-3 rounded-2xl bg-[#fffaf3] border-2 border-[#e6cfb3]">
+                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#9a470e]">🐗 Total sangliers tués</div>
+                                    <div class="font-display font-extrabold text-xl text-[#b85d19] mt-0.5">${boarTotal}</div>
+                                    <div class="text-[10px] text-slate-600">Saison en cours</div>
+                                </div>
+                                <div class="p-3 rounded-2xl bg-[#f4f8f5] border-2 border-[#c8ddd2]">
+                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#153b2e]">🎟️ Bagues ${E(modeLabel)} restantes</div>
+                                    <div class="font-display font-extrabold text-xl text-[#153b2e] mt-0.5">${totalRem}</div>
+                                    <div class="text-[10px] text-slate-600">Toutes espèces confondues</div>
+                                </div>
+                            </div>
+                            <div class="space-y-1.5">
+                                ${rows.length ? rows.map(r => `
+                                    <div class="sheet-alt flex items-center justify-between gap-2 text-xs">
+                                        <div class="min-w-0">
+                                            <div class="font-extrabold text-[#13251e] truncate">${E(r.label)} <span class="text-[#235946]">(${E(r.code)})</span></div>
+                                            <div class="text-[11px] text-slate-600">Attribués : <b>${r.attr}</b> · Utilisés : <b>${r.used}</b></div>
+                                        </div>
+                                        <span class="px-2.5 py-1 rounded-xl font-extrabold shrink-0 ${r.rem > 0 ? 'bg-emerald-100 text-[#153b2e]' : 'bg-slate-200 text-slate-600'}">
+                                            Reste : ${r.rem}
+                                        </span>
+                                    </div>
+                                `).join('') : '<div class="text-xs text-slate-400 text-center py-3">Aucune bague enregistrée.</div>'}
+                            </div>
+                        </div>`;
+                    })() : ''}
+
+                    ${homeInteractiveMode === 'historique' ? (() => {
+                        const histRows = getHunterBattueHistoryRows();
+                        return `
+                        <div class="sheet space-y-2.5" style="border-top:4px solid #235946">
+                            <div class="rubrique-hdr">
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Lecture seule</div>
+                                    <div class="font-display font-extrabold text-base text-[#13251e]">📚 Historique des battues (${histRows.length})</div>
+                                </div>
+                                <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Battues</button>
+                            </div>
+                            <div class="space-y-1.5 max-h-80 overflow-y-auto">
+                                ${histRows.length ? histRows.map(item => `
+                                    <div class="sheet-alt space-y-1 text-xs">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="font-extrabold text-[#13251e]">${E(item.dateFr)} · <span class="text-[#235946]">${E(item.sessionLabel)}</span></div>
+                                            <span class="px-2 py-0.5 rounded-lg bg-white border border-[#d9d1c1] font-extrabold text-[#153b2e]">${E(item.zoneName)}</span>
+                                        </div>
+                                        <div class="text-[11px] text-slate-600 flex items-center justify-between gap-2 flex-wrap">
+                                            <span>Postés : <b>${item.postCount}</b> · Traqueurs : <b>${item.trCount}</b></span>
+                                            <span>Prélèvements : <b>${item.totalKills}</b> (${item.boars} sanglier(s))</span>
+                                        </div>
+                                        ${item.horaires ? `<div class="text-[10.5px] text-slate-500">Horaires : ${E(item.horaires)}</div>` : ''}
+                                    </div>
+                                `).join('') : '<div class="text-xs text-slate-400 text-center py-4">Aucune battue enregistrée pour le moment.</div>'}
+                            </div>
+                        </div>`;
+                    })() : ''}
 
                     ${homeInteractiveMode === 'meteo' ? `
                         <div class="sheet space-y-2" style="border-top:4px solid #b85d19">
                             <div class="rubrique-hdr">
                                 <div class="font-display font-extrabold text-base text-[#13251e]">🌤️ Météo terrain · ${E(s.weatherCityLabel || 'Mosset (66500)')}</div>
-                                <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">Retour battue</button>
+                                <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Battues</button>
                             </div>
                             <div id="home-weather-box" class="sheet-alt"></div>
                         </div>
@@ -11511,7 +11685,7 @@ return {
                         <div class="sheet space-y-2.5" style="border-top:4px solid #b91c1c">
                             <div class="rubrique-hdr">
                                 <div class="font-display font-extrabold text-base text-[#13251e]">🛡️ Sécurité &amp; Consignes de battue</div>
-                                <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">Retour battue</button>
+                                <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Battues</button>
                             </div>
                             <div class="p-3 rounded-2xl bg-[#fff8f8] border-2 border-red-200 space-y-1">
                                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b91c1c]">⚠️ Consignes du chef de battue</div>
