@@ -8686,6 +8686,211 @@
             $('modal').classList.remove('hidden');
         }
 
+        function deleteKill(killId) {
+            if (!Array.isArray(s.kills)) return;
+            const idx = s.kills.findIndex(x => x && String(x.id) === String(killId));
+            if (idx === -1) return;
+            const k = s.kills[idx];
+            if (!confirm(`Supprimer le prélèvement : ${k.sp || 'Gibier'}${k.tireur ? ' (' + k.tireur + ')' : ''} ?`)) return;
+            if (k.sp === 'Sanglier' && k.date >= (s.season || '1900-01-01') && k.date <= (s.seasonEnd || '2999-12-31')) {
+                s.boarSeasonTotal = Math.max(0, (Number(s.boarSeasonTotal) || 0) - 1);
+            }
+            s.kills.splice(idx, 1);
+            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
+            saveState();
+            renderAll();
+        }
+
+        function openEditKillModal(killId) {
+            const k = (s.kills || []).find(x => x && String(x.id) === String(killId));
+            if (!k) return;
+            photoData = k.photo || '';
+            const isBoar = k.sp === 'Sanglier';
+            const chiefMode = isChiefAuthenticated();
+            $('mc').innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="font-display font-extrabold text-base text-[#13251e]">✏️ Modifier le prélèvement</h3>
+                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
+                </div>
+                <form onsubmit="submitEditKillForm(event,'${E(k.id)}')" class="space-y-2 pt-1">
+                    <label>Espèce</label>
+                    <select id="ek_sp" class="in" onchange="const b=this.value=='Sanglier';$('ek_ring').classList.toggle('hidden',b)">
+                        ${ANI.map(([n, c]) => `<option value="${E(n)}" data-code="${E(c)}" ${k.sp === n ? 'selected' : ''}>${E(n)}${c ? ' (' + E(c) + ')' : ' (sans bague)'}</option>`).join('')}
+                    </select>
+                    <div id="ek_ring" class="${isBoar ? 'hidden' : ''} grid grid-cols-2 gap-2">
+                        <div>
+                            <label>Plan de chasse</label>
+                            <select id="ek_src" class="in">
+                                <option value="A" ${k.src !== 'O' ? 'selected' : ''}>ACCA</option>
+                                <option value="O" ${k.src === 'O' ? 'selected' : ''}>ONF</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>N° de bague</label>
+                            <input id="ek_br" class="in" value="${E(k.br || '')}" placeholder="Ex. 1042">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label>Tireur</label>
+                            <select id="ek_h" class="in" ${!chiefMode ? 'disabled' : ''}>
+                                <option value="">— Choisir —</option>
+                                ${(s.hunters || []).map(h => `<option value="${E(h.id)}" ${String(h.id) === String(k.hunterId || '') ? 'selected' : ''}>${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label>Poste</label>
+                            <select id="ek_p" class="in">
+                                <option value="">— Aucun poste —</option>
+                                ${(s.postes || []).map(p => `<option value="${E(p.id)}" ${String(p.id) === String(k.posteId || '') ? 'selected' : ''}>${E(p.numero)} ${E(p.nom || '')}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label>Poids (kg, facultatif)</label>
+                        <input id="ek_w" type="number" min="0" step="0.5" class="in" value="${E(k.w || '')}" placeholder="Ex. 65">
+                    </div>
+                    <div>
+                        <label>Photo (facultatif)</label>
+                        <input type="file" accept="image/*" class="text-xs" onchange="loadKillPhoto(this,'ek_img')">
+                        <img id="ek_img" src="${E(k.photo || '')}" onclick="openLb(this.src)" class="${k.photo ? '' : 'hidden'} w-full h-36 object-cover rounded-xl mt-1.5 border cursor-pointer">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="submit" class="btn btn-accent text-xs py-2.5">Enregistrer</button>
+                        <button type="button" onclick="closeModal();deleteKill('${E(k.id)}')" class="btn btn-danger text-xs py-2.5">🗑️ Supprimer</button>
+                    </div>
+                </form>
+            `;
+            $('modal').classList.remove('hidden');
+        }
+
+        function submitEditKillForm(e, killId) {
+            e.preventDefault();
+            const idx = (s.kills || []).findIndex(x => x && String(x.id) === String(killId));
+            if (idx === -1) return;
+            const prev = s.kills[idx];
+            const spEl = $('ek_sp');
+            const sp = spEl ? spEl.value : prev.sp;
+            const code = spEl?.selectedOptions?.[0]?.dataset?.code || '';
+            const isBoar = sp === 'Sanglier';
+            const wasBoar = prev.sp === 'Sanglier';
+            const inSeason = prev.date >= (s.season || '1900-01-01') && prev.date <= (s.seasonEnd || '2999-12-31');
+            if (inSeason) {
+                if (!wasBoar && isBoar) s.boarSeasonTotal = (Number(s.boarSeasonTotal) || 0) + 1;
+                else if (wasBoar && !isBoar) s.boarSeasonTotal = Math.max(0, (Number(s.boarSeasonTotal) || 0) - 1);
+            }
+            const src = isBoar ? '' : ($('ek_src')?.value || 'A');
+            const br = isBoar ? '' : (($('ek_br')?.value || '').trim());
+            const hid = $('ek_h')?.value || prev.hunterId || '';
+            const pid = $('ek_p')?.value || '';
+            const w = ($('ek_w')?.value || '').trim();
+            const h = (s.hunters || []).find(x => String(x.id) === String(hid));
+            const p = (s.postes || []).find(x => String(x.id) === String(pid));
+
+            s.kills[idx] = {
+                ...prev,
+                sp,
+                code,
+                src,
+                br,
+                hunterId: hid,
+                tireur: h ? hn(h) : (prev.tireur || ''),
+                posteId: pid,
+                poste: p ? `${p.numero} ${p.nom || ''}`.trim() : '',
+                w,
+                photo: photoData || prev.photo || ''
+            };
+            photoData = '';
+            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
+            saveState();
+            closeModal();
+            renderAll();
+        }
+
+        function renderTableauDeChasseHtml() {
+            const seasonKills = (s.kills || []).filter(k => k && k.date >= (s.season || '1900-01-01') && k.date <= (s.seasonEnd || '2999-12-31'));
+            const boarKillsLogged = seasonKills.filter(k => k.sp === 'Sanglier').length;
+            const boarTotal = Math.max(Number(s.boarSeasonTotal) || 0, boarKillsLogged);
+            const cervidesKills = seasonKills.filter(k => k.sp && k.sp !== 'Sanglier');
+            const cervidesTotal = cervidesKills.length;
+            const grandTotal = boarTotal + cervidesTotal;
+
+            const cervBySp = {};
+            cervidesKills.forEach(k => {
+                cervBySp[k.sp] = (cervBySp[k.sp] || 0) + 1;
+            });
+            const cervEntries = Object.entries(cervBySp).sort((a, b) => b[1] - a[1]);
+
+            const rankMap = {};
+            seasonKills.forEach(k => {
+                const hObj = k.hunterId ? (s.hunters || []).find(h => String(h.id) === String(k.hunterId)) : null;
+                const key = hObj ? String(hObj.id) : (k.tireur ? stripAccents(k.tireur) : '');
+                const label = hObj ? hn(hObj) : (k.tireur || '');
+                if (!key || !label) return;
+                if (!rankMap[key]) rankMap[key] = { name: label, total: 0, boars: 0, cervides: 0 };
+                rankMap[key].total += 1;
+                if (k.sp === 'Sanglier') rankMap[key].boars += 1;
+                else rankMap[key].cervides += 1;
+            });
+            const ranking = Object.values(rankMap).sort((a, b) => b.total - a.total || b.boars - a.boars || a.name.localeCompare(b.name));
+            const medals = ['🥇', '🥈', '🥉'];
+
+            return `
+                <div class="sheet space-y-3" style="border-top:4px solid #b85d19">
+                    <div class="rubrique-hdr">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#b85d19]">Saison ${E(s.seasonLabel || '2026-2027')}</div>
+                            <div class="font-display font-extrabold text-base text-[#13251e]">🏆 Tableau de chasse</div>
+                        </div>
+                        <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="p-2.5 rounded-2xl bg-[#fffaf3] border-2 border-[#e6cfb3]">
+                            <div class="text-lg leading-none">🐗</div>
+                            <div class="font-display font-extrabold text-xl text-[#b85d19] mt-1">${boarTotal}</div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#9a470e]">Sangliers</div>
+                        </div>
+                        <div class="p-2.5 rounded-2xl bg-[#f4fbf7] border-2 border-[#b7decb]">
+                            <div class="text-lg leading-none">🦌</div>
+                            <div class="font-display font-extrabold text-xl text-[#153b2e] mt-1">${cervidesTotal}</div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Cervidés</div>
+                        </div>
+                        <div class="p-2.5 rounded-2xl bg-white border-2 border-[#d9d1c1]">
+                            <div class="text-lg leading-none">🏆</div>
+                            <div class="font-display font-extrabold text-xl text-[#13251e] mt-1">${grandTotal}</div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">Total saison</div>
+                        </div>
+                    </div>
+
+                    ${cervEntries.length ? `
+                        <div class="sheet-alt space-y-1.5">
+                            <div class="text-[11px] font-extrabold text-[#153b2e]">🦌 Détail des cervidés prélevés</div>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${cervEntries.map(([sp, cnt]) => `<span class="px-2.5 py-1 rounded-xl bg-white border border-[#d9d1c1] text-xs font-extrabold text-[#13251e]">${E(sp)} : <b class="text-[#153b2e]">${cnt}</b></span>`).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <div class="space-y-1.5">
+                        <div class="text-xs font-extrabold text-[#153b2e]">🏅 Classement des chasseurs (${ranking.length})</div>
+                        ${ranking.length ? ranking.map((r, i) => `
+                            <div class="sheet-alt !bg-white flex items-center justify-between gap-2 text-xs">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-6 text-center font-extrabold shrink-0">${medals[i] || (i + 1) + '.'}</span>
+                                    <div class="min-w-0">
+                                        <div class="font-extrabold text-[#13251e] truncate">${E(r.name)}</div>
+                                        <div class="text-[10.5px] font-bold text-slate-500">🐗 ${r.boars} sanglier(s) · 🦌 ${r.cervides} cervidé(s)</div>
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-xl bg-[#153b2e] text-white font-extrabold text-xs shrink-0">${r.total}</span>
+                            </div>
+                        `).join('') : '<div class="text-xs text-slate-400 text-center py-3">Aucun prélèvement enregistré pour le moment.</div>'}
+                    </div>
+                </div>
+            `;
+        }
+
         function openHunterProfile(hid) {
             const h = (s.hunters || []).find(x => String(x.id) === String(hid));
             if (!h) return;
@@ -10076,8 +10281,14 @@
                                 <button type="button" onclick="openKillModal()" class="btn btn-accent text-xs py-1 px-2.5">+ Prélèvement</button>
                             </div>
                             ${dayKills.length ? dayKills.map(k => `<div class="sheet-alt text-xs flex items-center justify-between gap-2">
-                                <div><b>${E(k.sp)}</b>${k.code ? ` (${E(k.code)})` : ''}${k.br ? ` · n°${E(k.br)}` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}${k.tireur ? ` · ${E(k.tireur)}` : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
-                                <span class="font-bold text-[#153b2e]">${k.src == 'O' ? 'ONF' : 'ACCA'}</span>
+                                <div class="min-w-0 flex-1">
+                                    <div><b>${E(k.sp)}</b>${k.code ? ` (${E(k.code)})` : ''}${k.br ? ` · n°${E(k.br)}` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}${k.tireur ? ` · ${E(k.tireur)}` : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
+                                    <div class="text-[10.5px] font-bold text-[#153b2e]">${k.sp === 'Sanglier' ? 'Hors bague' : (k.src == 'O' ? 'ONF' : 'ACCA')}</div>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" onclick="openEditKillModal('${E(k.id)}')" class="btn btn-soft !py-1 !px-2 !text-[11px]" title="Modifier">✏️</button>
+                                    <button type="button" onclick="deleteKill('${E(k.id)}')" class="btn btn-danger !py-1 !px-2 !text-[11px]" title="Supprimer">🗑️</button>
+                                </div>
                             </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement sur cette séance.</div>'}
                         </div>
 
@@ -11505,25 +11716,30 @@ return {
                     </div>
 
                     <div class="home-mega-grid">
-                        <button type="button" onclick="selectHomeRubrique(\'overview\')" class="home-mega-tab ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
+                        <button type="button" onclick="selectHomeRubrique('overview')" class="home-mega-tab ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
                             <span class="mega-ico">⚡</span>
                             <span>Essentiel</span>
                             <span class="mega-sub">Jour &amp; postes</span>
                         </button>
-                        <button type="button" onclick="selectHomeRubrique(\'meteo\')" class="home-mega-tab tab-amber ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
+                        <button type="button" onclick="selectHomeRubrique('meteo')" class="home-mega-tab tab-amber ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
                             <span class="mega-ico">🌤️</span>
                             <span>Météo</span>
                             <span class="mega-sub">Vent &amp; prévisions</span>
                         </button>
-                        <button type="button" onclick="selectHomeRubrique(\'battue\')" class="home-mega-tab ${homeInteractiveMode==='battue' ? 'is-active' : ''}">
+                        <button type="button" onclick="selectHomeRubrique('battue')" class="home-mega-tab ${homeInteractiveMode==='battue' ? 'is-active' : ''}">
                             <span class="mega-ico">🐗</span>
                             <span>Battue &amp; Bagues</span>
                             <span class="mega-sub">ACCA &amp; ONF</span>
                         </button>
-                        <button type="button" onclick="selectHomeRubrique(\'historique\')" class="home-mega-tab tab-amber ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
+                        <button type="button" onclick="selectHomeRubrique('historique')" class="home-mega-tab tab-amber ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
                             <span class="mega-ico">📜</span>
                             <span>Historique</span>
                             <span class="mega-sub">Dernière battue</span>
+                        </button>
+                        <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab col-span-2 sm:col-span-4 !min-h-[66px] ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
+                            <span class="mega-ico">🏆</span>
+                            <span>Tableau de chasse</span>
+                            <span class="mega-sub">Sangliers, cervidés &amp; classement des chasseurs</span>
                         </button>
                     </div>
 
@@ -11672,6 +11888,8 @@ return {
                             </div>
                         `;
                     })() : ''}
+
+                    ${homeInteractiveMode === 'tableau' ? renderTableauDeChasseHtml() : ''}
                 </div>
             ` : `
                 <div class="space-y-3">
@@ -11698,35 +11916,40 @@ return {
 
                         <!-- Gros boutons d'accès rapide au-dessus -->
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            <button type="button" onclick="selectHomeRubrique(\'overview\')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique('overview')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">📋</span>
                                 <span class="text-sm font-extrabold">Battues</span>
                                 <span class="mega-sub">Infos du jour</span>
                             </button>
-                            <button type="button" onclick="selectHomeRubrique(\'meteo\')" class="home-mega-tab tab-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique('meteo')" class="home-mega-tab tab-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">🌤️</span>
                                 <span class="text-sm font-extrabold">Météo</span>
                                 <span class="mega-sub">Prévisions terrain</span>
                             </button>
-                            <button type="button" onclick="selectHomeRubrique(\'securite\')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='securite' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique('securite')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='securite' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">🛡️</span>
                                 <span class="text-sm font-extrabold">Consignes</span>
                                 <span class="mega-sub">Sécurité &amp; ACCA</span>
                             </button>
-                            <button type="button" onclick="selectHomeRubrique(\'bagues_acca\')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='bagues_acca' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique('bagues_acca')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='bagues_acca' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">🏷️</span>
                                 <span class="text-sm font-extrabold">Bagues ACCA</span>
                                 <span class="mega-sub">Restants &amp; sangliers</span>
                             </button>
-                            <button type="button" onclick="selectHomeRubrique(\'bagues_onf\')" class="home-mega-tab tab-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='bagues_onf' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique('bagues_onf')" class="home-mega-tab tab-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='bagues_onf' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">🌲</span>
                                 <span class="text-sm font-extrabold">Bagues ONF</span>
                                 <span class="mega-sub">Restants &amp; sangliers</span>
                             </button>
-                            <button type="button" onclick="selectHomeRubrique(\'historique\')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique('historique')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">📚</span>
                                 <span class="text-sm font-extrabold">Historique</span>
                                 <span class="mega-sub">Battues passées</span>
+                            </button>
+                            <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab tab-amber col-span-2 sm:col-span-3 !min-h-[70px] !py-2 !px-3 ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
+                                <span class="mega-ico !text-2xl">🏆</span>
+                                <span class="text-sm font-extrabold">Tableau de chasse</span>
+                                <span class="mega-sub">Sangliers, cervidés &amp; classement des chasseurs</span>
                             </button>
                         </div>
 
@@ -11914,6 +12137,8 @@ return {
                                 </div>
                             </div>
                         ` : ''}
+
+                        ${homeInteractiveMode === 'tableau' ? renderTableauDeChasseHtml() : ''}
                     ` : `
                     <!-- Carte d'aperçu de la zone + infos complémentaires de battue -->
                     <div class="sheet space-y-2.5">
@@ -11940,6 +12165,30 @@ return {
                             </div>
                         </div>
                     </div>
+
+                    <!-- Prélèvements du jour sur l'accueil Chasseur (Modifier / Supprimer) -->
+                    ${(() => {
+                        const homeTodayKills = (s.kills || []).filter(k => k && k.date === D).slice().reverse();
+                        return `<div class="sheet space-y-2" style="border-top:4px solid #b85d19">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="font-display font-extrabold text-sm text-[#13251e]">🎯 Prélèvements du ${fd(D)} (${homeTodayKills.length})</div>
+                                <button type="button" onclick="openHunterKillDeclaration()" class="btn btn-accent !py-1 !px-2.5 !text-xs">+ Déclarer</button>
+                            </div>
+                            ${homeTodayKills.length ? homeTodayKills.map(k => `<div class="sheet-alt flex items-center justify-between gap-2 text-xs">
+                                <div class="flex items-center gap-2 min-w-0 flex-1">
+                                    ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg shrink-0 cursor-pointer">` : ''}
+                                    <div class="min-w-0">
+                                        <div class="font-extrabold text-[#13251e] truncate">${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors bague' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
+                                        <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" onclick="openEditKillModal('${E(k.id)}')" class="btn btn-soft !py-1 !px-2 !text-[11px]" title="Modifier">✏️</button>
+                                    <button type="button" onclick="deleteKill('${E(k.id)}')" class="btn btn-danger !py-1 !px-2 !text-[11px]" title="Supprimer">🗑️</button>
+                                </div>
+                            </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement déclaré aujourd’hui.</div>'}
+                        </div>`;
+                    })()}
                     `}
                 </div>
             `;
@@ -11999,11 +12248,17 @@ return {
                 </div>
                 <div class="sheet space-y-2">
                     <div class="font-extrabold text-sm text-[#153b2e]">Prélèvements du ${fd(D)} (${todayKills.length})</div>
-                    ${todayKills.length ? todayKills.map(k => `<div class="sheet-alt flex items-center gap-2 text-xs">
-                        ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-11 h-11 object-cover rounded-lg shrink-0">` : ''}
-                        <div class="min-w-0 flex-1">
-                            <div class="font-extrabold text-[#13251e]">${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors ACCA / ONF' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
-                            <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
+                    ${todayKills.length ? todayKills.map(k => `<div class="sheet-alt flex items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-11 h-11 object-cover rounded-lg shrink-0 cursor-pointer">` : ''}
+                            <div class="min-w-0 flex-1">
+                                <div class="font-extrabold text-[#13251e]">${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors ACCA / ONF' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
+                                <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="openEditKillModal('${E(k.id)}')" class="btn btn-soft !py-1 !px-2 !text-[11px]" title="Modifier">✏️</button>
+                            <button type="button" onclick="deleteKill('${E(k.id)}')" class="btn btn-danger !py-1 !px-2 !text-[11px]" title="Supprimer">🗑️</button>
                         </div>
                     </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement aujourd’hui.</div>'}
                 </div>
