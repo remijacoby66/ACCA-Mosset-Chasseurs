@@ -12535,24 +12535,24 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
 
                             ${gibierSource === 'TABLEAU' ? renderTableauDeChasseHtml(false) : activeSourcePanel}
 
-                            <div class="rubrique-card rubrique-accent-boar space-y-2.5">
-                                <div class="rubrique-card-top">
-                                    <div>
-                                        <div class="rubrique-kicker" style="color:#9a470e">Suivi saisonnier · Espèce non soumise à bague</div>
-                                        <span class="rubrique-title">🐗 Sangliers (saison)</span>
+                            <div class="rubrique-card rubrique-accent-boar min-w-0 overflow-hidden space-y-2.5">
+                                <div class="rubrique-card-top min-w-0">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="rubrique-kicker" style="color:#9a470e">Sangliers · Saison</div>
+                                        <span class="rubrique-title block">🐗 Sangliers (saison)</span>
                                     </div>
-                                    <span class="status-pill pill-amber">Déclarés : <strong id="c-boar-declared-val">${boarKillsCount}</strong></span>
+                                    <span class="status-pill pill-amber shrink-0">Déclarés : <strong id="c-boar-declared-val">${boarKillsCount}</strong></span>
                                 </div>
-                                <div class="flex items-center gap-2.5">
-                                    <button type="button" onclick="ChiefConsole.adjustBoar(-1)" class="btn btn-soft px-3.5 py-2 text-sm font-extrabold">−1</button>
-                                    <input id="c-boar-season-input" type="number" min="0" inputmode="numeric" aria-label="Nombre de sangliers de la saison" value="${boarCount}" oninput="ChiefConsole.setBoarSeasonManual(this.value, { skipRender: true })" onchange="ChiefConsole.setBoarSeasonManual(this.value)" class="flex-1 text-center font-display text-2xl font-extrabold text-[#13251e] bg-white border-2 border-[#d5c3a8] rounded-2xl py-1.5 px-3 tabular-nums">
-                                    <button type="button" onclick="ChiefConsole.adjustBoar(1)" class="btn btn-accent px-3.5 py-2 text-sm font-extrabold">+1</button>
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <button type="button" onclick="ChiefConsole.adjustBoar(-1)" class="btn btn-soft px-3 py-2 text-sm font-extrabold shrink-0">−1</button>
+                                    <input id="c-boar-season-input" type="number" min="0" inputmode="numeric" aria-label="Nombre de sangliers de la saison" value="${boarCount}" oninput="ChiefConsole.setBoarSeasonManual(this.value, { skipRender: true })" onchange="ChiefConsole.setBoarSeasonManual(this.value)" class="min-w-0 flex-1 text-center font-display text-2xl font-extrabold text-[#13251e] bg-white border-2 border-[#d5c3a8] rounded-2xl py-1.5 px-2 tabular-nums">
+                                    <button type="button" onclick="ChiefConsole.adjustBoar(1)" class="btn btn-accent px-3 py-2 text-sm font-extrabold shrink-0">+1</button>
                                 </div>
                             </div>
                         </div>
 
-                            <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e">
-                                <div>
+                            <div class="sheet min-w-0 overflow-hidden space-y-2.5" style="border-top:4px solid #153b2e">
+                                <div class="min-w-0">
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Statistiques &amp; Prélèvements</div>
                                     <div class="font-display font-extrabold text-sm text-[#13251e]">📤 Exporter le fichier des statistiques</div>
                                     <div class="text-[11px] text-slate-500 mt-0.5">Téléchargez toutes les statistiques par catégorie ou le total confondu (sangliers et cervidés).</div>
