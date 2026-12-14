@@ -10088,8 +10088,18 @@
                 });
                 const killsList = (s.kills || []).filter(k => k && k.date === d && ((k.session || '1') === sn || (!k.session && sn === '1')));
                 const incList = Array.isArray(sd.incidents) ? sd.incidents : [];
-                return {
-
+return {
+                    zName,
+                    postsAssigned,
+                    trackerNames,
+                    killsList,
+                    incList,
+                    chef: sd.chefBattue || '',
+                    hDeb: sd.heureDebutTraque || '',
+                    hFin: sd.heureFinTraque || '',
+                    consignes: sd.consignes || ''
+                };
+            }
 
             let editingTeamHunterId = '';
 
@@ -10128,19 +10138,6 @@
                 saveState();
                 renderLoginSelect();
                 renderAll();
-            }
-
-            function placeholder_remove_me_later() {
-                    zName,
-                    postsAssigned,
-                    trackerNames,
-                    killsList,
-                    incList,
-                    chef: sd.chefBattue || '',
-                    hDeb: sd.heureDebutTraque || '',
-                    hFin: sd.heureFinTraque || '',
-                    consignes: sd.consignes || ''
-                };
             }
 
             function toggleHistoSummary(d, sn) {
