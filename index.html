@@ -8720,8 +8720,29 @@
         }
 
         function renderKillFormHtml(prefix = '', prePid = '', preHid = '', lockPost = false, lockHunter = false) {
+            const chiefMode = isChiefAuthenticated();
+            const effLockPost = chiefMode ? false : Boolean(lockPost);
+            const effLockHunter = chiefMode ? false : Boolean(lockHunter);
             const sd = getSessionData(D, SESS);
-            const resolvedHid = preHid || (prePid ? ((sd.as || {})[prePid] || '') : (loggedHunterId || ''));
+            const resolvedHid = preHid || (prePid ? ((sd.as || {})[prePid] || '') : (chiefMode ? '' : (loggedHunterId || '')));
+            const allHunters = (s.hunters || []).filter(Boolean);
+            const presentHunters = allHunters.filter(h =>
+                isHunterPresentForDate(h, D, SESS) ||
+                Object.values(sd.as || {}).map(String).includes(String(h.id)) ||
+                (sd.trackers || []).some(t => String(t.hunterId) === String(h.id))
+            );
+            const presentIds = new Set(presentHunters.map(h => String(h.id)));
+            const otherHunters = allHunters.filter(h => !presentIds.has(String(h.id)));
+            const optHtml = h => `<option value="${E(h.id)}" ${String(h.id) === String(resolvedHid) ? 'selected' : ''}>${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}</option>`;
+            let hunterOptsHtml = '<option value="">— Choisir un tireur —</option>';
+            if (chiefMode && presentHunters.length) {
+                hunterOptsHtml += `<optgroup label="✓ Chasseurs présents (${presentHunters.length})">${presentHunters.map(optHtml).join('')}</optgroup>`;
+                if (otherHunters.length) {
+                    hunterOptsHtml += `<optgroup label="Autres chasseurs">${otherHunters.map(optHtml).join('')}</optgroup>`;
+                }
+            } else {
+                hunterOptsHtml += allHunters.map(optHtml).join('');
+            }
             return `<form onsubmit="submitKillForm(event,'${prefix}')" class="space-y-2">
                 <label>Espèce</label>
                 <select id="${prefix}sp" class="in" onchange="const isBoar=this.value=='Sanglier';$('${prefix}ring').classList.toggle('hidden',isBoar)">
@@ -8732,8 +8753,8 @@
                     <div><label>N° de bague</label><input id="${prefix}br" class="in" placeholder="Ex. 1042"></div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div><label>Tireur</label><select id="${prefix}h" class="in" ${lockHunter ? 'disabled' : ''} onchange="const pid=Object.keys((getSessionData(D,SESS).as||{})).find(k=>String(getSessionData(D,SESS).as[k])===String(this.value));if(pid&&$('${prefix}p')&&!${lockPost})$('${prefix}p').value=pid"><option value="">— Choisir —</option>${(s.hunters || []).map(h => `<option value="${E(h.id)}" ${String(h.id) === String(resolvedHid) ? 'selected' : ''}>${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}</option>`).join('')}</select></div>
-                    <div><label>Poste</label><select id="${prefix}p" class="in" ${lockPost ? 'disabled' : ''}><option value="">— Aucun poste —</option>${(s.postes || []).map(p => `<option value="${E(p.id)}" ${String(p.id) === String(prePid) ? 'selected' : ''}>${E(p.numero)} ${E(p.nom || '')}</option>`).join('')}</select></div>
+                    <div><label>Tireur</label><select id="${prefix}h" class="in" ${effLockHunter ? 'disabled' : ''} onchange="const pid=Object.keys((getSessionData(D,SESS).as||{})).find(k=>String(getSessionData(D,SESS).as[k])===String(this.value));if(pid&&$('${prefix}p')&&!${effLockPost})$('${prefix}p').value=pid">${hunterOptsHtml}</select></div>
+                    <div><label>Poste</label><select id="${prefix}p" class="in" ${effLockPost ? 'disabled' : ''}><option value="">— Aucun poste —</option>${(s.postes || []).map(p => `<option value="${E(p.id)}" ${String(p.id) === String(prePid) ? 'selected' : ''}>${E(p.numero)} ${E(p.nom || '')}</option>`).join('')}</select></div>
                 </div>
                 <div><label>Poids (kg, facultatif)</label><input id="${prefix}w" type="number" min="0" step="0.5" class="in" placeholder="Ex. 65"></div>
                 <div><label>Photo (facultatif)</label><input type="file" accept="image/*" class="text-xs" onchange="loadKillPhoto(this,'${prefix}img')"><img id="${prefix}img" onclick="openLb(this.src)" class="hidden w-full h-36 object-cover rounded-xl mt-1.5 border"></div>
@@ -8774,13 +8795,16 @@
             const isBoar = sp === 'Sanglier';
             const src = isBoar ? '' : ($(prefix + 'src')?.value || 'A');
             const br = isBoar ? '' : ($(prefix + 'br')?.value.trim() || '');
-            const hid = $(prefix + 'h')?.value || (me ? String(me.id) : '');
+            const chiefMode = isChiefAuthenticated();
+            const hid = $(prefix + 'h')?.value || (chiefMode ? '' : (me ? String(me.id) : ''));
             let pid = $(prefix + 'p')?.value || '';
-            if (myPost && pid && String(pid) !== String(myPost.id)) {
-                alert('Vous ne pouvez déclarer un prélèvement que sur votre propre poste affecté.');
-                return;
+            if (!chiefMode) {
+                if (myPost && pid && String(pid) !== String(myPost.id)) {
+                    alert('Vous ne pouvez déclarer un prélèvement que sur votre propre poste affecté.');
+                    return;
+                }
+                if (!pid && myPost) pid = String(myPost.id);
             }
-            if (!pid && myPost) pid = String(myPost.id);
             const w = $(prefix + 'w')?.value.trim() || '';
             const h = (s.hunters || []).find(x => String(x.id) === String(hid));
             const p = (s.postes || []).find(x => String(x.id) === String(pid));
@@ -8815,6 +8839,10 @@
         }
 
         function openKillModalForMyPost() {
+            if (isChiefAuthenticated()) {
+                openKillModal('', '', false, false);
+                return;
+            }
             const me = getCurrentHunter();
             const sd = getSessionData(D, SESS);
             const myPost = me ? getMyTodayPost(me.id, sd) : null;
