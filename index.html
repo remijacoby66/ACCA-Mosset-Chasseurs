@@ -11215,6 +11215,7 @@ return {
                 tel: String(h.telephone || '').trim()
             }));
 
+            const chiefNameFull = sd.chefBattue || hn((s.hunters || []).find(h => stripAccents(h.role || '').includes('chef'))) || 'Non renseigné';
             $('v-accueil').innerHTML = `
                 <div class="sheet space-y-3" style="border-top:4px solid #153b2e">
                     <div class="rubrique-hdr">
