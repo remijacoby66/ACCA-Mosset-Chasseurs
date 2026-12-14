@@ -413,7 +413,12 @@
                         <option value="Campôme (66500)">Campôme (66500)</option>
                         <option value="Eus (66500)">Eus (66500)</option>
                         <option value="Prades (66500)">Prades (66500)</option>
+                        <option value="__custom__">+ Autre commune / village...</option>
                     </select>
+                    <div id="login-custom-commune-wrap" class="hidden mt-1.5 flex gap-1.5">
+                        <input id="login-custom-commune-in" type="text" class="in text-xs flex-1" placeholder="Nom de la commune ou code postal (ex. Vinça ou 66320)">
+                        <button type="button" onclick="applyCustomLoginCommune()" class="btn text-xs py-1.5 px-3 shrink-0">OK</button>
+                    </div>
                 </div>
                 <div class="seg-bar mb-2">
                     <button type="button" id="role-btn-hunter" onclick="setLoginRole('hunter')" class="seg-btn active">🎯 Chasseur</button>
@@ -483,7 +488,9 @@
                                 <option value="Campôme (66500)">Campôme (66500)</option>
                                 <option value="Eus (66500)">Eus (66500)</option>
                                 <option value="Prades (66500)">Prades (66500)</option>
+                                <option value="__custom__">+ Autre commune...</option>
                             </select>
+                            <input id="reg-custom-commune-in" type="text" class="in text-xs mt-1.5 hidden" placeholder="Ex. Vinça ou 66320" oninput="onRegCustomCommuneInput(this.value)">
                         </div>
                     </div>
 
@@ -8609,6 +8616,19 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             writeCommuneVault(vault);
         }
 
+        function ensureCommuneOptionExists(selEl, labelVal) {
+            if (!selEl || !labelVal) return;
+            const exists = Array.from(selEl.options).some(o => stripAccents(o.value) === stripAccents(labelVal));
+            if (!exists) {
+                const opt = document.createElement('option');
+                opt.value = labelVal;
+                opt.textContent = labelVal;
+                const customOpt = Array.from(selEl.options).find(o => o.value === '__custom__');
+                if (customOpt) selEl.insertBefore(opt, customOpt);
+                else selEl.appendChild(opt);
+            }
+        }
+
         function switchActiveCommune(communeLabel, creatorAccount = null) {
             const chosen = String(communeLabel || MOSSET_COMMUNE_LABEL).trim();
             const k = stripAccents(chosen);
@@ -8666,13 +8686,36 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 };
             }
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
-            if ($('ttl')) $('ttl').textContent = 'Mousset';
+            if ($('ttl')) $('ttl').textContent = getHeaderCommuneName();
             if ($('login-club')) $('login-club').textContent = s.name;
+            if (typeof loadOfficialMossetBoundary === 'function') {
+                loadOfficialMossetBoundary(true);
+            }
+        }
+
+        function applyCustomLoginCommune() {
+            const raw = ($('login-custom-commune-in')?.value || '').trim();
+            if (!raw) return;
+            const lSel = $('login-commune-sel');
+            ensureCommuneOptionExists(lSel, raw);
+            if (lSel) lSel.value = raw;
+            if ($('login-custom-commune-wrap')) $('login-custom-commune-wrap').classList.add('hidden');
+            onLoginCommuneChange(raw);
         }
 
         function onLoginCommuneChange(val) {
+            if (val === '__custom__') {
+                if ($('login-custom-commune-wrap')) $('login-custom-commune-wrap').classList.remove('hidden');
+                if ($('login-custom-commune-in')) setTimeout(() => $('login-custom-commune-in').focus(), 20);
+                return;
+            }
+            if ($('login-custom-commune-wrap')) $('login-custom-commune-wrap').classList.add('hidden');
             const chosen = val || MOSSET_COMMUNE_LABEL;
-            if ($('reg-commune')) $('reg-commune').value = chosen;
+            const rSel = $('reg-commune');
+            if (rSel) {
+                ensureCommuneOptionExists(rSel, chosen);
+                rSel.value = chosen;
+            }
             switchActiveCommune(chosen, null);
             if ($('login-id')) $('login-id').value = '';
             if ($('login-pin')) $('login-pin').value = '';
@@ -8831,24 +8874,58 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             saveState();
         }
 
-        function onRegCommuneChange() {
-            const cVal = $('reg-commune')?.value || 'Mosset (66500)';
-            s.commune = cVal;
-            s.weatherCityLabel = cVal;
-            s.name = cVal.startsWith('Mosset') ? 'ACCA MOSSET' : `ACCA ${cVal.split(' (')[0].toUpperCase()}`;
-            saveState();
-            if ($('ttl')) $('ttl').textContent = s.name;
+        function getEffectiveRegCommune() {
+            const rSel = $('reg-commune');
+            const rawSel = rSel ? rSel.value : 'Mosset (66500)';
+            if (rawSel === '__custom__') {
+                const customTxt = ($('reg-custom-commune-in')?.value || '').trim();
+                return customTxt || 'Nouvelle Commune';
+            }
+            return rawSel || 'Mosset (66500)';
+        }
+
+        function onRegCustomCommuneInput(val) {
+            const txt = String(val || '').trim();
+            if (!txt) return;
+            s.commune = txt;
+            s.weatherCityLabel = txt;
+            s.name = isMossetLabel(txt) ? 'ACCA MOSSET' : `ACCA ${txt.split(' (')[0].toUpperCase()}`;
+            if ($('ttl')) $('ttl').textContent = getHeaderCommuneName();
             if ($('login-club')) $('login-club').textContent = s.name;
+        }
+
+        function onRegCommuneChange() {
+            const rSel = $('reg-commune');
+            const rawSel = rSel ? rSel.value : 'Mosset (66500)';
+            if (rawSel === '__custom__') {
+                if ($('reg-custom-commune-in')) {
+                    $('reg-custom-commune-in').classList.remove('hidden');
+                    setTimeout(() => $('reg-custom-commune-in').focus(), 20);
+                }
+                return;
+            }
+            if ($('reg-custom-commune-in')) $('reg-custom-commune-in').classList.add('hidden');
+            const cVal = rawSel || 'Mosset (66500)';
+            switchActiveCommune(cVal, null);
+            saveState();
+            if ($('ttl')) $('ttl').textContent = getHeaderCommuneName();
+            if ($('login-club')) $('login-club').textContent = s.name;
+            syncMapLayers();
         }
 
         function handleUserSignup(e) {
             e.preventDefault();
             const dept = $('reg-dept')?.value || 'Pyrénées-Orientales (66)';
-            const commune = $('reg-commune')?.value || 'Mosset (66500)';
+            const commune = getEffectiveRegCommune();
+            const lSel = $('login-commune-sel');
+            if (lSel) {
+                ensureCommuneOptionExists(lSel, commune);
+                lSel.value = commune;
+            }
             s.departement = dept;
             s.commune = commune;
             s.weatherCityLabel = commune;
-            s.name = commune.startsWith('Mosset') ? 'ACCA MOSSET' : `ACCA ${commune.split(' (')[0].toUpperCase()}`;
+            s.name = isMossetLabel(commune) ? 'ACCA MOSSET' : `ACCA ${commune.split(' (')[0].toUpperCase()}`;
             const role = $('reg-role')?.value || 'Chasseur';
             const prenom = ($('reg-pre')?.value || '').trim();
             const nom = ($('reg-nom')?.value || '').trim().toUpperCase();
@@ -9845,13 +9922,34 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             return [];
         }
 
+        async function resolveCommuneBoundaryGeoJson(communeLabel) {
+            const raw = String(communeLabel || MOSSET_COMMUNE_LABEL).trim();
+            if (isMossetLabel(raw)) {
+                const r = await fetch('https://geo.api.gouv.fr/communes/66119?format=geojson&geometry=contour');
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return await r.json();
+            }
+            const cpMatch = raw.match(/\b(\d{5})\b/);
+            const cp = cpMatch ? cpMatch[1] : '';
+            const namePart = raw.replace(/\s*\([^)]*\)\s*/g, '').replace(/\b\d{5}\b/g, '').trim();
+            const params = new URLSearchParams({ format: 'geojson', geometry: 'contour' });
+            if (namePart) params.set('nom', namePart);
+            if (cp) params.set('codePostal', cp);
+            const r = await fetch('https://geo.api.gouv.fr/communes?' + params.toString());
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const fc = await r.json();
+            if (fc && Array.isArray(fc.features) && fc.features.length) {
+                return fc.features[0];
+            }
+            return null;
+        }
+
         async function loadOfficialMossetBoundary(zoomToFit = false) {
             if (!map || officialMossetLoading) return;
             officialMossetLoading = true;
             try {
-                const resp = await fetch('https://geo.api.gouv.fr/communes/66119?format=geojson&geometry=contour');
-                if (!resp.ok) throw new Error('HTTP ' + resp.status);
-                const feature = await resp.json();
+                const targetCommune = s.commune || MOSSET_COMMUNE_LABEL;
+                const feature = await resolveCommuneBoundaryGeoJson(targetCommune);
                 const rings = extractLatLngRings(feature && feature.geometry);
                 if (rings.length) {
                     if (officialMossetLayer) {
@@ -9871,12 +9969,12 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
                     }
                     const effShowMosset = hunterPrefs.showMosset !== null ? Boolean(hunterPrefs.showMosset) : Boolean(s.showMosset);
-            if (effShowMosset) {
+                    if (effShowMosset) {
                         if (mosPoly) map.removeLayer(mosPoly);
                         officialMossetLayer.addTo(map);
                         const bnds = officialMossetLayer.getBounds();
                         if (bnds && bnds.isValid()) {
-                            map.setMaxBounds(bnds.pad(0.03));
+                            map.setMaxBounds(bnds.pad(0.08));
                             if (zoomToFit) {
                                 map.invalidateSize();
                                 map.fitBounds(bnds, { padding: [20, 20] });
@@ -12311,11 +12409,11 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
 
                     body = `
                         <div class="sheet space-y-2.5">
-                            <button type="button" onclick="ChiefConsole.toggleAddHunterPanel()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer py-0.5">
+                            <button type="button" onclick="toggleAddHunterPanel()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer py-0.5">
                                 <span class="font-display font-extrabold text-sm text-[#13251e]">➕ Ajouter un chasseur</span>
                                 <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-[#153b2e] text-[11px] font-extrabold"><span id="c-add-hunter-badge">${window.addHunterOpen ? '▲ Fermer' : '▼ Ouvrir'}</span></span>
                             </button>
-                            <div id="c-add-hunter-drawer" class="${window.addHunterOpen ? '' : 'hidden'} pt-2 border-t border-[#d9d1c1]">
+                            <div id="c-add-hunter-drawer" class="${window.addHunterOpen ? '' : 'hidden'} pt-2 border-t border-[#d9d1c1]" style="will-change:transform">
                             <form onsubmit="ChiefConsole.addHunter(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                                 <div>
                                     <label>Nom *</label>
@@ -13359,6 +13457,25 @@ return {
             };
         })();
         function renderChiefConsole() { if (!isChiefAuthenticated()) return; ChiefConsole.render(); }
+
+        function toggleAddHunterPanel() {
+            window.addHunterOpen = !window.addHunterOpen;
+            const drawer = document.getElementById('c-add-hunter-drawer');
+            const badge = document.getElementById('c-add-hunter-badge');
+            if (badge) badge.textContent = window.addHunterOpen ? '▲ Fermer' : '▼ Ouvrir';
+            if (drawer) {
+                drawer.classList.toggle('hidden', !window.addHunterOpen);
+                if (window.addHunterOpen) {
+                    const nomInp = document.getElementById('c-hnom');
+                    if (nomInp) {
+                        try { nomInp.focus({ preventScroll: true }); } catch (e) { nomInp.focus(); }
+                    }
+                }
+                return;
+            }
+            if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render) ChiefConsole.render();
+        }
+
         function updateChefBottomNav() {
             const navEl = $('nav');
             if (!navEl || !isChiefAuthenticated()) return;
