@@ -349,6 +349,40 @@
             padding: 10px 11px;
             border-radius: 17px;
         }
+        .gps-person-wrap {
+            position: relative;
+            width: 34px;
+            height: 34px;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .gps-person-pulse {
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            background: rgba(37, 99, 235, 0.35);
+            animation: gpsPulseAnim 1.8s ease-out infinite;
+        }
+        .gps-person-badge {
+            position: relative;
+            width: 28px;
+            height: 28px;
+            border-radius: 9999px;
+            background: linear-gradient(135deg, #1d4ed8, #2563eb);
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+        }
+        @keyframes gpsPulseAnim {
+            0% { transform: scale(0.85); opacity: 0.85; }
+            100% { transform: scale(1.9); opacity: 0; }
+        }
     </style>
 </head>
 <body class="flex flex-col text-sm" style="height:100dvh">
@@ -714,6 +748,18 @@
         }
         function toggleHunterRegSection(key) {
             hunterRegOpen[key] = !hunterRegOpen[key];
+            renderAll();
+        }
+        let hunterCompteOpen = {
+            identifiant: false,
+            permis: false,
+            coordonnees: false,
+            securite: false
+        };
+        function toggleHunterCompteSection(key) {
+            const willOpen = !hunterCompteOpen[key];
+            Object.keys(hunterCompteOpen).forEach(k => { hunterCompteOpen[k] = false; });
+            hunterCompteOpen[key] = willOpen;
             renderAll();
         }
         let selectedZoneFilter = '';
@@ -8418,6 +8464,7 @@
             ML = L.layerGroup().addTo(map);
             syncMapLayers();
             loadOfficialMossetBoundary(false);
+            startContinuousGpsTracking(false);
             setTimeout(() => map.invalidateSize(), 200);
         }
 
@@ -8440,11 +8487,101 @@
             alert('Votre poste s’affichera dès que l’admin aura défini la zone du jour et votre affectation.');
         }
 
+        let userGpsMarker = null;
+        let userGpsAccuracyCircle = null;
+        let userGpsLatLng = null;
+        let userGpsWatchId = null;
+
+        function buildGpsPersonIcon() {
+            return L.divIcon({
+                className: 'lf',
+                iconSize: [34, 34],
+                iconAnchor: [17, 17],
+                html: `<div class="gps-person-wrap">
+                    <div class="gps-person-pulse"></div>
+                    <div class="gps-person-badge" title="Ma position GPS">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <circle cx="12" cy="5.5" r="3.2"></circle>
+                            <path d="M12 10c-3.1 0-5.5 1.8-5.5 4.2V19a1.5 1.5 0 0 0 3 0v-2.2h5V19a1.5 1.5 0 0 0 3 0v-4.8C17.5 11.8 15.1 10 12 10z"></path>
+                        </svg>
+                    </div>
+                </div>`
+            });
+        }
+
+        function updateUserGpsMarker(lat, lng, accuracy = 0, centerMap = false) {
+            if (!map || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
+            userGpsLatLng = [lat, lng];
+            if (userGpsAccuracyCircle) {
+                userGpsAccuracyCircle.setLatLng(userGpsLatLng);
+                if (accuracy > 0) userGpsAccuracyCircle.setRadius(Math.min(accuracy, 120));
+            } else if (accuracy > 0) {
+                userGpsAccuracyCircle = L.circle(userGpsLatLng, {
+                    radius: Math.min(accuracy, 120),
+                    color: '#2563eb',
+                    weight: 1.5,
+                    fillColor: '#3b82f6',
+                    fillOpacity: 0.12,
+                    interactive: false
+                }).addTo(map);
+            }
+            if (!userGpsMarker) {
+                userGpsMarker = L.marker(userGpsLatLng, {
+                    icon: buildGpsPersonIcon(),
+                    zIndexOffset: 2000,
+                    interactive: true
+                }).addTo(map);
+                userGpsMarker.bindTooltip('Moi (GPS)', { direction: 'top', offset: [0, -14] });
+            } else {
+                userGpsMarker.setLatLng(userGpsLatLng);
+                if (!map.hasLayer(userGpsMarker)) userGpsMarker.addTo(map);
+            }
+            if (centerMap) {
+                map.setView(userGpsLatLng, Math.max(map.getZoom(), 16));
+            }
+        }
+
+        function startContinuousGpsTracking(centerOnNext = false) {
+            if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+            if (userGpsWatchId !== null) {
+                if (centerOnNext && userGpsLatLng && map) {
+                    map.setView(userGpsLatLng, Math.max(map.getZoom(), 16));
+                }
+                return;
+            }
+            let shouldCenter = Boolean(centerOnNext);
+            try {
+                userGpsWatchId = navigator.geolocation.watchPosition(
+                    pos => {
+                        const lat = pos.coords.latitude;
+                        const lng = pos.coords.longitude;
+                        const acc = pos.coords.accuracy || 0;
+                        updateUserGpsMarker(lat, lng, acc, shouldCenter);
+                        shouldCenter = false;
+                    },
+                    () => {},
+                    { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+                );
+            } catch (e) {}
+        }
+
         function locateMe() {
             if (!map) return;
-            map.locate({ setView: true, maxZoom: 16 });
-            map.once('locationfound', e => L.circleMarker(e.latlng, { radius: 8, color: '#fff', fillColor: '#153b2e', fillOpacity: 1 }).addTo(map));
-            map.once('locationerror', () => alert('GPS indisponible.'));
+            if (typeof navigator === 'undefined' || !navigator.geolocation) {
+                alert('GPS indisponible sur cet appareil.');
+                return;
+            }
+            if (userGpsLatLng) {
+                updateUserGpsMarker(userGpsLatLng[0], userGpsLatLng[1], 0, true);
+            }
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    updateUserGpsMarker(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy || 0, true);
+                    startContinuousGpsTracking(false);
+                },
+                () => alert('GPS indisponible. Vérifiez l’autorisation de localisation.'),
+                { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 }
+            );
         }
 
         function selectZoneFilter(zid) {
@@ -11405,6 +11542,7 @@ return {
         function renderHunterZonePreview(sd, zObj, myPost) {
             const container = $('hunter-zone-preview');
             if (!container || typeof L === 'undefined') return;
+            container.style.pointerEvents = 'none';
             if (hunterPreviewMap && hunterPreviewMap.getContainer() !== container) {
                 try { hunterPreviewMap.remove(); } catch (e) {}
                 hunterPreviewMap = null;
@@ -11412,10 +11550,15 @@ return {
             }
             if (!hunterPreviewMap) {
                 hunterPreviewMap = L.map(container, {
-                    zoomControl: true,
+                    zoomControl: false,
                     attributionControl: false,
-                    dragging: true,
-                    scrollWheelZoom: false
+                    dragging: false,
+                    touchZoom: false,
+                    doubleClickZoom: false,
+                    scrollWheelZoom: false,
+                    boxZoom: false,
+                    keyboard: false,
+                    tap: false
                 });
                 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
                     maxZoom: 19
@@ -11426,18 +11569,22 @@ return {
             const bounds = [];
 
             const targetZone = zObj || ((s.zones || []).find(z => stripAccents(z.nom) === stripAccents(sd.secteur || '')) || null);
-            if (targetZone && Array.isArray(targetZone.pts) && targetZone.pts.length >= 3) {
+            const hasActiveZone = Boolean(targetZone && Array.isArray(targetZone.pts) && targetZone.pts.length >= 3);
+
+            if (hasActiveZone) {
                 const poly = L.polygon(targetZone.pts, {
                     color: '#ffffff',
                     weight: 4.5,
                     opacity: 0.9,
                     fillColor: targetZone.col || '#153b2e',
-                    fillOpacity: 0.30
+                    fillOpacity: 0.30,
+                    interactive: false
                 }).addTo(hunterPreviewLayer);
                 L.polygon(targetZone.pts, {
                     color: targetZone.col || '#153b2e',
                     weight: 2.5,
-                    fill: false
+                    fill: false,
+                    interactive: false
                 }).addTo(hunterPreviewLayer);
                 const center = poly.getBounds().getCenter();
                 L.marker(center, {
@@ -11448,66 +11595,55 @@ return {
                     })
                 }).addTo(hunterPreviewLayer);
                 poly.getLatLngs()[0].forEach(ll => bounds.push([ll.lat, ll.lng]));
-            } else {
-                if (Array.isArray(s.mossetPts) && s.mossetPts.length >= 3) {
-                    const mPoly = L.polygon(s.mossetPts, {
-                        color: '#ffffff',
-                        weight: 2.5,
-                        dashArray: '6,6',
-                        fillColor: '#153b2e',
-                        fillOpacity: 0.12
-                    }).addTo(hunterPreviewLayer);
-                    mPoly.getLatLngs()[0].forEach(ll => bounds.push([ll.lat, ll.lng]));
-                }
-                (s.zones || []).forEach(z => {
-                    if (z && Array.isArray(z.pts) && z.pts.length >= 3) {
-                        const zp = L.polygon(z.pts, {
-                            color: z.col || '#153b2e',
-                            weight: 2,
-                            fillColor: z.col || '#153b2e',
-                            fillOpacity: 0.22
-                        }).addTo(hunterPreviewLayer);
-                        const c = zp.getBounds().getCenter();
-                        L.marker(c, {
-                            interactive: false,
-                            icon: L.divIcon({
-                                className: 'lf',
-                                html: `<div class="zone-lbl"><span>${E(z.nom)}</span></div>`
-                            })
-                        }).addTo(hunterPreviewLayer);
-                    }
+
+                const zonePosts = (s.postes || []).filter(p => {
+                    if (!p || !Number.isFinite(Number(p.lat)) || !Number.isFinite(Number(p.lng))) return false;
+                    return posteZones(p).map(String).includes(String(targetZone.id));
                 });
-            }
 
-            const zonePosts = (s.postes || []).filter(p => {
-                if (!p || !Number.isFinite(Number(p.lat)) || !Number.isFinite(Number(p.lng))) return false;
-                if (!targetZone) return false;
-                return posteZones(p).map(String).includes(String(targetZone.id));
-            });
-
-            zonePosts.forEach(p => {
-                const isMine = myPost && String(myPost.id) === String(p.id);
-                const occUid = (sd.as || {})[p.id];
-                const occH = occUid ? (s.hunters || []).find(h => String(h.id) === String(occUid)) : null;
-                const col = isMine ? '#c9661e' : (occH ? '#153b2e' : '#475569');
-                const m = L.circleMarker([Number(p.lat), Number(p.lng)], {
-                    radius: isMine ? 8 : 5.5,
-                    color: '#ffffff',
-                    weight: 2,
-                    fillColor: col,
-                    fillOpacity: 0.95
+                zonePosts.forEach(p => {
+                    const isMine = myPost && String(myPost.id) === String(p.id);
+                    const occUid = (sd.as || {})[p.id];
+                    const occH = occUid ? (s.hunters || []).find(h => String(h.id) === String(occUid)) : null;
+                    const col = isMine ? '#c9661e' : (occH ? '#153b2e' : '#475569');
+                    L.circleMarker([Number(p.lat), Number(p.lng)], {
+                        radius: isMine ? 8 : 5.5,
+                        color: '#ffffff',
+                        weight: 2,
+                        fillColor: col,
+                        fillOpacity: 0.95,
+                        interactive: false
+                    }).addTo(hunterPreviewLayer);
+                    bounds.push([Number(p.lat), Number(p.lng)]);
+                });
+            } else {
+                const mosPts = (Array.isArray(s.mossetPts) && s.mossetPts.length >= 3) ? s.mossetPts : MOS;
+                const mPoly = L.polygon(mosPts, {
+                    color: '#dc2626',
+                    weight: 3.5,
+                    opacity: 0.95,
+                    fillColor: '#dc2626',
+                    fillOpacity: 0.08,
+                    interactive: false
                 }).addTo(hunterPreviewLayer);
-                m.bindTooltip(`${p.numero || p.nom || 'Poste'}${occH ? ' (' + hn(occH) + ')' : ''}`, { direction: 'top' });
-                bounds.push([Number(p.lat), Number(p.lng)]);
-            });
+                const mCenter = mPoly.getBounds().getCenter();
+                L.marker(mCenter, {
+                    interactive: false,
+                    icon: L.divIcon({
+                        className: 'lf',
+                        html: `<div class="zone-lbl"><span>${E(getHeaderCommuneName())}</span></div>`
+                    })
+                }).addTo(hunterPreviewLayer);
+                mPoly.getLatLngs()[0].forEach(ll => bounds.push([ll.lat, ll.lng]));
+            }
 
             const fitPreview = () => {
                 if (!hunterPreviewMap || hunterPreviewMap.getContainer() !== container) return;
                 hunterPreviewMap.invalidateSize(true);
                 if (bounds.length) {
-                    hunterPreviewMap.fitBounds(bounds, { padding: [22, 22], maxZoom: 15 });
+                    hunterPreviewMap.fitBounds(bounds, { padding: [18, 18], maxZoom: hasActiveZone ? 15 : 13 });
                 } else {
-                    hunterPreviewMap.setView([42.675, 2.31], 13);
+                    hunterPreviewMap.setView([42.675, 2.31], 12);
                 }
             };
             requestAnimationFrame(fitPreview);
@@ -12505,13 +12641,13 @@ return {
                 const bioEnabled = hasBiometricForHunter(me.id);
 
                 $('v-compte').innerHTML = `
-                    <div class="sheet space-y-2">
+                    <div class="sheet space-y-2" style="border-top:4px solid #153b2e">
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <div class="font-display font-extrabold text-base text-[#13251e]">${E((me.nom || '').toUpperCase())} ${E(me.prenom || '')}</div>
-                                <div class="text-xs font-bold text-[#235946]">${E(me.role || 'Chasseur')} · ${isMePresent ? 'Présent (' + fd(D) + ')' : 'Absent (' + fd(D) + ')'}</div>
+                                <div class="font-display font-extrabold text-base text-[#13251e]">👤 ${E((me.nom || '').toUpperCase())} ${E(me.prenom || '')}</div>
+                                <div class="text-xs font-bold text-[#235946]">${E(me.role || 'Chasseur')} · ${isMePresent ? '✓ Présent (' + fd(D) + ')' : '○ Absent (' + fd(D) + ')'}</div>
                             </div>
-                            <button type="button" onclick="logoutHunter()" class="btn btn-danger text-xs py-1.5 px-3">🚪 Sortir / Déconnexion</button>
+                            <button type="button" onclick="logoutHunter()" class="btn btn-danger text-xs py-1.5 px-3 shrink-0">🚪 Sortir</button>
                         </div>
                         <div class="sheet-alt text-xs grid grid-cols-2 gap-2">
                             <div><b>Identifiant :</b> ${E(myLogin || '—')}</div>
@@ -12519,121 +12655,160 @@ return {
                             <div><b>Battues :</b> ${myBattues.length}</div>
                             <div><b>Prélèvements :</b> ${myKills.length}</div>
                         </div>
-                        <div class="flex items-center justify-between gap-2 pt-1">
-                            <span class="text-xs text-slate-600"><b>Face ID / Empreinte :</b> ${bioEnabled ? 'Activé sur cet appareil' : 'Non activé'}</span>
-                            <button type="button" onclick="enrollBiometricForCurrentHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">${bioEnabled ? 'Mettre à jour Face ID' : 'Activer Face ID'}</button>
-                        </div>
+                        <div class="text-[11px] font-bold text-slate-500">Touchez une rubrique ci-dessous pour l’ouvrir et effectuer vos modifications.</div>
                     </div>
 
-                    <form onsubmit="updateChiefIdentity(event)" class="sheet space-y-2" style="border-top:4px solid #153b2e">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-display font-extrabold text-sm text-[#13251e]">✏️ Mes informations d’identifiant</span>
-                            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-[#9a470e]">${E(me.role || 'Chasseur')}</span>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2">
+                    <!-- Rubrique 1 : Identifiant & Profil -->
+                    <div class="sheet space-y-2" style="border-top:4px solid #153b2e">
+                        <button type="button" onclick="toggleHunterCompteSection('identifiant')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                             <div>
-                                <label>Prénom</label>
-                                <input id="chief-acc-prenom" class="in" value="${E(me.prenom || '')}" placeholder="Prénom">
+                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Connexion &amp; Profil</div>
+                                <div class="font-display font-extrabold text-sm text-[#13251e]">✏️ Mes informations d’identifiant</div>
                             </div>
+                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.identifiant ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                        </button>
+                        ${hunterCompteOpen.identifiant ? `
+                            <form onsubmit="updateChiefIdentity(event)" class="space-y-2 pt-2 border-t border-dashed border-[#d9d1c1]">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label>Prénom</label>
+                                        <input id="chief-acc-prenom" class="in" value="${E(me.prenom || '')}" placeholder="Prénom">
+                                    </div>
+                                    <div>
+                                        <label>Nom</label>
+                                        <input id="chief-acc-nom" class="in" value="${E(me.nom || '')}" placeholder="Nom">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label>Identifiant de connexion</label>
+                                        <input id="chief-acc-identifiant" class="in" value="${E(myLogin || '')}" placeholder="Ex. remi.jacoby">
+                                    </div>
+                                    <div>
+                                        <label>Code PIN / Mot de passe</label>
+                                        <input id="chief-acc-pin" type="password" class="in" value="" placeholder="Laisser vide si inchangé">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn w-full py-2 text-xs">Enregistrer mon identifiant &amp; profil</button>
+                                <div id="chief-acc-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
+                            </form>
+                        ` : ''}
+                    </div>
+
+                    <!-- Rubrique 2 : Permis de chasser -->
+                    <div class="sheet space-y-2" style="border-top:4px solid #b85d19">
+                        <button type="button" onclick="toggleHunterCompteSection('permis')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                             <div>
-                                <label>Nom</label>
-                                <input id="chief-acc-nom" class="in" value="${E(me.nom || '')}" placeholder="Nom">
+                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#9a470e]">Document officiel</div>
+                                <div class="font-display font-extrabold text-sm text-[#13251e]">🪪 Permis de chasser</div>
                             </div>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2">
+                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.permis ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                        </button>
+                        ${hunterCompteOpen.permis ? `
+                            <form onsubmit="savePermitOnce(event)" class="space-y-2 pt-2 border-t border-dashed border-[#d9d1c1]">
+                                <div class="text-xs text-slate-500">Modifiez votre numéro de permis, sa date ou sa photo à tout moment.</div>
+                                <label>Numéro de permis</label>
+                                <input id="permis-num" class="in" value="${E(permit.numero)}" placeholder="Ex. 201406680094-04-A">
+                                <label>Date de validation / délivrance</label>
+                                <input id="permis-date" type="date" class="in" value="${E(permit.date)}">
+                                <label>Photo ou scan du permis</label>
+                                <input type="file" accept="image/*" class="text-xs" onchange="loadPermitPhoto(this)">
+                                <img id="permis-draft-img" onclick="openLb(this.src)" class="${(permitPhotoDraft || permit.photo) ? '' : 'hidden'} w-full h-40 object-cover rounded-xl mt-1.5 border cursor-pointer" src="${E(permitPhotoDraft || permit.photo)}">
+                                <button type="submit" class="btn btn-accent w-full mt-2">Enregistrer mon permis</button>
+                                <div id="permis-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
+                            </form>
+                        ` : ''}
+                    </div>
+
+                    <!-- Rubrique 3 : Adresse, assurance, timbre & coordonnées -->
+                    <div class="sheet space-y-2" style="border-top:4px solid #235946">
+                        <button type="button" onclick="toggleHunterCompteSection('coordonnees')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                             <div>
-                                <label>Identifiant de connexion</label>
-                                <input id="chief-acc-identifiant" class="in" value="${E(myLogin || '')}" placeholder="Ex. remi.jacoby">
+                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Dossier &amp; Contacts</div>
+                                <div class="font-display font-extrabold text-sm text-[#13251e]">📋 Adresse, assurance, timbre &amp; coordonnées</div>
                             </div>
+                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.coordonnees ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                        </button>
+                        ${hunterCompteOpen.coordonnees ? `
+                            <form onsubmit="saveAccountExtras(event)" class="space-y-2.5 pt-2 border-t border-dashed border-[#d9d1c1]">
+                                <label>Adresse</label>
+                                <input id="acc-adr" class="in" value="${E(me.adresse || '')}" placeholder="Ex. Mas de la Tour, 66500 Mosset">
+
+                                <div class="sheet-alt space-y-1.5">
+                                    <label class="!m-0">Assurance RC Chasse (compagnie / n° police)</label>
+                                    <input id="acc-assur" class="in" value="${E(me.assurance || '')}" placeholder="Ex. Groupama n° 987654">
+                                    <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
+                                        <label class="btn btn-soft text-xs py-1.5 px-2.5 cursor-pointer !m-0 !normal-case !tracking-normal">
+                                            📎 Photo / Fichier assurance
+                                            <input type="file" accept="image/*,.pdf" class="hidden" onchange="readAttachmentFile(this,'assurance')">
+                                        </label>
+                                        ${(() => {
+                                            const dAssur = assuranceDocDraft || me.assuranceDoc;
+                                            if (!dAssur || !dAssur.dataUrl) return '<span class="text-[11px] text-slate-400">Aucun fichier joint</span>';
+                                            const isImg = String(dAssur.type || '').startsWith('image/');
+                                            return `<div class="flex items-center gap-2 text-xs">
+                                                ${isImg ? `<img src="${E(dAssur.dataUrl)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg border cursor-pointer">` : `<span class="font-bold text-[#153b2e]">📄 ${E(dAssur.name || 'Attestation')}</span>`}
+                                                <button type="button" onclick="openDocAttachment(assuranceDocDraft || getCurrentHunter()?.assuranceDoc)" class="underline font-extrabold text-[#153b2e]">Voir</button>
+                                            </div>`;
+                                        })()}
+                                    </div>
+                                </div>
+
+                                <div class="sheet-alt space-y-1.5">
+                                    <label class="!m-0">Validation / timbre de saison</label>
+                                    <input id="acc-valid" class="in" value="${E(me.validationSaison || '')}" placeholder="Ex. Départemental + National ${E(s.seasonLabel || '')}">
+                                    <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
+                                        <label class="btn btn-soft text-xs py-1.5 px-2.5 cursor-pointer !m-0 !normal-case !tracking-normal">
+                                            📎 Photo / Fichier validation timbre
+                                            <input type="file" accept="image/*,.pdf" class="hidden" onchange="readAttachmentFile(this,'validation')">
+                                        </label>
+                                        ${(() => {
+                                            const dVal = validationDocDraft || me.validationDoc;
+                                            if (!dVal || !dVal.dataUrl) return '<span class="text-[11px] text-slate-400">Aucun fichier joint</span>';
+                                            const isImg = String(dVal.type || '').startsWith('image/');
+                                            return `<div class="flex items-center gap-2 text-xs">
+                                                ${isImg ? `<img src="${E(dVal.dataUrl)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg border cursor-pointer">` : `<span class="font-bold text-[#153b2e]">📄 ${E(dVal.name || 'Validation timbre')}</span>`}
+                                                <button type="button" onclick="openDocAttachment(validationDocDraft || getCurrentHunter()?.validationDoc)" class="underline font-extrabold text-[#153b2e]">Voir</button>
+                                            </div>`;
+                                        })()}
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div>
+                                        <label>Téléphone</label>
+                                        <input id="acc-tel" type="tel" class="in" value="${E(me.telephone || '')}" placeholder="06...">
+                                    </div>
+                                    <div>
+                                        <label>Contact d’urgence</label>
+                                        <input id="acc-urg" class="in" value="${E(me.contactUrgence || '')}" placeholder="Nom / Téléphone">
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn w-full mt-2">Enregistrer mes coordonnées</button>
+                                <div id="acc-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
+                            </form>
+                        ` : ''}
+                    </div>
+
+                    <!-- Rubrique 4 : Face ID / Empreinte -->
+                    <div class="sheet space-y-2" style="border-top:4px solid #64748b">
+                        <button type="button" onclick="toggleHunterCompteSection('securite')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                             <div>
-                                <label>Code PIN / Mot de passe</label>
-                                <input id="chief-acc-pin" type="password" class="in" value="" placeholder="Laisser vide si inchangé">
+                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">Accès rapide</div>
+                                <div class="font-display font-extrabold text-sm text-[#13251e]">🔐 Face ID / Empreinte</div>
                             </div>
-                        </div>
-                        <button type="submit" class="btn w-full py-2 text-xs">Enregistrer mon identifiant &amp; profil</button>
-                        <div id="chief-acc-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
-                    </form>
-
-                    <form onsubmit="savePermitOnce(event)" class="sheet space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-display font-extrabold text-sm text-[#13251e]">🪪 Permis de chasser</span>
-                            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-[#153b2e]">✏️ Modifiable</span>
-                        </div>
-                        <div class="text-xs text-slate-500">Modifiez votre numéro de permis, sa date ou sa photo à tout moment.</div>
-
-                        <label>Numéro de permis</label>
-                        <input id="permis-num" class="in" value="${E(permit.numero)}" placeholder="Ex. 201406680094-04-A">
-
-                        <label>Date de validation / délivrance</label>
-                        <input id="permis-date" type="date" class="in" value="${E(permit.date)}">
-
-                        <label>Photo ou scan du permis</label>
-                        <input type="file" accept="image/*" class="text-xs" onchange="loadPermitPhoto(this)">
-                        <img id="permis-draft-img" onclick="openLb(this.src)" class="${(permitPhotoDraft || permit.photo) ? '' : 'hidden'} w-full h-40 object-cover rounded-xl mt-1.5 border cursor-pointer" src="${E(permitPhotoDraft || permit.photo)}">
-                        <button type="submit" class="btn btn-accent w-full mt-2">Enregistrer mon permis</button>
-                        <div id="permis-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
-                    </form>
-
-                    <form onsubmit="saveAccountExtras(event)" class="sheet space-y-2.5">
-                        <div class="font-display font-extrabold text-sm text-[#13251e]">📋 Adresse, assurance, timbre &amp; coordonnées</div>
-
-                        <label>Adresse</label>
-                        <input id="acc-adr" class="in" value="${E(me.adresse || '')}" placeholder="Ex. Mas de la Tour, 66500 Mosset">
-
-                        <div class="sheet-alt space-y-1.5">
-                            <label class="!m-0">Assurance RC Chasse (compagnie / n° police)</label>
-                            <input id="acc-assur" class="in" value="${E(me.assurance || '')}" placeholder="Ex. Groupama n° 987654">
-                            <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
-                                <label class="btn btn-soft text-xs py-1.5 px-2.5 cursor-pointer !m-0 !normal-case !tracking-normal">
-                                    📎 Photo / Fichier assurance
-                                    <input type="file" accept="image/*,.pdf" class="hidden" onchange="readAttachmentFile(this,'assurance')">
-                                </label>
-                                ${(() => {
-                                    const dAssur = assuranceDocDraft || me.assuranceDoc;
-                                    if (!dAssur || !dAssur.dataUrl) return '<span class="text-[11px] text-slate-400">Aucun fichier joint</span>';
-                                    const isImg = String(dAssur.type || '').startsWith('image/');
-                                    return `<div class="flex items-center gap-2 text-xs">
-                                        ${isImg ? `<img src="${E(dAssur.dataUrl)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg border cursor-pointer">` : `<span class="font-bold text-[#153b2e]">📄 ${E(dAssur.name || 'Attestation')}</span>`}
-                                        <button type="button" onclick="openDocAttachment(assuranceDocDraft || getCurrentHunter()?.assuranceDoc)" class="underline font-extrabold text-[#153b2e]">Voir</button>
-                                    </div>`;
-                                })()}
+                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.securite ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                        </button>
+                        ${hunterCompteOpen.securite ? `
+                            <div class="space-y-2 pt-2 border-t border-dashed border-[#d9d1c1] text-xs">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <span class="text-slate-600"><b>Statut :</b> ${bioEnabled ? 'Activé sur cet appareil' : 'Non activé'}</span>
+                                    <button type="button" onclick="enrollBiometricForCurrentHunter()" class="btn btn-soft text-xs py-1.5 px-3">${bioEnabled ? 'Mettre à jour Face ID' : 'Activer Face ID / Empreinte'}</button>
+                                </div>
                             </div>
-                        </div>
-
-                        <div class="sheet-alt space-y-1.5">
-                            <label class="!m-0">Validation / timbre de saison</label>
-                            <input id="acc-valid" class="in" value="${E(me.validationSaison || '')}" placeholder="Ex. Départemental + National ${E(s.seasonLabel || '')}">
-                            <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
-                                <label class="btn btn-soft text-xs py-1.5 px-2.5 cursor-pointer !m-0 !normal-case !tracking-normal">
-                                    📎 Photo / Fichier validation timbre
-                                    <input type="file" accept="image/*,.pdf" class="hidden" onchange="readAttachmentFile(this,'validation')">
-                                </label>
-                                ${(() => {
-                                    const dVal = validationDocDraft || me.validationDoc;
-                                    if (!dVal || !dVal.dataUrl) return '<span class="text-[11px] text-slate-400">Aucun fichier joint</span>';
-                                    const isImg = String(dVal.type || '').startsWith('image/');
-                                    return `<div class="flex items-center gap-2 text-xs">
-                                        ${isImg ? `<img src="${E(dVal.dataUrl)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg border cursor-pointer">` : `<span class="font-bold text-[#153b2e]">📄 ${E(dVal.name || 'Validation timbre')}</span>`}
-                                        <button type="button" onclick="openDocAttachment(validationDocDraft || getCurrentHunter()?.validationDoc)" class="underline font-extrabold text-[#153b2e]">Voir</button>
-                                    </div>`;
-                                })()}
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <div>
-                                <label>Téléphone</label>
-                                <input id="acc-tel" type="tel" class="in" value="${E(me.telephone || '')}" placeholder="06...">
-                            </div>
-                            <div>
-                                <label>Contact d’urgence</label>
-                                <input id="acc-urg" class="in" value="${E(me.contactUrgence || '')}" placeholder="Nom / Téléphone">
-                            </div>
-                        </div>
-
-                        <button type="submit" class="btn w-full mt-2">Enregistrer mes coordonnées</button>
-                        <div id="acc-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
-                    </form>
+                        ` : ''}
+                    </div>
                 `;
             }
 
