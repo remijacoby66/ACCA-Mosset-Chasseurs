@@ -10222,9 +10222,12 @@
                                                 <div class="${!(pInfo.numero || pInfo.photo) ? 'text-[#b91c1c] font-extrabold' : ''}"><b>Permis de chasser :</b> ${E(pInfo.numero || (pInfo.photo ? 'Document photo enregistré' : 'Manquant'))}${pInfo.date ? ` (validé le ${E(fd(pInfo.date))})` : ''}</div>
                                                 <div class="${!String(h.telephone || '').trim() ? 'text-[#b91c1c] font-extrabold' : ''}"><b>Téléphone :</b> ${h.telephone ? `<a href="tel:${E(h.telephone)}" class="underline font-bold text-[#153b2e]">${E(h.telephone)}</a>` : 'Manquant'}</div>
                                                 <div><b>Identifiant :</b> ${E(getHunterLoginId(h) || '—')} · <b>Code PIN :</b> ${E(getHunterPin(h) || '—')}</div>
-                                                ${h.email ? `<div><b>E-mail :</b> ${E(h.email)}</div>` : ''}
-                                                ${h.adresse ? `<div><b>Adresse :</b> ${E(h.adresse)}</div>` : ''}
+                                                <div><b>E-mail :</b> ${E(h.email || 'Non renseigné')}</div>
+                                                <div><b>Adresse :</b> ${E(h.adresse || 'Non renseignée')}</div>
+                                                <div><b>Assurance RC :</b> ${E(h.assurance || 'Non renseignée')}</div>
+                                                <div><b>Validation saison :</b> ${E(h.validationSaison || 'Non renseignée')}</div>
                                                 <div><b>Consignes :</b> ${ack ? `Émargées à ${E(ack.at)}` : 'Non émargées'}</div>
+                                                ${pInfo.photo ? `<div class="pt-1"><img src="${E(pInfo.photo)}" onclick="openLb(this.src)" class="w-full h-32 object-cover rounded-xl border cursor-pointer" alt="Permis de ${E(hn(h))}"></div>` : ''}
                                             </div>
                                         ` : ''}
 
@@ -10237,7 +10240,16 @@
                                                 </div>
                                                 <div class="grid grid-cols-2 gap-1.5">
                                                     <input id="th-perm" class="in !py-1.5 !px-2 !text-xs" value="${E(pInfo.numero || '')}" placeholder="N° permis">
+                                                    <input id="th-perm-date" type="date" class="in !py-1.5 !px-2 !text-xs" value="${E(pInfo.date || '')}" title="Date validation permis">
+                                                </div>
+                                                <div class="grid grid-cols-2 gap-1.5">
                                                     <input id="th-tel" class="in !py-1.5 !px-2 !text-xs" value="${E(h.telephone || '')}" placeholder="Téléphone">
+                                                    <input id="th-email" class="in !py-1.5 !px-2 !text-xs" value="${E(h.email || '')}" placeholder="E-mail">
+                                                </div>
+                                                <input id="th-adr" class="in !py-1.5 !px-2 !text-xs" value="${E(h.adresse || '')}" placeholder="Adresse complète">
+                                                <div class="grid grid-cols-2 gap-1.5">
+                                                    <input id="th-assur" class="in !py-1.5 !px-2 !text-xs" value="${E(h.assurance || '')}" placeholder="Assurance RC chasse">
+                                                    <input id="th-valid" class="in !py-1.5 !px-2 !text-xs" value="${E(h.validationSaison || '')}" placeholder="Validation saison">
                                                 </div>
                                                 <div class="grid grid-cols-2 gap-1.5">
                                                     <select id="th-role" class="in !py-1.5 !px-2 !text-xs">${ROLES.map(r => `<option ${h.role === r ? 'selected' : ''}>${E(r)}</option>`).join('')}</select>
@@ -10706,7 +10718,12 @@
                 const nextPrenom = ($('th-pre')?.value || '').trim();
                 const nextNom = ($('th-nom')?.value || '').trim().toUpperCase();
                 const nextPermis = ($('th-perm')?.value || '').trim();
+                const nextPermisDate = ($('th-perm-date')?.value || '').trim();
                 const nextTel = ($('th-tel')?.value || '').trim();
+                const nextEmail = ($('th-email')?.value || '').trim();
+                const nextAdr = ($('th-adr')?.value || '').trim();
+                const nextAssur = ($('th-assur')?.value || '').trim();
+                const nextValid = ($('th-valid')?.value || '').trim();
                 const nextRole = ($('th-role')?.value || '').trim() || curH.role || 'Posté';
                 const nextPin = ($('th-pin')?.value || '').trim();
 
@@ -10716,8 +10733,13 @@
                     nom: nextNom || curH.nom,
                     permis: nextPermis,
                     permisNumero: nextPermis,
+                    permisDate: nextPermisDate,
                     permisVerrouille: false,
                     telephone: nextTel,
+                    email: nextEmail,
+                    adresse: nextAdr,
+                    assurance: nextAssur,
+                    validationSaison: nextValid,
                     role: nextRole
                 };
                 if (nextPin) {
@@ -11482,80 +11504,7 @@ return {
                         <div id="hunter-zone-preview" class="w-full h-48 rounded-2xl overflow-hidden border border-[#d9d1c1] bg-[#e9e4d8]"></div>
                     </div>
 
-                    <div class="flex gap-1.5 overflow-x-auto pt-0.5">
-                        <button type="button" onclick="homeInteractiveMode = (homeInteractiveMode === 'meteo' ? 'overview' : 'meteo');renderAll()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer ${homeInteractiveMode === 'meteo' ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1]'}">🌤️ Météo</button>
-                        <button type="button" onclick="homeInteractiveMode = (homeInteractiveMode === 'bagues' ? 'overview' : 'bagues');renderAll()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer ${homeInteractiveMode === 'bagues' ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1]'}">🏷️ Bagues &amp; Sangliers (${boarCount})</button>
-                        <button type="button" onclick="homeInteractiveMode = (homeInteractiveMode === 'historique' ? 'overview' : 'historique');renderAll()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer ${homeInteractiveMode === 'historique' ? 'bg-[#b85d19] text-white' : 'bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1]'}">📜 Dernière battue</button>
-                    </div>
 
-                    ${homeInteractiveMode === 'meteo' ? `
-                        <div class="space-y-2 pt-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="text-xs font-extrabold text-[#b85d19]">🌤️ Météo · ${E(s.weatherCityLabel || 'Mosset (66500)')}</div>
-                                <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-[11px] py-1 px-2.5">Fermer</button>
-                            </div>
-                            <div id="home-weather-box" class="text-xs text-slate-600">Chargement de la météo...</div>
-                        </div>
-                    ` : ''}
-
-                    ${homeInteractiveMode === 'bagues' ? (() => {
-                        const homeBattueSrc = window._homeBattueSourceView === 'ONF' ? 'ONF' : 'ACCA';
-                        const homeTagsList = Array.isArray(s.tags) ? s.tags.filter(Boolean) : [];
-                        const homeTagRows = homeTagsList.map(t => {
-                            const attrVal = homeBattueSrc === 'ONF' ? (Number(t.o) || 0) : (Number(t.q) || 0);
-                            const usedVal = homeBattueSrc === 'ONF'
-                                ? seasonKillsAll.filter(k => k && k.code === t.c && k.src === 'O' && k.sp !== 'Sanglier').length
-                                : seasonKillsAll.filter(k => k && k.code === t.c && (k.src || 'A') !== 'O' && k.sp !== 'Sanglier').length;
-                            const remVal = Math.max(0, attrVal - usedVal);
-                            const borderCls = homeBattueSrc === 'ONF' ? 'border-[#f2cfa8]' : 'border-[#b7decb]';
-                            const badgeCls = remVal > 0
-                                ? (homeBattueSrc === 'ONF' ? 'bg-amber-100 text-[#9a470e]' : 'bg-emerald-100 text-[#153b2e]')
-                                : 'bg-red-100 text-[#b91c1c]';
-                            return `<div class="p-2.5 rounded-xl bg-white border ${borderCls} flex items-center justify-between gap-2 text-xs">
-                                <div class="min-w-0">
-                                    <div class="font-extrabold text-[#13251e]">${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-600">· ${E(t.l)}</span>` : ''}</div>
-                                    <div class="text-[11px] text-slate-500 mt-0.5">Tirs ${E(homeBattueSrc)} : <b>${usedVal}</b> · Attribués : <b>${attrVal}</b></div>
-                                </div>
-                                <span class="px-2.5 py-1 rounded-lg font-extrabold text-[11px] shrink-0 ${badgeCls}">Reste : ${remVal}</span>
-                            </div>`;
-                        }).join('');
-
-                        return `
-                            <div class="space-y-2.5 pt-1">
-                                <div class="flex items-center justify-between gap-2">
-                                    <div class="text-xs font-extrabold text-[#153b2e]">🐗 Sangliers saison : ${boarCount}</div>
-                                    <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-[11px] py-1 px-2.5">Fermer</button>
-                                </div>
-                                <div class="grid grid-cols-2 gap-2">
-                                    <button type="button" onclick="window._homeBattueSourceView='ACCA';renderAll();" class="p-2 rounded-xl font-extrabold text-xs cursor-pointer border-2 ${homeBattueSrc === 'ACCA' ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f4fbf7] text-[#153b2e] border-[#b7decb]'}">🏷️ ACCA (${remAccaTotal})</button>
-                                    <button type="button" onclick="window._homeBattueSourceView='ONF';renderAll();" class="p-2 rounded-xl font-extrabold text-xs cursor-pointer border-2 ${homeBattueSrc === 'ONF' ? 'bg-[#b85d19] text-white border-[#b85d19]' : 'bg-[#fff9f2] text-[#9a470e] border-[#f2cfa8]'}">🌲 ONF (${remOnfTotal})</button>
-                                </div>
-                                <div class="space-y-1.5">${homeTagRows || '<div class="text-xs text-slate-400">Aucune bague configurée.</div>'}</div>
-                            </div>
-                        `;
-                    })() : ''}
-
-                    ${homeInteractiveMode === 'historique' ? (() => {
-                        const lastHunt = (seasonBattues || [])[0] || null;
-                        if (!lastHunt) {
-                            return `<div class="sheet-alt text-xs text-slate-500">Aucune battue enregistrée sur la saison pour le moment.</div>`;
-                        }
-                        const killsTxt = lastHunt.kills && lastHunt.kills.length
-                            ? lastHunt.kills.map(k => `${E(k.sp)}${k.sp === 'Sanglier' ? ' (hors bague)' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''})`}${k.tireur ? ` – ${E(k.tireur)}` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}`).join(' · ')
-                            : 'Aucun prélèvement déclaré';
-                        return `
-                            <div class="space-y-2 pt-1 text-xs">
-                                <div class="flex items-center justify-between gap-2">
-                                    <div class="font-extrabold text-[#13251e]">📜 Dernière battue : ${fd(lastHunt.date)} · ${E(lastHunt.sessionLabel || '')}</div>
-                                    <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-[11px] py-1 px-2.5">Fermer</button>
-                                </div>
-                                <div class="sheet-alt space-y-1">
-                                    <div><b>Zone :</b> ${E(lastHunt.zone || 'Non précisée')} · <b>Chef :</b> ${E(lastHunt.chef || 'Non renseigné')}</div>
-                                    <div><b>Participants :</b> ${(lastHunt.participants || []).length} chasseur(s) · <b>Prélèvements :</b> ${killsTxt}</div>
-                                </div>
-                            </div>
-                        `;
-                    })() : ''}
                 </div>
             `;
 
