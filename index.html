@@ -11191,9 +11191,14 @@ return {
         function renderHunterZonePreview(sd, zObj, myPost) {
             const container = $('hunter-zone-preview');
             if (!container || typeof L === 'undefined') return;
+            if (hunterPreviewMap && hunterPreviewMap.getContainer() !== container) {
+                try { hunterPreviewMap.remove(); } catch (e) {}
+                hunterPreviewMap = null;
+                hunterPreviewLayer = null;
+            }
             if (!hunterPreviewMap) {
-                hunterPreviewMap = L.map('hunter-zone-preview', {
-                    zoomControl: false,
+                hunterPreviewMap = L.map(container, {
+                    zoomControl: true,
                     attributionControl: false,
                     dragging: true,
                     scrollWheelZoom: false
@@ -11209,25 +11214,60 @@ return {
             const targetZone = zObj || ((s.zones || []).find(z => stripAccents(z.nom) === stripAccents(sd.secteur || '')) || null);
             if (targetZone && Array.isArray(targetZone.pts) && targetZone.pts.length >= 3) {
                 const poly = L.polygon(targetZone.pts, {
-                    color: targetZone.col || '#153b2e',
-                    weight: 3,
+                    color: '#ffffff',
+                    weight: 4.5,
+                    opacity: 0.9,
                     fillColor: targetZone.col || '#153b2e',
-                    fillOpacity: 0.22
+                    fillOpacity: 0.30
+                }).addTo(hunterPreviewLayer);
+                L.polygon(targetZone.pts, {
+                    color: targetZone.col || '#153b2e',
+                    weight: 2.5,
+                    fill: false
+                }).addTo(hunterPreviewLayer);
+                const center = poly.getBounds().getCenter();
+                L.marker(center, {
+                    interactive: false,
+                    icon: L.divIcon({
+                        className: 'lf',
+                        html: `<div class="zone-lbl"><span>${E(targetZone.nom)}</span></div>`
+                    })
                 }).addTo(hunterPreviewLayer);
                 poly.getLatLngs()[0].forEach(ll => bounds.push([ll.lat, ll.lng]));
-            } else if (Array.isArray(s.mossetPts) && s.mossetPts.length >= 3) {
-                const mPoly = L.polygon(s.mossetPts, {
-                    color: '#153b2e',
-                    weight: 2,
-                    dashArray: '5,5',
-                    fillOpacity: 0.08
-                }).addTo(hunterPreviewLayer);
-                mPoly.getLatLngs()[0].forEach(ll => bounds.push([ll.lat, ll.lng]));
+            } else {
+                if (Array.isArray(s.mossetPts) && s.mossetPts.length >= 3) {
+                    const mPoly = L.polygon(s.mossetPts, {
+                        color: '#ffffff',
+                        weight: 2.5,
+                        dashArray: '6,6',
+                        fillColor: '#153b2e',
+                        fillOpacity: 0.12
+                    }).addTo(hunterPreviewLayer);
+                    mPoly.getLatLngs()[0].forEach(ll => bounds.push([ll.lat, ll.lng]));
+                }
+                (s.zones || []).forEach(z => {
+                    if (z && Array.isArray(z.pts) && z.pts.length >= 3) {
+                        const zp = L.polygon(z.pts, {
+                            color: z.col || '#153b2e',
+                            weight: 2,
+                            fillColor: z.col || '#153b2e',
+                            fillOpacity: 0.22
+                        }).addTo(hunterPreviewLayer);
+                        const c = zp.getBounds().getCenter();
+                        L.marker(c, {
+                            interactive: false,
+                            icon: L.divIcon({
+                                className: 'lf',
+                                html: `<div class="zone-lbl"><span>${E(z.nom)}</span></div>`
+                            })
+                        }).addTo(hunterPreviewLayer);
+                    }
+                });
             }
 
             const zonePosts = (s.postes || []).filter(p => {
                 if (!p || !Number.isFinite(Number(p.lat)) || !Number.isFinite(Number(p.lng))) return false;
-                if (!targetZone) return true;
+                if (!targetZone) return false;
                 return posteZones(p).map(String).includes(String(targetZone.id));
             });
 
@@ -11237,7 +11277,7 @@ return {
                 const occH = occUid ? (s.hunters || []).find(h => String(h.id) === String(occUid)) : null;
                 const col = isMine ? '#c9661e' : (occH ? '#153b2e' : '#475569');
                 const m = L.circleMarker([Number(p.lat), Number(p.lng)], {
-                    radius: isMine ? 7 : 5,
+                    radius: isMine ? 8 : 5.5,
                     color: '#ffffff',
                     weight: 2,
                     fillColor: col,
@@ -11247,14 +11287,17 @@ return {
                 bounds.push([Number(p.lat), Number(p.lng)]);
             });
 
-            setTimeout(() => {
-                hunterPreviewMap.invalidateSize();
+            const fitPreview = () => {
+                if (!hunterPreviewMap || hunterPreviewMap.getContainer() !== container) return;
+                hunterPreviewMap.invalidateSize(true);
                 if (bounds.length) {
-                    hunterPreviewMap.fitBounds(bounds, { padding: [18, 18], maxZoom: 15 });
+                    hunterPreviewMap.fitBounds(bounds, { padding: [22, 22], maxZoom: 15 });
                 } else {
                     hunterPreviewMap.setView([42.675, 2.31], 13);
                 }
-            }, 80);
+            };
+            requestAnimationFrame(fitPreview);
+            setTimeout(fitPreview, 180);
         }
 
 
@@ -11881,7 +11924,7 @@ return {
                             </div>
                             <button type="button" onclick="go('territoire')" class="btn btn-soft text-xs py-1 px-2.5">Plein écran →</button>
                         </div>
-                        <div id="hunter-zone-preview" class="w-full h-52 rounded-2xl overflow-hidden border-2 border-[#d9d1c1] bg-[#e9e4d8]"></div>
+                        <div id="hunter-zone-preview" class="w-full h-64 rounded-2xl overflow-hidden border-2 border-[#d9d1c1] bg-[#e9e4d8]"></div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
                             <div class="sheet-alt space-y-1">
