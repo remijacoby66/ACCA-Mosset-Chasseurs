@@ -747,8 +747,16 @@
             });
         }
         function toggleHunterRegSection(key) {
-            hunterRegOpen[key] = !hunterRegOpen[key];
+            const willOpen = !hunterRegOpen[key];
+            Object.keys(hunterRegOpen).forEach(k => { hunterRegOpen[k] = false; });
+            hunterRegOpen[key] = willOpen;
             renderAll();
+            if (willOpen) {
+                requestAnimationFrame(() => {
+                    const target = document.getElementById('regl-sec-' + key);
+                    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            }
         }
         let hunterCompteOpen = {
             identifiant: false,
@@ -761,6 +769,12 @@
             Object.keys(hunterCompteOpen).forEach(k => { hunterCompteOpen[k] = false; });
             hunterCompteOpen[key] = willOpen;
             renderAll();
+            if (willOpen) {
+                requestAnimationFrame(() => {
+                    const target = document.getElementById('compte-sec-' + key);
+                    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            }
         }
         let selectedZoneFilter = '';
         let eqFilter = '';
@@ -8947,7 +8961,7 @@
             renderAll();
         }
 
-        function renderTableauDeChasseHtml() {
+        function renderTableauDeChasseHtml(showBackBtn = true) {
             const seasonKills = (s.kills || []).filter(k => k && k.date >= (s.season || '1900-01-01') && k.date <= (s.seasonEnd || '2999-12-31'));
             const boarKillsLogged = seasonKills.filter(k => k.sp === 'Sanglier').length;
             const boarTotal = Math.max(Number(s.boarSeasonTotal) || 0, boarKillsLogged);
@@ -8982,7 +8996,7 @@
                             <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#b85d19]">Saison ${E(s.seasonLabel || '2026-2027')}</div>
                             <div class="font-display font-extrabold text-base text-[#13251e]">🏆 Tableau de chasse</div>
                         </div>
-                        <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
+                        ${showBackBtn ? `<button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>` : ''}
                     </div>
 
                     <div class="grid grid-cols-3 gap-2 text-center">
@@ -10750,7 +10764,7 @@
                     const seasonKills = (s.kills || []).filter(k => k && k.date >= (s.season || '1900-01-01') && k.date <= (s.seasonEnd || '2999-12-31'));
                     const boarKillsCount = seasonKills.filter(k => k && k.sp === 'Sanglier').length;
                     const allTags = (s.tags || []).filter(Boolean);
-                    const gibierSource = window._gibierSourceView === 'ONF' ? 'ONF' : 'ACCA';
+                    const gibierSource = ['ACCA', 'ONF', 'TABLEAU'].includes(window._gibierSourceView) ? window._gibierSourceView : 'ACCA';
 
                     const accaCardsHtml = allTags.map(t => {
                         const attrAcca = Number(t.q) || 0;
@@ -10822,12 +10836,13 @@
                                 <button type="button" onclick="openKillModal()" class="btn btn-accent text-xs py-1.5 px-2.5 shrink-0">+ Déclarer tir</button>
                             </div>
 
-                            <div class="grid grid-cols-2 gap-2">
-                                <button type="button" onclick="window._gibierSourceView='ACCA';ChiefConsole.render();" class="p-3 rounded-2xl font-extrabold text-sm cursor-pointer transition-all border-2 ${gibierSource === 'ACCA' ? 'bg-[#153b2e] text-white border-[#153b2e] shadow-md' : 'bg-[#f4fbf7] text-[#153b2e] border-[#b7decb] hover:bg-emerald-50'}">🏷️ ACCA</button>
-                                <button type="button" onclick="window._gibierSourceView='ONF';ChiefConsole.render();" class="p-3 rounded-2xl font-extrabold text-sm cursor-pointer transition-all border-2 ${gibierSource === 'ONF' ? 'bg-[#b85d19] text-white border-[#b85d19] shadow-md' : 'bg-[#fff9f2] text-[#9a470e] border-[#f2cfa8] hover:bg-amber-50'}">🌲 ONF</button>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button type="button" onclick="window._gibierSourceView='ACCA';ChiefConsole.render();" class="p-2.5 rounded-2xl font-extrabold text-xs sm:text-sm cursor-pointer transition-all border-2 ${gibierSource === 'ACCA' ? 'bg-[#153b2e] text-white border-[#153b2e] shadow-md' : 'bg-[#f4fbf7] text-[#153b2e] border-[#b7decb] hover:bg-emerald-50'}">🏷️ ACCA</button>
+                                <button type="button" onclick="window._gibierSourceView='ONF';ChiefConsole.render();" class="p-2.5 rounded-2xl font-extrabold text-xs sm:text-sm cursor-pointer transition-all border-2 ${gibierSource === 'ONF' ? 'bg-[#b85d19] text-white border-[#b85d19] shadow-md' : 'bg-[#fff9f2] text-[#9a470e] border-[#f2cfa8] hover:bg-amber-50'}">🌲 ONF</button>
+                                <button type="button" onclick="window._gibierSourceView='TABLEAU';ChiefConsole.render();" class="p-2.5 rounded-2xl font-extrabold text-xs sm:text-sm cursor-pointer transition-all border-2 ${gibierSource === 'TABLEAU' ? 'bg-[#9a470e] text-white border-[#9a470e] shadow-md' : 'bg-[#fffaf3] text-[#9a470e] border-[#e6cfb3] hover:bg-amber-50'}">🏆 Tableau</button>
                             </div>
 
-                            ${activeSourcePanel}
+                            ${gibierSource === 'TABLEAU' ? renderTableauDeChasseHtml(false) : activeSourcePanel}
 
                             <div class="sheet space-y-2" style="border-top:4px solid #7c4a27">
                                 <div class="flex items-center justify-between gap-2 text-xs">
@@ -11875,7 +11890,7 @@ return {
                             <span>Historique</span>
                             <span class="mega-sub">Dernière battue</span>
                         </button>
-                        <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab col-span-2 sm:col-span-4 !min-h-[66px] ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
+                        <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab tab-amber col-span-2 sm:col-span-4 !min-h-[66px] ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
                             <span class="mega-ico">🏆</span>
                             <span>Tableau de chasse</span>
                             <span class="mega-sub">Sangliers, cervidés &amp; classement des chasseurs</span>
@@ -12085,11 +12100,16 @@ return {
                                 <span class="text-sm font-extrabold">Tableau de chasse</span>
                                 <span class="mega-sub">Sangliers &amp; classement</span>
                             </button>
+                            <button type="button" onclick="selectHomeRubrique('equipe')" class="home-mega-tab col-span-2 sm:col-span-3 !min-h-[66px] !py-2 !px-3 ${homeInteractiveMode==='equipe' ? 'is-active' : ''}">
+                                <span class="mega-ico !text-2xl">👥</span>
+                                <span class="text-sm font-extrabold">Équipe (${commTeamList.length})</span>
+                                <span class="mega-sub">Chasseurs &amp; téléphones de la commune</span>
+                            </button>
                         </div>
 
                         ${homeInteractiveMode === 'overview' ? `
-                            <!-- 3 bandeaux compacts en dessous : Secteur / Zone, Mon poste du jour, Horaires & Équipe -->
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-0.5">
+                            <!-- 2 bandeaux compacts en dessous : Secteur / Zone et Mon poste du jour -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
                                 <div class="px-2.5 py-2 rounded-xl bg-white border border-[#d9d1c1] flex items-center justify-between gap-2">
                                     <div class="min-w-0">
                                         <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-[#235946]">🗺️ Secteur / Zone</div>
@@ -12103,16 +12123,6 @@ return {
                                         <div class="font-display font-extrabold text-xs sm:text-sm text-[#b85d19] truncate">${E(myPostLabel)}</div>
                                     </div>
                                     <span class="text-[10px] font-bold text-slate-600 truncate max-w-[90px]">${E(chiefNameFull)}</span>
-                                </div>
-                                <div class="px-2.5 py-2 rounded-xl bg-white border border-[#d9d1c1] flex items-center justify-between gap-1.5">
-                                    <div class="min-w-0">
-                                        <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-[#235946]">⏱️ Horaires &amp; Équipe</div>
-                                        <div class="text-[11px] font-extrabold text-[#13251e] truncate">${horairesParts.length ? horairesParts.join(' · ') : 'À confirmer'}</div>
-                                    </div>
-                                    <div class="flex items-center gap-1 shrink-0">
-                                        <button type="button" onclick="openCommuneTeamInfoModal()" class="btn btn-soft !py-1 !px-2 !text-[10.5px]">📞 (${commTeamList.length})</button>
-                                        <button type="button" onclick="go('territoire')" class="btn !py-1 !px-2 !text-[10.5px]">🗺️</button>
-                                    </div>
                                 </div>
                             </div>
 
@@ -12285,6 +12295,30 @@ return {
                         ` : ''}
 
                         ${homeInteractiveMode === 'tableau' ? renderTableauDeChasseHtml() : ''}
+
+                        ${homeInteractiveMode === 'equipe' ? `
+                            <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e">
+                                <div class="rubrique-hdr">
+                                    <div>
+                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Listing d’information · ${E(s.commune || 'Mosset (66500)')}</div>
+                                        <div class="font-display font-extrabold text-base text-[#13251e]">👥 Équipe de la commune (${commTeamList.length})</div>
+                                    </div>
+                                    <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
+                                </div>
+                                <div class="space-y-1.5">
+                                    ${commTeamList.length ? commTeamList.map(m => {
+                                        const cleanTel = String(m.tel || '').replace(/[^+\d]/g, '');
+                                        return `<div class="sheet-alt flex items-center justify-between gap-2 py-2 px-3">
+                                            <span class="font-extrabold text-xs text-[#13251e] break-words">${E(m.nom)}</span>
+                                            ${m.tel
+                                                ? `<a href="tel:${E(cleanTel)}" class="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-[#153b2e] shrink-0">📞 ${E(m.tel)}</a>`
+                                                : `<span class="text-[11px] font-bold text-slate-400 shrink-0">—</span>`
+                                            }
+                                        </div>`;
+                                    }).join('') : '<div class="text-xs text-slate-400 py-4 text-center">Aucun membre répertorié sur cette commune.</div>'}
+                                </div>
+                            </div>
+                        ` : ''}
                     ` : `
                     <!-- Carte d'aperçu de la zone + infos complémentaires de battue -->
                     <div class="sheet space-y-2.5">
@@ -12300,7 +12334,8 @@ return {
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
                             <div class="sheet-alt space-y-1">
-                                <div class="font-extrabold text-[#153b2e]">🚦 Signalisation &amp; Encadrement</div>
+                                <div class="font-extrabold text-[#153b2e]">🚦 Infos du jour &amp; Horaires</div>
+                                <div><b>⏱️ Horaires :</b> ${horairesParts.length ? E(horairesParts.join(' · ')) : 'À confirmer'}</div>
                                 <div><b>Statut :</b> ${E(panLabel)}${sigNotesDisplay ? ` (${E(sigNotesDisplay)})` : ''}</div>
                                 <div><b>Chef de battue :</b> ${E(chiefNameFull)}</div>
                                 ${secLabelDisplay ? `<div><b>Secrétaire :</b> ${E(secLabelDisplay)}</div>` : ''}
@@ -12659,7 +12694,7 @@ return {
                     </div>
 
                     <!-- Rubrique 1 : Identifiant & Profil -->
-                    <div class="sheet space-y-2" style="border-top:4px solid #153b2e">
+                    <div id="compte-sec-identifiant" class="sheet space-y-2" style="border-top:4px solid #153b2e">
                         <button type="button" onclick="toggleHunterCompteSection('identifiant')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                             <div>
                                 <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Connexion &amp; Profil</div>
@@ -12696,7 +12731,7 @@ return {
                     </div>
 
                     <!-- Rubrique 2 : Permis de chasser -->
-                    <div class="sheet space-y-2" style="border-top:4px solid #b85d19">
+                    <div id="compte-sec-permis" class="sheet space-y-2" style="border-top:4px solid #b85d19">
                         <button type="button" onclick="toggleHunterCompteSection('permis')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                             <div>
                                 <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#9a470e]">Document officiel</div>
@@ -12721,7 +12756,7 @@ return {
                     </div>
 
                     <!-- Rubrique 3 : Adresse, assurance, timbre & coordonnées -->
-                    <div class="sheet space-y-2" style="border-top:4px solid #235946">
+                    <div id="compte-sec-coordonnees" class="sheet space-y-2" style="border-top:4px solid #235946">
                         <button type="button" onclick="toggleHunterCompteSection('coordonnees')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                             <div>
                                 <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Dossier &amp; Contacts</div>
@@ -12792,7 +12827,7 @@ return {
                     </div>
 
                     <!-- Rubrique 4 : Face ID / Empreinte -->
-                    <div class="sheet space-y-2" style="border-top:4px solid #64748b">
+                    <div id="compte-sec-securite" class="sheet space-y-2" style="border-top:4px solid #64748b">
                         <button type="button" onclick="toggleHunterCompteSection('securite')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                             <div>
                                 <div class="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">Accès rapide</div>
@@ -12823,7 +12858,7 @@ return {
             const curBio = me ? hasBiometricForHunter(me.id) : false;
 
             $('v-reglages').innerHTML = `
-                <div class="sheet space-y-2" style="border-top:4px solid #153b2e">
+                <div id="regl-sec-affichage" class="sheet space-y-2" style="border-top:4px solid #153b2e">
                     <button type="button" onclick="toggleHunterRegSection('affichage')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Préférences · Apparence</div>
@@ -12859,7 +12894,7 @@ return {
                     ` : ''}
                 </div>
 
-                <div class="sheet space-y-2" style="border-top:4px solid #b85d19">
+                <div id="regl-sec-carte" class="sheet space-y-2" style="border-top:4px solid #b85d19">
                     <button type="button" onclick="toggleHunterRegSection('carte')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Préférences · Cartographie &amp; GPS</div>
@@ -12896,7 +12931,7 @@ return {
                     ` : ''}
                 </div>
 
-                <div class="sheet space-y-2" style="border-top:4px solid #235946">
+                <div id="regl-sec-notifs" class="sheet space-y-2" style="border-top:4px solid #235946">
                     <button type="button" onclick="toggleHunterRegSection('notifs')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Préférences · Démarrage &amp; Alertes</div>
@@ -12933,7 +12968,7 @@ return {
                 </div>
 
                 ${me ? `
-                <div class="sheet space-y-2" style="border-top:4px solid #9a470e">
+                <div id="regl-sec-securite" class="sheet space-y-2" style="border-top:4px solid #9a470e">
                     <button type="button" onclick="toggleHunterRegSection('securite')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Sécurité · Connexion</div>
@@ -12956,7 +12991,7 @@ return {
                     ` : ''}
                 </div>` : ''}
 
-                <div class="sheet space-y-2" style="border-top:4px solid #153b2e">
+                <div id="regl-sec-session" class="sheet space-y-2" style="border-top:4px solid #153b2e">
                     <button type="button" onclick="toggleHunterRegSection('session')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
