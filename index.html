@@ -9864,6 +9864,92 @@
                             </div>`).join('')}
                         </div>
                     `;
+
+                    const hasSessionActivity = (d, sn) => {
+                        const sd = getSessionData(d, sn);
+                        const hasZone = Boolean(sd.zoneId || (sd.secteur && String(sd.secteur).trim()));
+                        const hasAs = Object.values(sd.as || {}).some(Boolean);
+                        const hasTr = Array.isArray(sd.trackers) && sd.trackers.length > 0;
+                        const hasInc = Array.isArray(sd.incidents) && sd.incidents.length > 0;
+                        const hasKills = (s.kills || []).some(k => k && k.date === d && ((k.session || '1') === sn || (!k.session && sn === '1')));
+                        return Boolean(hasZone || hasAs || hasTr || hasInc || hasKills);
+                    };
+
+                    const histDates = Object.keys(s.battues || {})
+                        .filter(d => hasSessionActivity(d, '1') || hasSessionActivity(d, '2'))
+                        .sort()
+                        .reverse();
+
+                    const renderCarnetTrackBox = (d, sn, lbl) => {
+                        const sd = getSessionData(d, sn);
+                        const zObj = (s.zones || []).find(z => String(z.id) === String(sd.zoneId));
+                        const zName = zObj ? zObj.nom : (sd.secteur || 'Non défini');
+                        const postsCount = Object.values(sd.as || {}).filter(Boolean).length;
+                        const trCount = Array.isArray(sd.trackers) ? sd.trackers.length : 0;
+                        const kList = (s.kills || []).filter(k => k && k.date === d && ((k.session || '1') === sn || (!k.session && sn === '1')));
+                        const kCount = kList.length;
+                        const active = hasSessionActivity(d, sn);
+                        const key = `${d}_${sn}`;
+                        const isExpanded = histoExpandedKey === key;
+                        const info = getSessionSummaryDetails(d, sn);
+
+                        return `<div class="sheet-alt !p-2.5 text-[11px] space-y-2 ${active ? '' : 'opacity-65'}">
+                            <div class="flex items-start justify-between gap-1.5">
+                                <button type="button" onclick="ChiefConsole.toggleHistoSummary('${E(d)}','${E(sn)}')" class="flex-1 text-left cursor-pointer min-w-0">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span class="font-extrabold text-[#153b2e]">${E(lbl)}</span>
+                                        <span class="font-bold text-slate-600 truncate">${E(zName)}</span>
+                                    </div>
+                                    <div class="text-slate-600 mt-0.5">
+                                        Postes : <b>${postsCount}</b> · Traqueurs : <b>${trCount}</b> · Tirs : <b>${kCount}</b>
+                                    </div>
+                                    <div class="text-[10px] font-bold text-[#235946] mt-0.5">${isExpanded ? '▲ Masquer le résumé' : '▼ Aperçu &amp; résumé'}</div>
+                                </button>
+                                <button type="button" onclick="ChiefConsole.deleteHistoSession('${E(d)}','${E(sn)}')" class="btn btn-danger text-[10px] py-1 px-2 shrink-0">🗑️ Suppr.</button>
+                            </div>
+
+                            ${isExpanded ? `
+                                <div class="p-2 rounded-xl bg-white border border-[#d9d1c1] space-y-1 text-[11px] text-[#13251e]">
+                                    <div class="font-extrabold text-[#153b2e]">📋 Résumé ${E(lbl)} · ${fd(d)}</div>
+                                    <div><b>Zone / Secteur :</b> ${E(info.zName)}</div>
+                                    ${info.chef ? `<div><b>Chef de battue :</b> ${E(info.chef)}</div>` : ''}
+                                    ${(info.hDeb || info.hFin) ? `<div><b>Horaires :</b> ${E(info.hDeb || '--:--')} → ${E(info.hFin || '--:--')}</div>` : ''}
+                                    <div><b>Postes affectés (${info.postsAssigned.length}) :</b> ${info.postsAssigned.length ? E(info.postsAssigned.join(', ')) : 'Aucun'}</div>
+                                    <div><b>Traqueurs (${info.trackerNames.length}) :</b> ${info.trackerNames.length ? E(info.trackerNames.join(', ')) : 'Aucun'}</div>
+                                    <div><b>Prélèvements (${info.killsList.length}) :</b> ${info.killsList.length ? E(info.killsList.map(k => `${k.sp}${k.tireur ? ' (' + k.tireur + ')' : ''}`).join(', ')) : 'Aucun'}</div>
+                                    ${info.incList.length ? `<div><b>Incidents (${info.incList.length}) :</b> ${E(info.incList.map(x => `${x.type}: ${x.detail}`).join(' | '))}</div>` : ''}
+                                    ${info.consignes ? `<div><b>Consignes :</b> ${E(info.consignes)}</div>` : ''}
+                                </div>
+                            ` : ''}
+                        </div>`;
+                    };
+
+                    body += `
+                        <div class="sheet space-y-2.5 mt-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="font-display font-extrabold text-sm text-[#13251e]">🕒 Historique des battues (${histDates.length})</div>
+                                <div class="text-[11px] font-bold text-slate-500">Matin / Après-midi · Résumé &amp; suppression</div>
+                            </div>
+                            ${histDates.length ? histDates.map(d => `
+                                <div class="sheet-alt space-y-2 text-xs bg-white">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div>
+                                            <b class="text-sm text-[#13251e]">${fd(d)}</b>
+                                            <span class="text-[11px] text-slate-500 ml-1">(${getHuntDayInfo(d).dayName})</span>
+                                        </div>
+                                        <div class="flex items-center gap-1.5">
+                                            <button type="button" onclick="D='${E(d)}';syncSessionForDate(D);ChiefConsole.setTab('carnet')" class="btn btn-soft text-[11px] py-1 px-2.5">✏️ Ouvrir</button>
+                                            <button type="button" onclick="if(confirm('Supprimer toute la battue du ${fd(d)} ?')){delete s.battues['${E(d)}'];if(typeof snapshotCurrentCommuneToVault==='function')snapshotCurrentCommuneToVault();saveState();syncMapLayers();ChiefConsole.render();}" class="btn btn-danger text-[11px] py-1 px-2.5">🗑️ Jour</button>
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                        ${renderCarnetTrackBox(d, '1', '🌅 Battue du matin')}
+                                        ${renderCarnetTrackBox(d, '2', '🌇 Battue de l’après-midi')}
+                                    </div>
+                                </div>
+                            `).join('') : '<div class="text-xs text-slate-400 py-3 text-center">Aucune battue enregistrée.</div>'}
+                        </div>
+                    `;
                 } else if (cTab === 'territoire') {
                     const zOpts = zid => `<option value="">— Zone —</option>` + (s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(zid) ? 'selected' : ''}>${E(z.nom)}</option>`).join('');
                     const pList = postFilter === 'unassigned' ? (s.postes || []).filter(p => posteZones(p).length === 0) : (s.postes || []);
