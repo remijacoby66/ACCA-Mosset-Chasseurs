@@ -537,8 +537,8 @@
             <div id="ter-panel-map" class="flex-1 relative min-h-0">
                 <div id="map" class="w-full h-full"></div>
                 <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2" style="z-index:1000">
-                    <div class="flex items-center gap-1.5">
-                        ${isChiefAuthenticated() ? `<button type="button" id="btn-map-tools-toggle" onclick="toggleMapToolsBar()" class="btn !py-2 !px-3 !text-xs shadow-md">🛠️ Outils carte</button>` : `<span class="px-3 py-1.5 rounded-xl bg-[#0f2e24]/90 text-white text-xs font-extrabold shadow-md">🗺️ Carte</span>`}
+                    <div id="map-top-left-slot" class="flex items-center gap-1.5">
+                        <span class="px-3 py-1.5 rounded-xl bg-[#0f2e24]/90 text-white text-xs font-extrabold shadow-md">🗺️ Carte</span>
                     </div>
                     <button type="button" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md" onclick="locateMe()">📡 GPS</button>
                 </div>
@@ -699,6 +699,16 @@
             securite: false,
             session: false
         };
+        function selectHomeRubrique(mode) {
+            homeInteractiveMode = mode;
+            renderAll();
+            requestAnimationFrame(() => {
+                const target = document.getElementById('home-rubrique-content');
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        }
         function toggleHunterRegSection(key) {
             hunterRegOpen[key] = !hunterRegOpen[key];
             renderAll();
@@ -10656,6 +10666,18 @@
                                     <button type="submit" class="btn btn-accent w-full text-xs py-2">Enregistrer mon identifiant et mot de passe / PIN</button>
                                 </form>
                             </details>` : ''}
+
+                            <div class="sheet space-y-2" style="border-top:4px solid #153b2e">
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
+                                    <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
+                                </div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">${E(APP_BUILD_VERSION)}</b></div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
+                                    <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Sortir / Déconnexion</button>
+                                </div>
+                            </div>
                         </div>
                     `;
                 }
@@ -11352,28 +11374,29 @@ return {
                     </div>
 
                     <div class="home-mega-grid">
-                        <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="home-mega-tab ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
+                        <button type="button" onclick="selectHomeRubrique(\'overview\')" class="home-mega-tab ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
                             <span class="mega-ico">⚡</span>
                             <span>Essentiel</span>
                             <span class="mega-sub">Jour &amp; postes</span>
                         </button>
-                        <button type="button" onclick="homeInteractiveMode='meteo';renderAll()" class="home-mega-tab tab-amber ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
+                        <button type="button" onclick="selectHomeRubrique(\'meteo\')" class="home-mega-tab tab-amber ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
                             <span class="mega-ico">🌤️</span>
                             <span>Météo</span>
                             <span class="mega-sub">Vent &amp; prévisions</span>
                         </button>
-                        <button type="button" onclick="homeInteractiveMode='battue';renderAll()" class="home-mega-tab ${homeInteractiveMode==='battue' ? 'is-active' : ''}">
+                        <button type="button" onclick="selectHomeRubrique(\'battue\')" class="home-mega-tab ${homeInteractiveMode==='battue' ? 'is-active' : ''}">
                             <span class="mega-ico">🐗</span>
                             <span>Battue &amp; Bagues</span>
                             <span class="mega-sub">ACCA &amp; ONF</span>
                         </button>
-                        <button type="button" onclick="homeInteractiveMode='historique';renderAll()" class="home-mega-tab tab-amber ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
+                        <button type="button" onclick="selectHomeRubrique(\'historique\')" class="home-mega-tab tab-amber ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
                             <span class="mega-ico">📜</span>
                             <span>Historique</span>
                             <span class="mega-sub">Dernière battue</span>
                         </button>
                     </div>
 
+                    <div id="home-rubrique-content"></div>
                     ${homeInteractiveMode === 'overview' ? `
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                             <button type="button" onclick="goToHomeTeam()" class="sheet-alt text-left hover:border-[#153b2e] transition-all cursor-pointer">
@@ -11544,32 +11567,32 @@ return {
 
                         <!-- Gros boutons d'accès rapide au-dessus -->
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique(\'overview\')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">📋</span>
                                 <span class="text-sm font-extrabold">Battues</span>
                                 <span class="mega-sub">Infos du jour</span>
                             </button>
-                            <button type="button" onclick="homeInteractiveMode='meteo';renderAll()" class="home-mega-tab tab-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique(\'meteo\')" class="home-mega-tab tab-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">🌤️</span>
                                 <span class="text-sm font-extrabold">Météo</span>
                                 <span class="mega-sub">Prévisions terrain</span>
                             </button>
-                            <button type="button" onclick="homeInteractiveMode='securite';renderAll()" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='securite' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique(\'securite\')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='securite' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">🛡️</span>
                                 <span class="text-sm font-extrabold">Consignes</span>
                                 <span class="mega-sub">Sécurité &amp; ACCA</span>
                             </button>
-                            <button type="button" onclick="homeInteractiveMode='bagues_acca';renderAll()" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='bagues_acca' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique(\'bagues_acca\')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='bagues_acca' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">🏷️</span>
                                 <span class="text-sm font-extrabold">Bagues ACCA</span>
                                 <span class="mega-sub">Restants &amp; sangliers</span>
                             </button>
-                            <button type="button" onclick="homeInteractiveMode='bagues_onf';renderAll()" class="home-mega-tab tab-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='bagues_onf' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique(\'bagues_onf\')" class="home-mega-tab tab-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='bagues_onf' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">🌲</span>
                                 <span class="text-sm font-extrabold">Bagues ONF</span>
                                 <span class="mega-sub">Restants &amp; sangliers</span>
                             </button>
-                            <button type="button" onclick="homeInteractiveMode='historique';renderAll()" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique(\'historique\')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">📚</span>
                                 <span class="text-sm font-extrabold">Historique</span>
                                 <span class="mega-sub">Battues passées</span>
@@ -11607,6 +11630,7 @@ return {
                         ` : ''}
                     </div>
 
+                    <div id="home-rubrique-content"></div>
                     ${homeInteractiveMode !== 'overview' ? `
                         ${(homeInteractiveMode === 'bagues_acca' || homeInteractiveMode === 'bagues_onf') ? (() => {
                             const modeLabel = homeInteractiveMode === 'bagues_onf' ? 'ONF' : 'ACCA';
@@ -12371,6 +12395,12 @@ return {
                 if (homeInteractiveMode === 'meteo') {
                     loadMossetWeather('home-weather-box', D);
                 }
+            }
+            const mapTopLeftSlot = $('map-top-left-slot');
+            if (mapTopLeftSlot) {
+                mapTopLeftSlot.innerHTML = isChiefAuthenticated()
+                    ? `<button type="button" id="btn-map-tools-toggle" onclick="toggleMapToolsBar()" class="btn !py-2 !px-3 !text-xs shadow-md">🛠️ Outils carte</button>`
+                    : `<span class="px-3 py-1.5 rounded-xl bg-[#0f2e24]/90 text-white text-xs font-extrabold shadow-md">🗺️ Carte</span>`;
             }
             if (tab === 'chef') {
                 updateChefBottomNav();
