@@ -8799,7 +8799,9 @@
                 tireur: hn(h),
                 w,
                 br,
-                photo: photoData
+                photo: photoData,
+                declaredByRole: isChiefAuthenticated() ? 'chief' : 'hunter',
+                declaredById: me ? String(me.id) : ''
             });
 
             if (isBoar && D >= (s.season || '1900-01-01') && D <= (s.seasonEnd || '2999-12-31')) {
@@ -8840,11 +8842,25 @@
             $('modal').classList.remove('hidden');
         }
 
+        function canUserModifyKill(k) {
+            if (!k) return false;
+            if (isChiefAuthenticated()) return true;
+            const me = getCurrentHunter();
+            if (!me) return false;
+            if (k.declaredByRole === 'chief') return false;
+            if (k.declaredById && String(k.declaredById) !== String(me.id)) return false;
+            return String(k.hunterId || '') === String(me.id);
+        }
+
         function deleteKill(killId) {
             if (!Array.isArray(s.kills)) return;
             const idx = s.kills.findIndex(x => x && String(x.id) === String(killId));
             if (idx === -1) return;
             const k = s.kills[idx];
+            if (!canUserModifyKill(k)) {
+                alert('Vous ne pouvez supprimer que vos propres prélèvements.');
+                return;
+            }
             if (!confirm(`Supprimer le prélèvement : ${k.sp || 'Gibier'}${k.tireur ? ' (' + k.tireur + ')' : ''} ?`)) return;
             if (k.sp === 'Sanglier' && k.date >= (s.season || '1900-01-01') && k.date <= (s.seasonEnd || '2999-12-31')) {
                 s.boarSeasonTotal = Math.max(0, (Number(s.boarSeasonTotal) || 0) - 1);
@@ -8858,6 +8874,10 @@
         function openEditKillModal(killId) {
             const k = (s.kills || []).find(x => x && String(x.id) === String(killId));
             if (!k) return;
+            if (!canUserModifyKill(k)) {
+                alert('Vous ne pouvez modifier que vos propres prélèvements.');
+                return;
+            }
             photoData = k.photo || '';
             const isBoar = k.sp === 'Sanglier';
             const chiefMode = isChiefAuthenticated();
@@ -10439,10 +10459,10 @@
                                     <div><b>${E(k.sp)}</b>${k.code ? ` (${E(k.code)})` : ''}${k.br ? ` · n°${E(k.br)}` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}${k.tireur ? ` · ${E(k.tireur)}` : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
                                     <div class="text-[10.5px] font-bold text-[#153b2e]">${k.sp === 'Sanglier' ? 'Hors bague' : (k.src == 'O' ? 'ONF' : 'ACCA')}</div>
                                 </div>
-                                <div class="flex items-center gap-1 shrink-0">
+                                ${canUserModifyKill(k) ? `<div class="flex items-center gap-1 shrink-0">
                                     <button type="button" onclick="openEditKillModal('${E(k.id)}')" class="btn btn-soft !py-1 !px-2 !text-[11px]" title="Modifier">✏️</button>
                                     <button type="button" onclick="deleteKill('${E(k.id)}')" class="btn btn-danger !py-1 !px-2 !text-[11px]" title="Supprimer">🗑️</button>
-                                </div>
+                                </div>` : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0">🔒</span>`}
                             </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement sur cette séance.</div>'}
                         </div>
 
@@ -12307,12 +12327,17 @@ return {
                                 </div>
                                 <div class="space-y-1.5">
                                     ${commTeamList.length ? commTeamList.map(m => {
-                                        const cleanTel = String(m.tel || '').replace(/[^+\d]/g, '');
-                                        return `<div class="sheet-alt flex items-center justify-between gap-2 py-2 px-3">
-                                            <span class="font-extrabold text-xs text-[#13251e] break-words">${E(m.nom)}</span>
-                                            ${m.tel
-                                                ? `<a href="tel:${E(cleanTel)}" class="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-[#153b2e] shrink-0">📞 ${E(m.tel)}</a>`
-                                                : `<span class="text-[11px] font-bold text-slate-400 shrink-0">—</span>`
+                                        const fullName = `${String(m.nom || '').trim().toUpperCase()} ${String(m.prenom || '').trim()}`.trim() || hn(m) || 'Membre';
+                                        const rawTel = String(m.telephone || m.tel || '').trim();
+                                        const cleanTel = rawTel.replace(/[^+\d]/g, '');
+                                        return `<div class="sheet-alt flex items-center justify-between gap-2 py-2.5 px-3">
+                                            <div class="min-w-0">
+                                                <div class="font-extrabold text-xs sm:text-sm text-[#13251e] break-words">${E(fullName)}</div>
+                                                ${m.role ? `<div class="text-[10.5px] font-bold text-slate-500">${E(m.role)}</div>` : ''}
+                                            </div>
+                                            ${rawTel
+                                                ? `<a href="tel:${E(cleanTel)}" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-[#153b2e] shrink-0">📞 ${E(rawTel)}</a>`
+                                                : `<span class="text-[11px] font-bold text-slate-400 shrink-0">Non renseigné</span>`
                                             }
                                         </div>`;
                                     }).join('') : '<div class="text-xs text-slate-400 py-4 text-center">Aucun membre répertorié sur cette commune.</div>'}
@@ -12438,10 +12463,10 @@ return {
                                 <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
                             </div>
                         </div>
-                        <div class="flex items-center gap-1 shrink-0">
+                        ${canUserModifyKill(k) ? `<div class="flex items-center gap-1 shrink-0">
                             <button type="button" onclick="openEditKillModal('${E(k.id)}')" class="btn btn-soft !py-1 !px-2 !text-[11px]" title="Modifier">✏️</button>
                             <button type="button" onclick="deleteKill('${E(k.id)}')" class="btn btn-danger !py-1 !px-2 !text-[11px]" title="Supprimer">🗑️</button>
-                        </div>
+                        </div>` : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0">🔒</span>`}
                     </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement aujourd’hui.</div>'}
                 </div>
             `;
