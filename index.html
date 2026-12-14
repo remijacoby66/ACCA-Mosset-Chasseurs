@@ -496,13 +496,15 @@
                 <div id="sub-info" class="text-xs sm:text-sm font-bold text-emerald-100/90 truncate mt-0.5">Espace Chasseur</div>
             </div>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="openTopAccount()" title="Mon compte" aria-label="Mon compte" class="top-ctrl !bg-white/20 hover:!bg-white/30 !px-2.5 !py-1.5 text-xs sm:text-sm leading-none rounded-xl">👤</button>
-            <input type="date" id="dt" class="top-ctrl w-[120px] sm:w-auto !px-2.5 !py-1.5 text-xs sm:text-sm rounded-xl" style="color-scheme:dark">
-            <button type="button" id="notif-top-btn" onclick="openPersonalNotifModal()" class="top-ctrl relative !bg-amber-500/25 !border-amber-200/50 !px-2.5 !py-1.5 flex items-center gap-1 text-xs sm:text-sm rounded-xl" title="Notifications">
-                <span>🔔</span>
-                <span id="notif-badge-count" class="px-1.5 py-0.2 rounded-full bg-[#dc2626] text-white text-[10px] font-extrabold">0</span>
-            </button>
+        <div class="flex flex-col items-end gap-1.5 shrink-0">
+            <div class="flex items-center gap-1.5">
+                <button type="button" onclick="openTopAccount()" title="Mon compte" aria-label="Mon compte" class="top-ctrl !bg-white/20 hover:!bg-white/30 !px-2.5 !py-1.5 text-xs sm:text-sm leading-none rounded-xl">👤</button>
+                <button type="button" id="notif-top-btn" onclick="openPersonalNotifModal()" class="top-ctrl relative !bg-amber-500/25 !border-amber-200/50 !px-2.5 !py-1.5 flex items-center gap-1 text-xs sm:text-sm rounded-xl" title="Notifications">
+                    <span>🔔</span>
+                    <span id="notif-badge-count" class="px-1.5 py-0.2 rounded-full bg-[#dc2626] text-white text-[10px] font-extrabold">0</span>
+                </button>
+            </div>
+            <input type="date" id="dt" class="top-ctrl w-[124px] sm:w-auto !px-2.5 !py-1 text-xs rounded-xl" style="color-scheme:dark">
         </div>
     </header>
 
@@ -6175,6 +6177,18 @@
             }
         } catch (e) {}
 
+        function goToGibierSource(srcMode) {
+            const mode = String(srcMode || '').toUpperCase() === 'ONF' ? 'ONF' : 'ACCA';
+            window._gibierSourceView = mode;
+            if (typeof ChiefConsole !== 'undefined' && ChiefConsole.setTab) {
+                ChiefConsole.setTab('gibier');
+                if (ChiefConsole.render) setTimeout(() => ChiefConsole.render(), 20);
+            } else {
+                subTabs.saison = 'bagues';
+                go('saison');
+            }
+        }
+
         function openTopAccount() {
             go('compte');
         }
@@ -10988,8 +11002,8 @@ return {
                     return `<div class="sheet-alt text-xs flex items-center justify-between gap-2">
                         <div class="font-extrabold text-[#13251e]">${E(t.c)}${t.n ? ` <span class="text-slate-500 font-semibold">· ${E(t.n)}</span>` : ''}</div>
                         <div class="text-right font-extrabold shrink-0">
-                            <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-[#153b2e]">ACCA : ${remA}</span>
-                            <span class="px-2 py-0.5 rounded-lg bg-amber-100 text-[#b85d19] ml-1">ONF : ${remO}</span>
+                            <button type="button" onclick="event.stopPropagation();goToGibierSource('ACCA')" class="px-2 py-0.5 rounded-lg bg-emerald-100 text-[#153b2e] hover:bg-emerald-200 cursor-pointer">BAG ACCA : ${remA}</button>
+                            <button type="button" onclick="event.stopPropagation();goToGibierSource('ONF')" class="px-2 py-0.5 rounded-lg bg-amber-100 text-[#b85d19] hover:bg-amber-200 ml-1 cursor-pointer">BAG ONF : ${remO}</button>
                         </div>
                     </div>`;
                 }).join('')
@@ -11069,16 +11083,16 @@ return {
                                 <div class="font-extrabold text-[#153b2e] mt-0.5">${boarCount} sanglier(s)</div>
                                 <div class="text-[11px] text-slate-600">${todayKillsList.length} tir(s) séance</div>
                             </div>
-                            <div class="sheet-alt">
-                                <div class="text-[10px] font-bold text-slate-500">Bagues ACCA</div>
+                            <button type="button" onclick="goToGibierSource('ACCA')" class="sheet-alt text-left hover:border-[#153b2e] transition-all cursor-pointer">
+                                <div class="text-[10px] font-bold text-slate-500">🏷️ BAG ACCA</div>
                                 <div class="font-extrabold text-[#153b2e] mt-0.5">${remAccaTotal} restante(s)</div>
-                                <div class="text-[11px] text-slate-600">Plan de chasse</div>
-                            </div>
-                            <div class="sheet-alt">
-                                <div class="text-[10px] font-bold text-slate-500">Bagues ONF</div>
+                                <div class="text-[11px] text-slate-600">Voir fichier ACCA →</div>
+                            </button>
+                            <button type="button" onclick="goToGibierSource('ONF')" class="sheet-alt text-left hover:border-[#b85d19] transition-all cursor-pointer">
+                                <div class="text-[10px] font-bold text-slate-500">🌲 BAG ONF · ONF</div>
                                 <div class="font-extrabold text-[#b85d19] mt-0.5">${remOnfTotal} restante(s)</div>
-                                <div class="text-[11px] text-slate-600">Plan de chasse</div>
-                            </div>
+                                <div class="text-[11px] text-slate-600">Voir fichier ONF →</div>
+                            </button>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
