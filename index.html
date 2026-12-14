@@ -7841,7 +7841,38 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                         tags: Array.isArray(remote.tags) ? remote.tags.filter(Boolean) : [],
                         hunterAlerts: Array.isArray(remote.hunterAlerts) ? remote.hunterAlerts.filter(Boolean) : [],
                         hunterNotifications: remote.hunterNotifications && typeof remote.hunterNotifications === 'object' ? remote.hunterNotifications : {},
-                        battues: remote.battues && typeof remote.battues === 'object' ? remote.battues : {},
+                        battues: (() => {
+                        const rawB = (remote && remote.battues && typeof remote.battues === 'object') ? { ...remote.battues } : {};
+                        const delDates = {
+                            ...(remote && remote.deletedBattues && typeof remote.deletedBattues === 'object' ? remote.deletedBattues : {}),
+                            ...(s && s.deletedBattues && typeof s.deletedBattues === 'object' ? s.deletedBattues : {})
+                        };
+                        const delSess = {
+                            ...(remote && remote.deletedBattueSessions && typeof remote.deletedBattueSessions === 'object' ? remote.deletedBattueSessions : {}),
+                            ...(s && s.deletedBattueSessions && typeof s.deletedBattueSessions === 'object' ? s.deletedBattueSessions : {})
+                        };
+                        Object.keys(delDates).forEach(dKey => {
+                            if (delDates[dKey]) delete rawB[dKey];
+                        });
+                        Object.keys(delSess).forEach(dsKey => {
+                            if (!delSess[dsKey]) return;
+                            const parts = String(dsKey).split('_');
+                            const sn = parts.pop();
+                            const dKey = parts.join('_');
+                            if (dKey && sn && rawB[dKey] && rawB[dKey].sessions && rawB[dKey].sessions[sn]) {
+                                delete rawB[dKey].sessions[sn];
+                            }
+                        });
+                        return rawB;
+                    })(),
+                    deletedBattues: {
+                        ...(remote && remote.deletedBattues && typeof remote.deletedBattues === 'object' ? remote.deletedBattues : {}),
+                        ...(s && s.deletedBattues && typeof s.deletedBattues === 'object' ? s.deletedBattues : {})
+                    },
+                    deletedBattueSessions: {
+                        ...(remote && remote.deletedBattueSessions && typeof remote.deletedBattueSessions === 'object' ? remote.deletedBattueSessions : {}),
+                        ...(s && s.deletedBattueSessions && typeof s.deletedBattueSessions === 'object' ? s.deletedBattueSessions : {})
+                    },
                         mossetPts: Array.isArray(remote.mossetPts) && remote.mossetPts.length >= 3 ? remote.mossetPts : MOS.map(p => [...p])
                     };
                     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
@@ -7874,7 +7905,11 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
 
         function triggerManualAppUpdate() {
             (async () => {
-                try { localStorage.setItem(APP_VERSION_KEY, APP_BUILD_VERSION); } catch (e) {}
+                try {
+                    if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
+                    saveState({ immediate: true });
+                    localStorage.setItem(APP_VERSION_KEY, APP_BUILD_VERSION);
+                } catch (e) {}
                 if (typeof caches !== 'undefined' && caches.keys) {
                     try {
                         const keys = await caches.keys();
@@ -8496,7 +8531,38 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                     tags: Array.isArray(remote.tags) ? remote.tags.filter(Boolean) : [],
                     hunterAlerts: Array.isArray(remote.hunterAlerts) ? remote.hunterAlerts.filter(Boolean) : [],
                     hunterNotifications: remote.hunterNotifications && typeof remote.hunterNotifications === 'object' ? remote.hunterNotifications : {},
-                    battues: remote.battues && typeof remote.battues === 'object' ? remote.battues : {},
+                    battues: (() => {
+                        const rawB = (remote && remote.battues && typeof remote.battues === 'object') ? { ...remote.battues } : {};
+                        const delDates = {
+                            ...(remote && remote.deletedBattues && typeof remote.deletedBattues === 'object' ? remote.deletedBattues : {}),
+                            ...(s && s.deletedBattues && typeof s.deletedBattues === 'object' ? s.deletedBattues : {})
+                        };
+                        const delSess = {
+                            ...(remote && remote.deletedBattueSessions && typeof remote.deletedBattueSessions === 'object' ? remote.deletedBattueSessions : {}),
+                            ...(s && s.deletedBattueSessions && typeof s.deletedBattueSessions === 'object' ? s.deletedBattueSessions : {})
+                        };
+                        Object.keys(delDates).forEach(dKey => {
+                            if (delDates[dKey]) delete rawB[dKey];
+                        });
+                        Object.keys(delSess).forEach(dsKey => {
+                            if (!delSess[dsKey]) return;
+                            const parts = String(dsKey).split('_');
+                            const sn = parts.pop();
+                            const dKey = parts.join('_');
+                            if (dKey && sn && rawB[dKey] && rawB[dKey].sessions && rawB[dKey].sessions[sn]) {
+                                delete rawB[dKey].sessions[sn];
+                            }
+                        });
+                        return rawB;
+                    })(),
+                    deletedBattues: {
+                        ...(remote && remote.deletedBattues && typeof remote.deletedBattues === 'object' ? remote.deletedBattues : {}),
+                        ...(s && s.deletedBattues && typeof s.deletedBattues === 'object' ? s.deletedBattues : {})
+                    },
+                    deletedBattueSessions: {
+                        ...(remote && remote.deletedBattueSessions && typeof remote.deletedBattueSessions === 'object' ? remote.deletedBattueSessions : {}),
+                        ...(s && s.deletedBattueSessions && typeof s.deletedBattueSessions === 'object' ? s.deletedBattueSessions : {})
+                    },
                     mossetPts: Array.isArray(remote.mossetPts) && remote.mossetPts.length >= 3 ? remote.mossetPts : MOS.map(p => [...p])
                 };
                 try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
@@ -11811,10 +11877,15 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 if (s.battues && Object.prototype.hasOwnProperty.call(s.battues, d)) {
                     delete s.battues[d];
                 }
+                if (!s.deletedBattues || typeof s.deletedBattues !== 'object') s.deletedBattues = {};
+                s.deletedBattues[String(d)] = true;
+                if (Array.isArray(s.kills)) {
+                    s.kills = s.kills.filter(k => k && String(k.date) !== String(d));
+                }
                 if (typeof snapshotCurrentCommuneToVault === 'function') {
                     snapshotCurrentCommuneToVault();
                 }
-                saveState();
+                saveState({ immediate: true });
                 render();
             }
 
@@ -13319,9 +13390,11 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 if (Array.isArray(s.kills)) {
                     s.kills = s.kills.filter(k => !(k && k.date === d && ((k.session || '1') === sn || (!k.session && sn === '1'))));
                 }
+                if (!s.deletedBattueSessions || typeof s.deletedBattueSessions !== 'object') s.deletedBattueSessions = {};
+                s.deletedBattueSessions[`${d}_${sn}`] = true;
                 if (histoExpandedKey === `${d}_${sn}`) histoExpandedKey = '';
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
-                saveState();
+                saveState({ immediate: true });
                 syncMapLayers();
                 render();
             }
