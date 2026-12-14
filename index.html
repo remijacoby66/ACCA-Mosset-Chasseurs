@@ -6840,6 +6840,247 @@
             return str;
         }
 
+        function exportSatelliteZonesMapHtml() {
+            const zones = Array.isArray(s.zones) ? s.zones.filter(Boolean) : [];
+            const postes = Array.isArray(s.postes) ? s.postes.filter(Boolean) : [];
+            const geojsonData = {
+                type: 'FeatureCollection',
+                features: [
+                    ...zones.filter(z => Array.isArray(z.pts) && z.pts.length >= 3).map(z => ({
+                        type: 'Feature',
+                        properties: { type: 'zone', nom: z.nom || 'Zone', couleur: z.col || '#235946' },
+                        geometry: {
+                            type: 'Polygon',
+                            coordinates: [[...z.pts.map(pt => [Number(pt[1]), Number(pt[0])]), [Number(z.pts[0][1]), Number(z.pts[0][0])]]]
+                        }
+                    })),
+                    ...postes.filter(p => Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng))).map(p => ({
+                        type: 'Feature',
+                        properties: { type: 'poste', numero: p.numero || 'Poste', nom: p.nom || '', zoneId: p.zoneId || '' },
+                        geometry: {
+                            type: 'Point',
+                            coordinates: [Number(p.lng), Number(p.lat)]
+                        }
+                    }))
+                ]
+            };
+
+            const html = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carte Satellite – Zones & Postes (${E(s.name || 'ACCA MOSSET')})</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"><\/script>
+<style>
+html,body,#satmap{height:100%;margin:0;font-family:system-ui,sans-serif}
+.hdr{position:fixed;top:10px;left:10px;right:10px;z-index:1000;background:rgba(19,37,30,.9);color:#fff;padding:10px 14px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="hdr"><span>🛰️ ${E(s.name || 'ACCA MOSSET')} · Zones & Postes (${E(D)})</span><span>${zones.length} zone(s) · ${postes.length} poste(s)</span></div>
+<div id="satmap"></div>
+<script>
+const m = L.map('satmap').setView([42.675, 2.31], 13);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Satellite' }).addTo(m);
+const gj = ${JSON.stringify(geojsonData)};
+const layer = L.geoJSON(gj, {
+  style: f => ({ color: f.properties.couleur || '#facc15', weight: 2.5, fillColor: f.properties.couleur || '#facc15', fillOpacity: 0.25 }),
+  pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius: 6, color: '#fff', weight: 2, fillColor: '#dc2626', fillOpacity: 1 }).bindPopup('<b>' + (f.properties.numero || 'Poste') + '</b>' + (f.properties.nom ? ' – ' + f.properties.nom : ''))
+}).addTo(m);
+if (layer.getBounds && layer.getBounds().isValid()) m.fitBounds(layer.getBounds().pad(0.12));
+<\/script>
+</body>
+</html>`;
+            triggerDownloadFile(`carte-satellite-zones-postes-${D}.html`, html, 'text/html;charset=utf-8');
+            const msg = '✓ Carte satellite avec zones et postes exportée (.html).';
+            if ($('data-export-msg')) $('data-export-msg').textContent = msg;
+        }
+
+        
+        function buildCarnetFicheHtml(mode = 'day', targetDate = D) {
+            const battuesObj = (s.battues && typeof s.battues === 'object') ? s.battues : {};
+            const allDates = Object.keys(battuesObj).sort();
+            const datesToRender = mode === 'all'
+                ? allDates
+                : (allDates.includes(targetDate) ? [targetDate] : (targetDate ? [targetDate] : []));
+            const killsAll = Array.isArray(s.kills) ? s.kills.filter(Boolean) : [];
+            const huntersAll = Array.isArray(s.hunters) ? s.hunters.filter(Boolean) : [];
+            const postesAll = Array.isArray(s.postes) ? s.postes.filter(Boolean) : [];
+            const zonesAll = Array.isArray(s.zones) ? s.zones.filter(Boolean) : [];
+
+            const dayCards = datesToRender.length ? datesToRender.map(dKey => {
+                const dayRec = battuesObj[dKey] || {};
+                const sessionsObj = (dayRec.sessions && typeof dayRec.sessions === 'object') ? dayRec.sessions : {};
+                const sessHtml = ['1', '2'].map(sn => {
+                    const sd = sessionsObj[sn];
+                    if (!sd) return '';
+                    const zObj = zonesAll.find(z => String(z.id) === String(sd.zoneId || ''));
+                    const zoneNom = (zObj && zObj.nom) || sd.secteur || 'Non précisé';
+                    const postedEntries = Object.entries(sd.as || {}).map(([pid, hid]) => {
+                        const pObj = postesAll.find(p => String(p.id) === String(pid));
+                        const hObj = huntersAll.find(h => String(h.id) === String(hid));
+                        const pLbl = pObj ? `${pObj.numero}${pObj.nom ? ' (' + pObj.nom + ')' : ''}` : pid;
+                        const hLbl = hObj ? hn(hObj) : (hid ? 'Chasseur' : 'Libre');
+                        return `<div class="px-2.5 py-1 rounded-lg bg-[#f9f6ef] border border-[#d9d1c1] text-xs"><b>${E(pLbl)}</b> : ${E(hLbl)}</div>`;
+                    });
+                    const trEntries = (sd.trackers || []).map(tr => {
+                        const hObj = huntersAll.find(h => String(h.id) === String(tr.hunterId));
+                        return `<span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#153b2e] text-[11px] font-bold">🐕 ${E(hObj ? hn(hObj) : 'Traqueur')}</span>`;
+                    });
+                    const sKills = killsAll.filter(k => k && k.date === dKey && ((k.session || '1') === sn || (!k.session && sn === '1')));
+
+                    return `
+                        <div class="mt-3 pt-3 border-t border-dashed border-[#d9d1c1] space-y-2">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <span class="px-2.5 py-1 rounded-full bg-[#153b2e] text-white text-xs font-extrabold">${E(sessLabel(sn))}</span>
+                                <span class="text-xs font-bold text-[#9a470e]">Zone / Secteur : <b>${E(zoneNom)}</b></span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs bg-[#fcfaf5] p-2.5 rounded-xl border border-[#e5dec9]">
+                                <div><b>Chef de battue :</b> ${E(sd.chefBattue || '—')}</div>
+                                <div><b>Secrétaire :</b> ${E(sd.secretaireBattue || '—')}</div>
+                                <div><b>Début traque :</b> ${E(sd.heureDebutTraque || '—')} · <b>Fin :</b> ${E(sd.heureFinTraque || '—')}</div>
+                                <div><b>Clôture :</b> ${E(sd.heureCloture || '—')}</div>
+                                <div class="sm:col-span-2"><b>Consignes :</b> ${E(sd.consignes || s.defaultConsigneText || '—')}</div>
+                            </div>
+                            ${postedEntries.length ? `<div>
+                                <div class="text-[11px] font-extrabold uppercase text-[#235946] mb-1">Postes affectés (${postedEntries.length})</div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${postedEntries.join('')}</div>
+                            </div>` : ''}
+                            ${trEntries.length ? `<div>
+                                <div class="text-[11px] font-extrabold uppercase text-[#235946] mb-1">Traqueurs (${trEntries.length})</div>
+                                <div class="flex flex-wrap gap-1.5">${trEntries.join('')}</div>
+                            </div>` : ''}
+                            <div>
+                                <div class="text-[11px] font-extrabold uppercase text-[#9a470e] mb-1">Prélèvements de la séance (${sKills.length})</div>
+                                ${sKills.length ? `<div class="space-y-1 text-xs">
+                                    ${sKills.map(k => `<div class="px-2.5 py-1.5 rounded-xl bg-amber-50/70 border border-amber-200 flex items-center justify-between gap-2">
+                                        <span><b>${E(k.sp || 'Gibier')}</b>${k.code ? ` (${E(k.code)})` : ''}${k.br ? ` · Bague ${E(k.br)}` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}</span>
+                                        <span class="font-bold text-slate-600">${E(k.tireur || '')}${k.poste ? ' · ' + E(k.poste) : ''}</span>
+                                    </div>`).join('')}
+                                </div>` : '<div class="text-xs text-slate-400">Aucun tir enregistré sur cette séance.</div>'}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <article class="bg-white rounded-3xl p-4 border-2 border-[#d9d1c1] shadow-sm space-y-1 break-inside-avoid">
+                        <div class="flex items-center justify-between gap-2 border-b-2 border-[#153b2e] pb-2">
+                            <div>
+                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">${E(s.name || 'ACCA MOSSET')} · ${E(s.commune || 'Mosset (66500)')}</div>
+                                <h3 class="font-display font-extrabold text-lg text-[#13251e]">📖 Carnet de battue · ${fd(dKey)}</h3>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-[#f4f0e6] text-[#153b2e] text-xs font-extrabold">${E(getHuntDayInfo(dKey).dayName)}</span>
+                        </div>
+                        ${sessHtml || '<div class="text-xs text-slate-400 py-3">Aucune séance enregistrée pour cette date.</div>'}
+                    </article>
+                `;
+            }).join('') : `<div class="bg-white rounded-3xl p-5 border-2 border-[#d9d1c1] text-center text-xs text-slate-500">Aucune donnée de battue disponible pour cette sélection.</div>`;
+
+            const titleBadge = mode === 'all'
+                ? `Toutes les battues (${datesToRender.length} jour(s))`
+                : `Jour sélectionné (${fd(targetDate)})`;
+
+            return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carnet de battue – ${E(s.name || 'ACCA MOSSET')} (${E(titleBadge)})</title>
+<script src="https://cdn.tailwindcss.com"><\/script>
+<style>
+body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-serif}
+@media print{
+  .no-print{display:none!important}
+  body{background:#fff!important;padding:0!important}
+  .break-inside-avoid{break-inside:avoid}
+}
+</style>
+</head>
+<body class="p-3 sm:p-6">
+<div class="max-w-3xl mx-auto space-y-4">
+  <div class="no-print bg-[#153b2e] text-white rounded-2xl p-3.5 flex items-center justify-between gap-2 flex-wrap shadow-md">
+    <div>
+      <div class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-200">Aperçu Carnet de battue · ${E(s.seasonLabel || '2026-2027')}</div>
+      <div class="font-display font-extrabold text-base">${E(titleBadge)}</div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-[#c9661e] hover:bg-[#b85d19] text-white text-xs font-extrabold cursor-pointer">🖨️ Imprimer / Enregistrer en PDF</button>
+    </div>
+  </div>
+  ${dayCards}
+</div>
+</body>
+</html>`;
+        }
+
+        function downloadCarnetFicheHtml(mode = 'day', targetDate = D) {
+            const html = buildCarnetFicheHtml(mode, targetDate);
+            const suffix = mode === 'all' ? 'toutes-battues' : `jour-${targetDate}`;
+            triggerDownloadFile(`carnet-de-battue-${suffix}.html`, html, 'text/html;charset=utf-8');
+            const msg = mode === 'all'
+                ? '✓ Fiche Carnet de battue (toutes les battues) téléchargée.'
+                : `✓ Fiche Carnet de battue du ${fd(targetDate)} téléchargée.`;
+            if ($('data-export-msg')) $('data-export-msg').textContent = msg;
+        }
+
+        function printCarnetFicheNow(mode = 'day', targetDate = D) {
+            const html = buildCarnetFicheHtml(mode, targetDate);
+            const win = window.open('', '_blank');
+            if (!win) {
+                downloadCarnetFicheHtml(mode, targetDate);
+                return;
+            }
+            win.document.open();
+            win.document.write(html);
+            win.document.close();
+            win.focus();
+            setTimeout(() => {
+                try { win.print(); } catch (e) {}
+            }, 350);
+        }
+
+        function openCarnetPrintExportModal() {
+            const battuesObj = (s.battues && typeof s.battues === 'object') ? s.battues : {};
+            const availDates = Object.keys(battuesObj).sort().reverse();
+            const selDate = availDates.includes(D) ? D : (availDates[0] || D);
+
+            $('mc').innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h3 class="font-display font-extrabold text-lg text-[#13251e]">📋 Carnet de battue · Impression &amp; Fiche</h3>
+                        <div class="text-xs font-bold text-[#235946]">Choisissez un jour de chasse ou toutes les battues de la saison</div>
+                    </div>
+                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
+                </div>
+                <div class="space-y-3 pt-1 text-xs">
+                    <div>
+                        <label>Jour de chasse à télécharger / imprimer</label>
+                        <select id="carnet-export-date-sel" class="in text-xs font-bold">
+                            ${(availDates.length ? availDates : [selDate]).map(dIso => `<option value="${E(dIso)}" ${dIso === selDate ? 'selected' : ''}>${fd(dIso)} · ${E(getHuntDayInfo(dIso).dayName)}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="sheet-alt space-y-2">
+                        <div class="font-extrabold text-[#153b2e]">🎯 Jour sélectionné uniquement</div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="downloadCarnetFicheHtml('day', $('carnet-export-date-sel').value)" class="btn text-xs py-2 px-2.5 text-center">⬇️ Télécharger fiche jour</button>
+                            <button type="button" onclick="printCarnetFicheNow('day', $('carnet-export-date-sel').value)" class="btn btn-accent text-xs py-2 px-2.5 text-center">🖨️ Imprimer / PDF jour</button>
+                        </div>
+                    </div>
+                    <div class="sheet-alt space-y-2">
+                        <div class="font-extrabold text-[#9a470e]">📚 Totalité des battues enregistrées</div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="downloadCarnetFicheHtml('all', $('carnet-export-date-sel').value)" class="btn btn-soft text-xs py-2 px-2.5 text-center">⬇️ Télécharger tout</button>
+                            <button type="button" onclick="printCarnetFicheNow('all', $('carnet-export-date-sel').value)" class="btn btn-soft text-xs py-2 px-2.5 text-center">🖨️ Imprimer / PDF tout</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            $('modal').classList.remove('hidden');
+        }
+
         function exportEssentialChiefDataFile(scope = 'all') {
             if (scope === 'stats') {
                 const kills = Array.isArray(s.kills) ? s.kills.filter(Boolean) : [];
@@ -6876,22 +7117,29 @@
                 });
                 triggerDownloadFile(`equipe-chasseurs-${D}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
             } else if (scope === 'territoire') {
-                const zonesById = new Map((s.zones || []).map(z => [String(z.id), z.nom || '']));
+                const zones = Array.isArray(s.zones) ? s.zones.filter(Boolean) : [];
                 const postes = Array.isArray(s.postes) ? s.postes.filter(Boolean) : [];
-                const lines = ['Poste;Nom;Zone_principale;Zone_secondaire;Latitude;Longitude'];
-                postes.forEach(p => {
-                    const z1 = zonesById.get(String(p.zoneId || '')) || '';
-                    const z2 = zonesById.get(String(p.zone2Id || '')) || '';
-                    lines.push([
-                        p.numero || '',
-                        p.nom || '',
-                        z1,
-                        z2,
-                        p.lat ?? '',
-                        p.lng ?? ''
-                    ].map(csvEscapeCell).join(';'));
+                const features = [];
+                zones.forEach(z => {
+                    if (Array.isArray(z.pts) && z.pts.length >= 3) {
+                        const ring = [...z.pts.map(pt => [Number(pt[1]), Number(pt[0])]), [Number(z.pts[0][1]), Number(z.pts[0][0])]];
+                        features.push({
+                            type: 'Feature',
+                            properties: { kind: 'zone', id: z.id, nom: z.nom || '', couleur: z.col || '#235946' },
+                            geometry: { type: 'Polygon', coordinates: [ring] }
+                        });
+                    }
                 });
-                triggerDownloadFile(`zones-postes-${D}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
+                postes.forEach(p => {
+                    if (Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng))) {
+                        features.push({
+                            type: 'Feature',
+                            properties: { kind: 'poste', id: p.id, numero: p.numero || '', nom: p.nom || '', zoneId: p.zoneId || '', zone2Id: p.zone2Id || '' },
+                            geometry: { type: 'Point', coordinates: [Number(p.lng), Number(p.lat)] }
+                        });
+                    }
+                });
+                triggerDownloadFile(`zones-postes-${D}.geojson`, JSON.stringify({ type: 'FeatureCollection', features }, null, 2), 'application/geo+json;charset=utf-8');
             } else if (scope === 'carnets') {
                 const lines = ['Date;Seance;Secteur;Chef_de_battue;Debut_traque;Fin_traque;Cloture;Consignes'];
                 const battuesObj = s.battues && typeof s.battues === 'object' ? s.battues : {};
@@ -6920,7 +7168,7 @@
                 exportHunterJsonBackup();
                 return;
             }
-            const msg = `✓ Fichier CSV (${scope}) téléchargé.`;
+            const msg = `✓ Fichier (${scope}) téléchargé.`;
             if ($('data-export-msg')) $('data-export-msg').textContent = msg;
         }
 
@@ -12282,22 +12530,25 @@
                                         <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Exportation CSV (ouvrable sur téléphone) · Espace Chef de battue</div>
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                             <button type="button" onclick="exportStatsByCategoryFile()" class="btn btn-soft text-xs py-2 px-2.5 text-center">
-                                                📊 Exporter stats par catégorie (.csv)
+                                                📊 Stats par catégorie (.csv)
                                             </button>
                                             <button type="button" onclick="exportStatsCombinedFile()" class="btn btn-soft text-xs py-2 px-2.5 text-center">
-                                                🐗 Exporter stats total confondu (.csv)
+                                                🐗 Stats total confondu (.csv)
                                             </button>
                                             <button type="button" onclick="exportEssentialChiefDataFile('stats')" class="btn btn-soft text-xs py-2 px-2.5 text-center">
-                                                🎯 Exporter détail des prélèvements (.csv)
+                                                🎯 Détail des prélèvements (.csv)
                                             </button>
                                             <button type="button" onclick="exportEssentialChiefDataFile('equipe')" class="btn btn-soft text-xs py-2 px-2.5 text-center">
-                                                👥 Exporter équipe &amp; chasseurs (.csv)
+                                                👥 Équipe &amp; chasseurs (.csv)
                                             </button>
                                             <button type="button" onclick="exportEssentialChiefDataFile('territoire')" class="btn btn-soft text-xs py-2 px-2.5 text-center">
-                                                🗺️ Exporter zones &amp; postes (.csv)
+                                                🗺️ Zones &amp; postes (.geojson)
                                             </button>
-                                            <button type="button" onclick="exportEssentialChiefDataFile('carnets')" class="btn btn-soft text-xs py-2 px-2.5 text-center">
-                                                📋 Exporter carnets &amp; séances (.csv)
+                                            <button type="button" onclick="exportSatelliteZonesMapHtml()" class="btn btn-soft text-xs py-2 px-2.5 text-center">
+                                                🛰️ Carte satellite zones &amp; postes (.html)
+                                            </button>
+                                            <button type="button" onclick="openCarnetPrintExportModal()" class="btn btn-soft text-xs py-2 px-2.5 text-center sm:col-span-2">
+                                                📋 Carnet de battue · Fiche / Impression (Jour ou Tout)
                                             </button>
                                         </div>
                                     </div>
