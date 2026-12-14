@@ -6700,36 +6700,146 @@
             const r = new FileReader();
             r.onload = ev => {
                 try {
-                    const parsed = JSON.parse(String(ev.target.result || ''));
-                    if (!parsed || typeof parsed !== 'object') {
-                        alert('Fichier JSON invalide.');
+                    const rawText = String(ev.target.result || '').trim();
+                    if (!rawText) {
+                        alert('Le fichier sélectionné est vide.');
                         return;
                     }
-                    const importedKills = Array.isArray(parsed.kills) ? parsed.kills.filter(Boolean) : [];
-                    if (scope === 'stats') {
-                        if (importedKills.length) {
-                            s.kills = [...(Array.isArray(s.kills) ? s.kills : []), ...importedKills];
+                    let parsed = null;
+                    let isJson = false;
+                    if (rawText.startsWith('{') || rawText.startsWith('[')) {
+                        parsed = JSON.parse(rawText);
+                        isJson = true;
+                    }
+                    const rows = !isJson ? parseDelimitedStatsRows(rawText) : [];
+
+                    if (scope === 'equipe') {
+                        if (isJson) {
+                            const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.hunters) ? parsed.hunters : []);
+                            if (!list.length) {
+                                alert('Aucun chasseur trouvé dans ce fichier.');
+                                return;
+                            }
+                            s.hunters = list.filter(Boolean);
+                        } else {
+                            if (!rows.length) {
+                                alert('Aucune ligne de chasseur trouvée dans ce fichier.');
+                                return;
+                            }
+                            s.hunters = rows.map((cols, idx) => {
+                                const prenom = cols[0] || '';
+                                const nom = cols[1] || '';
+                                const role = cols[2] || 'Posté';
+                                const telephone = cols[3] || '';
+                                const permis = cols[4] || '';
+                                const identifiant = cols[5] || `${stripAccents(prenom)}.${stripAccents(nom)}`.replace(/^\.+|\.+$/g, '') || `chasseur_${idx + 1}`;
+                                const pin = cols[6] || String(1000 + ((idx * 137) % 8999));
+                                return {
+                                    id: 'h_imp_' + Date.now() + '_' + idx,
+                                    prenom,
+                                    nom,
+                                    role,
+                                    telephone,
+                                    permis,
+                                    identifiant,
+                                    pin,
+                                    present: false
+                                };
+                            }).filter(x => x.prenom || x.nom || x.identifiant);
                         }
-                        if (typeof parsed.boarSeasonTotal === 'number') {
-                            s.boarSeasonTotal = parsed.boarSeasonTotal;
-                        }
-                        if (Array.isArray(parsed.tags)) {
-                            s.tags = parsed.tags.filter(Boolean);
-                        }
-                    } else if (scope === 'equipe') {
-                        if (Array.isArray(parsed.hunters)) s.hunters = parsed.hunters.filter(Boolean);
                     } else if (scope === 'territoire') {
-                        if (Array.isArray(parsed.zones)) s.zones = parsed.zones.filter(Boolean);
-                        if (Array.isArray(parsed.postes)) s.postes = parsed.postes.filter(Boolean);
-                        if (Array.isArray(parsed.mossetPts) && parsed.mossetPts.length >= 3) s.mossetPts = parsed.mossetPts;
-                    } else if (scope === 'carnets') {
-                        if (parsed.battues && typeof parsed.battues === 'object') {
-                            s.battues = { ...(s.battues || {}), ...parsed.battues };
+                        if (isJson) {
+                            if (Array.isArray(parsed?.zones)) s.zones = parsed.zones.filter(Boolean);
+                            if (Array.isArray(parsed?.postes)) s.postes = parsed.postes.filter(Boolean);
+                            if (Array.isArray(parsed?.mossetPts) && parsed.mossetPts.length >= 3) s.mossetPts = parsed.mossetPts;
+                            if (!Array.isArray(parsed?.zones) && !Array.isArray(parsed?.postes) && Array.isArray(parsed)) {
+                                s.postes = parsed.filter(Boolean);
+                            }
+                        } else {
+                            if (!rows.length) {
+                                alert('Aucune ligne de poste ou zone trouvée dans ce fichier.');
+                                return;
+                            }
+                            const addedPostes = [];
+                            rows.forEach((cols, idx) => {
+                                const numero = cols[0] || `Poste N°${idx + 1}`;
+                                const nom = cols[1] || '';
+                                const zoneNom = cols[2] || '';
+                                const lat = parseFloat(String(cols[3] || '').replace(',', '.'));
+                                const lng = parseFloat(String(cols[4] || '').replace(',', '.'));
+                                if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+                                let zObj = (s.zones || []).find(z => stripAccents(z.nom) === stripAccents(zoneNom));
+                                if (zoneNom && !zObj) {
+                                    zObj = {
+                                        id: 'z_imp_' + Date.now() + '_' + idx,
+                                        nom: zoneNom,
+                                        col: '#235946',
+                                        pts: []
+                                    };
+                                    s.zones.push(zObj);
+                                }
+                                addedPostes.push({
+                                    id: 'm_imp_' + Date.now() + '_' + idx,
+                                    numero,
+                                    nom,
+                                    lat,
+                                    lng,
+                                    zoneId: zObj ? zObj.id : '',
+                                    zone2Id: '',
+                                    zoneIds: zObj ? [zObj.id] : [],
+                                    notes: '',
+                                    photo: ''
+                                });
+                            });
+                            if (!addedPostes.length) {
+                                alert('Coordonnées GPS (latitude / longitude) manquantes ou invalides dans ce fichier.');
+                                return;
+                            }
+                            s.postes = [...(s.postes || []), ...addedPostes];
                         }
-                        if (importedKills.length) {
-                            s.kills = [...(Array.isArray(s.kills) ? s.kills : []), ...importedKills];
+                    } else if (scope === 'carnets') {
+                        if (isJson) {
+                            const importedKills = Array.isArray(parsed?.kills) ? parsed.kills.filter(Boolean) : [];
+                            if (parsed?.battues && typeof parsed.battues === 'object') {
+                                s.battues = { ...(s.battues || {}), ...parsed.battues };
+                            }
+                            if (importedKills.length) {
+                                s.kills = [...(Array.isArray(s.kills) ? s.kills : []), ...importedKills];
+                            }
+                        } else {
+                            if (!rows.length) {
+                                alert('Aucune ligne de carnet ou séance trouvée dans ce fichier.');
+                                return;
+                            }
+                            if (!s.battues || typeof s.battues !== 'object') s.battues = {};
+                            rows.forEach(cols => {
+                                const dIso = /^\d{4}-\d{2}-\d{2}$/.test((cols[0] || '').trim()) ? cols[0].trim() : D;
+                                const sn = (String(cols[1] || '1').trim() === '2') ? '2' : '1';
+                                const secteur = cols[2] || '';
+                                const chefBattue = cols[3] || '';
+                                const consignes = cols[4] || s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
+                                if (!s.battues[dIso]) {
+                                    s.battues[dIso] = { activeSession: sn, sessions: {} };
+                                }
+                                if (!s.battues[dIso].sessions || typeof s.battues[dIso].sessions !== 'object') {
+                                    s.battues[dIso].sessions = {};
+                                }
+                                const prevSess = s.battues[dIso].sessions[sn] || {};
+                                s.battues[dIso].sessions[sn] = {
+                                    ...prevSess,
+                                    secteur: secteur || prevSess.secteur || '',
+                                    chefBattue: chefBattue || prevSess.chefBattue || '',
+                                    consignes: consignes || prevSess.consignes || '',
+                                    as: prevSess.as || {},
+                                    trackers: prevSess.trackers || []
+                                };
+                            });
                         }
                     } else {
+                        if (!isJson) {
+                            alert('La sauvegarde complète attend un fichier JSON.');
+                            return;
+                        }
                         const nextState = normalizeImportedBackup(parsed);
                         if (!nextState) {
                             alert('Données essentielles invalides.');
@@ -6737,6 +6847,7 @@
                         }
                         s = nextState;
                     }
+
                     saveState();
                     renderLoginSelect();
                     syncMapLayers();
@@ -6746,7 +6857,7 @@
                     if ($('json-import-msg')) $('json-import-msg').textContent = doneMsg;
                     alert(doneMsg);
                 } catch (err) {
-                    alert('Format JSON non reconnu pour cet import.');
+                    alert('Impossible de lire ce fichier (formats acceptés : CSV, TXT ou JSON).');
                 }
                 if (inp) inp.value = '';
             };
@@ -11566,16 +11677,16 @@
                                                 <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" class="hidden" onchange="importStatsFile(this,'combined')">
                                             </label>
                                             <label class="btn btn-soft text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case">
-                                                👥 Équipe &amp; chasseurs (.json)
-                                                <input type="file" accept=".json,application/json" class="hidden" onchange="importEssentialChiefDataFile(this,'equipe')">
+                                                👥 Équipe &amp; chasseurs
+                                                <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" class="hidden" onchange="importEssentialChiefDataFile(this,'equipe')">
                                             </label>
                                             <label class="btn btn-soft text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case">
-                                                🗺️ Zones &amp; postes (.json)
-                                                <input type="file" accept=".json,application/json" class="hidden" onchange="importEssentialChiefDataFile(this,'territoire')">
+                                                🗺️ Zones &amp; postes
+                                                <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" class="hidden" onchange="importEssentialChiefDataFile(this,'territoire')">
                                             </label>
                                             <label class="btn btn-soft text-xs py-2 px-2.5 text-center cursor-pointer !m-0 !normal-case sm:col-span-2">
-                                                📋 Carnets &amp; séances de battue (.json)
-                                                <input type="file" accept=".json,application/json" class="hidden" onchange="importEssentialChiefDataFile(this,'carnets')">
+                                                📋 Carnets &amp; séances de battue
+                                                <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" class="hidden" onchange="importEssentialChiefDataFile(this,'carnets')">
                                             </label>
                                         </div>
                                     </div>
