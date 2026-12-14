@@ -7994,6 +7994,16 @@
             $('modal').classList.remove('hidden');
         }
 
+        function getPresentHuntersForAssign(curHid = '') {
+            const all = s.hunters || [];
+            const present = all.filter(h => isHunterPresentForDate(h, D, SESS));
+            if (curHid && !present.some(h => String(h.id) === String(curHid))) {
+                const curH = all.find(h => String(h.id) === String(curHid));
+                if (curH) return [curH, ...present];
+            }
+            return present;
+        }
+
         function openPostInfoModal(pid) {
             const p = (s.postes || []).find(x => String(x.id) === String(pid));
             if (!p) return;
@@ -8010,8 +8020,20 @@
                     </div>
                     <button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
                 </div>
-                <div class="sheet-alt space-y-1 text-xs">
+                <div class="sheet-alt space-y-1.5 text-xs">
                     <div><b>Chasseur affecté :</b> ${h ? E(hn(h)) : 'Libre'}</div>
+                    ${isChiefAuthenticated() ? (() => {
+                        const presList = getPresentHuntersForAssign(hid || '');
+                        return `<div class="pt-1">
+                            <label class="!mt-0 !mb-1">Affecter un chasseur présent (${presList.length})</label>
+                            <select class="in text-xs py-1.5 font-bold" onchange="ChiefConsole.assignPost('${E(p.id)}',this.value);openPostInfoModal('${E(p.id)}')">
+                                <option value="">— Libre —</option>
+                                ${presList.length
+                                    ? presList.map(ch => `<option value="${E(ch.id)}" ${String(ch.id) === String(hid || '') ? 'selected' : ''}>${E(hn(ch))} (${E(ch.role || 'Posté')})</option>`).join('')
+                                    : '<option value="" disabled>Aucun chasseur coché présent</option>'}
+                            </select>
+                        </div>`;
+                    })() : ''}
                     <div><b>Zone(s) :</b> ${zList.length ? E(zList.join(' / ')) : 'Non précisée'}</div>
                     ${p.notes ? `<div><b>Consignes du poste :</b> ${E(p.notes)}</div>` : ''}
                     ${p.consignes ? `<div><b>Repère / note :</b> ${E(p.consignes)}</div>` : ''}
@@ -8647,6 +8669,17 @@
             openKillModal(myPost.id, me.id, true, true);
         }
 
+        function openHunterKillDeclaration() {
+            const me = getCurrentHunter();
+            if (!me) {
+                alert('Connectez-vous pour déclarer un prélèvement.');
+                return;
+            }
+            const sd = getSessionData(D, SESS);
+            const myPost = getMyTodayPost(me.id, sd);
+            openKillModal(myPost ? myPost.id : '', me.id, Boolean(myPost), true);
+        }
+
         function openKillModal(prePid = '', preHid = '', lockPost = false, lockHunter = false) {
             photoData = '';
             $('mc').innerHTML = `<div class="flex items-center justify-between"><h3 class="font-display font-extrabold text-base">Déclarer un prélèvement</h3><button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>` + renderKillFormHtml('m_', prePid, preHid, lockPost, lockHunter);
@@ -8758,7 +8791,7 @@
                             <input id="mt-post-num" class="in !py-1.5 !px-2 !text-xs text-slate-900" value="${E('Poste N°' + ((s.postes || []).length + 1))}" placeholder="N° poste">
                             <select id="mt-post-h" class="in !py-1.5 !px-2 !text-xs text-slate-900">
                                 <option value="">— Chasseur (libre) —</option>
-                                ${(presentHunters.length ? presentHunters : (s.hunters || [])).map(h => `<option value="${E(h.id)}">${E(hn(h))}</option>`).join('')}
+                                ${presentHunters.length ? presentHunters.map(h => `<option value="${E(h.id)}">${E(hn(h))}</option>`).join('') : '<option value="" disabled>Aucun chasseur coché présent</option>'}
                             </select>
                         </div>
                     </div>`;
@@ -9428,12 +9461,19 @@
                 if (!hid) return;
                 if (obj.consignesAck[hid]) delete obj.consignesAck[hid];
                 else {
-                    const h = (s.hunters || []).find(x => String(x.id) === String(hid));
+                    const hIdx = (s.hunters || []).findIndex(x => String(x.id) === String(hid));
+                    const h = hIdx !== -1 ? s.hunters[hIdx] : null;
                     obj.consignesAck[hid] = {
                         at: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
-                        by: h ? hn(h) : (loggedHunterName || 'Chef')
+                        by: h ? hn(h) : (loggedHunterName || 'Chef'),
+                        signed: true
                     };
+                    if (hIdx !== -1) {
+                        const prev = (s.hunters[hIdx].presentByDate && typeof s.hunters[hIdx].presentByDate === 'object') ? s.hunters[hIdx].presentByDate : {};
+                        s.hunters[hIdx] = { ...s.hunters[hIdx], present: true, presentByDate: { ...prev, [D]: true } };
+                    }
                 }
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
                 saveState();
                 render();
             }
@@ -9684,24 +9724,43 @@
                 const idx = (s.hunters || []).findIndex(h => String(h.id) === String(hid));
                 if (idx === -1) return;
                 const cur = isHunterPresentForDate(s.hunters[idx], D, SESS);
+                const nextPres = !cur;
                 const prev = (s.hunters[idx].presentByDate && typeof s.hunters[idx].presentByDate === 'object') ? s.hunters[idx].presentByDate : {};
-                s.hunters[idx] = { ...s.hunters[idx], present: !cur, presentByDate: { ...prev, [D]: !cur } };
-                if (cur) {
-                    const obj = sess();
+                s.hunters[idx] = { ...s.hunters[idx], present: nextPres, presentByDate: { ...prev, [D]: nextPres } };
+                const obj = sess();
+                if (!obj.consignesAck || typeof obj.consignesAck !== 'object') obj.consignesAck = {};
+                if (!obj.consignesSent || typeof obj.consignesSent !== 'object') obj.consignesSent = {};
+                if (!nextPres) {
                     for (const k in obj.as) if (String(obj.as[k]) === String(hid)) delete obj.as[k];
+                    delete obj.consignesAck[hid];
+                    delete obj.consignesSent[hid];
+                } else {
+                    const at = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                    obj.consignesSent[hid] = obj.consignesSent[hid] || at;
                 }
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
                 saveState();
                 render();
             }
 
             function setAllPresence(val) {
                 const obj = sess();
+                if (!obj.consignesAck || typeof obj.consignesAck !== 'object') obj.consignesAck = {};
+                if (!obj.consignesSent || typeof obj.consignesSent !== 'object') obj.consignesSent = {};
+                const at = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
                 (s.hunters || []).forEach(h => {
                     const prev = (h.presentByDate && typeof h.presentByDate === 'object') ? h.presentByDate : {};
                     h.present = !!val;
                     h.presentByDate = { ...prev, [D]: !!val };
-                    if (!val) for (const k in obj.as) if (String(obj.as[k]) === String(h.id)) delete obj.as[k];
+                    if (!val) {
+                        for (const k in obj.as) if (String(obj.as[k]) === String(h.id)) delete obj.as[k];
+                        delete obj.consignesAck[h.id];
+                        delete obj.consignesSent[h.id];
+                    } else {
+                        obj.consignesSent[h.id] = obj.consignesSent[h.id] || at;
+                    }
                 });
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
                 saveState();
                 render();
             }
@@ -9928,6 +9987,30 @@
                                 </div>
                                 <div><label>Secteur / traque</label><input class="in" value="${E(obj.secteur || '')}" oninput="ChiefConsole.sess().secteur=this.value;saveState()"></div>
                             </div>
+                            ${obj.zoneId ? (() => {
+                                const zonePosts = (s.postes || []).filter(p => posteZones(p).map(String).includes(String(obj.zoneId)));
+                                const presentList = getPresentHuntersForAssign('');
+                                return `<div class="p-2.5 rounded-2xl bg-[#f4f0e6] border border-[#d9d1c1] space-y-2">
+                                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                                        <div class="text-xs font-extrabold text-[#153b2e]">📍 Postes de la zone « ${E(zoneLabel)} » (${zonePosts.length})</div>
+                                        <span class="text-[11px] font-bold text-[#235946]">${presentList.length} chasseur(s) présent(s)</span>
+                                    </div>
+                                    ${!presentList.length ? `<div class="text-[11px] font-bold text-[#b85d19] bg-amber-50 border border-amber-200 rounded-xl p-2">Aucun chasseur n’est encore coché présent aujourd’hui. Cochez les présents dans l’onglet Équipe pour les affecter aux postes.</div>` : ''}
+                                    ${zonePosts.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto">
+                                        ${zonePosts.map(p => {
+                                            const curHid = (obj.as || {})[p.id] || '';
+                                            const opts = getPresentHuntersForAssign(curHid);
+                                            return `<div class="p-2 rounded-xl bg-white border border-[#d9d1c1] space-y-1">
+                                                <div class="text-xs font-extrabold text-[#13251e] truncate">${E(p.numero)}${p.nom ? ' · ' + E(p.nom) : ''}</div>
+                                                <select class="in !py-1 !px-2 text-xs font-bold" onchange="ChiefConsole.assignPost('${E(p.id)}',this.value)">
+                                                    <option value="">— Libre —</option>
+                                                    ${opts.map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))} (${E(h.role || 'Posté')})</option>`).join('')}
+                                                </select>
+                                            </div>`;
+                                        }).join('')}
+                                    </div>` : '<div class="text-xs text-slate-500">Aucun poste rattaché à cette zone.</div>'}
+                                </div>`;
+                            })() : ''}
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <div><label>Chef de battue</label><input id="c-chef" class="in" value="${E(obj.chefBattue || loggedHunterName || '')}" placeholder="Nom du chef de battue"></div>
                                 <div><label>Secrétaire / adjoint</label><input id="c-sec" class="in" value="${E(obj.secretaireBattue || '')}" placeholder="Optionnel"></div>
@@ -10162,7 +10245,12 @@
                                             </div>
                                             <select class="in text-xs py-1" onchange="ChiefConsole.assignPost('${E(p.id)}',this.value)">
                                                 <option value="">— Libre —</option>
-                                                ${(s.hunters || []).map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))} (${E(h.role || 'Posté')})</option>`).join('')}
+                                                ${(() => {
+                                                    const presOpts = getPresentHuntersForAssign(curHid);
+                                                    return presOpts.length
+                                                        ? presOpts.map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))} (${E(h.role || 'Posté')})</option>`).join('')
+                                                        : '<option value="" disabled>Aucun chasseur coché présent</option>';
+                                                })()}
                                             </select>
                                         </div>`;
                                     }).join('')}
@@ -11627,6 +11715,18 @@ return {
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- Actions rapides Chasseur : Déclarer un prélèvement + Émargement -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                                <button type="button" onclick="openHunterKillDeclaration()" class="btn btn-accent w-full py-2.5 px-3 text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md">
+                                    <span>🎯</span>
+                                    <span>Déclarer un prélèvement</span>
+                                </button>
+                                <button type="button" onclick="subTabs.action='sec';go('action')" class="btn w-full py-2.5 px-3 text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md" style="background:${ack ? 'linear-gradient(135deg,#153b2e,#235946)' : 'linear-gradient(135deg,#991b1b,#dc2626)'}">
+                                    <span>✍️</span>
+                                    <span>${ack ? 'Émargement validé ✓' : 'Émarger les consignes'}</span>
+                                </button>
+                            </div>
                         ` : ''}
                     </div>
 
@@ -11757,9 +11857,13 @@ return {
                                     <div class="font-display font-extrabold text-base text-[#13251e]">🛡️ Sécurité &amp; Consignes de battue</div>
                                     <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
                                 </div>
-                                <div class="p-3 rounded-2xl bg-[#fff8f8] border-2 border-red-200 space-y-1">
+                                <div class="p-3 rounded-2xl bg-[#fff8f8] border-2 border-red-200 space-y-2">
                                     <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b91c1c]">⚠️ Consignes du chef de battue</div>
                                     <div class="text-xs font-extrabold text-[#13251e] whitespace-pre-wrap">${E(safetyText)}</div>
+                                    ${me ? `<div class="pt-1.5 border-t border-red-200 flex items-center justify-between gap-2 flex-wrap">
+                                        <span class="text-xs font-extrabold ${ack ? 'text-[#153b2e]' : 'text-[#b91c1c]'}">${ack ? `✓ Émargé (${E(ack.at || '')})` : '✍️ Émargement en attente'}</span>
+                                        <button type="button" onclick="signSafetyFromHunterApp()" class="btn text-xs py-1.5 px-3" style="background:${ack ? '#153b2e' : '#dc2626'}">${ack ? '✓ Consignes signées' : '✍️ Émarger maintenant'}</button>
+                                    </div>` : ''}
                                 </div>
                                 <div class="sheet-alt space-y-1 text-xs">
                                     <div class="font-extrabold text-[#153b2e]">📌 Règles &amp; avis ACCA</div>
