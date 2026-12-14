@@ -117,6 +117,70 @@
             color: #fff;
             box-shadow: 0 2px 8px rgba(19, 37, 30, 0.22);
         }
+        .home-mega-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        @media (min-width: 640px) {
+            .home-mega-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+        .home-mega-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            min-height: 76px;
+            padding: 12px 10px;
+            border-radius: 20px;
+            background: var(--surface-alt);
+            border: 2px solid var(--border);
+            color: var(--ink);
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            font-weight: 800;
+            font-size: 13.5px;
+            line-height: 1.2;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 3px 0 rgba(19, 37, 30, 0.08);
+            transition: transform .14s ease, box-shadow .14s ease, background .14s ease, border-color .14s ease, color .14s ease;
+        }
+        .home-mega-tab:hover {
+            transform: translateY(-2px);
+            border-color: var(--forest-mid);
+        }
+        .home-mega-tab:active {
+            transform: translateY(1px) scale(.98);
+        }
+        .home-mega-tab .mega-ico {
+            font-size: 23px;
+            line-height: 1;
+        }
+        .home-mega-tab .mega-sub {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .02em;
+            opacity: .78;
+        }
+        .home-mega-tab.is-active {
+            background: linear-gradient(145deg, var(--forest) 0%, var(--forest-mid) 100%);
+            border-color: var(--forest);
+            color: #ffffff;
+            box-shadow: 0 7px 18px rgba(19, 37, 30, 0.25), 0 0 0 3px rgba(35, 89, 70, 0.16);
+            transform: translateY(-2px);
+        }
+        .home-mega-tab.is-active .mega-sub {
+            color: #d1fae5;
+            opacity: 1;
+        }
+        .home-mega-tab.tab-amber.is-active {
+            background: linear-gradient(145deg, #9a470e 0%, #c9661e 100%);
+            border-color: #9a470e;
+            box-shadow: 0 7px 18px rgba(154, 71, 14, 0.28), 0 0 0 3px rgba(201, 102, 30, 0.18);
+        }
         .in {
             width: 100%;
             border: 1.5px solid var(--border);
@@ -10934,11 +10998,27 @@ return {
                         <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${isMePresent ? 'bg-emerald-100 text-[#153b2e]' : 'bg-amber-100 text-[#9a470e]'}">${isMePresent ? '✓ Présent' : 'En attente'}</span>
                     </div>
 
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-[var(--surface-alt)] border-[1.5px] border-[var(--border)] rounded-2xl">
-                        <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="seg-btn ${homeInteractiveMode==='overview' ? 'active' : ''}">⚡ Essentiel</button>
-                        <button type="button" onclick="homeInteractiveMode='meteo';renderAll()" class="seg-btn ${homeInteractiveMode==='meteo' ? 'active' : ''}">🌤️ Météo</button>
-                        <button type="button" onclick="homeInteractiveMode='battue';renderAll()" class="seg-btn ${homeInteractiveMode==='battue' ? 'active' : ''}">🐗 Battue &amp; Bagues</button>
-                        <button type="button" onclick="homeInteractiveMode='historique';renderAll()" class="seg-btn ${homeInteractiveMode==='historique' ? 'active' : ''}">📜 Historique</button>
+                    <div class="home-mega-grid">
+                        <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="home-mega-tab ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
+                            <span class="mega-ico">⚡</span>
+                            <span>Essentiel</span>
+                            <span class="mega-sub">Jour &amp; postes</span>
+                        </button>
+                        <button type="button" onclick="homeInteractiveMode='meteo';renderAll()" class="home-mega-tab tab-amber ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
+                            <span class="mega-ico">🌤️</span>
+                            <span>Météo</span>
+                            <span class="mega-sub">Vent &amp; prévisions</span>
+                        </button>
+                        <button type="button" onclick="homeInteractiveMode='battue';renderAll()" class="home-mega-tab ${homeInteractiveMode==='battue' ? 'is-active' : ''}">
+                            <span class="mega-ico">🐗</span>
+                            <span>Battue &amp; Bagues</span>
+                            <span class="mega-sub">ACCA &amp; ONF</span>
+                        </button>
+                        <button type="button" onclick="homeInteractiveMode='historique';renderAll()" class="home-mega-tab tab-amber ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
+                            <span class="mega-ico">📜</span>
+                            <span>Historique</span>
+                            <span class="mega-sub">Dernière battue</span>
+                        </button>
                     </div>
 
                     ${homeInteractiveMode === 'overview' ? `
