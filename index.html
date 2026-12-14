@@ -6404,9 +6404,11 @@
 
         
         function saveChiefAccountById(hid) {
-            const idx = (s.hunters || []).findIndex(h => String(h.id) === String(hid));
-            if (idx === -1) return;
-            const curH = s.hunters[idx];
+            const presetMap = {
+                'preset_chef_mosset': { prenom: 'Chef de battue', nom: 'Mosset', identifiant: 'chef.mosset', role: 'Chef de battue' },
+                'preset_remi_jacoby': { prenom: 'Rémy', nom: 'JACOBI', identifiant: 'remi.jacoby', role: 'Chef de battue' },
+                'preset_damien_jacoby': { prenom: 'Damien', nom: 'JACOBI', identifiant: 'damien.jacoby', role: 'Chef de battue' }
+            };
             const prenom = ($('chief-edit-pre-' + hid)?.value || '').trim();
             const nom = ($('chief-edit-nom-' + hid)?.value || '').trim();
             const identifiant = ($('chief-edit-id-' + hid)?.value || '').trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '.').replace(/^\.+|\.+$/g, '');
@@ -6420,6 +6422,28 @@
                 return;
             }
 
+            if (!Array.isArray(s.hunters)) s.hunters = [];
+            let idx = s.hunters.findIndex(h => String(h.id) === String(hid));
+            if (idx === -1 && presetMap[hid]) {
+                const basePreset = presetMap[hid];
+                idx = s.hunters.findIndex(h => stripAccents(getHunterLoginId(h)) === stripAccents(identifiant || basePreset.identifiant));
+                if (idx === -1) {
+                    s.hunters.push({
+                        id: 'h_chef_' + hid + '_' + Date.now(),
+                        prenom: prenom || basePreset.prenom,
+                        nom: nom || basePreset.nom,
+                        identifiant: identifiant || basePreset.identifiant,
+                        telephone,
+                        email,
+                        role,
+                        present: false
+                    });
+                    idx = s.hunters.length - 1;
+                }
+            }
+            if (idx === -1) return;
+
+            const curH = s.hunters[idx];
             const prevFull = hn(curH);
             s.hunters[idx] = {
                 ...curH,
@@ -6437,6 +6461,20 @@
                 }
             }
 
+            if (presetMap[hid]) {
+                if (!s.chiefPresetOverrides || typeof s.chiefPresetOverrides !== 'object') s.chiefPresetOverrides = {};
+                const pKey = presetMap[hid].identifiant;
+                s.chiefPresetOverrides[pKey] = {
+                    prenom: s.hunters[idx].prenom,
+                    nom: s.hunters[idx].nom,
+                    identifiant: s.hunters[idx].identifiant,
+                    telephone: s.hunters[idx].telephone,
+                    email: s.hunters[idx].email,
+                    role: s.hunters[idx].role,
+                    ...(secretVal ? { password: secretVal, ...(/^\d{4,10}$/.test(secretVal) ? { pin: secretVal } : {}) } : {})
+                };
+            }
+
             const newFull = hn(s.hunters[idx]);
             if (prevFull && newFull && prevFull !== newFull && s.battues && typeof s.battues === 'object') {
                 Object.values(s.battues).forEach(dayRec => {
@@ -6450,7 +6488,7 @@
                 });
             }
 
-            if (String(curH.id) === String(loggedHunterId)) {
+            if (String(curH.id) === String(loggedHunterId) || stripAccents(getHunterLoginId(curH)) === loggedHunterLogin) {
                 persistHunterSession(s.hunters[idx]);
             }
             saveState();
@@ -11833,18 +11871,49 @@
                                 <div class="pt-3 space-y-2.5">
                                     <div class="text-[11px] text-slate-500">Toutes les personnes pouvant s’identifier en tant que Chef de battue pour ouvrir l’application :</div>
                                     ${(() => {
-                                        const chiefAccounts = (s.hunters || []).filter(h => stripAccents(h.role || '').includes('chef'));
-                                        if (!chiefAccounts.length) {
+                                        const presetChiefs = [
+                                            { id: 'preset_chef_mosset', prenom: 'Chef de battue', nom: 'Mosset', identifiant: 'chef.mosset', role: 'Chef de battue', isPreset: true },
+                                            { id: 'preset_remi_jacoby', prenom: 'Rémy', nom: 'JACOBI', identifiant: 'remi.jacoby', role: 'Chef de battue', isPreset: true },
+                                            { id: 'preset_damien_jacoby', prenom: 'Damien', nom: 'JACOBI', identifiant: 'damien.jacoby', role: 'Chef de battue', isPreset: true }
+                                        ];
+                                        const registeredChiefs = (s.hunters || []).filter(h => stripAccents(h.role || '').includes('chef'));
+                                        const byLogin = new Map();
+                                        presetChiefs.forEach(pc => {
+                                            const ov = (s.chiefPresetOverrides && s.chiefPresetOverrides[pc.identifiant]) || {};
+                                            byLogin.set(stripAccents(pc.identifiant), {
+                                                ...pc,
+                                                ...ov,
+                                                id: pc.id,
+                                                identifiant: ov.identifiant || pc.identifiant,
+                                                isPreset: true
+                                            });
+                                        });
+                                        registeredChiefs.forEach(rc => {
+                                            const lid = getHunterLoginId(rc) || String(rc.id);
+                                            const key = stripAccents(lid);
+                                            const prev = byLogin.get(key) || {};
+                                            byLogin.set(key, {
+                                                ...prev,
+                                                ...rc,
+                                                identifiant: lid,
+                                                isPreset: Boolean(prev.isPreset)
+                                            });
+                                        });
+                                        const allChiefAccounts = Array.from(byLogin.values());
+                                        if (!allChiefAccounts.length) {
                                             return '<div class="text-xs text-slate-400">Aucun compte Chef de battue trouvé.</div>';
                                         }
-                                        return chiefAccounts.map(ca => {
+                                        return allChiefAccounts.map(ca => {
                                             const cid = String(ca.id);
                                             const curSecret = String(ca.password || getHunterPin(ca) || '');
                                             return `
                                                 <div class="sheet-alt space-y-2 text-xs">
-                                                    <div class="flex items-center justify-between gap-2">
+                                                    <div class="flex items-center justify-between gap-2 flex-wrap">
                                                         <div class="font-extrabold text-[#153b2e]">👤 ${E(hn(ca) || ca.identifiant || 'Chef de battue')}</div>
-                                                        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-[#9a470e] text-[10px] font-extrabold">${E(ca.role || 'Chef de battue')}</span>
+                                                        <div class="flex items-center gap-1">
+                                                            ${ca.isPreset ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-[#153b2e] text-[10px] font-extrabold">Pré-enregistré connexion</span>' : ''}
+                                                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-[#9a470e] text-[10px] font-extrabold">${E(ca.role || 'Chef de battue')}</span>
+                                                        </div>
                                                     </div>
                                                     <div class="grid grid-cols-2 gap-1.5">
                                                         <div>
