@@ -11585,9 +11585,12 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 return sessionHasRealActivity(d, '1') || sessionHasRealActivity(d, '2');
             }
 
-            function deleteBattueHistory(d) {
+            function deleteBattueHistory(d, ev) {
+                if (ev && ev.stopPropagation) ev.stopPropagation();
+                if (ev && ev.preventDefault) ev.preventDefault();
                 if (!d) return;
-                if (!confirm(`Supprimer l’historique de battue du ${fd(d)} ?`)) return;
+                if (!window.confirm(`Supprimer l’historique de battue du ${fd(d)} ?`)) return;
+                _suppressRemoteEchoUntil = Date.now() + 5000;
                 const dKey = String(d);
                 if (s.battues && Object.prototype.hasOwnProperty.call(s.battues, dKey)) {
                     delete s.battues[dKey];
@@ -11706,14 +11709,16 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 render();
             }
 
-            function setBoarSeasonManual(nextVal) {
+            function setBoarSeasonManual(nextVal, opts = {}) {
                 const parsed = Math.max(0, parseInt(nextVal, 10) || 0);
                 s.boarSeasonTotal = parsed;
                 s.boarManualOverride = parsed;
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
                 saveState({ immediate: true });
-                if (typeof renderAll === 'function') renderAll();
-                render();
+                if (!opts.skipRender) {
+                    if (typeof renderAll === 'function') renderAll();
+                    render();
+                }
             }
 
             function adjustBoar(d) {
@@ -12018,7 +12023,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                     </div>
                                     <div class="text-[10px] font-bold text-[#235946] mt-0.5">${isExpanded ? '▲ Masquer le résumé' : '▼ Aperçu &amp; résumé'}</div>
                                 </button>
-                                <button type="button" onclick="ChiefConsole.deleteHistoSession('${E(d)}','${E(sn)}')" class="btn btn-danger text-[10px] py-1 px-2 shrink-0">🗑️ Suppr.</button>
+                                <button type="button" onclick="ChiefConsole.deleteHistoSession('${E(d)}','${E(sn)}',event)" class="btn btn-danger text-[10px] py-1 px-2 shrink-0">🗑️ Suppr.</button>
                             </div>
 
                             ${isExpanded ? `
@@ -12437,7 +12442,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <button type="button" onclick="ChiefConsole.adjustBoar(-1)" class="btn btn-soft px-3 py-1.5">−1</button>
-                                    <input type="number" min="0" aria-label="Nombre de sangliers de la saison" value="${boarCount}" onchange="ChiefConsole.setBoarSeasonManual(this.value)" class="flex-1 text-center font-display text-2xl font-extrabold text-[#153b2e] bg-[#f9f6ef] border-2 border-[#d9d1c1] rounded-xl py-1 px-2">
+                                    <input id="c-boar-season-input" type="number" min="0" aria-label="Nombre de sangliers de la saison" value="${boarCount}" oninput="ChiefConsole.setBoarSeasonManual(this.value, { skipRender: true })" onchange="ChiefConsole.setBoarSeasonManual(this.value)" class="flex-1 text-center font-display text-2xl font-extrabold text-[#153b2e] bg-[#f9f6ef] border-2 border-[#d9d1c1] rounded-xl py-1 px-2">
                                     <button type="button" onclick="ChiefConsole.adjustBoar(1)" class="btn px-3 py-1.5">+1</button>
                                 </div>
                             </div>
@@ -12508,7 +12513,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                     </div>
                                     <div class="text-[10px] font-bold text-[#235946] mt-0.5">${isExpanded ? '▲ Masquer le résumé' : '▼ Appuyer pour le résumé'}</div>
                                 </button>
-                                <button type="button" onclick="ChiefConsole.deleteHistoSession('${E(d)}','${E(sn)}')" class="btn btn-danger text-[10px] py-1 px-2 shrink-0">🗑️ Suppr.</button>
+                                <button type="button" onclick="ChiefConsole.deleteHistoSession('${E(d)}','${E(sn)}',event)" class="btn btn-danger text-[10px] py-1 px-2 shrink-0">🗑️ Suppr.</button>
                             </div>
 
                             ${isExpanded ? `
@@ -13132,9 +13137,12 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 render();
             }
 
-            function deleteHistoSession(d, sn) {
+            function deleteHistoSession(d, sn, ev) {
+                if (ev && ev.stopPropagation) ev.stopPropagation();
+                if (ev && ev.preventDefault) ev.preventDefault();
                 const lbl = sn === '2' ? 'Après-midi' : 'Matin';
-                if (!confirm(`Supprimer la séance ${lbl} du ${fd(d)} ?`)) return;
+                if (!window.confirm(`Supprimer la séance ${lbl} du ${fd(d)} ?`)) return;
+                _suppressRemoteEchoUntil = Date.now() + 5000;
                 if (s.battues && s.battues[d] && s.battues[d].sessions) {
                     delete s.battues[d].sessions[sn];
                     const rem1 = s.battues[d].sessions['1'];
