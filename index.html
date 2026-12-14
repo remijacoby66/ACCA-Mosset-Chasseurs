@@ -11874,18 +11874,54 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             function deleteBattueHistory(d) {
                 if (!d) return;
                 if (!confirm(`Supprimer l’historique de battue du ${fd(d)} ?`)) return;
-                if (s.battues && Object.prototype.hasOwnProperty.call(s.battues, d)) {
-                    delete s.battues[d];
+                const dKey = String(d);
+                if (s.battues && Object.prototype.hasOwnProperty.call(s.battues, dKey)) {
+                    delete s.battues[dKey];
                 }
                 if (!s.deletedBattues || typeof s.deletedBattues !== 'object') s.deletedBattues = {};
-                s.deletedBattues[String(d)] = true;
+                s.deletedBattues[dKey] = true;
+                if (!s.deletedBattueSessions || typeof s.deletedBattueSessions !== 'object') s.deletedBattueSessions = {};
+                s.deletedBattueSessions[`${dKey}_1`] = true;
+                s.deletedBattueSessions[`${dKey}_2`] = true;
+
                 if (Array.isArray(s.kills)) {
-                    s.kills = s.kills.filter(k => k && String(k.date) !== String(d));
+                    s.kills = s.kills.filter(k => k && String(k.date) !== dKey);
                 }
+
+                if (Array.isArray(s.hunters)) {
+                    const todayIso = toIsoLocal(new Date());
+                    s.hunters.forEach(h => {
+                        if (!h) return;
+                        if (h.presentByDate && typeof h.presentByDate === 'object') {
+                            delete h.presentByDate[dKey];
+                            h.presentByDate[dKey] = false;
+                        } else {
+                            h.presentByDate = { [dKey]: false };
+                        }
+                        if (dKey === todayIso) {
+                            h.present = false;
+                        }
+                    });
+                }
+
+                const defaultConsigne = s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
+                s.battues[dKey] = {
+                    activeSession: '1',
+                    sessions: {
+                        '1': { zoneId: '', secteur: '', chefBattue: '', secretaireBattue: '', heureDebutTraque: '', heureFinTraque: '', heureCloture: '', consignes: defaultConsigne, as: {}, trackers: [], incidents: [], consignesAck: {}, consignesSent: {} },
+                        '2': { zoneId: '', secteur: '', chefBattue: '', secretaireBattue: '', heureDebutTraque: '', heureFinTraque: '', heureCloture: '', consignes: defaultConsigne, as: {}, trackers: [], incidents: [], consignesAck: {}, consignesSent: {} }
+                    }
+                };
+                if (String(D) === dKey) {
+                    SESS = '1';
+                }
+
                 if (typeof snapshotCurrentCommuneToVault === 'function') {
                     snapshotCurrentCommuneToVault();
                 }
                 saveState({ immediate: true });
+                if (typeof syncMapLayers === 'function') syncMapLayers();
+                if (typeof renderAll === 'function') renderAll();
                 render();
             }
 
