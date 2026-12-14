@@ -6536,10 +6536,12 @@
             if ($('chief-add-tel')) $('chief-add-tel').value = '';
             if ($('chief-add-email')) $('chief-add-email').value = '';
 
-            saveState();
+            window._preferredChiefLogin = effId;
+            if ($('login-id')) $('login-id').value = effId;
+            saveState({ immediate: true });
             renderLoginSelect();
             renderAll();
-            alert(`Compte Chef de battue ajouté : ${hn(newRecord) || effId}.`);
+            alert(`Compte Chef de battue synchronisé : ${hn(newRecord) || effId} (identifiant : ${effId}).`);
         }
 
         function saveChiefAccountById(hid) {
@@ -6631,13 +6633,18 @@
                 if (presetMap[hid]) delete s.deletedPresetChiefs[presetMap[hid].identifiant];
                 delete s.deletedPresetChiefs[s.hunters[idx].identifiant];
             }
+            const updatedId = s.hunters[idx].identifiant || getHunterLoginId(s.hunters[idx]) || '';
+            if (updatedId) {
+                window._preferredChiefLogin = updatedId;
+                if ($('login-id')) $('login-id').value = updatedId;
+            }
             if (String(curH.id) === String(loggedHunterId) || stripAccents(getHunterLoginId(curH)) === loggedHunterLogin) {
                 persistHunterSession(s.hunters[idx]);
             }
-            saveState();
+            saveState({ immediate: true });
             renderLoginSelect();
             renderAll();
-            alert(`Compte chef de battue mis à jour : ${hn(s.hunters[idx]) || s.hunters[idx].identifiant}.`);
+            alert(`Compte chef de battue synchronisé : ${hn(s.hunters[idx]) || updatedId}.`);
         }
 
         function updateChiefIdentity(e) {
@@ -8738,10 +8745,17 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                     }
                 });
 
+                const latestChiefItem = items.length ? items[items.length - 1] : null;
                 cSel.innerHTML = `<option value="">— Choisir un compte Chef de battue —</option>` +
                     items.map(it => `<option data-chief-key="${E(it.key)}" value="${E(it.value)}">${E(it.text)}</option>`).join('');
-                if (prevC && Array.from(cSel.options).some(o => o.value === prevC)) {
+                if (window._preferredChiefLogin && Array.from(cSel.options).some(o => stripAccents(o.value) === stripAccents(window._preferredChiefLogin))) {
+                    const matchedOpt = Array.from(cSel.options).find(o => stripAccents(o.value) === stripAccents(window._preferredChiefLogin));
+                    cSel.value = matchedOpt.value;
+                    if ($('login-id')) $('login-id').value = matchedOpt.value;
+                } else if (prevC && Array.from(cSel.options).some(o => o.value === prevC)) {
                     cSel.value = prevC;
+                } else if (latestChiefItem && !prevC) {
+                    cSel.value = latestChiefItem.value;
                 }
             }
             refreshBiometricButtonVisibility();
@@ -11575,22 +11589,33 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 const nom = ($('c-hnom')?.value || '').trim().toUpperCase();
                 if (!prenom && !nom) return alert('Nom ou prénom requis.');
                 const id = 'h_' + Date.now();
-                const baseLog = `${stripAccents(prenom)}.${stripAccents(nom)}`.replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '') || id;
+                const rawIdent = ($('c-hident')?.value || '').trim().toLowerCase();
+                const baseLog = (rawIdent || `${stripAccents(prenom)}.${stripAccents(nom)}`).replace(/[^a-z0-9._-]+/g, '.').replace(/^\.+|\.+$/g, '') || id;
                 const pin = ($('c-hpin')?.value || '').trim().replace(/\D/g, '') || String(Math.floor(1000 + Math.random() * 9000));
+                const communeVal = ($('c-hcommune')?.value || s.commune || 'Mosset (66500)').trim();
+                const presentChecked = $('c-hpresent') ? Boolean($('c-hpresent').checked) : true;
                 s.hunters.push({
-                    id, prenom, nom,
+                    id,
+                    prenom,
+                    nom,
                     identifiant: baseLog,
                     pin: pin.slice(0, 6),
                     role: $('c-hrole')?.value || 'Traqueur et posté',
+                    commune: communeVal,
                     telephone: ($('c-htel')?.value || '').trim(),
-                    permis: ($('c-hperm')?.value || '').trim(),
                     email: ($('c-hmail')?.value || '').trim().toLowerCase(),
-                    present: true,
-                    presentByDate: { [D]: true }
+                    adresse: ($('c-hadresse')?.value || '').trim(),
+                    permis: ($('c-hperm')?.value || '').trim(),
+                    permisDate: ($('c-hperm-date')?.value || '').trim(),
+                    assurance: ($('c-hassur')?.value || '').trim(),
+                    validationSaison: ($('c-hvalid')?.value || '').trim(),
+                    present: presentChecked,
+                    presentByDate: { [D]: presentChecked }
                 });
-                saveState();
+                saveState({ immediate: true });
                 renderLoginSelect();
                 render();
+                alert(`Chasseur ajouté : ${prenom} ${nom} (identifiant : ${baseLog} · PIN : ${pin.slice(0, 6)}).`);
             }
 
             function togglePresence(hid) {
@@ -12263,15 +12288,64 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                 <span class="font-display font-extrabold text-sm text-[#13251e]">➕ Ajouter un chasseur</span>
                                 <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-[#153b2e] text-[11px] font-extrabold">${addHunterOpen ? '▲ Fermer' : '▼ Ouvrir'}</span>
                             </button>
-                            ${addHunterOpen ? `<form onsubmit="ChiefConsole.addHunter(event)" class="grid grid-cols-2 gap-2 pt-1 border-t border-[#d9d1c1]">
-                                <input id="c-hnom" class="in" placeholder="Nom">
-                                <input id="c-hpre" class="in" placeholder="Prénom">
-                                <input id="c-htel" class="in" placeholder="Téléphone">
-                                <input id="c-hperm" class="in" placeholder="N° permis">
-                                <input id="c-hmail" class="in" placeholder="Adresse mail">
-                                <input id="c-hpin" class="in" placeholder="PIN (auto)">
-                                <select id="c-hrole" class="in col-span-2">${ROLES.map(r => `<option>${E(r)}</option>`).join('')}</select>
-                                <button type="submit" class="btn col-span-2 text-xs py-2">+ Ajouter le chasseur</button>
+                            ${addHunterOpen ? `<form onsubmit="ChiefConsole.addHunter(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-[#d9d1c1] text-xs">
+                                <div>
+                                    <label>Nom *</label>
+                                    <input id="c-hnom" class="in" placeholder="Ex. JACOBI" required>
+                                </div>
+                                <div>
+                                    <label>Prénom *</label>
+                                    <input id="c-hpre" class="in" placeholder="Ex. Lucas" required>
+                                </div>
+                                <div>
+                                    <label>Rôle dans la battue</label>
+                                    <select id="c-hrole" class="in font-bold">${ROLES.map(r => `<option>${E(r)}</option>`).join('')}</select>
+                                </div>
+                                <div>
+                                    <label>Commune / ACCA</label>
+                                    <input id="c-hcommune" class="in" value="${E(s.commune || 'Mosset (66500)')}" placeholder="Commune">
+                                </div>
+                                <div>
+                                    <label>Téléphone portable</label>
+                                    <input id="c-htel" type="tel" class="in" placeholder="06 12 34 56 78">
+                                </div>
+                                <div>
+                                    <label>Adresse mail</label>
+                                    <input id="c-hmail" type="email" class="in" placeholder="chasseur@mail.fr">
+                                </div>
+                                <div>
+                                    <label>Identifiant de connexion</label>
+                                    <input id="c-hident" class="in" placeholder="Auto (prenom.nom)">
+                                </div>
+                                <div>
+                                    <label>Code PIN (auto si vide)</label>
+                                    <input id="c-hpin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" class="in" placeholder="4 à 6 chiffres">
+                                </div>
+                                <div>
+                                    <label>N° permis de chasser</label>
+                                    <input id="c-hperm" class="in" placeholder="N° permis">
+                                </div>
+                                <div>
+                                    <label>Date validation permis</label>
+                                    <input id="c-hperm-date" type="date" class="in">
+                                </div>
+                                <div>
+                                    <label>Assurance RC chasse</label>
+                                    <input id="c-hassur" class="in" placeholder="Compagnie / N° contrat">
+                                </div>
+                                <div>
+                                    <label>Validation saison</label>
+                                    <input id="c-hvalid" class="in" value="${E(s.seasonLabel || '2026-2027')}" placeholder="Ex. 2026-2027">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label>Adresse postale</label>
+                                    <input id="c-hadresse" class="in" placeholder="Rue, code postal, ville">
+                                </div>
+                                <label class="sm:col-span-2 flex items-center gap-2 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
+                                    <input id="c-hpresent" type="checkbox" checked class="rounded border-slate-300">
+                                    <span>Marquer présent sur la séance du jour (${fd(D)})</span>
+                                </label>
+                                <button type="submit" class="btn sm:col-span-2 text-xs py-2.5">+ Ajouter le chasseur et synchroniser</button>
                             </form>` : ''}
                         </div>
                         <div class="sheet space-y-2">
