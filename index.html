@@ -10934,10 +10934,11 @@ return {
                         <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${isMePresent ? 'bg-emerald-100 text-[#153b2e]' : 'bg-amber-100 text-[#9a470e]'}">${isMePresent ? '✓ Présent' : 'En attente'}</span>
                     </div>
 
-                    <div class="seg-bar">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-[var(--surface-alt)] border-[1.5px] border-[var(--border)] rounded-2xl">
                         <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="seg-btn ${homeInteractiveMode==='overview' ? 'active' : ''}">⚡ Essentiel</button>
                         <button type="button" onclick="homeInteractiveMode='meteo';renderAll()" class="seg-btn ${homeInteractiveMode==='meteo' ? 'active' : ''}">🌤️ Météo</button>
                         <button type="button" onclick="homeInteractiveMode='battue';renderAll()" class="seg-btn ${homeInteractiveMode==='battue' ? 'active' : ''}">🐗 Battue &amp; Bagues</button>
+                        <button type="button" onclick="homeInteractiveMode='historique';renderAll()" class="seg-btn ${homeInteractiveMode==='historique' ? 'active' : ''}">📜 Historique</button>
                     </div>
 
                     ${homeInteractiveMode === 'overview' ? `
@@ -11027,6 +11028,55 @@ return {
                             </div>` : ''}
                         </div>
                     ` : ''}
+
+                    ${homeInteractiveMode === 'historique' ? (() => {
+                        const lastHunt = (seasonBattues || [])[0] || null;
+                        if (!lastHunt) {
+                            return `<div class="sheet-alt text-xs text-slate-500">Aucune battue enregistrée sur la saison pour le moment.</div>`;
+                        }
+                        const killsTxt = lastHunt.kills && lastHunt.kills.length
+                            ? lastHunt.kills.map(k => `${E(k.sp)}${k.sp === 'Sanglier' ? ' (hors bague)' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''})`}${k.tireur ? ` – ${E(k.tireur)}` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}`).join(' · ')
+                            : 'Aucun prélèvement déclaré';
+                        const partTxt = lastHunt.participants && lastHunt.participants.length
+                            ? lastHunt.participants.map(p => `${E(p.name)}${p.detail ? ` (${E(p.detail)})` : ''}`).join(', ')
+                            : 'Aucun participant enregistré';
+                        return `
+                            <div class="space-y-2.5 pt-1">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <div>
+                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#b85d19]">Dernière battue enregistrée</div>
+                                        <div class="font-display font-extrabold text-sm text-[#13251e]">📜 ${fd(lastHunt.date)} · ${E(lastHunt.sessionLabel || '')}</div>
+                                    </div>
+                                    <button type="button" onclick="openSeasonBoardModal()" class="btn btn-soft text-[11px] py-1 px-2.5">Voir tout l’historique</button>
+                                </div>
+
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                                    <div class="sheet-alt">
+                                        <div class="text-[10px] font-bold text-slate-500">Zone / Secteur</div>
+                                        <div class="font-extrabold text-[#153b2e] mt-0.5 truncate">${E(lastHunt.zone || 'Non précisée')}</div>
+                                    </div>
+                                    <div class="sheet-alt">
+                                        <div class="text-[10px] font-bold text-slate-500">Chef de battue</div>
+                                        <div class="font-extrabold text-[#13251e] mt-0.5 truncate">${E(lastHunt.chef || 'Non renseigné')}</div>
+                                    </div>
+                                    <div class="sheet-alt">
+                                        <div class="text-[10px] font-bold text-slate-500">Participants</div>
+                                        <div class="font-extrabold text-[#153b2e] mt-0.5">${(lastHunt.participants || []).length} chasseur(s)</div>
+                                    </div>
+                                    <div class="sheet-alt">
+                                        <div class="text-[10px] font-bold text-slate-500">Prélèvements</div>
+                                        <div class="font-extrabold text-[#b85d19] mt-0.5">${(lastHunt.kills || []).length} tir(s)</div>
+                                    </div>
+                                </div>
+
+                                <div class="sheet-alt space-y-1.5 text-xs">
+                                    <div><b>🎯 Résumé des tirs :</b> <span class="text-slate-700">${killsTxt}</span></div>
+                                    <div><b>👥 Présents / Postés / Traqueurs :</b> <span class="text-slate-700">${partTxt}</span></div>
+                                    ${lastHunt.consignes ? `<div><b>⚠️ Consignes :</b> <span class="text-slate-700">${E(lastHunt.consignes)}</span></div>` : ''}
+                                </div>
+                            </div>
+                        `;
+                    })() : ''}
                 </div>
             `;
 
@@ -11611,6 +11661,14 @@ return {
                     </div>
                     <button type="submit" class="btn btn-accent w-full text-xs py-2">Enregistrer mon identifiant et mot de passe / PIN</button>
                 </form>` : ''}
+
+                <div class="sheet space-y-2" style="border-top:4px solid #153b2e">
+                    <div class="text-xs font-extrabold text-[#153b2e]">Application &amp; Session · v${E(APP_BUILD_VERSION)}</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
+                        <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Sortir / Déconnexion</button>
+                    </div>
+                </div>
             `;
 
             if (tab === 'accueil') {
