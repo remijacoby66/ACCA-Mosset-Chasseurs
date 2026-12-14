@@ -11605,9 +11605,11 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 if (Array.isArray(s.kills)) {
                     s.kills = s.kills.filter(k => k && String(k.date) !== dKey);
                 }
-                if (removedBoarsCount > 0 && typeof s.boarSeasonTotal === 'number') {
-                    s.boarSeasonTotal = Math.max(0, s.boarSeasonTotal - removedBoarsCount);
-                }
+                const curBoarVal = Number(s.boarSeasonTotal) || 0;
+                const remDeclaredBoars = Array.isArray(s.kills)
+                    ? s.kills.filter(k => k && stripAccents(k.sp || '').includes('sanglier')).length
+                    : 0;
+                s.boarSeasonTotal = Math.max(remDeclaredBoars, Math.max(0, curBoarVal - removedBoarsCount));
 
                 if (Array.isArray(s.hunterAlerts)) {
                     s.hunterAlerts = s.hunterAlerts.filter(a => a && String(a.date) !== dKey);
@@ -11704,10 +11706,20 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 render();
             }
 
-            function adjustBoar(d) {
-                s.boarSeasonTotal = Math.max(0, (Number(s.boarSeasonTotal) || 0) + d);
-                saveState();
+            function setBoarSeasonManual(nextVal) {
+                const parsed = Math.max(0, parseInt(nextVal, 10) || 0);
+                s.boarSeasonTotal = parsed;
+                s.boarManualOverride = parsed;
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
+                saveState({ immediate: true });
+                if (typeof renderAll === 'function') renderAll();
                 render();
+            }
+
+            function adjustBoar(d) {
+                const delta = Number(d) || 0;
+                const nextVal = Math.max(0, (Number(s.boarSeasonTotal) || 0) + delta);
+                setBoarSeasonManual(nextVal);
             }
 
             function setQuota(code, field, val) {
@@ -12424,7 +12436,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <button type="button" onclick="ChiefConsole.adjustBoar(-1)" class="btn btn-soft px-3 py-1.5">−1</button>
-                                    <div class="flex-1 text-center font-display text-2xl font-extrabold text-[#153b2e]">${boarCount}</div>
+                                    <input type="number" min="0" aria-label="Nombre de sangliers de la saison" value="${boarCount}" onchange="ChiefConsole.setBoarSeasonManual(this.value)" class="flex-1 text-center font-display text-2xl font-extrabold text-[#153b2e] bg-[#f9f6ef] border-2 border-[#d9d1c1] rounded-xl py-1 px-2">
                                     <button type="button" onclick="ChiefConsole.adjustBoar(1)" class="btn px-3 py-1.5">+1</button>
                                 </div>
                             </div>
@@ -13278,7 +13290,7 @@ return {
                 setSess, setZone, saveCarnet, toggleAck, ackAllPresent, sendAckRequest,
                 addIncident, delIncident, exportCsv, addZone, renameZone, delZone,
                 addPost, setPostZone, assignPost, delPost, openGuestModal, saveGuest,
-                addHunter, toggleAddHunterPanel, togglePresence, setAllPresence, delHunter, adjustBoar,
+                addHunter, toggleAddHunterPanel, togglePresence, setAllPresence, delHunter, adjustBoar, setBoarSeasonManual,
                 setQuota, addAdmin, delAdmin, deleteBattueHistory, sess,
                 setPostFilter: v => { postFilter = v; render(); },
                 setEqQ: v => { eqQ = v; render(); },
