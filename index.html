@@ -12941,19 +12941,27 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
 
             function setZone(zid) {
+                cTab = 'carnet';
+                const cleanZid = String(zid || '').trim();
                 const obj = sess();
-                obj.zoneId = zid || '';
-                const z = (s.zones || []).find(x => String(x.id) === String(zid));
-                if (z) obj.secteur = z.nom;
+                obj.zoneId = cleanZid;
+                const z = (s.zones || []).find(x => String(x.id) === cleanZid);
+                if (z) {
+                    obj.secteur = z.nom;
+                } else if (!cleanZid) {
+                    obj.secteur = '';
+                }
                 obj._zoneUpdatedAt = Date.now();
-                selectedZoneFilter = zid || '';
+                selectedZoneFilter = cleanZid;
                 _hunterViewsDirty = true;
                 _mapLayersDirty = true;
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 if (typeof pushSharedChiefSliceNow === 'function') {
                     pushSharedChiefSliceNow(['battues']);
                 }
-                saveState({ immediate: true });
                 render();
+                if (typeof syncMapLayers === 'function') syncMapLayers();
                 if (z && Array.isArray(z.pts) && z.pts.length >= 3 && map) {
                     map.fitBounds(L.latLngBounds(z.pts), { padding: [24, 24] });
                 }
@@ -13195,9 +13203,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
             function assignPost(pid, hid) {
                 cTab = 'carnet';
+                tab = 'chef';
                 const obj = sess();
-                const keepZoneId = obj.zoneId || '';
-                const keepSecteur = obj.secteur || '';
+                const keepZoneId = String(obj.zoneId || selectedZoneFilter || '').trim();
+                const keepSecteur = String(obj.secteur || '').trim();
                 for (const k in obj.as) if (hid && String(obj.as[k]) === String(hid)) delete obj.as[k];
                 if (hid) obj.as[pid] = hid;
                 else delete obj.as[pid];
@@ -13207,8 +13216,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 }
                 if (keepSecteur) obj.secteur = keepSecteur;
                 obj._zoneUpdatedAt = Date.now();
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['battues', 'hunters']);
-                saveState({ immediate: true });
                 syncMapLayers();
                 render();
             }
@@ -13778,7 +13788,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 <div>
                                     <label>Zone de la séance (${E(zoneLabel)})</label>
                                     <div class="flex gap-1.5">
-                                        <select class="in font-bold flex-1" onchange="ChiefConsole.setZone(this.value)"><option value="">— Choisir une zone —</option>${(s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(obj.zoneId) ? 'selected' : ''}>${E(z.nom)} (${(s.postes || []).filter(p => posteZones(p).map(String).includes(String(z.id))).length} postes)</option>`).join('')}</select>
+                                        <select id="c-zone-sel" class="in font-bold flex-1" onchange="ChiefConsole.setZone(this.value)" oninput="ChiefConsole.setZone(this.value)"><option value="">— Choisir une zone —</option>${(s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(obj.zoneId) ? 'selected' : ''}>${E(z.nom)} (${(s.postes || []).filter(p => posteZones(p).map(String).includes(String(z.id))).length} postes)</option>`).join('')}</select>
                                         <button type="button" onclick="openAllZonesModal()" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">Toutes (${(s.zones || []).length})</button>
                                     </div>
                                 </div>
