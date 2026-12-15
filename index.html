@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.146';
+        const APP_BUILD_VERSION = '2026.12.15.149';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -6107,12 +6107,17 @@
         ));
 
         try {
+            let wnSess = null;
+            if (typeof window !== 'undefined' && typeof window.name === 'string' && window.name.indexOf('ACCA_MOSSET_SESS:') !== -1) {
+                const rawWn = window.name.slice(window.name.indexOf('ACCA_MOSSET_SESS:') + 'ACCA_MOSSET_SESS:'.length);
+                wnSess = JSON.parse(rawWn);
+            }
             const savedSess = JSON.parse(
                 localStorage.getItem(SESSION_HUNTER_KEY) ||
                 sessionStorage.getItem(SESSION_HUNTER_KEY) ||
                 localStorage.getItem('acca_mosset_android_last_user_v1') ||
                 'null'
-            );
+            ) || wnSess;
             if (savedSess) {
                 if (savedSess.hunterId) loggedHunterId = String(savedSess.hunterId);
                 if (savedSess.login) loggedHunterLogin = String(savedSess.login);
@@ -6132,8 +6137,16 @@
             loggedHunterName = '';
             activeRoleMode = 'hunter';
             try {
+                const did = getOrCreateDeviceId();
                 localStorage.removeItem(SESSION_HUNTER_KEY);
                 sessionStorage.removeItem(SESSION_HUNTER_KEY);
+                localStorage.removeItem('acca_mosset_android_last_user_v1');
+                if (typeof window !== 'undefined' && typeof window.name === 'string') {
+                    window.name = window.name.replace(/ACCA_MOSSET_SESS:\{.*?\}(\||$)/g, '');
+                }
+                if (did && fbRef && typeof fbRef.child === 'function') {
+                    fbRef.child('deviceSessions').child(String(did)).remove().catch(() => {});
+                }
             } catch (e) {}
         }
 
@@ -8309,6 +8322,31 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             $('modal').classList.remove('hidden');
         }
 
+        const DEVICE_ID_KEY = 'acca_mosset_device_id_v1';
+        function getOrCreateDeviceId() {
+            try {
+                let did = localStorage.getItem(DEVICE_ID_KEY) || '';
+                if (!did && typeof window !== 'undefined' && typeof window.name === 'string') {
+                    const m = window.name.match(/ACCA_MOSSET_DEV:([A-Za-z0-9_-]+)/);
+                    if (m && m[1]) did = m[1];
+                }
+                if (!did) {
+                    did = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+                }
+                try { localStorage.setItem(DEVICE_ID_KEY, did); } catch (e) {}
+                try {
+                    if (typeof window !== 'undefined' && typeof window.name === 'string') {
+                        if (window.name.indexOf('ACCA_MOSSET_DEV:') === -1) {
+                            window.name = (window.name ? window.name + '|' : '') + 'ACCA_MOSSET_DEV:' + did;
+                        }
+                    }
+                } catch (e) {}
+                return did;
+            } catch (e) {
+                return 'dev_fallback';
+            }
+        }
+
         function persistHunterSession(h, explicitRoleMode = '') {
             if (!h) return;
             loggedHunterId = String(h.id);
@@ -8319,18 +8357,33 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 : ((activeRoleMode === 'chief') ? 'chief' : 'hunter');
             activeRoleMode = chosenRole;
             const communeVal = h.commune || s.commune || MOSSET_COMMUNE_LABEL;
-            const payload = JSON.stringify({
+            const deviceId = getOrCreateDeviceId();
+            const sessObj = {
+                deviceId,
                 hunterId: loggedHunterId,
                 login: loggedHunterLogin,
                 fullName: loggedHunterName,
                 roleMode: chosenRole,
                 commune: communeVal,
-                remembered: true
-            });
+                remembered: true,
+                updatedAt: Date.now()
+            };
+            const payload = JSON.stringify(sessObj);
             try {
                 localStorage.setItem(SESSION_HUNTER_KEY, payload);
                 localStorage.setItem('acca_mosset_android_last_user_v1', payload);
                 sessionStorage.setItem(SESSION_HUNTER_KEY, payload);
+                if (typeof window !== 'undefined') {
+                    const baseName = String(window.name || '').replace(/ACCA_MOSSET_SESS:\{.*?\}(\||$)/g, '');
+                    window.name = (baseName ? baseName + '|' : '') + 'ACCA_MOSSET_SESS:' + payload;
+                }
+            } catch (e) {}
+            try {
+                if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+                    if (fbRef && typeof fbRef.child === 'function') {
+                        fbRef.child('deviceSessions').child(String(deviceId)).set(sessObj).catch(() => {});
+                    }
+                }
             } catch (e) {}
         }
 
@@ -9000,9 +9053,21 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                             mergedPresentBySess[sk] = true;
                         }
                     });
+                    const effTel = preferLocal
+                        ? ((h.telephone && String(h.telephone).trim()) || (prev.telephone && String(prev.telephone).trim()) || '')
+                        : ((prev.telephone && String(prev.telephone).trim()) || (h.telephone && String(h.telephone).trim()) || '');
+                    const effEmail = preferLocal
+                        ? ((h.email && String(h.email).trim()) || (prev.email && String(prev.email).trim()) || '')
+                        : ((prev.email && String(prev.email).trim()) || (h.email && String(h.email).trim()) || '');
+                    const effPermis = preferLocal
+                        ? ((h.permis && String(h.permis).trim()) || (prev.permis && String(prev.permis).trim()) || '')
+                        : ((prev.permis && String(prev.permis).trim()) || (h.permis && String(h.permis).trim()) || '');
                     map.set(hid, preferLocal ? {
                         ...prev,
                         ...h,
+                        telephone: effTel,
+                        email: effEmail,
+                        permis: effPermis,
                         presentByDate: mergedPresentByDate,
                         presentBySession: mergedPresentBySess,
                         permisPhoto: h.permisPhoto || prev.permisPhoto || '',
@@ -9011,6 +9076,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     } : {
                         ...h,
                         ...prev,
+                        telephone: effTel,
+                        email: effEmail,
+                        permis: effPermis,
                         presentByDate: mergedPresentByDate,
                         presentBySession: mergedPresentBySess,
                         permisPhoto: prev.permisPhoto || h.permisPhoto || '',
@@ -11361,6 +11429,20 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         function go(t) {
             if ((t === 'carnet' || t === 'chef') && !isChiefAuthenticated()) {
                 t = 'accueil';
+            }
+            if (t === 'accueil') {
+                homeInteractiveMode = 'overview';
+                homeOpenSection = 'jour';
+            } else if (t === 'territoire') {
+                subTabs.territoire = 'map';
+            } else if (t === 'action') {
+                subTabs.action = 'kill';
+            } else if (t === 'saison') {
+                subTabs.saison = 'bilan';
+            } else if (t === 'compte') {
+                hunterCompteOpen = { identifiant: false, permis: false, coordonnees: false, securite: false };
+            } else if (t === 'reglages') {
+                hunterRegOpen = { affichage: false, carte: false, notifs: false, securite: false, session: false };
             }
             const targetSection = (t === 'carnet') ? 'chef' : t;
             tab = targetSection;
@@ -15715,13 +15797,17 @@ return {
             navEl.style.boxShadow = '0 8px 24px rgba(19, 37, 30, 0.14)';
             navEl.innerHTML = chefBottomTabs.map(([k, ico, lbl, isHomeHighlight]) => {
                 const on = (mappedActive === k);
-                let cls = 'text-[#57675f] hover:bg-[#f4f0e6]';
+                let cls = (k === 'carnet')
+                    ? 'bg-teal-50 text-teal-900 border border-teal-300 hover:bg-teal-100 font-bold'
+                    : 'text-[#57675f] hover:bg-[#f4f0e6]';
                 if (isHomeHighlight) {
                     cls = on ? 'map-tab-center is-active-map' : 'map-tab-center';
+                } else if (k === 'carnet' && on) {
+                    cls = 'bg-gradient-to-br from-[#0f766e] to-[#14b8a6] text-white border-2 border-teal-100 shadow-md scale-[1.03]';
                 } else if (on) {
                     cls = 'bg-[#9a470e] text-white shadow-md scale-[1.03]';
                 }
-                const actionExpr = k === 'accueil' ? "go('accueil')" : (k === 'carnet' ? "go('carnet')" : (k === 'territoire' ? "go('territoire')" : `ChiefConsole.setTab('${k}')`));
+                const actionExpr = k === 'accueil' ? "go('accueil')" : (k === 'carnet' ? "ChiefConsole.setTab('carnet');go('carnet')" : (k === 'territoire' ? "go('territoire')" : `ChiefConsole.setTab('${k}')`));
                 return `<button type="button" onclick="${actionExpr}" title="${E(lbl)}" class="flex flex-col items-center justify-center rounded-2xl py-3 px-1 transition-all cursor-pointer ${cls}">
                     <span class="${isHomeHighlight ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'} leading-none">${ico}</span>
                 </button>`;
@@ -17615,6 +17701,36 @@ return {
         renderLoginSelect();
         updateLoginVisibility();
         initMap();
+        if (!_forceLoginFromLink && !(loggedHunterId || loggedHunterLogin || loggedHunterName) && typeof fbRef !== 'undefined' && fbRef && typeof fbRef.child === 'function') {
+            try {
+                const did = getOrCreateDeviceId();
+                if (did) {
+                    fbRef.child('deviceSessions').child(String(did)).once('value').then(snap => {
+                        const remSess = snap && typeof snap.val === 'function' ? snap.val() : null;
+                        if (remSess && (remSess.hunterId || remSess.login || remSess.fullName)) {
+                            loggedHunterId = remSess.hunterId ? String(remSess.hunterId) : '';
+                            loggedHunterLogin = remSess.login ? String(remSess.login) : '';
+                            loggedHunterName = remSess.fullName ? String(remSess.fullName) : '';
+                            if (remSess.roleMode === 'chief' || remSess.roleMode === 'hunter') {
+                                activeRoleMode = remSess.roleMode;
+                            }
+                            forceWelcomeGate = false;
+                            try {
+                                const pStr = JSON.stringify({ ...remSess, deviceId: did, remembered: true });
+                                localStorage.setItem(SESSION_HUNTER_KEY, pStr);
+                                localStorage.setItem('acca_mosset_android_last_user_v1', pStr);
+                                sessionStorage.setItem(SESSION_HUNTER_KEY, pStr);
+                            } catch (e) {}
+                            updateLoginVisibility();
+                            renderAll();
+                            if (activeRoleMode === 'chief' && isChiefAuthenticated()) {
+                                go('chef');
+                            }
+                        }
+                    }).catch(() => {});
+                }
+            } catch (e) {}
+        }
         if (typeof navigator !== 'undefined' && navigator.permissions && typeof navigator.permissions.query === 'function') {
             navigator.permissions.query({ name: 'geolocation' }).then(st => {
                 if (st && st.state === 'granted' && typeof startContinuousGpsTracking === 'function') {
