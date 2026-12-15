@@ -12265,21 +12265,26 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 };
                 map.on('click', mapToolListener);
             } else if (kind === 'tracker') {
+                const presentTrackers = (s.hunters || []).filter(h => h && h.id && isHunterPresentForDate(h, D, SESS));
                 if (panel) {
                     panel.innerHTML = `<div class="space-y-1.5">
-                        <div class="font-bold text-white">Touchez la carte pour placer le tracker :</div>
+                        <div class="font-bold text-white">Touchez la carte pour placer le tracker (présents uniquement) :</div>
                         <div class="grid grid-cols-2 gap-1.5">
                             <select id="mt-tr-h" class="in !py-1.5 !px-2 !text-xs text-slate-900">
-                                ${(s.hunters || []).map(h => `<option value="${E(h.id)}">${E(hn(h))}</option>`).join('')}
+                                ${presentTrackers.length ? presentTrackers.map(h => `<option value="${E(h.id)}">${E(hn(h))}</option>`).join('') : '<option value="" disabled selected>Aucun chasseur présent</option>'}
                             </select>
                             <input id="mt-tr-r" type="number" min="20" max="2000" step="10" class="in !py-1.5 !px-2 !text-xs text-slate-900" value="150" placeholder="Rayon (m)">
                         </div>
                     </div>`;
                 }
                 mapToolListener = ev => {
+                    const hid = ($('mt-tr-h')?.value || '').trim();
+                    if (!hid) {
+                        if (panel) panel.innerHTML = '⚠️ Sélectionnez un chasseur coché présent.';
+                        return;
+                    }
                     const lat = +ev.latlng.lat.toFixed(6);
                     const lng = +ev.latlng.lng.toFixed(6);
-                    const hid = $('mt-tr-h')?.value || '';
                     const radius = Math.max(20, Math.min(2000, parseInt($('mt-tr-r')?.value, 10) || 150));
                     const sess = chiefEnsureSessionObj();
                     sess.trackers = (sess.trackers || []).filter(t => String(t.hunterId) !== String(hid));
@@ -12291,7 +12296,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         lng,
                         radius
                     });
-                    saveState();
+                    if (typeof pushSharedChiefSliceNow === 'function') {
+                        pushSharedChiefSliceNow(['battues', 'hunters']);
+                    }
+                    saveState({ immediate: true });
                     syncMapLayers();
                     renderAll();
                     if (panel) panel.innerHTML = `✓ Tracker placé (${radius} m).`;
