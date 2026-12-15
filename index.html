@@ -13873,7 +13873,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                         <span class="text-[10px] font-extrabold text-[#235946]">${isEd ? '▲ Fermer' : 'Modifier'}</span>
                                     </div>
                                     <div class="text-[11px] ${isGuestCard ? 'text-[#9a3412] font-semibold' : (isMissing ? 'text-[#b91c1c] font-bold' : 'text-slate-600')} truncate mt-0.5">
-                                        Permis : <b>${E(pInfo.numero || (pInfo.photo ? 'Photo jointe' : 'Manquant'))}</b> · Tél : <b>${E(h.telephone || 'Manquant')}</b>${ack ? ` · <b class="text-[#153b2e]">Émargé ${E(ack.at)}</b>` : ''}
+                                        ID : <b>${E(getHunterLoginId(h) || '—')}</b> · Permis : <b>${E(pInfo.numero || (pInfo.photo ? 'Photo jointe' : 'Manquant'))}</b> · Tél : <b>${E(h.telephone || 'Manquant')}</b>${ack ? ` · <b class="text-[#153b2e]">Émargé ${E(ack.at)}</b>` : ''}
                                     </div>
                                 </div>
                                 <div class="flex gap-1 shrink-0 flex-wrap justify-end">
@@ -13921,8 +13921,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                         <input id="th-assur" class="in !py-1.5 !px-2 !text-xs" value="${E(h.assurance || '')}" placeholder="Assurance RC chasse">
                                         <input id="th-valid" class="in !py-1.5 !px-2 !text-xs" value="${E(h.validationSaison || '')}" placeholder="Validation saison">
                                     </div>
-                                    <div class="grid grid-cols-2 gap-1.5">
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
                                         <select id="th-role" class="in !py-1.5 !px-2 !text-xs">${ROLES.map(r => `<option ${h.role === r ? 'selected' : ''}>${E(r)}</option>`).join('')}</select>
+                                        <input id="th-ident" class="in !py-1.5 !px-2 !text-xs" value="${E(getHunterLoginId(h) || '')}" placeholder="Identifiant (ex. prenom.nom)">
                                         <input id="th-pin" class="in !py-1.5 !px-2 !text-xs" value="${E(getHunterPin(h) || '')}" placeholder="Code PIN">
                                     </div>
                                     <div class="flex justify-end gap-1.5 pt-1">
@@ -14822,8 +14823,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const idx = (s.hunters || []).findIndex(h => String(h.id) === String(hid));
                 if (idx === -1) return;
                 const curH = s.hunters[idx];
+                const prevLogin = getHunterLoginId(curH);
                 const nextPrenom = ($('th-pre')?.value || '').trim();
                 const nextNom = ($('th-nom')?.value || '').trim().toUpperCase();
+                const rawIdent = ($('th-ident')?.value || '').trim().toLowerCase();
+                const fallbackSlug = `${stripAccents(nextPrenom || curH.prenom || '')}.${stripAccents(nextNom || curH.nom || '')}`.replace(/[^a-z0-9._-]+/g, '.').replace(/^\.+|\.+$/g, '');
+                const identifiant = (rawIdent || prevLogin || fallbackSlug || String(curH.id)).replace(/[^a-z0-9._-]+/g, '.').replace(/^\.+|\.+$/g, '');
                 const nextPermis = ($('th-perm')?.value || '').trim();
                 const nextPermisDate = ($('th-perm-date')?.value || '').trim();
                 const nextTel = ($('th-tel')?.value || '').trim();
@@ -14838,6 +14843,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     ...curH,
                     prenom: nextPrenom || curH.prenom,
                     nom: nextNom || curH.nom,
+                    identifiant,
                     permis: nextPermis,
                     permisNumero: nextPermis,
                     permisDate: nextPermisDate,
@@ -14853,10 +14859,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     s.hunters[idx].pin = nextPin;
                     s.hunters[idx].password = nextPin;
                 }
+                if (String(curH.id) === String(loggedHunterId) || (prevLogin && stripAccents(prevLogin) === loggedHunterLogin)) {
+                    persistHunterSession(s.hunters[idx]);
+                }
                 editingTeamHunterId = '';
-                window._preferredChiefLogin = identifiant;
                 if ($('login-id')) $('login-id').value = identifiant;
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
                 saveState({ immediate: true });
                 renderLoginSelect();
                 renderAll();
