@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.135';
+        const APP_BUILD_VERSION = '2026.12.15.136';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -11339,16 +11339,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 $('nav').innerHTML = TABS.map(([k, i, lbl]) => {
                     const on = k === t;
                     const isCenterHome = k === 'accueil';
-                    const isMap = k === 'territoire';
                     let cls = 'text-[#57675f] hover:bg-[#f4f0e6] hover:text-[#13251e]';
                     if (isCenterHome) {
-                        cls = on
-                            ? 'bg-gradient-to-br from-[#153b2e] to-[#235946] text-white shadow-lg -translate-y-1 ring-2 ring-emerald-300/80 scale-[1.03]'
-                            : 'text-[#153b2e] bg-[#f4f0e6]/80 hover:bg-[#ebe5d6] font-extrabold';
-                    } else if (isMap) {
-                        cls = on
-                            ? 'bg-gradient-to-br from-[#065f46] to-[#059669] text-white shadow-lg -translate-y-0.5 ring-2 ring-amber-300/80'
-                            : 'text-[#047857] bg-emerald-50/70 hover:bg-emerald-100/80';
+                        cls = on ? 'map-tab-center is-active-map' : 'map-tab-center';
                     } else if (on) {
                         cls = 'bg-gradient-to-br from-[#153b2e] to-[#235946] text-white shadow-md -translate-y-0.5';
                     }
@@ -15660,10 +15653,10 @@ return {
             const navEl = $('nav');
             if (!navEl || !isChiefAuthenticated()) return;
             const chefBottomTabs = [
-                ['accueil', '🏠', 'Accueil', false],
+                ['territoire', '🧭', 'Carte', false],
                 ['carnet', '📋', 'Carnet', false],
                 ['zones', '🗺️', 'Zones/Postes', false],
-                ['territoire', '🧭', 'Carte', true],
+                ['accueil', '🏠', 'Accueil', true],
                 ['equipe', '👥', 'Équipe', false],
                 ['gibier', '🐗', 'Gibier', false],
                 ['regl', '⚙️', 'Réglages', false]
@@ -15673,17 +15666,17 @@ return {
             navEl.className = 'grid grid-cols-7 gap-1 mx-1 sm:mx-2.5 mb-2.5 mt-1.5 p-2 rounded-[28px] bg-white shrink-0 border-2 border-[#d9d1c1]';
             navEl.style.minHeight = '66px';
             navEl.style.boxShadow = '0 8px 24px rgba(19, 37, 30, 0.14)';
-            navEl.innerHTML = chefBottomTabs.map(([k, ico, lbl, isMap]) => {
+            navEl.innerHTML = chefBottomTabs.map(([k, ico, lbl, isHomeHighlight]) => {
                 const on = (mappedActive === k);
                 let cls = 'text-[#57675f] hover:bg-[#f4f0e6]';
-                if (isMap) {
+                if (isHomeHighlight) {
                     cls = on ? 'map-tab-center is-active-map' : 'map-tab-center';
                 } else if (on) {
                     cls = 'bg-[#9a470e] text-white shadow-md scale-[1.03]';
                 }
-                const actionExpr = k === 'accueil' ? "go('accueil')" : (k === 'carnet' ? "go('carnet')" : (isMap ? "go('territoire')" : `ChiefConsole.setTab('${k}')`));
+                const actionExpr = k === 'accueil' ? "go('accueil')" : (k === 'carnet' ? "go('carnet')" : (k === 'territoire' ? "go('territoire')" : `ChiefConsole.setTab('${k}')`));
                 return `<button type="button" onclick="${actionExpr}" title="${E(lbl)}" class="flex flex-col items-center justify-center rounded-2xl py-3 px-1 transition-all cursor-pointer ${cls}">
-                    <span class="${isMap ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'} leading-none">${ico}</span>
+                    <span class="${isHomeHighlight ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'} leading-none">${ico}</span>
                 </button>`;
             }).join('');
         }
