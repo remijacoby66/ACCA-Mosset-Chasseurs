@@ -9155,7 +9155,30 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                     kills: [],
                     hunterAlerts: [],
                     hunterNotifications: {},
-                    boarSeasonTotal: 0
+                    boarSeasonTotal: 0,
+                    deletedPresetChiefs: {
+                        'chef.mosset': true,
+                        'remi.jacoby': true,
+                        'damien.jacoby': true
+                    },
+                    deletedChiefAccounts: {
+                        'chef.mosset': true,
+                        'remi.jacoby': true,
+                        'damien.jacoby': true
+                    }
+                };
+            } else if (!isMossetLabel(commune)) {
+                s.deletedPresetChiefs = {
+                    ...(s.deletedPresetChiefs && typeof s.deletedPresetChiefs === 'object' ? s.deletedPresetChiefs : {}),
+                    'chef.mosset': true,
+                    'remi.jacoby': true,
+                    'damien.jacoby': true
+                };
+                s.deletedChiefAccounts = {
+                    ...(s.deletedChiefAccounts && typeof s.deletedChiefAccounts === 'object' ? s.deletedChiefAccounts : {}),
+                    'chef.mosset': true,
+                    'remi.jacoby': true,
+                    'damien.jacoby': true
                 };
             }
 
@@ -12367,6 +12390,35 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 render();
             }
 
+            function addSpeciesQuota() {
+                const rawCode = ($('c-sp-code')?.value || '').trim().toUpperCase();
+                const rawLabel = ($('c-sp-label')?.value || '').trim();
+                const qVal = Math.max(0, parseInt($('c-sp-q')?.value || '0', 10) || 0);
+                const oVal = Math.max(0, parseInt($('c-sp-o')?.value || '0', 10) || 0);
+                const code = rawCode || rawLabel.slice(0, 4).toUpperCase().replace(/[^A-Z0-9]+/g, '') || ('ESP' + ((s.tags || []).length + 1));
+                const label = rawLabel || code;
+                if (!Array.isArray(s.tags)) s.tags = [];
+                const existing = s.tags.find(x => x && stripAccents(x.c) === stripAccents(code));
+                if (existing) {
+                    existing.l = label;
+                    existing.q = qVal;
+                    existing.o = oVal;
+                } else {
+                    s.tags.push({ c: code, l: label, q: qVal, o: oVal });
+                }
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                saveState({ immediate: true });
+                render();
+            }
+
+            function delSpeciesQuota(code) {
+                if (!Array.isArray(s.tags)) return;
+                s.tags = s.tags.filter(x => x && String(x.c) !== String(code));
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                saveState({ immediate: true });
+                render();
+            }
+
             function addAdmin(e) {
                 e.preventDefault();
                 const list = admins();
@@ -12998,9 +13050,10 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                 <div class="font-extrabold text-[#13251e]">${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-600">· ${E(t.l)}</span>` : ''}</div>
                                 <div class="text-[11px] text-slate-500 mt-0.5">Tirs ACCA : <b>${usedAcca}</b> · Attribués : <b>${attrAcca}</b></div>
                             </div>
-                            <div class="flex items-center gap-2 shrink-0">
+                            <div class="flex items-center gap-1.5 shrink-0">
                                 <input type="number" min="0" class="in !w-16 !py-1 !px-2 text-xs font-bold text-center" value="${attrAcca}" onchange="ChiefConsole.setQuota('${E(t.c)}','q',this.value)">
                                 <span class="px-2.5 py-1 rounded-lg font-extrabold text-[11px] ${remAcca > 0 ? 'bg-emerald-100 text-[#153b2e]' : 'bg-red-100 text-[#b91c1c]'}">Reste : ${remAcca}</span>
+                                <button type="button" onclick="ChiefConsole.delSpeciesQuota('${E(t.c)}')" class="btn btn-danger text-[11px] py-1 px-2" title="Supprimer l’espèce">✕</button>
                             </div>
                         </div>`;
                     }).join('');
@@ -13014,9 +13067,10 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                 <div class="font-extrabold text-[#13251e]">${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-600">· ${E(t.l)}</span>` : ''}</div>
                                 <div class="text-[11px] text-slate-500 mt-0.5">Tirs ONF : <b>${usedOnf}</b> · Attribués : <b>${attrOnf}</b></div>
                             </div>
-                            <div class="flex items-center gap-2 shrink-0">
+                            <div class="flex items-center gap-1.5 shrink-0">
                                 <input type="number" min="0" class="in !w-16 !py-1 !px-2 text-xs font-bold text-center" value="${attrOnf}" onchange="ChiefConsole.setQuota('${E(t.c)}','o',this.value)">
                                 <span class="px-2.5 py-1 rounded-lg font-extrabold text-[11px] ${remOnf > 0 ? 'bg-amber-100 text-[#9a470e]' : 'bg-red-100 text-[#b91c1c]'}">Reste : ${remOnf}</span>
+                                <button type="button" onclick="ChiefConsole.delSpeciesQuota('${E(t.c)}')" class="btn btn-danger text-[11px] py-1 px-2" title="Supprimer l’espèce">✕</button>
                             </div>
                         </div>`;
                     }).join('');
@@ -13063,6 +13117,19 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                 <button type="button" onclick="window._gibierSourceView='ACCA';ChiefConsole.render();" class="p-2.5 rounded-2xl font-extrabold text-xs sm:text-sm cursor-pointer transition-all border-2 ${gibierSource === 'ACCA' ? 'bg-[#153b2e] text-white border-[#153b2e] shadow-md' : 'bg-[#f4fbf7] text-[#153b2e] border-[#b7decb] hover:bg-emerald-50'}">🏷️ ACCA</button>
                                 <button type="button" onclick="window._gibierSourceView='ONF';ChiefConsole.render();" class="p-2.5 rounded-2xl font-extrabold text-xs sm:text-sm cursor-pointer transition-all border-2 ${gibierSource === 'ONF' ? 'bg-[#b85d19] text-white border-[#b85d19] shadow-md' : 'bg-[#fff9f2] text-[#9a470e] border-[#f2cfa8] hover:bg-amber-50'}">🌲 ONF</button>
                                 <button type="button" onclick="window._gibierSourceView='TABLEAU';ChiefConsole.render();" class="p-2.5 rounded-2xl font-extrabold text-xs sm:text-sm cursor-pointer transition-all border-2 ${gibierSource === 'TABLEAU' ? 'bg-[#9a470e] text-white border-[#9a470e] shadow-md' : 'bg-[#fffaf3] text-[#9a470e] border-[#e6cfb3] hover:bg-amber-50'}">🏆 Tableau</button>
+                            </div>
+
+                            <div class="sheet space-y-2" style="border-top:4px solid #153b2e">
+                                <div class="font-display font-extrabold text-sm text-[#13251e]">➕ Ajouter une espèce &amp; attribution de bagues</div>
+                                <div class="grid grid-cols-1 sm:grid-cols-4 gap-1.5 text-xs">
+                                    <input id="c-sp-code" class="in !py-1.5 !px-2 text-xs font-extrabold uppercase" placeholder="Code (ex. CERF, CHEV)">
+                                    <input id="c-sp-label" class="in !py-1.5 !px-2 text-xs sm:col-span-2" placeholder="Espèce (ex. Chevreuil, Cerf, Sanglier)">
+                                    <div class="grid grid-cols-2 gap-1.5">
+                                        <input id="c-sp-q" type="number" min="0" class="in !py-1.5 !px-2 text-xs font-bold text-center" placeholder="ACCA" title="Attribution ACCA">
+                                        <input id="c-sp-o" type="number" min="0" class="in !py-1.5 !px-2 text-xs font-bold text-center" placeholder="ONF" title="Attribution ONF">
+                                    </div>
+                                </div>
+                                <button type="button" onclick="ChiefConsole.addSpeciesQuota()" class="btn w-full text-xs py-2">✓ Ajouter l’espèce et les attributions</button>
                             </div>
 
                             ${gibierSource === 'TABLEAU' ? renderTableauDeChasseHtml(false) : activeSourcePanel}
@@ -13976,7 +14043,7 @@ return {
                 removeTrackerFromSession,
                 toggleEditTeamHunter, saveTeamHunterEdit,
                 toggleHistoSummary, deleteHistoSession,
-                setTab, setTabSilent, changeZoneColor: chiefChangeZoneColor, setHunterAbsent,
+                setTab, setTabSilent, changeZoneColor: chiefChangeZoneColor, setHunterAbsent, addSpeciesQuota, delSpeciesQuota,
                      getTab: () => (cTab === 'territoire' ? terrSub : cTab), setTerrSub, setRegSec,
                 setSess, setZone, saveCarnet, toggleAck, ackAllPresent, sendAckRequest,
                 addIncident, delIncident, exportCsv, addZone, renameZone, delZone,
