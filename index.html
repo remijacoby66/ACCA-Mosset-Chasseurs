@@ -789,7 +789,7 @@
     <nav id="nav" class="grid grid-cols-4 gap-2 mx-1.5 sm:mx-3 mb-2.5 mt-1.5 p-2 rounded-[28px] bg-white shrink-0 border-2 border-[#d9d1c1]" style="min-height:66px;box-shadow:0 8px 24px rgba(19, 37, 30, 0.14)"></nav>
 
     <!-- Fenêtre modale -->
-    <div id="modal" class="fixed inset-0 hidden bg-black/55 flex items-end justify-center" style="z-index:2000" onclick="if(event.target===this)closeModal()">
+    <div id="modal" class="fixed inset-0 hidden bg-black/65 flex items-center justify-center p-3" style="z-index:2600" onclick="if(event.target===this)closeModal()">
         <div id="mc" class="bg-white w-full max-w-md overflow-y-auto p-4 space-y-2" style="max-height:88dvh"></div>
     </div>
 
@@ -9849,7 +9849,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         }
 
 
-        // === MOT DE PASSE / CODE PIN OUBLIÉ (GÉNÉRATION + ENVOI PAR SMS OU E-MAIL) ===
+        // === MOT DE PASSE / CODE PIN OUBLIÉ (INSTANTANÉ & NON BLOQUANT) ===
         function openForgotPasswordModal() {
             const rawId = ($('login-id')?.value || '').trim();
             const selHunterId = ($('login-hunter-sel')?.value || '').trim();
@@ -9858,7 +9858,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const preHunter = selHunterId ? (s.hunters || []).find(h => String(h.id) === selHunterId) : null;
             const initialQuery = prefill || (preHunter ? (getHunterLoginId(preHunter) || preHunter.email || hn(preHunter)) : '');
 
-            $('mc').innerHTML = `
+            const modalEl = $('modal');
+            const mcEl = $('mc');
+            if (!modalEl || !mcEl) return;
+
+            mcEl.className = 'bg-white w-full max-w-md overflow-y-auto p-4 space-y-2 rounded-3xl shadow-2xl';
+            mcEl.style.maxHeight = '88dvh';
+            mcEl.innerHTML = `
                 <div class="flex items-start justify-between gap-2 pb-2 border-b border-[#d9d1c1]">
                     <div>
                         <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#b85d19]">Récupération d’accès</div>
@@ -9892,7 +9898,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     <button type="submit" class="btn btn-accent w-full py-2.5 text-xs">✨ Générer un nouveau code et préparer l’envoi</button>
                 </form>
             `;
-            $('modal').classList.remove('hidden');
+            modalEl.classList.remove('hidden');
         }
 
         function findAccountForReset(queryStr) {
@@ -9951,10 +9957,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const loginId = getHunterLoginId(acc) || acc.identifiant || hn(acc);
             const msgBody = `${clubName} : votre nouveau code PIN / mot de passe pour l'identifiant « ${loginId} » est : ${newCode}`;
 
-            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
-            saveState({ immediate: true });
-            renderLoginSelect();
-
             if ($('login-id')) $('login-id').value = loginId;
             if ($('login-pin')) $('login-pin').value = newCode;
 
@@ -9991,6 +9993,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     <button type="button" onclick="closeModal()" class="btn btn-soft w-full py-2 text-xs">Retour à la connexion (code déjà rempli)</button>
                 </div>
             `;
+
+            // Non-blocking save so the modal appears immediately without freezing the login overlay
+            setTimeout(() => {
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                if (typeof saveState === 'function') saveState();
+            }, 0);
         }
 
         function handleLogin(e) {
