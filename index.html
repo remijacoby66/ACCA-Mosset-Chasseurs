@@ -8302,18 +8302,21 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             $('modal').classList.remove('hidden');
         }
 
-        function persistHunterSession(h) {
+        function persistHunterSession(h, explicitRoleMode = '') {
             if (!h) return;
             loggedHunterId = String(h.id);
             loggedHunterLogin = stripAccents(getHunterLoginId(h));
             loggedHunterName = stripAccents(hn(h));
-            const roleMode = (activeRoleMode === 'chief' || stripAccents(h.role || '').includes('chef')) ? 'chief' : 'hunter';
+            const chosenRole = (explicitRoleMode === 'chief' || explicitRoleMode === 'hunter')
+                ? explicitRoleMode
+                : ((activeRoleMode === 'chief') ? 'chief' : 'hunter');
+            activeRoleMode = chosenRole;
             const communeVal = h.commune || s.commune || MOSSET_COMMUNE_LABEL;
             const payload = JSON.stringify({
                 hunterId: loggedHunterId,
                 login: loggedHunterLogin,
                 fullName: loggedHunterName,
-                roleMode,
+                roleMode: chosenRole,
                 commune: communeVal,
                 remembered: true
             });
@@ -10168,7 +10171,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     errEl.textContent = 'Code PIN ou mot de passe incorrect pour ce compte.';
                     return;
                 }
-                persistHunterSession(matchedHunter);
+                activeRoleMode = 'chief';
+                persistHunterSession(matchedHunter, 'chief');
                 forceWelcomeGate = false;
                 errEl.textContent = '';
                 $('login-pin').value = '';
@@ -10209,7 +10213,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
 
             activeRoleMode = 'hunter';
-            persistHunterSession(matched);
+            persistHunterSession(matched, 'hunter');
             forceWelcomeGate = false;
 
             errEl.textContent = '';
@@ -16843,7 +16847,9 @@ return {
         if ($('login-commune-sel')) {
             $('login-commune-sel').value = s.commune || MOSSET_COMMUNE_LABEL;
         }
-        const startTab = (hunterPrefs.defaultStartTab === 'territoire') ? 'territoire' : 'accueil';
+        const startTab = (activeRoleMode === 'chief' && (loggedHunterId || loggedHunterLogin))
+            ? 'chef'
+            : ((hunterPrefs.defaultStartTab === 'territoire') ? 'territoire' : 'accueil');
         go(startTab);
         if (hunterPrefs.autoFocusPost && startTab === 'territoire') {
             setTimeout(() => focusMyPost(), 350);
