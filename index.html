@@ -570,7 +570,10 @@
                     </div>
                     <input id="login-id" type="text" class="in" placeholder="Adresse mail ou identifiant" autocomplete="username">
 
-                    <label>Mot de passe ou Code PIN</label>
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="!m-0">Mot de passe ou Code PIN</label>
+                        <button type="button" onclick="openForgotPasswordModal()" class="text-[11px] font-extrabold text-[#b85d19] hover:underline cursor-pointer">Mot de passe oublié ?</button>
+                    </div>
                     <input id="login-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="32" class="in text-center tracking-[0.2em] font-extrabold text-base" placeholder="Mot de passe ou PIN" autocomplete="current-password">
 
                 <div class="grid grid-cols-3 gap-1.5 pt-1">
@@ -9843,6 +9846,151 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const msg = buildHunterSmsMessage(h, code);
             const sep = (typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/i.test(navigator.userAgent || ''))) ? '&' : '?';
             window.location.href = `sms:${encodeURIComponent(phone)}${sep}body=${encodeURIComponent(msg)}`;
+        }
+
+
+        // === MOT DE PASSE / CODE PIN OUBLIÉ (GÉNÉRATION + ENVOI PAR SMS OU E-MAIL) ===
+        function openForgotPasswordModal() {
+            const rawId = ($('login-id')?.value || '').trim();
+            const selHunterId = ($('login-hunter-sel')?.value || '').trim();
+            const selChiefId = ($('login-chief-sel')?.value || '').trim();
+            const prefill = rawId || (activeRoleMode === 'chief' ? selChiefId : '') || '';
+            const preHunter = selHunterId ? (s.hunters || []).find(h => String(h.id) === selHunterId) : null;
+            const initialQuery = prefill || (preHunter ? (getHunterLoginId(preHunter) || preHunter.email || hn(preHunter)) : '');
+
+            $('mc').innerHTML = `
+                <div class="flex items-start justify-between gap-2 pb-2 border-b border-[#d9d1c1]">
+                    <div>
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#b85d19]">Récupération d’accès</div>
+                        <h3 class="font-display font-extrabold text-base text-[#13251e]">🔑 Mot de passe ou PIN oublié</h3>
+                    </div>
+                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">✕</button>
+                </div>
+                <form onsubmit="submitForgotPasswordReset(event)" class="space-y-2.5 pt-2 text-xs">
+                    <div>
+                        <label>Identifiant, Nom, E-mail ou Téléphone</label>
+                        <input id="fp-query" type="text" required class="in text-xs" value="${E(initialQuery)}" placeholder="Ex. remi.jacoby, 0612335779 ou mail@exemple.fr">
+                    </div>
+                    <div>
+                        <label>Recevoir le nouveau code par</label>
+                        <div class="grid grid-cols-2 gap-2 pt-0.5">
+                            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-[#f4f0e6] border border-[#d9d1c1] !m-0 !normal-case cursor-pointer">
+                                <input type="radio" name="fp-channel" value="sms" checked>
+                                <span class="font-extrabold text-[#13251e]">📱 SMS (Téléphone)</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-[#f4f0e6] border border-[#d9d1c1] !m-0 !normal-case cursor-pointer">
+                                <input type="radio" name="fp-channel" value="email">
+                                <span class="font-extrabold text-[#13251e]">✉️ E-mail</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div>
+                        <label>Numéro ou adresse de destination (si besoin)</label>
+                        <input id="fp-dest" type="text" class="in text-xs" placeholder="Laissez vide pour utiliser celui enregistré sur le compte">
+                    </div>
+                    <div id="fp-err" class="text-xs font-extrabold text-[#b91c1c] min-h-[16px]"></div>
+                    <button type="submit" class="btn btn-accent w-full py-2.5 text-xs">✨ Générer un nouveau code et préparer l’envoi</button>
+                </form>
+            `;
+            $('modal').classList.remove('hidden');
+        }
+
+        function findAccountForReset(queryStr) {
+            const q = stripAccents(queryStr);
+            const digitsOnly = String(queryStr || '').replace(/\D+/g, '');
+            const list = Array.isArray(s.hunters) ? s.hunters.filter(Boolean) : [];
+            return list.find(h => {
+                const lid = stripAccents(getHunterLoginId(h));
+                const rawIdent = stripAccents(h.identifiant || '');
+                const em = stripAccents(h.email || '');
+                const full = stripAccents(hn(h));
+                const revFull = stripAccents(`${h.nom || ''} ${h.prenom || ''}`);
+                const telDigits = String(h.telephone || '').replace(/\D+/g, '');
+                return (
+                    (q && (lid === q || rawIdent === q || em === q || full === q || revFull === q)) ||
+                    (digitsOnly.length >= 6 && telDigits && (telDigits.endsWith(digitsOnly) || digitsOnly.endsWith(telDigits)))
+                );
+            }) || null;
+        }
+
+        function submitForgotPasswordReset(e) {
+            e.preventDefault();
+            const qVal = ($('fp-query')?.value || '').trim();
+            const channel = document.querySelector('input[name="fp-channel"]:checked')?.value || 'sms';
+            const customDest = ($('fp-dest')?.value || '').trim();
+            const errEl = $('fp-err');
+            if (errEl) errEl.textContent = '';
+
+            const acc = findAccountForReset(qVal);
+            if (!acc) {
+                if (errEl) errEl.textContent = 'Aucun compte trouvé avec cet identifiant, nom, e-mail ou téléphone.';
+                return;
+            }
+
+            const lastReset = Number(acc._lastResetAt || 0);
+            if (lastReset && (Date.now() - lastReset) < 60000) {
+                const waitSec = Math.ceil((60000 - (Date.now() - lastReset)) / 1000);
+                if (errEl) errEl.textContent = `Patientez ${waitSec} s avant de générer un nouveau code.`;
+                return;
+            }
+
+            const newCode = String(Math.floor(1000 + Math.random() * 9000));
+            const idx = (s.hunters || []).findIndex(h => String(h.id) === String(acc.id));
+            if (idx !== -1) {
+                s.hunters[idx] = {
+                    ...s.hunters[idx],
+                    pin: newCode,
+                    password: newCode,
+                    _lastResetAt: Date.now()
+                };
+            }
+
+            const targetPhone = customDest || String(acc.telephone || '').trim();
+            const targetEmail = customDest || String(acc.email || '').trim();
+            const clubName = String(s.name || 'ACCA MOSSET').trim();
+            const loginId = getHunterLoginId(acc) || acc.identifiant || hn(acc);
+            const msgBody = `${clubName} : votre nouveau code PIN / mot de passe pour l'identifiant « ${loginId} » est : ${newCode}`;
+
+            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+            saveState({ immediate: true });
+            renderLoginSelect();
+
+            if ($('login-id')) $('login-id').value = loginId;
+            if ($('login-pin')) $('login-pin').value = newCode;
+
+            let actionHref = '';
+            let destDisplay = '';
+            if (channel === 'email') {
+                destDisplay = targetEmail || 'non renseignée';
+                if (targetEmail) {
+                    actionHref = `mailto:${encodeURIComponent(targetEmail)}?subject=${encodeURIComponent('Nouveau code d’accès – ' + clubName)}&body=${encodeURIComponent(msgBody)}`;
+                }
+            } else {
+                const cleanPhone = targetPhone.replace(/[^+\d]/g, '');
+                destDisplay = targetPhone || 'non renseigné';
+                if (cleanPhone) {
+                    actionHref = `sms:${encodeURIComponent(cleanPhone)}?body=${encodeURIComponent(msgBody)}`;
+                }
+            }
+
+            $('mc').innerHTML = `
+                <div class="flex items-start justify-between gap-2 pb-2 border-b border-[#d9d1c1]">
+                    <div>
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#153b2e]">Code généré &amp; enregistré</div>
+                        <h3 class="font-display font-extrabold text-base text-[#13251e]">✓ Nouveau code : <span class="text-[#b85d19] tracking-widest">${E(newCode)}</span></h3>
+                    </div>
+                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">✕</button>
+                </div>
+                <div class="space-y-2.5 pt-2 text-xs">
+                    <div class="sheet-alt space-y-1">
+                        <div><b>Compte :</b> ${E(hn(acc))} (${E(loginId)})</div>
+                        <div><b>Canal choisi :</b> ${channel === 'email' ? '✉️ E-mail' : '📱 SMS'} · <b>Destination :</b> ${E(destDisplay)}</div>
+                        <div class="text-[11px] text-slate-600 whitespace-pre-wrap pt-1">${E(msgBody)}</div>
+                    </div>
+                    ${actionHref ? `<a href="${actionHref}" class="btn w-full py-2.5 text-xs text-center block">${channel === 'email' ? '✉️ Ouvrir l’application Mail' : '📱 Ouvrir l’application SMS'}</a>` : `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[#9a470e] font-bold">Aucune coordonnée ${channel === 'email' ? 'e-mail' : 'SMS'} trouvée sur ce compte : le code <b>${E(newCode)}</b> est déjà pré-rempli dans l’écran de connexion.</div>`}
+                    <button type="button" onclick="closeModal()" class="btn btn-soft w-full py-2 text-xs">Retour à la connexion (code déjà rempli)</button>
+                </div>
+            `;
         }
 
         function handleLogin(e) {
