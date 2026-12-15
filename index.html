@@ -13723,6 +13723,29 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                             </div>`;
                                         }).join('')}
                                     </div>` : '<div class="text-xs text-slate-500">Aucun poste rattaché à cette zone.</div>'}
+                                    <div class="pt-2 border-t border-[#d9d1c1] space-y-1.5">
+                                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                                            <div class="text-xs font-extrabold text-[#1e40af]">🐕 Trackers présents de la zone « ${E(zoneLabel)} » (${activeTrackers.length})</div>
+                                            <span class="text-[11px] font-bold text-slate-600">${partList.length} présent(s) / émargement</span>
+                                        </div>
+                                        <div class="flex gap-1.5 flex-wrap items-center">
+                                            <select id="c-zone-tracker-sel" class="in !py-1.5 !px-2 text-xs font-bold flex-1 min-w-[160px]">
+                                                <option value="">— Choisir un tracker présent —</option>
+                                                ${partList.filter(h => h && h.id).map(h => `<option value="${E(h.id)}">${E(hn(h))} (${E(h.role || 'Traqueur')})</option>`).join('')}
+                                            </select>
+                                            <input id="c-zone-tracker-rad" type="number" min="20" max="2000" step="10" value="150" class="in !py-1.5 !px-2 text-xs font-bold w-24" title="Rayon en mètres">
+                                            <button type="button" onclick="ChiefConsole.addZoneTrackerFromPresent()" class="btn !py-1.5 !px-3 text-xs shrink-0">+ Tracker</button>
+                                        </div>
+                                        ${activeTrackers.length ? `<div class="flex flex-wrap gap-1.5 pt-0.5">
+                                            ${activeTrackers.map(tr => {
+                                                const trH = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
+                                                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-extrabold">
+                                                    🐕 ${E(trH ? hn(trH) : 'Traqueur')} · ${E(tr.radius || 150)} m
+                                                    <button type="button" onclick="ChiefConsole.removeTrackerFromSession('${E(tr.id)}')" class="text-red-600 hover:text-red-800 font-extrabold cursor-pointer" title="Retirer">✕</button>
+                                                </span>`;
+                                            }).join('')}
+                                        </div>` : '<div class="text-[11px] text-slate-500">Aucun tracker placé sur cette zone pour l’instant.</div>'}
+                                    </div>
                                 </div>`;
                             })() : ''}
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -15083,10 +15106,45 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 renderAll();
             }
 
+            function addZoneTrackerFromPresent() {
+                const obj = sess();
+                const hid = ($('c-zone-tracker-sel')?.value || '').trim();
+                const radVal = Math.max(20, Math.min(2000, parseInt($('c-zone-tracker-rad')?.value || '150', 10) || 150));
+                if (!hid) {
+                    alert('Sélectionnez un chasseur présent dans la liste.');
+                    return;
+                }
+                const zObj = (s.zones || []).find(z => String(z.id) === String(obj.zoneId || ''));
+                const centerPt = (zObj && Array.isArray(zObj.pts) && zObj.pts.length >= 3 && typeof getPolygonCenter === 'function')
+                    ? getPolygonCenter(zObj.pts)
+                    : (Array.isArray(s.mossetPts) && s.mossetPts.length && typeof getPolygonCenter === 'function'
+                        ? getPolygonCenter(s.mossetPts)
+                        : [42.675, 2.31]);
+                if (!Array.isArray(obj.trackers)) obj.trackers = [];
+                obj.trackers = obj.trackers.filter(t => String(t && t.hunterId) !== String(hid));
+                obj.trackers.push({
+                    id: 'tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    hunterId: String(hid),
+                    zoneId: String(obj.zoneId || ''),
+                    lat: Number(centerPt[0]),
+                    lng: Number(centerPt[1]),
+                    radius: radVal
+                });
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow(['battues', 'hunters']);
+                }
+                saveState({ immediate: true });
+                syncMapLayers();
+                render();
+            }
+
             function removeTrackerFromSession(trId) {
                 const obj = sess();
                 obj.trackers = (obj.trackers || []).filter(t => String(t.id) !== String(trId));
-                saveState();
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow(['battues', 'hunters']);
+                }
+                saveState({ immediate: true });
                 syncMapLayers();
                 render();
             }
@@ -15310,7 +15368,7 @@ return {
                 toggleExpandTeamHunter,
                 duplicatePreviousBattue,
                 closeBattueSessionNow,
-                removeTrackerFromSession,
+                addZoneTrackerFromPresent, removeTrackerFromSession,
                 toggleEditTeamHunter, saveTeamHunterEdit,
                 toggleHistoSummary, deleteHistoSession,
                 setTab, setTabSilent, changeZoneColor: chiefChangeZoneColor, setHunterAbsent, addSpeciesQuota, delSpeciesQuota,
@@ -15869,6 +15927,11 @@ return {
                                 if (guest) {
                                     return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-100 text-[#6b21a8] border border-purple-300 text-[11px] font-extrabold">🎟️ Invité · ${E(hn(h) || 'Invité')}${E(roleTag)}</span>`;
                                 }
+                                if (trackerIds.has(hId)) {
+                                    const trItem = (Array.isArray(sd && sd.trackers) ? sd.trackers : []).find(t => String(t && t.hunterId) === hId);
+                                    const radTag = trItem && trItem.radius ? ` · ${E(trItem.radius)} m` : '';
+                                    return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-100 text-[#1e40af] border border-blue-300 text-[11px] font-extrabold">🐕 Tracker · ${E(hn(h) || 'Traqueur')}${radTag}</span>`;
+                                }
                                 return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-[#153b2e] border border-emerald-200 text-[11px] font-bold">🎯 ${E(hn(h) || 'Chasseur')}${E(roleTag)}</span>`;
                             }).join('')}
                         </div>
@@ -15933,6 +15996,19 @@ return {
                     <div class="p-2.5 rounded-xl bg-white border border-[#d9d1c1]">
                         ${dayParticipantsHtml}
                     </div>
+                    ${(isTrackerToday && sd && sd.zoneId) ? `
+                        <div class="p-2.5 rounded-2xl bg-blue-50/80 border-2 border-blue-200 space-y-2">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-blue-800">🐕 Aperçu carte Tracker · Zone ${E(zoneLabel)}</div>
+                                    <div class="text-xs font-extrabold text-[#13251e]">Votre rond &amp; postés autour</div>
+                                </div>
+                                <button type="button" onclick="subTabs.territoire='map';go('territoire')" class="btn !py-1 !px-2.5 !text-[11px]">Plein écran 🗺️</button>
+                            </div>
+                            <div id="tracker-home-minimap" class="w-full h-48 rounded-xl overflow-hidden border border-blue-300 bg-slate-100"></div>
+                            <div id="tracker-home-posts-summary" class="text-[11px] text-slate-700 space-y-1"></div>
+                        </div>
+                    ` : ''}
                     ${myTodayKills.length ? `<div class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-[#153b2e]">
                         <b>🎯 Mes déclarations du jour (${myTodayKills.length}) :</b> ${myTodayKills.map(k => `${E(k.sp)}${k.validated ? ' ✓' : ' (en attente)'}`).join(', ')}
                     </div>` : ''}
@@ -16027,6 +16103,61 @@ return {
                                 ${upcomingDays.map(item => {
                                     const active = item.iso === D;
                                     return `<button type="button" onclick="D='${E(item.iso)}';syncSessionForDate(D);renderAll()" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer ${active ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1]'}">${E(item.info.dayName.slice(0, 3))} ${fd(item.iso).slice(0, 5)}</button>`;
+            if ($('tracker-home-minimap') && typeof L !== 'undefined') {
+                const sdTr = getSessionData(D, SESS);
+                const zTr = (s.zones || []).find(z => String(z.id) === String(sdTr.zoneId || ''));
+                const myTr = me ? (Array.isArray(sdTr.trackers) ? sdTr.trackers.find(t => String(t.hunterId) === String(me.id)) : null) : null;
+                const zPts = (zTr && Array.isArray(zTr.pts) && zTr.pts.length >= 3) ? zTr.pts : null;
+                const ctr = myTr && Number.isFinite(Number(myTr.lat)) && Number.isFinite(Number(myTr.lng))
+                    ? [Number(myTr.lat), Number(myTr.lng)]
+                    : (zPts && typeof getPolygonCenter === 'function' ? getPolygonCenter(zPts) : [42.675, 2.31]);
+                const rad = Math.max(20, Math.min(2000, Number(myTr && myTr.radius) || 150));
+                if (window._trackerHomeMap && typeof window._trackerHomeMap.remove === 'function') {
+                    window._trackerHomeMap.remove();
+                    window._trackerHomeMap = null;
+                }
+                const tm = L.map('tracker-home-minimap', { zoomControl: false, attributionControl: false }).setView(ctr, 14);
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(tm);
+                const fitPts = [ctr];
+                if (zPts) {
+                    L.polygon(zPts, { color: zTr.col || '#2563eb', weight: 2.5, fillColor: zTr.col || '#2563eb', fillOpacity: 0.14 }).addTo(tm);
+                    zPts.forEach(pt => fitPts.push(pt));
+                }
+                L.circle(ctr, { radius: rad, color: '#2563eb', weight: 2.5, dashArray: '5 4', fillColor: '#2563eb', fillOpacity: 0.22 }).addTo(tm);
+                L.marker(ctr, {
+                    icon: L.divIcon({
+                        className: 'lf',
+                        iconSize: [0, 0],
+                        html: `<div class="pm-mini"><b style="background:#2563eb">🐕 ${E(me ? (me.prenom || hn(me)) : 'Tracker')} (${rad}m)</b></div>`
+                    })
+                }).addTo(tm);
+                const zonePostsList = (s.postes || []).filter(p => p && zTr && doesPostBelongToZone(p, zTr));
+                const postLines = [];
+                zonePostsList.forEach(p => {
+                    if (!Number.isFinite(Number(p.lat)) || !Number.isFinite(Number(p.lng))) return;
+                    const hid = (sdTr.as || {})[p.id];
+                    const hObj = hid ? (s.hunters || []).find(x => String(x.id) === String(hid)) : null;
+                    const occ = Boolean(hObj);
+                    L.marker([Number(p.lat), Number(p.lng)], {
+                        icon: L.divIcon({
+                            className: 'lf',
+                            iconSize: [0, 0],
+                            html: `<div class="pm-mini"><b style="background:${occ ? '#ea580c' : '#16a34a'}">${E(p.numero || 'Poste')}</b></div>`
+                        })
+                    }).addTo(tm);
+                    fitPts.push([Number(p.lat), Number(p.lng)]);
+                    postLines.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-blue-200 text-[10.5px] font-bold"><b>${E(p.numero || 'Poste')}</b>${hObj ? ` · ${E(hn(hObj))}` : ' · Libre'}</span>`);
+                });
+                if (fitPts.length > 1) {
+                    tm.fitBounds(L.latLngBounds(fitPts).pad(0.18));
+                }
+                window._trackerHomeMap = tm;
+                if ($('tracker-home-posts-summary')) {
+                    $('tracker-home-posts-summary').innerHTML = postLines.length
+                        ? `<div class="font-bold text-blue-900">Postés autour (${postLines.length}) :</div><div class="flex flex-wrap gap-1">${postLines.join('')}</div>`
+                        : '<div>Aucun poste rattaché à cette zone.</div>';
+                }
+            }
                                 }).join('')}
                             </div>
                         </div>
@@ -16351,7 +16482,6 @@ return {
                             <div class="sheet-alt space-y-1">
                                 <div class="font-extrabold text-[#9a470e]">⚠️ Rappel sécurité prioritaire</div>
                                 <div class="font-bold text-[#13251e] break-words">${E(safetyText)}</div>
-                                ${activeTrackersList.length ? `<div class="pt-1 text-slate-700"><b>🐕 Traqueurs :</b> ${E(trackersNames.join(', '))}</div>` : ''}
                             </div>
                         </div>
                     </div>
