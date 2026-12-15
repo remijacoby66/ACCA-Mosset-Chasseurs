@@ -12655,16 +12655,27 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (!p) return;
             p.numero = ($('ep-num')?.value || '').trim() || p.numero;
             p.nom = ($('ep-nom')?.value || '').trim();
-            const zid = $('ep-zone')?.value || '';
+            const zid = String($('ep-zone')?.value || '').trim();
             p.zoneId = zid;
             p.zoneIds = zid ? [zid] : [];
             p.lat = parseFloat($('ep-lat')?.value) || p.lat;
             p.lng = parseFloat($('ep-lng')?.value) || p.lng;
             p.notes = ($('ep-notes')?.value || '').trim();
-            const hid = $('ep-h')?.value || '';
+            const hid = String($('ep-h')?.value || '').trim();
+            const sessObj = chiefEnsureSessionObj();
+            if (zid && !sessObj.zoneId) {
+                sessObj.zoneId = zid;
+                const zObj = (s.zones || []).find(z => String(z.id) === zid);
+                if (zObj) sessObj.secteur = zObj.nom;
+                selectedZoneFilter = zid;
+            }
+            sessObj._zoneUpdatedAt = Date.now();
             chiefAssignPost(p.id, hid);
+            if (typeof pushSharedChiefSliceNow === 'function') {
+                pushSharedChiefSliceNow(['battues', 'hunters', 'postes']);
+            }
             closeModal();
-            saveState();
+            saveState({ immediate: true });
             syncMapLayers();
             renderAll();
         }
