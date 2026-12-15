@@ -6109,6 +6109,15 @@
             } catch (e) {}
         }
 
+
+        function isActiveCommuneNonMosset() {
+            const loginComm = ($('login-commune-sel')?.value || '').trim();
+            const curComm = String(s.commune || s.weatherCityLabel || '').trim();
+            const targetComm = loginComm || curComm;
+            if (!targetComm) return false;
+            return !isMossetLabel(targetComm);
+        }
+
         function getHeaderCommuneName() {
             const raw = String(s.commune || s.weatherCityLabel || s.name || 'Mosset').trim();
             const base = raw.replace(/\s*\([^)]*\)\s*$/, '').replace(/^ACCA\s+/i, '').trim();
@@ -8952,7 +8961,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                     return Boolean((k1 && (deletedChiefs[k1] || deletedPresets[k1])) || (k2 && (deletedChiefs[k2] || deletedPresets[k2])));
                 };
                 const overrides = (s.chiefPresetOverrides && typeof s.chiefPresetOverrides === 'object') ? s.chiefPresetOverrides : {};
-                const defaultPresets = [
+                const defaultPresets = isActiveCommuneNonMosset() ? [] : [
                     { origId: 'chef.mosset', label: 'Chef de battue', id: 'chef.mosset' },
                     { origId: 'remi.jacoby', label: 'Rémy JACOBI', id: 'remi.jacoby' },
                     { origId: 'damien.jacoby', label: 'Damien JACOBI', id: 'damien.jacoby' }
@@ -11738,8 +11747,8 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             }
 
             function admins() {
-                if (!Array.isArray(s.admins) || !s.admins.length) {
-                    s.admins = [
+                if (!Array.isArray(s.admins)) {
+                    s.admins = isActiveCommuneNonMosset() ? [] : [
                         { id: 'adm_remi', prenom: 'Rémy', nom: 'JACOBI', identifiant: 'remi.jacoby', email: 'remi.jacoby@acca-mosset.fr', telephone: '0612335779', role: 'Administrateur' },
                         { id: 'adm_damien', prenom: 'Damien', nom: 'JACOBI', identifiant: 'damien.jacoby', email: 'damien.jacoby@acca-mosset.fr', telephone: '', role: 'Administrateur' }
                     ];
@@ -13119,18 +13128,21 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                 <button type="button" onclick="window._gibierSourceView='TABLEAU';ChiefConsole.render();" class="p-2.5 rounded-2xl font-extrabold text-xs sm:text-sm cursor-pointer transition-all border-2 ${gibierSource === 'TABLEAU' ? 'bg-[#9a470e] text-white border-[#9a470e] shadow-md' : 'bg-[#fffaf3] text-[#9a470e] border-[#e6cfb3] hover:bg-amber-50'}">🏆 Tableau</button>
                             </div>
 
-                            <div class="sheet space-y-2" style="border-top:4px solid #153b2e">
-                                <div class="font-display font-extrabold text-sm text-[#13251e]">➕ Ajouter une espèce &amp; attribution de bagues</div>
-                                <div class="grid grid-cols-1 sm:grid-cols-4 gap-1.5 text-xs">
-                                    <input id="c-sp-code" class="in !py-1.5 !px-2 text-xs font-extrabold uppercase" placeholder="Code (ex. CERF, CHEV)">
-                                    <input id="c-sp-label" class="in !py-1.5 !px-2 text-xs sm:col-span-2" placeholder="Espèce (ex. Chevreuil, Cerf, Sanglier)">
-                                    <div class="grid grid-cols-2 gap-1.5">
-                                        <input id="c-sp-q" type="number" min="0" class="in !py-1.5 !px-2 text-xs font-bold text-center" placeholder="ACCA" title="Attribution ACCA">
-                                        <input id="c-sp-o" type="number" min="0" class="in !py-1.5 !px-2 text-xs font-bold text-center" placeholder="ONF" title="Attribution ONF">
+                            <details class="sheet !p-2.5" style="border-top:3px solid #153b2e">
+                                <summary class="font-display font-extrabold text-xs text-[#13251e] cursor-pointer list-none flex items-center justify-between gap-2">
+                                    <span>➕ Attribution de bagues / espèce</span>
+                                    <span class="text-[11px] font-extrabold text-[#235946]">+</span>
+                                </summary>
+                                <div class="pt-2 space-y-1.5">
+                                    <div class="grid grid-cols-2 gap-1.5 text-xs">
+                                        <input id="c-sp-code" class="in !py-1 !px-2 text-xs font-extrabold uppercase" placeholder="Code (CERF)">
+                                        <input id="c-sp-label" class="in !py-1 !px-2 text-xs" placeholder="Espèce">
+                                        <input id="c-sp-q" type="number" min="0" class="in !py-1 !px-2 text-xs font-bold text-center" placeholder="ACCA" title="Attribution ACCA">
+                                        <input id="c-sp-o" type="number" min="0" class="in !py-1 !px-2 text-xs font-bold text-center" placeholder="ONF" title="Attribution ONF">
                                     </div>
+                                    <button type="button" onclick="ChiefConsole.addSpeciesQuota()" class="btn w-full text-xs py-1.5">✓ Ajouter</button>
                                 </div>
-                                <button type="button" onclick="ChiefConsole.addSpeciesQuota()" class="btn w-full text-xs py-2">✓ Ajouter l’espèce et les attributions</button>
-                            </div>
+                            </details>
 
                             ${gibierSource === 'TABLEAU' ? renderTableauDeChasseHtml(false) : activeSourcePanel}
 
@@ -13491,7 +13503,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                             const k2 = stripAccents(lidVal || '');
                                             return Boolean((k1 && (deletedChiefs[k1] || deletedPresets[k1])) || (k2 && (deletedChiefs[k2] || deletedPresets[k2])));
                                         };
-                                        const presetChiefs = [
+                                        const presetChiefs = isActiveCommuneNonMosset() ? [] : [
                                             { id: 'preset_chef_mosset', origLogin: 'chef.mosset', prenom: 'Chef de battue', nom: 'Mosset', identifiant: 'chef.mosset', role: 'Chef de battue', isPreset: true },
                                             { id: 'preset_remi_jacoby', origLogin: 'remi.jacoby', prenom: 'Rémy', nom: 'JACOBI', identifiant: 'remi.jacoby', role: 'Chef de battue', isPreset: true },
                                             { id: 'preset_damien_jacoby', origLogin: 'damien.jacoby', prenom: 'Damien', nom: 'JACOBI', identifiant: 'damien.jacoby', role: 'Chef de battue', isPreset: true }
