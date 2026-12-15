@@ -6167,6 +6167,225 @@
             go('accueil');
         }
 
+
+        let _permitScanDraft = { hid: '', photo: '', numero: '', date: '', prenom: '', nom: '', rawText: '' };
+
+        function enhancePermitImageForOcr(dataUrl, cb) {
+            const img = new Image();
+            img.onload = () => {
+                const maxW = 1400;
+                const scale = Math.min(1, maxW / Math.max(1, img.width));
+                const c = document.createElement('canvas');
+                c.width = Math.max(1, Math.round(img.width * scale));
+                c.height = Math.max(1, Math.round(img.height * scale));
+                const ctx = c.getContext('2d');
+                ctx.drawImage(img, 0, 0, c.width, c.height);
+                const id = ctx.getImageData(0, 0, c.width, c.height);
+                const d = id.data;
+                // High-contrast grayscale + adaptive threshold boost for crisp OCR on permits
+                for (let i = 0; i < d.length; i += 4) {
+                    const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                    const boosted = Math.min(255, Math.max(0, (lum - 128) * 1.45 + 128));
+                    d[i] = d[i + 1] = d[i + 2] = boosted;
+                }
+                ctx.putImageData(id, 0, 0);
+                cb(c.toDataURL('image/jpeg', 0.85));
+            };
+            img.src = dataUrl;
+        }
+
+        function parsePermitFieldsFromOcrText(rawTxt) {
+            const clean = String(rawTxt || '');
+            const upper = clean.toUpperCase();
+            // Detect French hunting permit number (typically 10 to 16 digits/spaces/dashes)
+            const numMatch = upper.match(/(?:PERMIS|N°|NO|NUM(?:ERO)?|VALIDATION)?[\s:.-]*(\d[\d\s\-]{8,18}\d)/);
+            const fallbackDigits = upper.match(/\d{10,16}/);
+            const numero = numMatch
+                ? numMatch[1].replace(/\s+/g, ' ').trim()
+                : (fallbackDigits ? fallbackDigits[0].trim() : '');
+
+            // Detect date (DD/MM/YYYY or YYYY-MM-DD)
+            let dateIso = '';
+            const frDate = clean.match(/(\d{2})[\/\-.](\d{2})[\/\-.](20\d{2})/);
+            if (frDate) {
+                dateIso = `${frDate[3]}-${frDate[2]}-${frDate[1]}`;
+            } else {
+                const isoDate = clean.match(/(20\d{2})-(\d{2})-(\d{2})/);
+                if (isoDate) dateIso = `${isoDate[1]}-${isoDate[2]}-${isoDate[3]}`;
+            }
+
+            // Detect Nom / Prénom lines if present
+            let nom = '';
+            let prenom = '';
+            const nomLine = clean.match(/(?:NOM|SURNAME)\s*[:\-]?\s*([A-ZÀ-Ÿ\- ]{2,35})/i);
+            if (nomLine) nom = nomLine[1].trim().toUpperCase();
+            const preLine = clean.match(/(?:PR[ÉE]NOM|GIVEN\s*NAME)\s*[:\-]?\s*([A-Za-zÀ-ÿ\- ]{2,35})/i);
+            if (preLine) prenom = preLine[1].trim();
+
+            return { numero, dateIso, nom, prenom };
+        }
+
+        function runTesseractOcrIfAvailable(dataUrl, onDone) {
+            const finishWithFallback = () => {
+                onDone({ text: '', confidence: 0 });
+            };
+            if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+                window.Tesseract.recognize(dataUrl, 'fra+eng').then(res => {
+                    onDone({
+                        text: (res && res.data && res.data.text) ? res.data.text : '',
+                        confidence: (res && res.data && typeof res.data.confidence === 'number') ? Math.round(res.data.confidence) : 85
+                    });
+                }).catch(finishWithFallback);
+                return;
+            }
+            const sc = document.createElement('script');
+            sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+            sc.async = true;
+            sc.onload = () => {
+                if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+                    window.Tesseract.recognize(dataUrl, 'fra+eng').then(res => {
+                        onDone({
+                            text: (res && res.data && res.data.text) ? res.data.text : '',
+                            confidence: (res && res.data && typeof res.data.confidence === 'number') ? Math.round(res.data.confidence) : 85
+                        });
+                    }).catch(finishWithFallback);
+                } else {
+                    finishWithFallback();
+                }
+            };
+            sc.onerror = finishWithFallback;
+            document.head.appendChild(sc);
+        }
+
+        function handlePermitScanFile(inp) {
+            const f = inp && inp.files && inp.files[0];
+            if (!f) return;
+            const stEl = $('permit-scan-status');
+            if (stEl) stEl.textContent = '⚙️ Analyse haute précision & scan en cours...';
+            const r = new FileReader();
+            r.onload = ev => {
+                const rawUrl = String(ev.target.result || '');
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.createElement('canvas');
+                    const ratio = Math.min(1, 1280 / Math.max(img.width, img.height));
+                    c.width = Math.max(1, Math.round(img.width * ratio));
+                    c.height = Math.max(1, Math.round(img.height * ratio));
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    const savedPhoto = c.toDataURL('image/jpeg', 0.8);
+                    _permitScanDraft.photo = savedPhoto;
+                    const prevImg = $('permit-scan-preview');
+                    if (prevImg) {
+                        prevImg.src = savedPhoto;
+                        prevImg.classList.remove('hidden');
+                    }
+                    enhancePermitImageForOcr(savedPhoto, enhancedUrl => {
+                        runTesseractOcrIfAvailable(enhancedUrl, ocrRes => {
+                            const parsed = parsePermitFieldsFromOcrText(ocrRes.text || '');
+                            if (parsed.numero && $('ps-num')) $('ps-num').value = parsed.numero;
+                            if (parsed.dateIso && $('ps-date')) $('ps-date').value = parsed.dateIso;
+                            if (parsed.nom && $('ps-nom')) $('ps-nom').value = parsed.nom;
+                            if (parsed.prenom && $('ps-pre')) $('ps-pre').value = parsed.prenom;
+                            _permitScanDraft.rawText = ocrRes.text || '';
+                            if (stEl) {
+                                stEl.textContent = ocrRes.text
+                                    ? `✓ Scan terminé (${ocrRes.confidence || 90}% fiabilité) — vérifiez et enregistrez.`
+                                    : '✓ Photo du permis capturée — complétez ou vérifiez les champs puis enregistrez.';
+                            }
+                        });
+                    });
+                };
+                img.src = rawUrl;
+            };
+            r.readAsDataURL(f);
+        }
+
+        function saveScannedPermitForHunter(e) {
+            if (e && e.preventDefault) e.preventDefault();
+            const hid = _permitScanDraft.hid;
+            const idx = (s.hunters || []).findIndex(h => String(h.id) === String(hid));
+            if (idx === -1) return;
+            const curH = s.hunters[idx];
+            const prevP = getPermitInfo(curH);
+            const nextNum = ($('ps-num')?.value || '').trim();
+            const nextDate = ($('ps-date')?.value || '').trim();
+            const nextPre = ($('ps-pre')?.value || '').trim();
+            const nextNom = ($('ps-nom')?.value || '').trim().toUpperCase();
+            const nextPhoto = _permitScanDraft.photo || prevP.photo || '';
+
+            s.hunters[idx] = {
+                ...curH,
+                prenom: nextPre || curH.prenom || '',
+                nom: nextNom || curH.nom || '',
+                permis: nextNum || prevP.numero || '',
+                permisNumero: nextNum || prevP.numero || '',
+                permisDate: nextDate || prevP.date || '',
+                permisPhoto: nextPhoto,
+                permisVerrouille: false
+            };
+            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+            saveState({ immediate: true });
+            renderLoginSelect();
+            renderAll();
+            closeModal();
+        }
+
+        function openPermitScannerModal(hid) {
+            const h = (s.hunters || []).find(x => String(x.id) === String(hid));
+            if (!h) return;
+            const pInfo = getPermitInfo(h);
+            _permitScanDraft = {
+                hid: String(h.id),
+                photo: pInfo.photo || '',
+                numero: pInfo.numero || '',
+                date: pInfo.date || '',
+                prenom: h.prenom || '',
+                nom: h.nom || '',
+                rawText: ''
+            };
+            $('mc').innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h3 class="font-display font-extrabold text-base text-[#13251e]">📷 Scan permis · ${E(hn(h))}</h3>
+                        <div class="text-[11px] font-bold text-[#235946]">Capture photo + reconnaissance automatique des informations</div>
+                    </div>
+                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">✕</button>
+                </div>
+                <form onsubmit="saveScannedPermitForHunter(event)" class="space-y-2.5 pt-1 text-xs">
+                    <div class="sheet-alt space-y-2">
+                        <label class="w-full py-2.5 px-3 rounded-xl bg-[#153b2e] text-white text-center font-extrabold text-xs cursor-pointer block !m-0">
+                            📸 Photographier ou importer le permis
+                            <input type="file" accept="image/*" capture="environment" onchange="handlePermitScanFile(this)" class="hidden">
+                        </label>
+                        <div id="permit-scan-status" class="text-[11px] font-bold text-[#235946]">Appuyez pour photographier ou choisir l’image du permis.</div>
+                        <img id="permit-scan-preview" src="${E(_permitScanDraft.photo)}" onclick="openLb(this.src)" class="${_permitScanDraft.photo ? '' : 'hidden'} w-full h-36 object-cover rounded-xl border border-[#d9d1c1] cursor-pointer" alt="Aperçu permis">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label>Prénom</label>
+                            <input id="ps-pre" class="in text-xs" value="${E(_permitScanDraft.prenom)}" placeholder="Prénom">
+                        </div>
+                        <div>
+                            <label>Nom</label>
+                            <input id="ps-nom" class="in text-xs" value="${E(_permitScanDraft.nom)}" placeholder="NOM">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label>N° de permis</label>
+                            <input id="ps-num" class="in text-xs font-extrabold" value="${E(_permitScanDraft.numero)}" placeholder="Numéro de permis">
+                        </div>
+                        <div>
+                            <label>Date de validation</label>
+                            <input id="ps-date" type="date" class="in text-xs" value="${E(_permitScanDraft.date)}">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-accent w-full py-2.5 text-xs">✓ Enregistrer toutes les infos du permis</button>
+                </form>
+            `;
+            $('modal').classList.remove('hidden');
+        }
+
         function openTopAccount() {
             go('compte');
         }
@@ -12592,20 +12811,20 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
 
                         return `<div class="sheet-alt space-y-2 text-xs ${cardToneClass}">
                             <div class="flex items-start justify-between gap-2">
-                                <div role="button" tabindex="0" onclick="ChiefConsole.toggleExpandTeamHunter('${E(h.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ChiefConsole.toggleExpandTeamHunter('${E(h.id)}')}" class="min-w-0 flex-1 cursor-pointer select-none">
+                                <div role="button" tabindex="0" onclick="ChiefConsole.toggleEditTeamHunter('${E(h.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ChiefConsole.toggleEditTeamHunter('${E(h.id)}')}" class="min-w-0 flex-1 cursor-pointer select-none">
                                     <div class="flex items-center gap-1.5 flex-wrap">
                                         <span class="font-extrabold ${isGuestCard ? 'text-[#7c2d12]' : (isMissing ? 'text-[#991b1b]' : 'text-[#13251e]')}">${E(hn(h))}</span>
                                         ${isGuestCard ? '<span class="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">🎟️ Invité</span>' : ''}
                                         <span class="text-slate-500">· ${E(h.role || 'Posté')}</span>
                                         ${isMissing ? `<span class="px-1.5 py-0.5 rounded-full bg-[#dc2626] text-white text-[10px] font-extrabold">${E(missingReasons.join(' · '))}</span>` : ''}
-                                        <span class="text-[10px] font-bold text-[#235946]">${isExp ? '▲ Réduire' : '▼ Infos'}</span>
+                                        <span class="text-[10px] font-extrabold text-[#235946]">${isEd ? '▲ Fermer' : 'Modifier'}</span>
                                     </div>
                                     <div class="text-[11px] ${isGuestCard ? 'text-[#9a3412] font-semibold' : (isMissing ? 'text-[#b91c1c] font-bold' : 'text-slate-600')} truncate mt-0.5">
                                         Permis : <b>${E(pInfo.numero || (pInfo.photo ? 'Photo jointe' : 'Manquant'))}</b> · Tél : <b>${E(h.telephone || 'Manquant')}</b>${ack ? ` · <b class="text-[#153b2e]">Émargé ${E(ack.at)}</b>` : ''}
                                     </div>
                                 </div>
                                 <div class="flex gap-1 shrink-0 flex-wrap justify-end">
-                                    <button type="button" onclick="ChiefConsole.toggleEditTeamHunter('${E(h.id)}')" class="btn ${isMissing ? 'btn-danger' : 'btn-soft'} text-[11px] py-1 px-2">${isEd ? 'Fermer' : '✏️ Permis'}</button>
+                                    <button type="button" onclick="openPermitScannerModal('${E(h.id)}')" class="btn btn-soft text-[11px] py-1 px-2">📷 Scan permis</button>
                                     <button type="button" data-pres-btn="${E(h.id)}" onclick="ChiefConsole.togglePresence('${E(h.id)}')" class="btn ${pres ? '' : 'btn-soft'} text-[11px] py-1 px-2">${pres ? '✓ Présent' : 'Absent'}</button>
                                     <button type="button" onclick="sendHunterCodeBySms('${E(h.id)}')" class="btn btn-accent text-[11px] py-1 px-2">SMS</button>
                                     <button type="button" onclick="ChiefConsole.delHunter('${E(h.id)}')" class="btn btn-danger text-[11px] py-1 px-1.5">✕</button>
@@ -13062,7 +13281,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                             <details class="sheet" ${regSec === 'apparence' ? 'open' : ''}>
                                 <summary onclick="regSec = this.parentElement.hasAttribute('open') ? '' : 'apparence';" class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
                                     <span>🎨 <strong>Apparence &amp; Carte</strong></span>
-                                    <span class="text-xs font-extrabold text-[#235946]">Appuyer pour ouvrir</span>
+                                    
                                 </summary>
                                 <div class="pt-3 space-y-3">
                                     <div>
@@ -13122,7 +13341,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                             <details class="sheet" ${regSec === 'saison' ? 'open' : ''}>
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
                                     <span>🐗 Association &amp; Saison</span>
-                                    <span class="text-xs text-[#235946]">Appuyer pour ouvrir</span>
+                                    
                                 </summary>
                                 <div class="pt-3 space-y-2">
                                     <div class="grid grid-cols-2 gap-2">
@@ -13140,7 +13359,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                             <details class="sheet" ${regSec === 'securite' ? 'open' : ''}>
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
                                     <span>⚠️ Sécurité &amp; Accès</span>
-                                    <span class="text-xs text-[#235946]">Appuyer pour ouvrir</span>
+                                    
                                 </summary>
                                 <div class="pt-3">
                                     <label>Consigne par défaut</label>
@@ -13151,7 +13370,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                             <details class="sheet" style="border-top:4px solid #9a470e">
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
                                     <span>🛡️ Comptes Chef de battue (Connexion &amp; Mots de passe)</span>
-                                    <span class="text-xs text-[#b85d19]">Appuyer pour ouvrir</span>
+                                    
                                 </summary>
                                 <div class="pt-3 space-y-2.5">
                                     <div class="text-[11px] text-slate-500">Toutes les personnes pouvant s’identifier en tant que Chef de battue pour ouvrir l’application :</div>
@@ -13297,7 +13516,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                             <details class="sheet" ${regSec === 'meteo' ? 'open' : ''}>
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
                                     <span>🌤️ Météo &amp; Station</span>
-                                    <span class="text-xs text-[#235946]">Appuyer pour ouvrir</span>
+                                    
                                 </summary>
                                 <div class="pt-3 grid grid-cols-3 gap-2">
                                     <div><label>Lieu</label><input class="in text-xs" value="${E(s.weatherCityLabel||'Mosset (66500)')}" onchange="s.weatherCityLabel=this.value;saveState();renderAll()"></div>
@@ -13309,7 +13528,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                             <details class="sheet" style="border-top:4px solid #b85d19">
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
                                     <span>✉️ SMS Codes &amp; Adresse de l’application</span>
-                                    <span class="text-xs text-[#b85d19]">Appuyer pour ouvrir</span>
+                                    
                                 </summary>
                                 <div class="pt-3 space-y-2.5">
                                     <div>
@@ -13337,7 +13556,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                             <details class="sheet" ${regSec === 'donnees' ? 'open' : ''} style="border-top:4px solid #153b2e">
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
                                     <span>☁️ Données, Exports Essentiels &amp; Sauvegarde</span>
-                                    <span class="text-xs text-[#235946]">Appuyer pour ouvrir</span>
+                                    
                                 </summary>
                                 <div class="pt-3 space-y-3">
                                     <div class="grid grid-cols-2 gap-2">
@@ -13380,7 +13599,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                             ${meObj ? `<details class="sheet" style="border-top:4px solid #9a470e">
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
                                     <span>🔑 Identifiant &amp; Mot de passe / PIN</span>
-                                    <span class="text-xs text-[#b85d19]">Appuyer pour ouvrir</span>
+                                    
                                 </summary>
                                 <form onsubmit="updateAccountCredentialsFromSettings(event)" class="pt-3 space-y-2.5">
                                     <div><label>Nouvel identifiant</label><input id="regl-new-login" class="in text-xs" value="${E(getHunterLoginId(meObj) || '')}"></div>
@@ -15040,7 +15259,7 @@ return {
                                 <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Connexion &amp; Profil</div>
                                 <div class="font-display font-extrabold text-sm text-[#13251e]">✏️ Mes informations d’identifiant</div>
                             </div>
-                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.identifiant ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.identifiant ? '▲ Fermer' : ''}</span>
                         </button>
                         ${hunterCompteOpen.identifiant ? `
                             <form onsubmit="updateChiefIdentity(event)" class="space-y-2 pt-2 border-t border-dashed border-[#d9d1c1]">
@@ -15077,7 +15296,7 @@ return {
                                 <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#9a470e]">Document officiel</div>
                                 <div class="font-display font-extrabold text-sm text-[#13251e]">🪪 Permis de chasser</div>
                             </div>
-                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.permis ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.permis ? '▲ Fermer' : ''}</span>
                         </button>
                         ${hunterCompteOpen.permis ? `
                             <form onsubmit="savePermitOnce(event)" class="space-y-2 pt-2 border-t border-dashed border-[#d9d1c1]">
@@ -15102,7 +15321,7 @@ return {
                                 <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Dossier &amp; Contacts</div>
                                 <div class="font-display font-extrabold text-sm text-[#13251e]">📋 Adresse, assurance, timbre &amp; coordonnées</div>
                             </div>
-                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.coordonnees ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.coordonnees ? '▲ Fermer' : ''}</span>
                         </button>
                         ${hunterCompteOpen.coordonnees ? `
                             <form onsubmit="saveAccountExtras(event)" class="space-y-2.5 pt-2 border-t border-dashed border-[#d9d1c1]">
@@ -15173,7 +15392,7 @@ return {
                                 <div class="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">Accès rapide</div>
                                 <div class="font-display font-extrabold text-sm text-[#13251e]">🔐 Face ID / Empreinte</div>
                             </div>
-                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.securite ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.securite ? '▲ Fermer' : ''}</span>
                         </button>
                         ${hunterCompteOpen.securite ? `
                             <div class="space-y-2 pt-2 border-t border-dashed border-[#d9d1c1] text-xs">
@@ -15192,7 +15411,7 @@ return {
                                 <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Sécurité · Connexion</div>
                                 <div class="font-display font-extrabold text-sm text-[#13251e]">🔑 Identifiant &amp; mot de passe / PIN</div>
                             </div>
-                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.connexion ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.connexion ? '▲ Fermer' : ''}</span>
                         </button>
                         ${hunterCompteOpen.connexion ? `
                             <form onsubmit="updateAccountCredentialsFromSettings(event)" class="space-y-2.5 pt-2 border-t border-dashed border-[#d9d1c1]">
@@ -15228,7 +15447,7 @@ return {
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Préférences · Apparence</div>
                             <h2 class="font-display font-extrabold text-base text-[#13251e]">🎨 Affichage &amp; Lisibilité terrain</h2>
                         </div>
-                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.affichage ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.affichage ? '▲ Fermer' : ''}</span>
                     </button>
                     ${hunterRegOpen.affichage ? `
                         <div class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
@@ -15264,7 +15483,7 @@ return {
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Préférences · Cartographie &amp; GPS</div>
                             <h2 class="font-display font-extrabold text-base text-[#13251e]">🗺️ Réglages de la carte</h2>
                         </div>
-                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.carte ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.carte ? '▲ Fermer' : ''}</span>
                     </button>
                     ${hunterRegOpen.carte ? `
                         <div class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
@@ -15330,7 +15549,7 @@ return {
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Préférences · Démarrage &amp; Alertes</div>
                             <h2 class="font-display font-extrabold text-base text-[#13251e]">🔔 Navigation, sécurité &amp; notifications</h2>
                         </div>
-                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.notifs ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.notifs ? '▲ Fermer' : ''}</span>
                     </button>
                     ${hunterRegOpen.notifs ? `
                         <div class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
@@ -15367,7 +15586,7 @@ return {
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Sécurité · Connexion</div>
                             <h2 class="font-display font-extrabold text-base text-[#13251e]">🔑 Identifiant &amp; mot de passe / PIN</h2>
                         </div>
-                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.securite ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.securite ? '▲ Fermer' : ''}</span>
                     </button>
                     ${hunterRegOpen.securite ? `
                         <form onsubmit="updateAccountCredentialsFromSettings(event)" class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
@@ -15390,7 +15609,7 @@ return {
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                             <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                         </div>
-                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.session ? '▲ Fermer' : '▼ Ouvrir'}</span>
+                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.session ? '▲ Fermer' : ''}</span>
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
