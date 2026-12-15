@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.137';
+        const APP_BUILD_VERSION = '2026.12.15.138';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -9192,7 +9192,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (!fbRef || typeof fbRef.update !== 'function') return;
                 const nowPush = Date.now();
                 s.updatedAt = nowPush;
-                _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, nowPush + 160);
+                _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, nowPush + 650);
                 persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') {
                     snapshotCurrentCommuneToVault(true);
@@ -11281,11 +11281,19 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (!sess.consignesAck || typeof sess.consignesAck !== 'object') sess.consignesAck = {};
 
             const timeStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-            sess.consignesAck[me.id] = {
+            const ackPayload = {
                 at: timeStr,
                 by: hn(me),
                 signed: true
             };
+            sess.consignesAck[me.id] = ackPayload;
+            try {
+                if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+                    if (fbRef && typeof fbRef.child === 'function') {
+                        fbRef.child('battues').child(String(D)).child('sessions').child(String(SESS)).child('consignesAck').child(String(me.id)).set(ackPayload).catch(() => {});
+                    }
+                }
+            } catch (e) {}
 
             const hIdx = (s.hunters || []).findIndex(h => String(h.id) === String(me.id));
             if (hIdx !== -1) {
