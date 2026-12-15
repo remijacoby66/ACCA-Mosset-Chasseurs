@@ -10772,7 +10772,10 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
 
         function openKillModal(prePid = '', preHid = '', lockPost = false, lockHunter = false) {
             photoData = '';
-            $('mc').innerHTML = `<div class="flex items-center justify-between"><h3 class="font-display font-extrabold text-base">Déclarer un prélèvement</h3><button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>` + renderKillFormHtml('m_', prePid, preHid, lockPost, lockHunter);
+            const sd = getSessionData(D, SESS);
+            const zObj = (s.zones || []).find(x => String(x.id) === String(sd.zoneId || ''));
+            const zBadge = (zObj && zObj.nom) ? ` · Zone : ${E(zObj.nom)}` : '';
+            $('mc').innerHTML = `<div class="flex items-center justify-between gap-2"><div><h3 class="font-display font-extrabold text-base">Déclarer un prélèvement</h3><div class="text-[11px] font-bold text-[#235946]">${fd(D)} · ${E(sessLabel(SESS))}${zBadge}</div></div><button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>` + renderKillFormHtml('m_', prePid, preHid, lockPost, lockHunter);
             $('modal').classList.remove('hidden');
         }
 
@@ -13566,9 +13569,9 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                         <label class="btn btn-soft text-xs py-2 text-center cursor-pointer !m-0 !normal-case">📥 Importer sauvegarde JSON<input type="file" accept=".json,application/json" class="hidden" onchange="importAdminJsonBackup(this)"></label>
                                     </div>
 
-                                    <div class="sheet-alt space-y-2">
-                                        <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Exportation CSV (ouvrable sur téléphone) · Espace Chef de battue</div>
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <details class="sheet-alt space-y-2">
+                                        <summary class="text-[11px] font-extrabold uppercase tracking-wider text-[#b85d19] cursor-pointer list-none">Exports avancés (CSV, GeoJSON, Cartes &amp; Fiches)</summary>
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                             <button type="button" onclick="exportStatsByCategoryFile()" class="btn btn-soft text-xs py-2 px-2.5 text-center">
                                                 📊 Stats par catégorie (.csv)
                                             </button>
@@ -13591,7 +13594,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                                 📋 Carnet de battue · Fiche / Impression (Jour ou Tout)
                                             </button>
                                         </div>
-                                    </div>
+                                    </details>
                                     <div id="data-export-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
                                 </div>
                             </details>
@@ -14685,6 +14688,10 @@ return {
                                 <button type="button" onclick="subTabs.action='sec';go('action')" class="btn w-full py-2.5 px-3 text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md" style="background:${ack ? 'linear-gradient(135deg,#153b2e,#235946)' : 'linear-gradient(135deg,#991b1b,#dc2626)'}">
                                     <span>✍️</span>
                                     <span>${ack ? 'Émargement validé ✓' : 'Émarger les consignes'}</span>
+                                </button>
+                                <button type="button" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>focusMyPost(),180)" class="btn btn-soft w-full py-2 px-3 text-xs font-extrabold flex items-center justify-center gap-1.5">
+                                    <span>📍</span>
+                                    <span>Mon poste &amp; GPS sur la carte</span>
                                 </button>
                             </div>
                         ` : ''}
