@@ -6112,6 +6112,9 @@
                 if (savedSess.roleMode === 'chief' || savedSess.roleMode === 'hunter') {
                     activeRoleMode = savedSess.roleMode;
                 }
+                if (savedSess.commune && !s.commune) {
+                    s.commune = savedSess.commune;
+                }
             }
         } catch (e) {}
 
@@ -8311,16 +8314,12 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 login: loggedHunterLogin,
                 fullName: loggedHunterName,
                 roleMode,
-                commune: communeVal
+                commune: communeVal,
+                remembered: true
             });
             try {
-                if ($('login-remember')?.checked !== false) {
-                    localStorage.setItem(SESSION_HUNTER_KEY, payload);
-                    sessionStorage.removeItem(SESSION_HUNTER_KEY);
-                } else {
-                    sessionStorage.setItem(SESSION_HUNTER_KEY, payload);
-                    localStorage.removeItem(SESSION_HUNTER_KEY);
-                }
+                localStorage.setItem(SESSION_HUNTER_KEY, payload);
+                sessionStorage.setItem(SESSION_HUNTER_KEY, payload);
             } catch (e) {}
         }
 
