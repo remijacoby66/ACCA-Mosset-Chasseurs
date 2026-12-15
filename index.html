@@ -9052,8 +9052,19 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     [...(Array.isArray(rS && rS.incidents) ? rS.incidents : []), ...(Array.isArray(lS && lS.incidents) ? lS.incidents : [])].forEach(inc => {
                         if (inc && inc.id) incMap.set(String(inc.id), inc);
                     });
+                    const rTs = Number(rS && rS._zoneUpdatedAt) || 0;
+                    const lTs = Number(lS && lS._zoneUpdatedAt) || 0;
+                    const chosenZoneId = (lTs >= rTs)
+                        ? ((lS && lS.zoneId) || (rS && rS.zoneId) || '')
+                        : ((rS && rS.zoneId) || (lS && lS.zoneId) || '');
+                    const chosenSecteur = (lTs >= rTs)
+                        ? ((lS && lS.secteur) || (rS && rS.secteur) || '')
+                        : ((rS && rS.secteur) || (lS && lS.secteur) || '');
                     mergedSessions[sn] = {
                         ...baseS,
+                        zoneId: chosenZoneId,
+                        secteur: chosenSecteur,
+                        _zoneUpdatedAt: Math.max(rTs, lTs),
                         as: mergedAs,
                         consignesAck: mergedAck,
                         consignesSent: mergedSent,
@@ -12914,11 +12925,15 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 obj.zoneId = zid || '';
                 const z = (s.zones || []).find(x => String(x.id) === String(zid));
                 if (z) obj.secteur = z.nom;
+                obj._zoneUpdatedAt = Date.now();
                 selectedZoneFilter = zid || '';
                 _hunterViewsDirty = true;
                 _mapLayersDirty = true;
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow(['battues']);
+                }
+                saveState({ immediate: true });
                 render();
-                saveState();
                 if (z && Array.isArray(z.pts) && z.pts.length >= 3 && map) {
                     map.fitBounds(L.latLngBounds(z.pts), { padding: [24, 24] });
                 }
@@ -13153,9 +13168,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
             function assignPost(pid, hid) {
                 const obj = sess();
+                const keepZoneId = obj.zoneId || '';
+                const keepSecteur = obj.secteur || '';
                 for (const k in obj.as) if (hid && String(obj.as[k]) === String(hid)) delete obj.as[k];
                 if (hid) obj.as[pid] = hid;
                 else delete obj.as[pid];
+                if (keepZoneId) obj.zoneId = keepZoneId;
+                if (keepSecteur) obj.secteur = keepSecteur;
                 if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['battues', 'hunters']);
                 saveState({ immediate: true });
                 syncMapLayers();
