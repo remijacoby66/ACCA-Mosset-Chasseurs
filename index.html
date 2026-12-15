@@ -11246,6 +11246,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const prevDates = (s.hunters[hIdx].presentByDate && typeof s.hunters[hIdx].presentByDate === 'object')
                 ? s.hunters[hIdx].presentByDate
                 : {};
+            const prevSess = (s.hunters[hIdx].presentBySession && typeof s.hunters[hIdx].presentBySession === 'object')
+                ? s.hunters[hIdx].presentBySession
+                : {};
             const prevAbs = (s.hunters[hIdx].absentByDate && typeof s.hunters[hIdx].absentByDate === 'object')
                 ? s.hunters[hIdx].absentByDate
                 : {};
@@ -11260,6 +11263,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 ...s.hunters[hIdx],
                 present: nextPresent,
                 presentByDate: { ...prevDates, [D]: nextPresent },
+                presentBySession: { ...prevSess, [`${D}_${SESS}`]: nextPresent },
                 absentByDate: nextAbs
             };
 
@@ -11275,6 +11279,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
             if (typeof snapshotCurrentCommuneToVault === 'function') {
                 snapshotCurrentCommuneToVault(false);
+            }
+            if (typeof pushSharedChiefSliceNow === 'function') {
+                pushSharedChiefSliceNow(['hunters', 'battues']);
             }
             saveState({ immediate: true });
             renderAll();
@@ -13339,8 +13346,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const cur = isHunterPresentForDate(s.hunters[idx], D, SESS);
                 const nextPres = !cur;
                 const prev = (s.hunters[idx].presentByDate && typeof s.hunters[idx].presentByDate === 'object') ? s.hunters[idx].presentByDate : {};
+                const prevSess = (s.hunters[idx].presentBySession && typeof s.hunters[idx].presentBySession === 'object') ? s.hunters[idx].presentBySession : {};
                 const prevAbs = (s.hunters[idx].absentByDate && typeof s.hunters[idx].absentByDate === 'object') ? s.hunters[idx].absentByDate : {};
                 const nextPresentByDate = { ...prev, [D]: nextPres };
+                const nextPresentBySession = { ...prevSess, [`${D}_${SESS}`]: nextPres };
                 const nextAbsentByDate = { ...prevAbs };
                 if (!nextPres) {
                     nextAbsentByDate[D] = true;
@@ -13351,6 +13360,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     ...s.hunters[idx],
                     present: nextPres,
                     presentByDate: nextPresentByDate,
+                    presentBySession: nextPresentBySession,
                     absentByDate: nextAbsentByDate
                 };
                 const obj = sess();
@@ -13374,11 +13384,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const idx = (s.hunters || []).findIndex(h => String(h.id) === key);
                 if (idx === -1) return;
                 const prev = (s.hunters[idx].presentByDate && typeof s.hunters[idx].presentByDate === 'object') ? s.hunters[idx].presentByDate : {};
+                const prevSess = (s.hunters[idx].presentBySession && typeof s.hunters[idx].presentBySession === 'object') ? s.hunters[idx].presentBySession : {};
                 const prevAbs = (s.hunters[idx].absentByDate && typeof s.hunters[idx].absentByDate === 'object') ? s.hunters[idx].absentByDate : {};
                 s.hunters[idx] = {
                     ...s.hunters[idx],
                     present: false,
                     presentByDate: { ...prev, [D]: false },
+                    presentBySession: { ...prevSess, [`${D}_${SESS}`]: false },
                     absentByDate: { ...prevAbs, [D]: true }
                 };
                 const obj = sess();
@@ -13403,12 +13415,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const boolVal = Boolean(val);
                 (s.hunters || []).forEach(h => {
                     const prev = (h.presentByDate && typeof h.presentByDate === 'object') ? h.presentByDate : {};
+                    const prevSess = (h.presentBySession && typeof h.presentBySession === 'object') ? h.presentBySession : {};
                     const prevAbs = (h.absentByDate && typeof h.absentByDate === 'object') ? h.absentByDate : {};
                     const nextAbs = { ...prevAbs };
                     if (!boolVal) nextAbs[D] = true;
                     else delete nextAbs[D];
                     h.present = boolVal;
                     h.presentByDate = { ...prev, [D]: boolVal };
+                    h.presentBySession = { ...prevSess, [`${D}_${SESS}`]: boolVal };
                     h.absentByDate = nextAbs;
                     if (!boolVal) {
                         for (const k in obj.as) if (String(obj.as[k]) === String(h.id)) delete obj.as[k];
@@ -16126,10 +16140,10 @@ return {
                                 </div>
                             </div>
                             <div class="flex flex-col items-end gap-1.5 shrink-0">
-                                <span class="px-3 py-1 rounded-full text-xs font-extrabold ${isMePresent ? 'bg-emerald-100 text-[#153b2e] border border-emerald-300' : 'bg-amber-100 text-[#9a470e] border border-amber-300'}">
-                                    ${isMePresent ? '✓ Présent' : '○ Absent'}
-                                </span>
-                                ${me ? `<button type="button" onclick="declarePresenceFromHunterApp()" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer transition ${isMePresent ? 'bg-[#f4f0e6] text-[#57675f] border border-[#d9d1c1] hover:bg-amber-50' : 'bg-[#153b2e] text-white shadow hover:bg-[#235946]'}">${isMePresent ? 'Passer absent' : '🙋 Se déclarer présent'}</button>` : ''}
+                                ${me ? `<div class="inline-flex items-center p-0.5 rounded-xl bg-[#f4f0e6] border border-[#d9d1c1] gap-1">
+                                    <button type="button" onclick="declarePresenceFromHunterApp(true)" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer transition ${isMePresent ? 'bg-[#153b2e] text-white shadow ring-2 ring-emerald-300' : 'bg-transparent text-[#57675f] hover:bg-white/70'}">Présent</button>
+                                    <button type="button" onclick="declarePresenceFromHunterApp(false)" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer transition ${!isMePresent ? 'bg-[#b85d19] text-white shadow ring-2 ring-amber-200' : 'bg-transparent text-[#57675f] hover:bg-white/70'}">Absent</button>
+                                </div>` : `<span class="px-3 py-1 rounded-full text-xs font-extrabold ${isMePresent ? 'bg-emerald-100 text-[#153b2e] border border-emerald-300' : 'bg-amber-100 text-[#9a470e] border border-amber-300'}">${isMePresent ? '✓ Présent' : '○ Absent'}</span>`}
                             </div>
                         </div>
 
