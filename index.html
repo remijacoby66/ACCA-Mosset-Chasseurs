@@ -567,7 +567,10 @@
                     <button type="button" id="role-btn-chief" onclick="setLoginRole('chief')" class="seg-btn !py-1.5 !text-xs">📋 Chef de battue</button>
                 </div>
                 <form onsubmit="handleLogin(event)" class="space-y-1.5">
-                    <label class="!mt-0.5 !mb-0.5 !text-[10.5px]">Identifiant ou adresse mail</label>
+                    <div class="flex items-center justify-between gap-2 !mt-0.5 !mb-0.5">
+                        <label class="!m-0 !text-[10.5px]">Identifiant ou adresse mail</label>
+                        <span id="remembered-id-badge" class="hidden text-[10px] font-extrabold text-[#15803d] bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full truncate max-w-[190px]"></span>
+                    </div>
                     <input id="login-id" type="text" class="in" placeholder="Saisissez votre identifiant ou mail" autocomplete="username">
 
                     <div class="flex items-center justify-between gap-2 pt-0.5">
@@ -816,7 +819,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.151';
+        const APP_BUILD_VERSION = '2026.12.15.152';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -8380,6 +8383,13 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             try {
                 localStorage.setItem(SESSION_HUNTER_KEY, payload);
                 localStorage.setItem('acca_mosset_android_last_user_v1', payload);
+                localStorage.setItem('acca_mosset_remembered_id_v1', JSON.stringify({
+                    hunterId: loggedHunterId,
+                    login: getHunterLoginId(h) || loggedHunterLogin,
+                    fullName: hn(h) || loggedHunterName,
+                    roleMode: chosenRole,
+                    commune: communeVal
+                }));
                 sessionStorage.setItem(SESSION_HUNTER_KEY, payload);
                 if (typeof window !== 'undefined') {
                     const baseName = String(window.name || '').replace(/ACCA_MOSSET_SESS:\{.*?\}(\||$)/g, '');
@@ -9830,6 +9840,23 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
         function renderLoginSelect() {
             if ($('login-club')) $('login-club').textContent = s.name || 'ACCA MOSSET';
+            try {
+                const remRaw = JSON.parse(localStorage.getItem('acca_mosset_remembered_id_v1') || 'null');
+                const idInput = $('login-id');
+                const badgeEl = $('remembered-id-badge');
+                if (remRaw && (remRaw.login || remRaw.fullName)) {
+                    const shownId = remRaw.login || remRaw.fullName || '';
+                    if (idInput && !String(idInput.value || '').trim() && shownId) {
+                        idInput.value = shownId;
+                    }
+                    if (badgeEl && shownId) {
+                        badgeEl.textContent = '✓ Mémorisé : ' + shownId;
+                        badgeEl.classList.remove('hidden');
+                    }
+                } else if (badgeEl) {
+                    badgeEl.classList.add('hidden');
+                }
+            } catch (e) {}
             const sel = $('login-hunter-sel');
             if (!sel) return;
             const cur = sel.value;
