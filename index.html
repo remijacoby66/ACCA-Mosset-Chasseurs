@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.131';
+        const APP_BUILD_VERSION = '2026.12.15.132';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -8975,7 +8975,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         ...(h.presentByDate && typeof h.presentByDate === 'object' ? h.presentByDate : {})
                     };
                     Object.keys(prev.presentByDate || {}).forEach(dk => {
-                        if (prev.presentByDate[dk] === true && !(h.absentByDate && h.absentByDate[dk] === true)) {
+                        const rVal = h.presentByDate && Object.prototype.hasOwnProperty.call(h.presentByDate, dk) ? h.presentByDate[dk] : undefined;
+                        if (rVal === false || (h.absentByDate && h.absentByDate[dk] === true)) {
+                            mergedPresentByDate[dk] = false;
+                        } else if (prev.presentByDate[dk] === true && rVal === undefined) {
                             mergedPresentByDate[dk] = true;
                         }
                     });
@@ -8984,11 +8987,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         ...(h.presentBySession && typeof h.presentBySession === 'object' ? h.presentBySession : {})
                     };
                     Object.keys(prev.presentBySession || {}).forEach(sk => {
-                        if (prev.presentBySession[sk] === true) {
-                            const dPart = sk.split('_')[0];
-                            if (!(h.absentByDate && h.absentByDate[dPart] === true)) {
-                                mergedPresentBySess[sk] = true;
-                            }
+                        const rSVal = h.presentBySession && Object.prototype.hasOwnProperty.call(h.presentBySession, sk) ? h.presentBySession[sk] : undefined;
+                        const dPart = sk.split('_')[0];
+                        if (rSVal === false || (h.absentByDate && h.absentByDate[dPart] === true)) {
+                            mergedPresentBySess[sk] = false;
+                        } else if (prev.presentBySession[sk] === true && rSVal === undefined) {
+                            mergedPresentBySess[sk] = true;
                         }
                     });
                     map.set(hid, preferLocal ? {
@@ -9322,7 +9326,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     } catch (e) {}
                 }
             };
-            window.addEventListener('pagehide', flushPendingSyncOnLeave);
+            window.addEventListener('pagehide', () => {
+            if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+            if (loggedHunterId && typeof getCurrentHunter === 'function') {
+                const curH = getCurrentHunter();
+                if (curH && typeof persistHunterSession === 'function') persistHunterSession(curH);
+            }
+            flushPendingSyncOnLeave();
+        });
             window.addEventListener('beforeunload', flushPendingSyncOnLeave);
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'hidden') flushPendingSyncOnLeave();
