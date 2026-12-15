@@ -8704,7 +8704,10 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 validatedAt: nowValidated ? new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
                 validatedBy: nowValidated ? (loggedHunterName || 'Chef de battue') : ''
             };
-            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
+            if (typeof pushSharedChiefSliceNow === 'function') {
+                pushSharedChiefSliceNow(['kills', 'boarSeasonTotal']);
+            }
+            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
             saveState({ immediate: true });
             renderAll();
         }
@@ -8724,7 +8727,10 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 alert('Tous les prélèvements de cette séance sont déjà validés.');
                 return;
             }
-            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
+            if (typeof pushSharedChiefSliceNow === 'function') {
+                pushSharedChiefSliceNow(['kills', 'boarSeasonTotal']);
+            }
+            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
             saveState({ immediate: true });
             renderAll();
         }
@@ -9341,7 +9347,21 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 } else if (nodeKey === 'tags' && Array.isArray(val)) {
                     s.tags = val.filter(Boolean);
                 } else if (nodeKey === 'kills' && Array.isArray(val)) {
-                    s.kills = mergeKillsLists(val, s.kills, s.deletedBattues || {}, s.deletedKillIds || {});
+                    const delK = s.deletedKillIds || {};
+                    const delD = s.deletedBattues || {};
+                    const cleanRemote = val.filter(k => k && k.id && !delK[String(k.id)] && !(k.date && delD[String(k.date)]));
+                    s.kills = mergeKillsLists(cleanRemote, s.kills, delD, delK).map(item => {
+                        const remMatch = cleanRemote.find(rk => rk && String(rk.id) === String(item.id));
+                        if (remMatch && typeof remMatch.validated === 'boolean') {
+                            return {
+                                ...item,
+                                validated: remMatch.validated,
+                                validatedAt: remMatch.validated ? (remMatch.validatedAt || item.validatedAt || '') : '',
+                                validatedBy: remMatch.validated ? (remMatch.validatedBy || item.validatedBy || '') : ''
+                            };
+                        }
+                        return item;
+                    });
                 } else if (nodeKey === 'hunterAlerts' && Array.isArray(val)) {
                     const mMap = new Map();
                     [...val, ...(Array.isArray(s.hunterAlerts) ? s.hunterAlerts : [])].forEach(a => {
@@ -15937,7 +15957,7 @@ return {
                 tel: String(h.telephone || '').trim()
             }));
 
-            const chiefNameFull = sd.chefBattue || hn((s.hunters || []).find(h => stripAccents(h.role || '').includes('chef'))) || 'Non renseigné';
+            const chiefNameFull = (sd && sd.chefBattue && String(sd.chefBattue).trim()) ? String(sd.chefBattue).trim() : 'Non renseigné';
             const unassignedPostsCount = Math.max(0, (s.postes || []).length - assignedCount);
             const isOnlineNow = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
             const offlinePendingLen = Array.isArray(window._offlineQueue) ? window._offlineQueue.length : 0;
