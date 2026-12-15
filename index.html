@@ -12265,13 +12265,17 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 };
                 map.on('click', mapToolListener);
             } else if (kind === 'tracker') {
-                const presentTrackers = (s.hunters || []).filter(h => h && h.id && isHunterPresentForDate(h, D, SESS));
+                const presentTrackers = (s.hunters || []).filter(h => {
+                    if (!h || !h.id) return false;
+                    if (!isHunterPresentForDate(h, D, SESS)) return false;
+                    return stripAccents(h.role || '').includes('traqueur');
+                });
                 if (panel) {
                     panel.innerHTML = `<div class="space-y-1.5">
-                        <div class="font-bold text-white">Touchez la carte pour placer le tracker (présents uniquement) :</div>
+                        <div class="font-bold text-white">Touchez la carte pour placer le tracker (traqueurs présents uniquement) :</div>
                         <div class="grid grid-cols-2 gap-1.5">
                             <select id="mt-tr-h" class="in !py-1.5 !px-2 !text-xs text-slate-900">
-                                ${presentTrackers.length ? presentTrackers.map(h => `<option value="${E(h.id)}">${E(hn(h))}</option>`).join('') : '<option value="" disabled selected>Aucun chasseur présent</option>'}
+                                ${presentTrackers.length ? presentTrackers.map(h => `<option value="${E(h.id)}">${E(hn(h))} · ${E(h.role || 'Traqueur')}</option>`).join('') : '<option value="" disabled selected>Aucun tracker présent</option>'}
                             </select>
                             <input id="mt-tr-r" type="number" min="20" max="2000" step="10" class="in !py-1.5 !px-2 !text-xs text-slate-900" value="150" placeholder="Rayon (m)">
                         </div>
@@ -12280,7 +12284,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 mapToolListener = ev => {
                     const hid = ($('mt-tr-h')?.value || '').trim();
                     if (!hid) {
-                        if (panel) panel.innerHTML = '⚠️ Sélectionnez un chasseur coché présent.';
+                        if (panel) panel.innerHTML = '⚠️ Sélectionnez un tracker présent (rôle Traqueur ou Traqueur et posté).';
                         return;
                     }
                     const lat = +ev.latlng.lat.toFixed(6);
@@ -15220,13 +15224,23 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             function deleteHistoSession(d, sn, ev) {
                 if (ev && ev.stopPropagation) ev.stopPropagation();
                 if (ev && ev.preventDefault) ev.preventDefault();
-                const lbl = sn === '2' ? 'Après-midi' : 'Matin';
-                if (!window.confirm(`Supprimer la séance ${lbl} du ${fd(d)} ?`)) return;
+                const dKey = String(d || '');
+                const sKey = String(sn || '1');
+                if (!dKey) return;
+                const lbl = sKey === '2' ? 'Après-midi' : 'Matin';
+                if (!window.confirm(`Supprimer la séance ${lbl} du ${fd(dKey)} ?`)) return;
                 _suppressRemoteEchoUntil = Date.now() + 5000;
-                if (s.battues && s.battues[d] && s.battues[d].sessions) {
-                    delete s.battues[d].sessions[sn];
-                    const rem1 = s.battues[d].sessions['1'];
-                    const rem2 = s.battues[d].sessions['2'];
+
+                if (!s.deletedBattueSessions || typeof s.deletedBattueSessions !== 'object') s.deletedBattueSessions = {};
+                s.deletedBattueSessions[`${dKey}_${sKey}`] = true;
+
+                if (s.battues && typeof s.battues === 'object' && s.battues[dKey]) {
+                    if (!s.battues[dKey].sessions || typeof s.battues[dKey].sessions !== 'object') {
+                        s.battues[dKey].sessions = {};
+                    }
+                    delete s.battues[dKey].sessions[sKey];
+                    const rem1 = s.battues[dKey].sessions['1'];
+                    const rem2 = s.battues[dKey].sessions['2'];
                     const hasAny = (sessObj) => {
                         if (!sessObj || typeof sessObj !== 'object') return false;
                         return Boolean(
@@ -15238,22 +15252,48 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         );
                     };
                     if (!hasAny(rem1) && !hasAny(rem2)) {
-                        delete s.battues[d];
-                    } else if (!rem1 && rem2) {
-                        s.battues[d].activeSession = '2';
-                    } else if (rem1 && !rem2) {
-                        s.battues[d].activeSession = '1';
+                        delete s.battues[dKey];
+                        if (!s.deletedBattues || typeof s.deletedBattues !== 'object') s.deletedBattues = {};
+                        s.deletedBattues[dKey] = true;
+                    } else if (!hasAny(rem1) && hasAny(rem2)) {
+                        delete s.battues[dKey].sessions['1'];
+                        s.battues[dKey].activeSession = '2';
+                    } else if (hasAny(rem1) && !hasAny(rem2)) {
+                        delete s.battues[dKey].sessions['2'];
+                        s.battues[dKey].activeSession = '1';
                     }
                 }
+
+                const removedBoarsCount = Array.isArray(s.kills)
+                    ? s.kills.filter(k => k && String(k.date) === dKey && ((k.session || '1') === sKey || (!k.session && sKey === '1')) && stripAccents(k.sp || '').includes('sanglier')).length
+                    : 0;
                 if (Array.isArray(s.kills)) {
-                    s.kills = s.kills.filter(k => !(k && k.date === d && ((k.session || '1') === sn || (!k.session && sn === '1'))));
+                    s.kills = s.kills.filter(k => !(k && String(k.date) === dKey && ((k.session || '1') === sKey || (!k.session && sKey === '1'))));
                 }
-                if (!s.deletedBattueSessions || typeof s.deletedBattueSessions !== 'object') s.deletedBattueSessions = {};
-                s.deletedBattueSessions[`${d}_${sn}`] = true;
-                if (histoExpandedKey === `${d}_${sn}`) histoExpandedKey = '';
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
+                const curBoarVal = Number(s.boarSeasonTotal) || 0;
+                const remDeclaredBoars = Array.isArray(s.kills)
+                    ? s.kills.filter(k => k && stripAccents(k.sp || '').includes('sanglier')).length
+                    : 0;
+                s.boarSeasonTotal = Math.max(remDeclaredBoars, Math.max(0, curBoarVal - removedBoarsCount));
+
+                if (histoExpandedKey === `${dKey}_${sKey}`) histoExpandedKey = '';
+                if (hunterHistDate === dKey && hunterHistSess === sKey) hunterHistSess = '';
+
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow([
+                        'battues',
+                        'deletedBattues',
+                        'deletedBattueSessions',
+                        'kills',
+                        'boarSeasonTotal'
+                    ]);
+                }
+                if (typeof snapshotCurrentCommuneToVault === 'function') {
+                    snapshotCurrentCommuneToVault(true);
+                }
                 saveState({ immediate: true });
-                syncMapLayers();
+                if (typeof syncMapLayers === 'function') syncMapLayers();
+                if (typeof renderAll === 'function') renderAll();
                 render();
             }
 
@@ -15707,10 +15747,14 @@ return {
             const battuesObj = (s.battues && typeof s.battues === 'object') ? s.battues : {};
             const killsAll = Array.isArray(s.kills) ? s.kills.filter(Boolean) : [];
             const rows = [];
+            const delDatesMap = (s.deletedBattues && typeof s.deletedBattues === 'object') ? s.deletedBattues : {};
+            const delSessMap = (s.deletedBattueSessions && typeof s.deletedBattueSessions === 'object') ? s.deletedBattueSessions : {};
             Object.keys(battuesObj).sort().reverse().forEach(dateIso => {
+                if (delDatesMap[dateIso]) return;
                 const dayRec = battuesObj[dateIso];
                 if (!dayRec || !dayRec.sessions || typeof dayRec.sessions !== 'object') return;
                 ['2', '1'].forEach(sn => {
+                    if (delSessMap[`${dateIso}_${sn}`]) return;
                     const sessObj = dayRec.sessions[sn];
                     if (!sessObj) return;
                     const hasContent = Boolean(
