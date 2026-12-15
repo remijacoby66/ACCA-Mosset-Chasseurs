@@ -9398,8 +9398,26 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             const me = getCurrentHunter();
             const isChief = isChiefAuthenticated();
             const label = me ? (hn(me) || getHunterLoginId(me) || 'ce compte') : (loggedHunterLogin || 'ce compte');
-            const ok = confirm(`Voulez-vous vraiment supprimer définitivement votre compte (${label}) ? Cette action est irréversible.`);
-            if (!ok) return;
+            const loginInfo = me ? (getHunterLoginId(me) || '') : (loggedHunterLogin || '');
+            const communeInfo = String(s.commune || s.weatherCityLabel || s.name || '').trim();
+            const firstOk = confirm(
+                `⚠️ SUPPRESSION DÉFINITIVE DE COMPTE\n\n` +
+                `Compte : ${label}${loginInfo ? ` (${loginInfo})` : ''}\n` +
+                `${communeInfo ? `Commune : ${communeInfo}\n` : ''}` +
+                `Rôle : ${isChief ? 'Chef de battue' : 'Chasseur'}\n\n` +
+                `Cette action est IRRÉVERSIBLE : votre compte, vos affectations et vos accès enregistrés seront effacés.\n\n` +
+                `Souhaitez-vous vraiment continuer ?`
+            );
+            if (!firstOk) return;
+
+            const typed = prompt(
+                `Confirmation de sécurité pour supprimer le compte « ${label} » :\n` +
+                `Écrivez SUPPRIMER en majuscules pour valider la suppression définitive.`
+            );
+            if (String(typed || '').trim() !== 'SUPPRIMER') {
+                alert('Suppression annulée : vous devez saisir exactement SUPPRIMER pour confirmer.');
+                return;
+            }
 
             const targetId = me ? String(me.id) : String(loggedHunterId || '');
             const targetLogin = stripAccents(me ? (getHunterLoginId(me) || '') : (loggedHunterLogin || ''));
@@ -12549,7 +12567,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
                                             <button type="button" onclick="ChiefConsole.openGuestModal()" class="btn btn-accent text-xs py-1.5 px-2.5">+ Invité</button>
-                                <div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="logoutHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">Sortir</button><button type="button" onclick="deleteCurrentAccountWithConfirm()" class="btn btn-danger text-xs py-1.5 px-2.5">🗑️ Supprimer mon compte</button></div>
+                                <div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="logoutHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">Déconnexion</button><button type="button" onclick="deleteCurrentAccountWithConfirm()" class="btn btn-danger text-xs py-1.5 px-2.5">🗑️ Supprimer mon compte</button></div>
                             </div>
                         </div>
 
@@ -13192,6 +13210,21 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                 <button type="button" onclick="openKillModal()" class="btn btn-accent text-xs py-1.5 px-2.5 shrink-0">+ Déclarer tir</button>
                             </div>
 
+                            <div class="rubrique-card rubrique-accent-boar min-w-0 overflow-hidden space-y-2.5">
+                                <div class="rubrique-card-top min-w-0">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="rubrique-kicker" style="color:#9a470e">Sangliers · Saison</div>
+                                        <span class="rubrique-title block">🐗 Sangliers (saison)</span>
+                                    </div>
+                                    <span class="status-pill pill-amber shrink-0">Déclarés : <strong id="c-boar-declared-val">${boarKillsCount}</strong></span>
+                                </div>
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <button type="button" onclick="ChiefConsole.adjustBoar(-1)" class="btn btn-soft px-3 py-2 text-sm font-extrabold shrink-0">−1</button>
+                                    <input id="c-boar-season-input" type="number" min="0" inputmode="numeric" aria-label="Nombre de sangliers de la saison" value="${boarCount}" oninput="ChiefConsole.setBoarSeasonManual(this.value, { skipRender: true })" onchange="ChiefConsole.setBoarSeasonManual(this.value)" class="min-w-0 flex-1 text-center font-display text-2xl font-extrabold text-[#13251e] bg-white border-2 border-[#d5c3a8] rounded-2xl py-1.5 px-2 tabular-nums">
+                                    <button type="button" onclick="ChiefConsole.adjustBoar(1)" class="btn btn-accent px-3 py-2 text-sm font-extrabold shrink-0">+1</button>
+                                </div>
+                            </div>
+
                             <div class="grid grid-cols-3 gap-2">
                                 <button type="button" onclick="window._gibierSourceView='ACCA';ChiefConsole.render();" class="p-2.5 rounded-2xl font-extrabold text-xs sm:text-sm cursor-pointer transition-all border-2 ${gibierSource === 'ACCA' ? 'bg-[#153b2e] text-white border-[#153b2e] shadow-md' : 'bg-[#f4fbf7] text-[#153b2e] border-[#b7decb] hover:bg-emerald-50'}">🏷️ ACCA</button>
                                 <button type="button" onclick="window._gibierSourceView='ONF';ChiefConsole.render();" class="p-2.5 rounded-2xl font-extrabold text-xs sm:text-sm cursor-pointer transition-all border-2 ${gibierSource === 'ONF' ? 'bg-[#b85d19] text-white border-[#b85d19] shadow-md' : 'bg-[#fff9f2] text-[#9a470e] border-[#f2cfa8] hover:bg-amber-50'}">🌲 ONF</button>
@@ -13215,21 +13248,6 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                             </details>
 
                             ${gibierSource === 'TABLEAU' ? renderTableauDeChasseHtml(false) : activeSourcePanel}
-
-                            <div class="rubrique-card rubrique-accent-boar min-w-0 overflow-hidden space-y-2.5">
-                                <div class="rubrique-card-top min-w-0">
-                                    <div class="min-w-0 flex-1">
-                                        <div class="rubrique-kicker" style="color:#9a470e">Sangliers · Saison</div>
-                                        <span class="rubrique-title block">🐗 Sangliers (saison)</span>
-                                    </div>
-                                    <span class="status-pill pill-amber shrink-0">Déclarés : <strong id="c-boar-declared-val">${boarKillsCount}</strong></span>
-                                </div>
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <button type="button" onclick="ChiefConsole.adjustBoar(-1)" class="btn btn-soft px-3 py-2 text-sm font-extrabold shrink-0">−1</button>
-                                    <input id="c-boar-season-input" type="number" min="0" inputmode="numeric" aria-label="Nombre de sangliers de la saison" value="${boarCount}" oninput="ChiefConsole.setBoarSeasonManual(this.value, { skipRender: true })" onchange="ChiefConsole.setBoarSeasonManual(this.value)" class="min-w-0 flex-1 text-center font-display text-2xl font-extrabold text-[#13251e] bg-white border-2 border-[#d5c3a8] rounded-2xl py-1.5 px-2 tabular-nums">
-                                    <button type="button" onclick="ChiefConsole.adjustBoar(1)" class="btn btn-accent px-3 py-2 text-sm font-extrabold shrink-0">+1</button>
-                                </div>
-                            </div>
                         </div>
 
                             <div class="sheet min-w-0 overflow-hidden space-y-2.5" style="border-top:4px solid #153b2e">
@@ -13768,7 +13786,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                 <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">${E(APP_BUILD_VERSION)}</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
-                                    <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Sortir / Déconnexion</button>
+                                    <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
                                 </div>
                             </div>
                         </div>
@@ -15398,7 +15416,7 @@ return {
                                 <div class="text-xs font-bold text-[#235946]">${E(me.role || 'Chasseur')} · ${isMePresent ? '✓ Présent (' + fd(D) + ')' : '○ Absent (' + fd(D) + ')'}</div>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="logoutHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">🚪 Sortir</button>
+                                <button type="button" onclick="logoutHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">🚪 Déconnexion</button>
                                 <button type="button" onclick="deleteCurrentAccountWithConfirm()" class="btn btn-danger text-xs py-1.5 px-2.5">🗑️ Supprimer</button>
                             </div>
                         </div>
@@ -15775,7 +15793,7 @@ return {
                             <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">${E(APP_BUILD_VERSION)}</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
-                                <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Sortir / Déconnexion</button>
+                                <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
                             </div>
                         </div>
                     ` : ''}
