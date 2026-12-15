@@ -9201,7 +9201,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     }, 60);
                 });
             }
-        }) {
+        }
+
+        function saveState(opts = {}) {
             const immediate = Boolean(opts && opts.immediate);
             const hhmm = new Date().toTimeString().slice(0, 5);
             s.updatedAt = Date.now();
@@ -9221,9 +9223,23 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
             const pushFb = () => {
                 persistLocalStateNow();
+                const payloadNow = { ...s, updatedAt: Date.now() };
+                const writeDirect = () => fbRef.set(payloadNow).then(() => {
+                    window._offlineQueue = [];
+                    persistOfflineQueue();
+                    window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
+                    return true;
+                });
+                if (immediate) {
+                    return writeDirect().catch(() => {
+                        enqueueOfflineAction('En attente réseau');
+                        window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
+                        return false;
+                    });
+                }
                 return fbRef.transaction(remoteCurrent => {
                     if (!remoteCurrent || typeof remoteCurrent !== 'object') {
-                        return { ...s, updatedAt: Date.now() };
+                        return payloadNow;
                     }
                     const merged = buildMergedStatePayload(s, remoteCurrent);
                     merged.updatedAt = Date.now();
@@ -9240,18 +9256,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     persistOfflineQueue();
                     window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
                     return true;
-                }).catch(() => {
-                    return fbRef.set(s).then(() => {
-                        window._offlineQueue = [];
-                        persistOfflineQueue();
-                        window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
-                        return true;
-                    }).catch(() => {
-                        enqueueOfflineAction('En attente synchro');
-                        window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
-                        return false;
-                    });
-                });
+                }).catch(() => writeDirect().catch(() => {
+                    enqueueOfflineAction('En attente réseau');
+                    window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
+                    return false;
+                }));
             };
             if (immediate) {
                 if (_fbSyncTimer) { clearTimeout(_fbSyncTimer); _fbSyncTimer = null; }
