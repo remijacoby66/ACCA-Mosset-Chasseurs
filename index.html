@@ -9777,6 +9777,56 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             return null;
         }
 
+
+        function declarePresenceFromHunterApp(forcePresent = null) {
+            const me = getCurrentHunter();
+            if (!me) {
+                alert('Connectez-vous d’abord avec votre identifiant et votre code PIN.');
+                return;
+            }
+            const hIdx = (s.hunters || []).findIndex(h => String(h.id) === String(me.id));
+            if (hIdx === -1) return;
+
+            const curPresent = isHunterPresentForDate(s.hunters[hIdx], D, SESS);
+            const nextPresent = (typeof forcePresent === 'boolean') ? forcePresent : !curPresent;
+
+            const prevDates = (s.hunters[hIdx].presentByDate && typeof s.hunters[hIdx].presentByDate === 'object')
+                ? s.hunters[hIdx].presentByDate
+                : {};
+            const prevAbs = (s.hunters[hIdx].absentByDate && typeof s.hunters[hIdx].absentByDate === 'object')
+                ? s.hunters[hIdx].absentByDate
+                : {};
+            const nextAbs = { ...prevAbs };
+            if (nextPresent) {
+                delete nextAbs[D];
+            } else {
+                nextAbs[D] = true;
+            }
+
+            s.hunters[hIdx] = {
+                ...s.hunters[hIdx],
+                present: nextPresent,
+                presentByDate: { ...prevDates, [D]: nextPresent },
+                absentByDate: nextAbs
+            };
+
+            if (!nextPresent) {
+                const rec = s.battues && s.battues[D];
+                const sessObj = rec && rec.sessions && rec.sessions[SESS];
+                if (sessObj && sessObj.as && typeof sessObj.as === 'object') {
+                    for (const k in sessObj.as) {
+                        if (String(sessObj.as[k]) === String(me.id)) delete sessObj.as[k];
+                    }
+                }
+            }
+
+            if (typeof snapshotCurrentCommuneToVault === 'function') {
+                snapshotCurrentCommuneToVault(false);
+            }
+            saveState({ immediate: true });
+            renderAll();
+        }
+
         function signSafetyFromHunterApp() {
             const me = getCurrentHunter();
             if (!me) {
@@ -14295,9 +14345,12 @@ return {
                                     ${fd(D)} · Séance <b>${E(sessLabel(SESS))}</b> · ${E(dayInfo.label)}
                                 </div>
                             </div>
-                            <span class="px-3 py-1 rounded-full text-xs font-extrabold shrink-0 ${isMePresent ? 'bg-emerald-100 text-[#153b2e] border border-emerald-300' : 'bg-amber-100 text-[#9a470e] border border-amber-300'}">
-                                ${isMePresent ? '✓ Présent' : '○ Absent'}
-                            </span>
+                            <div class="flex flex-col items-end gap-1.5 shrink-0">
+                                <span class="px-3 py-1 rounded-full text-xs font-extrabold ${isMePresent ? 'bg-emerald-100 text-[#153b2e] border border-emerald-300' : 'bg-amber-100 text-[#9a470e] border border-amber-300'}">
+                                    ${isMePresent ? '✓ Présent' : '○ Absent'}
+                                </span>
+                                ${me ? `<button type="button" onclick="declarePresenceFromHunterApp()" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer transition ${isMePresent ? 'bg-[#f4f0e6] text-[#57675f] border border-[#d9d1c1] hover:bg-amber-50' : 'bg-[#153b2e] text-white shadow hover:bg-[#235946]'}">${isMePresent ? 'Passer absent' : '🙋 Se déclarer présent'}</button>` : ''}
+                            </div>
                         </div>
 
                         <!-- Gros boutons d'accès rapide au-dessus -->
@@ -14707,7 +14760,10 @@ return {
                                 : 'Connectez-vous pour émarger.'
                             }
                         </div>
-                        ${me ? `<button type="button" onclick="signSafetyFromHunterApp()" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-xs text-white shadow cursor-pointer" style="background:${ack ? '#153b2e' : '#dc2626'}">${ack ? '✓ Signature électronique valide (Présent)' : '✍️ Signer électroniquement (Valider &amp; Présent)'}</button>` : ''}
+                        ${me ? `<div class="space-y-2">
+                            <button type="button" onclick="declarePresenceFromHunterApp()" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-xs shadow cursor-pointer border-2 ${isMePresent ? 'bg-emerald-50 text-[#153b2e] border-emerald-600' : 'bg-[#153b2e] text-white border-[#153b2e]'}">${isMePresent ? '✓ Déclaré présent pour le ' + fd(D) + ' (Appuyer pour passer absent)' : '🙋 Se déclarer présent pour le ' + fd(D)}</button>
+                            <button type="button" onclick="signSafetyFromHunterApp()" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-xs text-white shadow cursor-pointer" style="background:${ack ? '#235946' : '#dc2626'}">${ack ? '✓ Consignes émargées (Signature valide)' : '✍️ Émarger / Signer les consignes'}</button>
+                        </div>` : ''}
                     </div>
                     <div class="sheet-alt text-xs text-slate-700 space-y-1">
                         <div class="font-extrabold text-[#153b2e]">Règles fondamentales de sécurité en battue (SDGC 66)</div>
