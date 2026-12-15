@@ -8551,6 +8551,301 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             } catch (e) {}
         }
 
+
+        // === MODE HORS-LIGNE / ZONE BLANCHE & FILE D'ATTENTE DE SYNCHRO ===
+        const OFFLINE_QUEUE_KEY = 'acca_mosset_offline_queue_v1';
+        window._offlineQueue = [];
+        try {
+            const qRaw = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]');
+            if (Array.isArray(qRaw)) window._offlineQueue = qRaw;
+        } catch (e) {}
+
+        function persistOfflineQueue() {
+            try { localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(window._offlineQueue || [])); } catch (e) {}
+        }
+
+        function enqueueOfflineAction(label) {
+            if (!Array.isArray(window._offlineQueue)) window._offlineQueue = [];
+            window._offlineQueue.push({
+                id: 'off_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                label: String(label || 'Modification terrain'),
+                at: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+                date: D
+            });
+            if (window._offlineQueue.length > 40) window._offlineQueue = window._offlineQueue.slice(-40);
+            persistOfflineQueue();
+        }
+
+        function flushOfflineQueueNow(manual = false) {
+            const isOnline = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
+            if (!isOnline) {
+                if (manual) alert('Mode Hors-ligne (Zone blanche) : aucune connexion détectée. Vos actions restent enregistrées en sécurité sur le téléphone et partiront dès le retour du réseau.');
+                return Promise.resolve(false);
+            }
+            const pendingCount = (window._offlineQueue || []).length;
+            persistLocalStateNow();
+            return fbRef.set(s).then(() => {
+                window._offlineQueue = [];
+                persistOfflineQueue();
+                const hhmm = new Date().toTimeString().slice(0, 5);
+                window._lastSyncStatus = `Synchronisé (${hhmm})`;
+                renderAll();
+                if (manual) {
+                    alert(pendingCount > 0
+                        ? `✓ Synchronisation réussie (${pendingCount} action(s) en attente transmise(s)).`
+                        : '✓ Tout est déjà synchronisé avec le serveur.');
+                }
+                return true;
+            }).catch(() => {
+                const hhmm = new Date().toTimeString().slice(0, 5);
+                window._lastSyncStatus = `En attente réseau (${hhmm})`;
+                renderAll();
+                if (manual) alert('Réseau instable : données conservées localement, nouvelle tentative automatique dès que le signal revient.');
+                return false;
+            });
+        }
+
+        if (typeof window !== 'undefined') {
+            window.addEventListener('online', () => {
+                flushOfflineQueueNow(false);
+            });
+            window.addEventListener('offline', () => {
+                window._lastSyncStatus = `Zone blanche · Hors-ligne (${new Date().toTimeString().slice(0, 5)})`;
+                renderAll();
+            });
+        }
+
+        // === VALIDATION & CONTRÔLE DES PRÉLÈVEMENTS (CHEF DE BATTUE) ===
+        function toggleKillValidation(killId) {
+            if (!isChiefAuthenticated() || !Array.isArray(s.kills)) return;
+            const idx = s.kills.findIndex(k => k && String(k.id) === String(killId));
+            if (idx === -1) return;
+            const cur = s.kills[idx];
+            const nowValidated = !Boolean(cur.validated);
+            s.kills[idx] = {
+                ...cur,
+                validated: nowValidated,
+                validatedAt: nowValidated ? new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
+                validatedBy: nowValidated ? (loggedHunterName || 'Chef de battue') : ''
+            };
+            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
+            saveState({ immediate: true });
+            renderAll();
+        }
+
+        function validateAllSessionKills() {
+            if (!isChiefAuthenticated() || !Array.isArray(s.kills)) return;
+            const at = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            const by = loggedHunterName || 'Chef de battue';
+            let changed = 0;
+            s.kills.forEach((k, idx) => {
+                if (k && k.date === D && ((k.session || '1') === SESS || (!k.session && SESS === '1')) && !k.validated) {
+                    s.kills[idx] = { ...k, validated: true, validatedAt: at, validatedBy: by };
+                    changed++;
+                }
+            });
+            if (!changed) {
+                alert('Tous les prélèvements de cette séance sont déjà validés.');
+                return;
+            }
+            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
+            saveState({ immediate: true });
+            renderAll();
+        }
+
+        // === DIFFUSION CIBLÉE DES MESSAGES (TOUS / POSTÉS / TRAQUEURS / CHASSEUR PRÉCIS) ===
+        function sendTargetedChiefMessage() {
+            if (!isChiefAuthenticated()) return;
+            const target = ($('c-msg-target')?.value || 'all').trim();
+            const specificHid = ($('c-msg-hunter')?.value || '').trim();
+            const rawText = ($('c-msg-text')?.value || '').trim();
+            if (!rawText) {
+                alert('Saisissez le message à diffuser.');
+                return;
+            }
+            const obj = ChiefConsole.sess();
+            const zObj = (s.zones || []).find(z => String(z.id) === String(obj.zoneId || ''));
+            const zLbl = zObj ? zObj.nom : (obj.secteur || s.commune || 'Battue');
+            const at = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            const allHunters = (s.hunters || []).filter(Boolean);
+
+            let recipients = [];
+            let audienceLabel = 'Tous les chasseurs';
+            if (target === 'postes') {
+                const assignedIds = new Set(Object.values(obj.as || {}).filter(Boolean).map(String));
+                recipients = allHunters.filter(h => assignedIds.has(String(h.id)) || (isHunterPresentForDate(h, D, SESS) && !stripAccents(h.role || '').includes('traqueur')));
+                audienceLabel = `Postés (${recipients.length})`;
+            } else if (target === 'traqueurs') {
+                const trIds = new Set((obj.trackers || []).map(t => String(t.hunterId)));
+                recipients = allHunters.filter(h => trIds.has(String(h.id)) || (isHunterPresentForDate(h, D, SESS) && stripAccents(h.role || '').includes('traqueur')));
+                audienceLabel = `Traqueurs (${recipients.length})`;
+            } else if (target === 'presents') {
+                recipients = allHunters.filter(h => isHunterPresentForDate(h, D, SESS));
+                audienceLabel = `Présents du jour (${recipients.length})`;
+            } else if (target === 'one') {
+                const oneH = allHunters.find(h => String(h.id) === specificHid);
+                if (!oneH) {
+                    alert('Sélectionnez le chasseur destinataire.');
+                    return;
+                }
+                recipients = [oneH];
+                audienceLabel = hn(oneH);
+            } else {
+                recipients = allHunters;
+                audienceLabel = `Tous (${recipients.length})`;
+            }
+
+            if (!recipients.length) {
+                alert('Aucun destinataire trouvé pour ce ciblage sur la séance.');
+                return;
+            }
+
+            if (!s.hunterNotifications || typeof s.hunterNotifications !== 'object') s.hunterNotifications = {};
+            const baseId = 'msg_' + Date.now();
+            const fullMsg = `📣 [${audienceLabel}] ${rawText}`;
+
+            recipients.forEach(h => {
+                const hid = String(h.id);
+                if (!Array.isArray(s.hunterNotifications[hid])) s.hunterNotifications[hid] = [];
+                const myP = getMyTodayPost(hid, obj);
+                s.hunterNotifications[hid].unshift({
+                    id: `${baseId}_${hid}`,
+                    date: D,
+                    dateFr: fd(D),
+                    sessionLabel: sessLabel(SESS),
+                    zone: zLbl,
+                    post: myP ? `${myP.numero}${myP.nom ? ' (' + myP.nom + ')' : ''}` : '',
+                    message: fullMsg,
+                    createdAt: at,
+                    audience: audienceLabel
+                });
+            });
+
+            if (target === 'all' || target === 'presents') {
+                if (!Array.isArray(s.hunterAlerts)) s.hunterAlerts = [];
+                s.hunterAlerts.unshift({
+                    id: baseId,
+                    date: D,
+                    dateFr: fd(D),
+                    session: SESS,
+                    sessionLabel: sessLabel(SESS),
+                    zone: zLbl,
+                    message: fullMsg,
+                    sentAt: at
+                });
+            }
+
+            if ($('c-msg-text')) $('c-msg-text').value = '';
+            saveState({ immediate: true });
+            renderAll();
+            alert(`✓ Message diffusé à : ${audienceLabel}.`);
+        }
+
+        // === ARCHIVAGE & HISTORIQUE MULTI-SAISONS ===
+        function archiveCurrentSeasonSnapshot() {
+            const curLabel = String(s.seasonLabel || '2026-2027').trim();
+            const dStart = s.season || '2026-09-13';
+            const dEnd = s.seasonEnd || '2027-02-28';
+            if (!confirm(`Archiver le bilan complet de la saison « ${curLabel} » dans l’historique multi-saisons ?
+
+Vous pourrez toujours consulter ses battues, prélèvements et statistiques à tout moment.`)) return;
+
+            if (!Array.isArray(s.seasonArchives)) s.seasonArchives = [];
+            const seasonKills = (s.kills || []).filter(k => k && k.date >= dStart && k.date <= dEnd);
+            const boarDeclared = seasonKills.filter(k => stripAccents(k.sp || '').includes('sanglier')).length;
+            const boarTotal = Math.max(Number(s.boarSeasonTotal) || 0, boarDeclared);
+            const battueDates = Object.keys(s.battues || {}).filter(d => d >= dStart && d <= dEnd).sort();
+
+            const battuesSnapshot = {};
+            battueDates.forEach(d => {
+                battuesSnapshot[d] = JSON.parse(JSON.stringify(s.battues[d]));
+            });
+
+            const archiveEntry = {
+                id: 'arch_' + Date.now(),
+                seasonLabel: curLabel,
+                seasonStart: dStart,
+                seasonEnd: dEnd,
+                archivedAt: new Date().toLocaleDateString('fr-FR'),
+                commune: s.commune || 'Mosset (66500)',
+                boarTotal,
+                cervidTotal: seasonKills.filter(k => !stripAccents(k.sp || '').includes('sanglier')).length,
+                battuesCount: battueDates.length,
+                tags: JSON.parse(JSON.stringify(s.tags || [])),
+                kills: JSON.parse(JSON.stringify(seasonKills)),
+                battues: battuesSnapshot
+            };
+
+            const existingIdx = s.seasonArchives.findIndex(a => a && a.seasonLabel === curLabel);
+            if (existingIdx >= 0) {
+                s.seasonArchives[existingIdx] = archiveEntry;
+            } else {
+                s.seasonArchives.unshift(archiveEntry);
+            }
+
+            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
+            saveState({ immediate: true });
+            renderAll();
+            alert(`✓ Saison « ${curLabel} » archivée dans l’historique multi-saisons (${battueDates.length} battue(s), ${boarTotal} sanglier(s)).`);
+        }
+
+        function startNewSeasonFromArchive() {
+            const curLabel = String(s.seasonLabel || '2026-2027').trim();
+            const m = curLabel.match(/^(\d{4})\s*[-/]\s*(\d{4})$/);
+            const suggestedNext = m ? `${Number(m[1]) + 1}-${Number(m[2]) + 1}` : '2027-2028';
+            const nextLabel = prompt('Nom de la nouvelle saison à ouvrir (ex. 2027-2028) :', suggestedNext);
+            if (!nextLabel || !nextLabel.trim()) return;
+            const cleanNext = nextLabel.trim();
+
+            if (!confirm(`Confirmer le passage à la nouvelle saison « ${cleanNext} » ?
+
+La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique multi-saisons, puis les compteurs de prélèvements de la nouvelle saison repartiront à zéro (vos zones, postes et chasseurs sont conservés).`)) return;
+
+            if (!Array.isArray(s.seasonArchives)) s.seasonArchives = [];
+            const dStart = s.season || '2026-09-13';
+            const dEnd = s.seasonEnd || '2027-02-28';
+            const seasonKills = (s.kills || []).filter(k => k && k.date >= dStart && k.date <= dEnd);
+            const boarDeclared = seasonKills.filter(k => stripAccents(k.sp || '').includes('sanglier')).length;
+            const boarTotal = Math.max(Number(s.boarSeasonTotal) || 0, boarDeclared);
+            const battueDates = Object.keys(s.battues || {}).filter(d => d >= dStart && d <= dEnd).sort();
+            const battuesSnapshot = {};
+            battueDates.forEach(d => { battuesSnapshot[d] = JSON.parse(JSON.stringify(s.battues[d])); });
+
+            const existingIdx = s.seasonArchives.findIndex(a => a && a.seasonLabel === curLabel);
+            const archObj = {
+                id: 'arch_' + Date.now(),
+                seasonLabel: curLabel,
+                seasonStart: dStart,
+                seasonEnd: dEnd,
+                archivedAt: new Date().toLocaleDateString('fr-FR'),
+                commune: s.commune || 'Mosset (66500)',
+                boarTotal,
+                cervidTotal: seasonKills.filter(k => !stripAccents(k.sp || '').includes('sanglier')).length,
+                battuesCount: battueDates.length,
+                tags: JSON.parse(JSON.stringify(s.tags || [])),
+                kills: JSON.parse(JSON.stringify(seasonKills)),
+                battues: battuesSnapshot
+            };
+            if (existingIdx >= 0) s.seasonArchives[existingIdx] = archObj;
+            else s.seasonArchives.unshift(archObj);
+
+            const ny = cleanNext.match(/^(\d{4})\s*[-/]\s*(\d{4})$/);
+            s.seasonLabel = cleanNext;
+            if (ny) {
+                s.season = `${ny[1]}-09-13`;
+                s.seasonEnd = `${ny[2]}-02-28`;
+            }
+            s.boarSeasonTotal = 0;
+            s.kills = [];
+            s.battues = {};
+            window._selectedArchiveSeasonId = '';
+
+            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
+            saveState({ immediate: true });
+            renderAll();
+            alert(`✓ Nouvelle saison « ${cleanNext} » ouverte ! La saison « ${curLabel} » reste consultable dans l’historique multi-saisons.`);
+        }
+
         function saveState(opts = {}) {
             const immediate = Boolean(opts && opts.immediate);
             const hhmm = new Date().toTimeString().slice(0, 5);
@@ -8562,16 +8857,20 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             _localSaveTimer = setTimeout(persistLocalStateNow, immediate ? 16 : 120);
 
             if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                window._lastSyncStatus = `Hors ligne · Local (${hhmm})`;
+                enqueueOfflineAction('Modification terrain');
+                window._lastSyncStatus = `Zone blanche · Hors-ligne (${hhmm})`;
                 return Promise.resolve(false);
             }
             const pushFb = () => {
                 persistLocalStateNow();
                 return fbRef.set(s).then(() => {
+                    window._offlineQueue = [];
+                    persistOfflineQueue();
                     window._lastSyncStatus = `Synchronisé serveur (${new Date().toTimeString().slice(0, 5)})`;
                     return true;
                 }).catch(() => {
-                    window._lastSyncStatus = `Local uniquement (${new Date().toTimeString().slice(0, 5)})`;
+                    enqueueOfflineAction('En attente synchro');
+                    window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
                     return false;
                 });
             };
@@ -10851,7 +11150,10 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 br,
                 photo: photoData,
                 declaredByRole: isChiefAuthenticated() ? 'chief' : 'hunter',
-                declaredById: me ? String(me.id) : ''
+                declaredById: me ? String(me.id) : '',
+                validated: isChiefAuthenticated() ? true : false,
+                validatedAt: isChiefAuthenticated() ? new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
+                validatedBy: isChiefAuthenticated() ? (loggedHunterName || 'Chef de battue') : ''
             });
 
             if (isBoar && D >= (s.season || '1900-01-01') && D <= (s.seasonEnd || '2999-12-31')) {
@@ -12559,23 +12861,25 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 const dayKills = (s.kills || []).filter(k => k && k.date == D && (k.session || '1') == SESS);
 
                 const hdrHtml = (cTab === 'carnet') ? `
-                    <div class="sheet space-y-2.5" style="border-top:4px solid #9a470e">
-                        <div class="rubrique-hdr">
-                            <div>
-                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Chef de battue · ${E(loggedHunterName || 'Chef')} · ${E(s.commune || 'Mosset (66500)')}</div>
-                                <h2 class="font-display font-extrabold text-base text-[#13251e]">${E(s.name || 'ACCA MOSSET')} · ${fd(D)} (${sessLabel(SESS)})</h2>
+                    <div class="rounded-3xl p-4 text-white shadow-lg space-y-3" style="background:linear-gradient(135deg,#7c2d12 0%,#9a470e 55%,#c9661e 100%);border:2px solid #fed7aa">
+                        <div class="flex items-start justify-between gap-2 flex-wrap">
+                            <div class="min-w-0">
+                                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/25 text-amber-100 text-[10px] font-extrabold uppercase tracking-widest">
+                                    <span>📖 FEUILLE DE BATTUE OFFICIELLE · FDC 66 / SDGC</span>
+                                </div>
+                                <h2 class="font-display font-extrabold text-lg sm:text-xl text-white mt-1 leading-tight">📋 CARNET DE BATTUE · ${fd(D)} (${sessLabel(SESS)})</h2>
+                                <div class="text-xs font-bold text-amber-100/95 mt-0.5">${E(s.name || 'ACCA MOSSET')} · ${E(s.commune || 'Mosset (66500)')}</div>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
-                                            <button type="button" onclick="ChiefConsole.openGuestModal()" class="btn btn-accent text-xs py-1.5 px-2.5">+ Invité</button>
-                                <div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="logoutHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">Déconnexion</button><button type="button" onclick="deleteCurrentAccountWithConfirm()" class="btn btn-danger text-xs py-1.5 px-2.5">🗑️ Supprimer mon compte</button></div>
+                                <button type="button" onclick="ChiefConsole.openGuestModal()" class="px-3 py-1.5 rounded-xl bg-white text-[#9a470e] hover:bg-amber-50 text-xs font-extrabold shadow-sm cursor-pointer">+ Invité</button>
                             </div>
                         </div>
 
                         <div class="grid grid-cols-4 gap-1.5 text-center text-xs">
-                            <div class="sheet-alt !p-2"><div class="text-[10px] text-slate-500 font-bold">Présents</div><div class="font-display font-extrabold text-base text-[#153b2e]">${presCount}</div></div>
-                            <div class="sheet-alt !p-2"><div class="text-[10px] text-slate-500 font-bold">Émargés</div><div class="font-display font-extrabold text-base text-[#b85d19]">${ackCount}/${partList.length}</div></div>
-                            <div class="sheet-alt !p-2"><div class="text-[10px] text-slate-500 font-bold">Postes pris</div><div class="font-display font-extrabold text-base text-[#13251e]">${occCount}/${ps.length}</div></div>
-                            <div class="sheet-alt !p-2"><div class="text-[10px] text-slate-500 font-bold">Sangliers</div><div class="font-display font-extrabold text-base text-[#b91c1c]">${boarCount}</div></div>
+                            <div class="p-2 rounded-2xl bg-black/20 border border-white/15"><div class="text-[10px] text-amber-100 font-bold">Présents</div><div class="font-display font-extrabold text-base text-white">${presCount}</div></div>
+                            <div class="p-2 rounded-2xl bg-black/20 border border-white/15"><div class="text-[10px] text-amber-100 font-bold">Émargés</div><div class="font-display font-extrabold text-base text-amber-200">${ackCount}/${partList.length}</div></div>
+                            <div class="p-2 rounded-2xl bg-black/20 border border-white/15"><div class="text-[10px] text-amber-100 font-bold">Postes pris</div><div class="font-display font-extrabold text-base text-white">${occCount}/${ps.length}</div></div>
+                            <div class="p-2 rounded-2xl bg-black/20 border border-white/15"><div class="text-[10px] text-amber-100 font-bold">Sangliers</div><div class="font-display font-extrabold text-base text-yellow-300">${boarCount}</div></div>
                         </div>
                     </div>
                     ${bannerMsg ? `<div class="sheet !border-[#153b2e] !bg-emerald-50 text-xs font-extrabold text-[#153b2e]">✓ ${E(bannerMsg)}</div>` : ''}
@@ -12725,21 +13029,72 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                             </div>
                         </div>
 
-                        <div class="sheet space-y-2">
-                            <div class="flex items-center justify-between">
-                                <div class="font-display font-extrabold text-sm text-[#13251e]">Prélèvements de la séance (${dayKills.length}) · Sangliers saison : ${boarCount}</div>
-                                <button type="button" onclick="openKillModal()" class="btn btn-accent text-xs py-1 px-2.5">+ Prélèvement</button>
-                            </div>
-                            ${dayKills.length ? dayKills.map(k => `<div class="sheet-alt text-xs flex items-center justify-between gap-2">
-                                <div class="min-w-0 flex-1">
-                                    <div><b>${E(k.sp)}</b>${k.code ? ` (${E(k.code)})` : ''}${k.br ? ` · n°${E(k.br)}` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}${k.tireur ? ` · ${E(k.tireur)}` : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
-                                    <div class="text-[10.5px] font-bold text-[#153b2e]">${k.sp === 'Sanglier' ? 'Hors bague' : (k.src == 'O' ? 'ONF' : 'ACCA')}</div>
+                        <div class="sheet space-y-2" style="border-top:4px solid #b85d19">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#b85d19]">Contrôle &amp; Validation rapide</div>
+                                    <div class="font-display font-extrabold text-sm text-[#13251e]">🎯 Prélèvements de la séance (${dayKills.length})</div>
                                 </div>
-                                ${canUserModifyKill(k) ? `<div class="flex items-center gap-1 shrink-0">
-                                    <button type="button" onclick="openEditKillModal('${E(k.id)}')" class="btn btn-soft !py-1 !px-2 !text-[11px]" title="Modifier">✏️</button>
-                                    <button type="button" onclick="deleteKill('${E(k.id)}')" class="btn btn-danger !py-1 !px-2 !text-[11px]" title="Supprimer">🗑️</button>
-                                </div>` : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0">🔒</span>`}
-                            </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement sur cette séance.</div>'}
+                                <div class="flex items-center gap-1.5">
+                                    ${dayKills.some(k => !k.validated) ? `<button type="button" onclick="validateAllSessionKills()" class="btn text-xs py-1 px-2.5">✓ Tout valider</button>` : ''}
+                                    <button type="button" onclick="openKillModal()" class="btn btn-accent text-xs py-1 px-2.5">+ Prélèvement</button>
+                                </div>
+                            </div>
+                            ${dayKills.length ? dayKills.map(k => {
+                                const isVal = Boolean(k.validated);
+                                const needsRing = k.sp !== 'Sanglier' && !String(k.br || '').trim();
+                                return `<div class="sheet-alt text-xs flex items-center justify-between gap-2 ${isVal ? '!bg-emerald-50/60 !border-emerald-200' : '!bg-amber-50/70 !border-amber-300'}">
+                                    <div class="min-w-0 flex-1 space-y-0.5">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <b>${E(k.sp)}</b>${k.code ? ` <span class="font-bold text-[#235946]">(${E(k.code)})</span>` : ''}
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isVal ? 'bg-emerald-100 text-[#153b2e]' : 'bg-amber-200 text-[#7c2d12]'}">${isVal ? `✓ Validé${k.validatedAt ? ' · ' + E(k.validatedAt) : ''}` : '⏳ À vérifier'}</span>
+                                            ${needsRing ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-[#b91c1c] text-[10px] font-extrabold">⚠️ N° bague manquant</span>` : ''}
+                                        </div>
+                                        <div class="text-[11px] text-slate-700">
+                                            ${k.sp === 'Sanglier' ? 'Hors bague' : `${k.src == 'O' ? '🌲 ONF' : '🏷️ ACCA'}${k.br ? ` · Bague <b>n°${E(k.br)}</b>` : ''}`}
+                                            ${k.w ? ` · <b>${E(k.w)} kg</b>` : ''}${k.tireur ? ` · Tireur : <b>${E(k.tireur)}</b>` : ''}${k.poste ? ` · Poste : <b>${E(k.poste)}</b>` : ''}
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <button type="button" onclick="toggleKillValidation('${E(k.id)}')" class="btn ${isVal ? 'btn-soft' : ''} !py-1 !px-2 !text-[11px]" title="Valider / Contrôler ce prélèvement">${isVal ? '✓ OK' : '✓ Valider'}</button>
+                                        <button type="button" onclick="openEditKillModal('${E(k.id)}')" class="btn btn-soft !py-1 !px-2 !text-[11px]" title="Contrôler / Modifier bague &amp; poids">✏️</button>
+                                        <button type="button" onclick="deleteKill('${E(k.id)}')" class="btn btn-danger !py-1 !px-2 !text-[11px]" title="Supprimer">🗑️</button>
+                                    </div>
+                                </div>`;
+                            }).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement sur cette séance.</div>'}
+                        </div>
+
+                        <div class="sheet space-y-2" style="border-top:4px solid #235946">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Communication terrain</div>
+                                    <div class="font-display font-extrabold text-sm text-[#13251e]">📣 Diffusion ciblée de messages</div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                                <select id="c-msg-target" class="in !py-1.5 !px-2 text-xs font-bold" onchange="$('c-msg-hunter-wrap').classList.toggle('hidden', this.value !== 'one')">
+                                    <option value="all">📢 Tous les chasseurs</option>
+                                    <option value="presents">✅ Présents du jour uniquement (${presCount})</option>
+                                    <option value="postes">🎯 Postés uniquement</option>
+                                    <option value="traqueurs">🐕 Traqueurs uniquement</option>
+                                    <option value="one">👤 Un chasseur précis...</option>
+                                </select>
+                                <div id="c-msg-hunter-wrap" class="hidden">
+                                    <select id="c-msg-hunter" class="in !py-1.5 !px-2 text-xs font-bold">
+                                        <option value="">— Choisir un chasseur —</option>
+                                        ${(s.hunters || []).filter(Boolean).map(h => `<option value="${E(h.id)}">${E(hn(h))}</option>`).join('')}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <input id="c-msg-text" class="in !py-1.5 !px-2.5 text-xs flex-1" placeholder="Ex. Fin de traque dans 10 min, déchargez les armes...">
+                                <button type="button" onclick="sendTargetedChiefMessage()" class="btn btn-accent text-xs py-1.5 px-3 shrink-0">Envoyer</button>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="if($('c-msg-text'))$('c-msg-text').value='🔔 Début de traque : armes chargées au poste uniquement, vigilance 30°.'" class="px-2 py-1 rounded-lg bg-[#f4f0e6] text-[10.5px] font-bold text-[#13251e] cursor-pointer">🔔 Début traque</button>
+                                <button type="button" onclick="if($('c-msg-text'))$('c-msg-text').value='🛑 Fin de traque : déchargez immédiatement vos armes.'" class="px-2 py-1 rounded-lg bg-[#f4f0e6] text-[10.5px] font-bold text-[#13251e] cursor-pointer">🛑 Fin traque</button>
+                                <button type="button" onclick="if($('c-msg-text'))$('c-msg-text').value='🐕 Recherche au sang en cours : restez postés et silencieux jusqu’au signal.'" class="px-2 py-1 rounded-lg bg-[#f4f0e6] text-[10.5px] font-bold text-[#13251e] cursor-pointer">🐕 Recherche au sang</button>
+                            </div>
                         </div>
 
                         <div class="sheet space-y-2">
@@ -13334,10 +13689,54 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                         </div>`;
                     };
 
+                    const archivesList = Array.isArray(s.seasonArchives) ? s.seasonArchives : [];
+                    const selArchId = window._selectedArchiveSeasonId || '';
+                    const selArchive = selArchId ? archivesList.find(a => String(a.id) === String(selArchId)) : null;
+
                     body = `
+                        <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Archivage &amp; Mémoire</div>
+                                    <div class="font-display font-extrabold text-sm text-[#13251e]">📚 Historique multi-saisons (${archivesList.length + 1} saison(s))</div>
+                                </div>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <button type="button" onclick="archiveCurrentSeasonSnapshot()" class="btn btn-soft text-[11px] py-1.5 px-2.5">💾 Archiver saison ${E(s.seasonLabel || '2026-2027')}</button>
+                                    <button type="button" onclick="startNewSeasonFromArchive()" class="btn btn-accent text-[11px] py-1.5 px-2.5">✨ Nouvelle saison</button>
+                                </div>
+                            </div>
+                            <div class="flex gap-1.5 overflow-x-auto pb-1">
+                                <button type="button" onclick="window._selectedArchiveSeasonId='';ChiefConsole.render();" class="px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer border-2 ${!selArchive ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f4f0e6] text-[#13251e] border-[#d9d1c1]'}">
+                                    🟢 Saison en cours (${E(s.seasonLabel || '2026-2027')})
+                                </button>
+                                ${archivesList.map(ar => `
+                                    <button type="button" onclick="window._selectedArchiveSeasonId='${E(ar.id)}';ChiefConsole.render();" class="px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer border-2 ${selArchive && String(selArchive.id) === String(ar.id) ? 'bg-[#9a470e] text-white border-[#9a470e]' : 'bg-[#fffaf3] text-[#9a470e] border-[#e6cfb3]'}">
+                                        📁 Saison ${E(ar.seasonLabel)} (${ar.boarTotal || 0} 🐗)
+                                    </button>
+                                `).join('')}
+                            </div>
+                            ${selArchive ? `
+                                <div class="p-3 rounded-2xl bg-[#fffaf3] border-2 border-[#e6cfb3] space-y-2 text-xs">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="font-display font-extrabold text-sm text-[#9a470e]">📁 Archive Saison ${E(selArchive.seasonLabel)}</div>
+                                        <span class="text-[10.5px] font-bold text-slate-500">Archivée le ${E(selArchive.archivedAt || '')}</span>
+                                    </div>
+                                    <div class="grid grid-cols-3 gap-1.5 text-center">
+                                        <div class="p-2 rounded-xl bg-white border border-[#e6cfb3]"><div class="text-[10px] text-slate-500 font-bold">Battues</div><div class="font-display font-extrabold text-base text-[#13251e]">${selArchive.battuesCount || 0}</div></div>
+                                        <div class="p-2 rounded-xl bg-white border border-[#e6cfb3]"><div class="text-[10px] text-slate-500 font-bold">Sangliers</div><div class="font-display font-extrabold text-base text-[#9a470e]">${selArchive.boarTotal || 0}</div></div>
+                                        <div class="p-2 rounded-xl bg-white border border-[#e6cfb3]"><div class="text-[10px] text-slate-500 font-bold">Cervidés</div><div class="font-display font-extrabold text-base text-[#153b2e]">${selArchive.cervidTotal || 0}</div></div>
+                                    </div>
+                                    ${(selArchive.kills || []).length ? `<div class="space-y-1 max-h-48 overflow-y-auto pt-1">
+                                        <div class="text-[11px] font-extrabold text-[#153b2e]">Prélèvements enregistrés (${selArchive.kills.length}) :</div>
+                                        ${selArchive.kills.map(k => `<div class="px-2.5 py-1 rounded-lg bg-white border border-[#d9d1c1] text-[11px]"><b>${fd(k.date)}</b> · <b>${E(k.sp)}</b>${k.br ? ' · Bague ' + E(k.br) : ''}${k.tireur ? ' · ' + E(k.tireur) : ''}</div>`).join('')}
+                                    </div>` : '<div class="text-[11px] text-slate-500">Aucun prélèvement détaillé dans cette archive.</div>'}
+                                </div>
+                            ` : ''}
+                        </div>
+
                         <div class="sheet space-y-2.5">
                             <div class="flex items-center justify-between gap-2">
-                                <div class="font-display font-extrabold text-sm text-[#13251e]">Historique des battues (${dates.length})</div>
+                                <div class="font-display font-extrabold text-sm text-[#13251e]">Historique des battues · ${E(s.seasonLabel || '2026-2027')} (${dates.length})</div>
                                 <div class="text-[11px] font-bold text-slate-500">Appuyer sur un track pour résumé</div>
                             </div>
                             ${dates.length ? dates.map(d => `
@@ -14558,21 +14957,65 @@ return {
 
             const chiefNameFull = sd.chefBattue || hn((s.hunters || []).find(h => stripAccents(h.role || '').includes('chef'))) || 'Non renseigné';
             const unassignedPostsCount = Math.max(0, (s.postes || []).length - assignedCount);
-            const fieldStatusBanner = `
-                <div class="sheet-alt flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs" style="border-left:4px solid ${isChefNow ? '#9a470e' : '#235946'}">
-                    <div class="space-y-0.5">
-                        ${isChefNow
-                            ? `<div class="font-extrabold text-[#9a470e]">📋 Pilotage battue · ${fd(D)} (${sessLabel(SESS)})</div>
-                               <div><b>Postes occupés :</b> <b>${assignedCount}</b> / ${(s.postes || []).length} (${unassignedPostsCount} libre(s)) · <b>Présents :</b> <b>${presentCount}</b></div>`
-                            : `<div class="font-extrabold text-[#153b2e]">🎯 Statut du jour · ${fd(D)} (${sessLabel(SESS)})</div>
-                               <div><b>Mon affectation :</b> <span class="font-extrabold text-[#13251e]">${E(myPostLabel)}</span> · <b>Zone :</b> <b>${E(zoneLabel)}</b></div>`
-                        }
+            const isOnlineNow = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
+            const offlinePendingLen = Array.isArray(window._offlineQueue) ? window._offlineQueue.length : 0;
+            const myTodayKills = me ? todayKillsList.filter(k => String(k.hunterId || '') === String(me.id)) : [];
+            const offlinePillHtml = !isOnlineNow
+                ? `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] border border-amber-400 text-[10.5px] font-extrabold">📴 Zone blanche · Hors-ligne (${offlinePendingLen} en attente)</span>`
+                : (offlinePendingLen > 0
+                    ? `<button type="button" onclick="flushOfflineQueueNow(true)" class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] border border-amber-400 text-[10.5px] font-extrabold cursor-pointer">🔄 ${offlinePendingLen} en attente · Synchroniser</button>`
+                    : `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-[#153b2e] border border-emerald-300 text-[10.5px] font-extrabold">📶 En ligne · Synchronisé</span>`);
+
+            const fieldStatusBanner = isChefNow ? `
+                <div class="sheet-alt flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs" style="border-left:4px solid #9a470e">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="font-extrabold text-[#9a470e]">🏠 Écran d’accueil · Vue d’ensemble (${fd(D)} · ${sessLabel(SESS)})</span>
+                            ${offlinePillHtml}
+                        </div>
+                        <div><b>Postes occupés :</b> <b>${assignedCount}</b> / ${(s.postes || []).length} (${unassignedPostsCount} libre(s)) · <b>Présents :</b> <b>${presentCount}</b></div>
                         <div class="text-[11px] text-slate-600">${E(panLabel)} · ${E(window._lastSyncStatus || 'Prêt')}</div>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
-                        ${!isChefNow && myPost ? `<button type="button" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>focusMyPost(),140)" class="btn text-[11px] py-1.5 px-2.5">📍 Voir mon poste</button>` : ''}
-                        ${!isChefNow ? `<button type="button" onclick="openHunterKillDeclaration()" class="btn btn-accent text-[11px] py-1.5 px-2.5">🎯 Déclarer un tir</button>` : ''}
+                        <button type="button" onclick="flushOfflineQueueNow(true)" class="btn btn-soft text-[11px] py-1.5 px-2.5">🔄 Synchro</button>
                     </div>
+                </div>
+            ` : `
+                <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e;background:linear-gradient(180deg,#ffffff 0%,#f5faf7 100%)">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Fiche terrain · ${fd(D)} (${sessLabel(SESS)})</div>
+                            <h3 class="font-display font-extrabold text-base text-[#13251e]">🎯 Mon jour de chasse</h3>
+                        </div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            ${offlinePillHtml}
+                            <button type="button" onclick="flushOfflineQueueNow(true)" class="px-2 py-1 rounded-xl bg-[#f4f0e6] hover:bg-emerald-50 border border-[#d9d1c1] text-[10.5px] font-extrabold text-[#153b2e] cursor-pointer" title="Forcer la synchronisation hors-ligne / réseau">🔄</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 text-xs">
+                        <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
+                            <div class="text-[10px] font-bold text-slate-500 uppercase">📍 Mon poste</div>
+                            <div class="font-extrabold text-[#b85d19] truncate mt-0.5">${E(myPostLabel)}</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
+                            <div class="text-[10px] font-bold text-slate-500 uppercase">🗺️ Secteur / Zone</div>
+                            <div class="font-extrabold text-[#153b2e] truncate mt-0.5">${E(zoneLabel)}</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
+                            <div class="text-[10px] font-bold text-slate-500 uppercase">✍️ Émargement</div>
+                            <div class="font-extrabold mt-0.5 ${ack ? 'text-[#153b2e]' : 'text-[#b91c1c]'}">${ack ? '✓ Validé' : '⏳ À signer'}</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
+                            <div class="text-[10px] font-bold text-slate-500 uppercase">📋 Chef de battue</div>
+                            <div class="font-extrabold text-[#13251e] truncate mt-0.5">${E(chefNameFull)}</div>
+                        </div>
+                    </div>
+                    <div class="px-2.5 py-2 rounded-xl bg-amber-50/90 border border-amber-200 text-[11px] text-[#7c2d12]">
+                        <b>⚠️ Consignes :</b> ${E(safetyText)}
+                    </div>
+                    ${myTodayKills.length ? `<div class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-[#153b2e]">
+                        <b>🎯 Mes déclarations du jour (${myTodayKills.length}) :</b> ${myTodayKills.map(k => `${E(k.sp)}${k.validated ? ' ✓' : ' (en attente)'}`).join(', ')}
+                    </div>` : ''}
                 </div>
             `;
             $('v-accueil').innerHTML = isChefNow ? `
@@ -14580,7 +15023,7 @@ return {
                 <div class="sheet space-y-3" style="border-top:4px solid #153b2e">
                     <div class="rubrique-hdr">
                         <div class="min-w-0">
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Mode Chef de battue · ${E(s.commune || 'Mosset (66500)')}</div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">${E(s.commune || 'Mosset (66500)')}</div>
                             <h2 class="font-display font-extrabold text-base sm:text-lg text-[#13251e] break-words">Bonjour ${me ? E(me.prenom || hn(me)) : 'Chef de battue'} · ${fd(D)} (${sessLabel(SESS)})</h2>
                         </div>
                         <button type="button" onclick="go('carnet')" class="btn text-xs py-2 px-3 shrink-0">📋 Console Chef →</button>
