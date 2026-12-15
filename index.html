@@ -14783,6 +14783,89 @@ return {
             });
         }
 
+
+        function renderInteractiveBattueHistoryCard(backToMode = 'overview') {
+            const histRows = getHunterBattueHistoryRows();
+            const byDate = {};
+            histRows.forEach(r => {
+                if (!byDate[r.dateIso]) byDate[r.dateIso] = { dateIso: r.dateIso, dateFr: r.dateFr, sessions: {} };
+                byDate[r.dateIso].sessions[r.session] = r;
+            });
+            const datesList = Object.values(byDate).sort((a, b) => b.dateIso.localeCompare(a.dateIso));
+            const activeDate = (hunterHistDate && byDate[hunterHistDate]) ? hunterHistDate : (datesList[0]?.dateIso || '');
+            const curDayGroup = activeDate ? byDate[activeDate] : null;
+            const availSessions = curDayGroup ? ['1', '2'].filter(sn => Boolean(curDayGroup.sessions[sn])) : [];
+            const activeSn = (curDayGroup && hunterHistSess && curDayGroup.sessions[hunterHistSess])
+                ? hunterHistSess
+                : (availSessions[availSessions.length - 1] || '');
+            const detail = (curDayGroup && activeSn) ? curDayGroup.sessions[activeSn] : null;
+            const chiefMode = isChiefAuthenticated();
+
+            return `
+            <div class="sheet space-y-2.5" style="border-top:4px solid #235946">
+                <div class="rubrique-hdr">
+                    <div>
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Saison ${E(s.seasonLabel || '2026-2027')}</div>
+                        <div class="font-display font-extrabold text-base text-[#13251e]">📚 Historique des battues (${datesList.length} jour(s))</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        ${chiefMode ? `<button type="button" onclick="ChiefConsole.setTab('histo')" class="btn btn-accent text-xs py-1 px-2.5">Archives &amp; Édition →</button>` : ''}
+                        <button type="button" onclick="homeInteractiveMode='${E(backToMode)}';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour</button>
+                    </div>
+                </div>
+                ${datesList.length ? `
+                    <div class="space-y-1.5">
+                        <div class="text-[11px] font-extrabold text-[#153b2e]">1. Choisir une date (${datesList.length} battue(s)) :</div>
+                        <div class="flex gap-1.5 overflow-x-auto pb-1">
+                            ${datesList.map(dGrp => {
+                                const isSelD = dGrp.dateIso === activeDate;
+                                return `<button type="button" onclick="hunterHistDate='${E(dGrp.dateIso)}';hunterHistSess='';renderAll()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer border ${isSelD ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-white text-[#13251e] border-[#d9d1c1]'}">${E(dGrp.dateFr)}</button>`;
+                            }).join('')}
+                        </div>
+                    </div>
+                    ${curDayGroup ? `
+                        <div class="space-y-1.5">
+                            <div class="text-[11px] font-extrabold text-[#153b2e]">2. Choisir le matin ou l’après-midi :</div>
+                            <div class="grid grid-cols-2 gap-2">
+                                ${['1', '2'].map(sn => {
+                                    const sRow = curDayGroup.sessions[sn];
+                                    const lbl = sn === '2' ? '🌅 Après-midi' : '🌄 Matin';
+                                    if (!sRow) {
+                                        return `<div class="p-2.5 rounded-xl bg-[#f4f0e6] border border-[#d9d1c1] text-xs font-bold text-slate-400 text-center">${lbl} · Non renseigné</div>`;
+                                    }
+                                    const isSelS = sn === activeSn;
+                                    return `<button type="button" onclick="hunterHistSess='${sn}';renderAll()" class="p-2.5 rounded-xl text-xs font-extrabold text-center cursor-pointer border-2 transition-all ${isSelS ? 'bg-[#b85d19] text-white border-[#9a470e] shadow-sm' : 'bg-[#fffaf3] text-[#13251e] border-[#e6cfb3]'}">${lbl} · ${E(sRow.zoneName)}</button>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                    ${detail ? `
+                        <div class="sheet-alt space-y-2 text-xs">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <span class="font-extrabold text-[#153b2e]">Résumé · ${E(detail.dateFr)} (${E(detail.sessionLabel)})</span>
+                                <span class="px-2 py-0.5 rounded-lg bg-white border border-[#d9d1c1] font-extrabold text-[#13251e]">Zone : ${E(detail.zoneName)}</span>
+                            </div>
+                            <div><b>Chef de battue :</b> ${E(detail.chef || 'Non renseigné')}</div>
+                            <div><b>Effectif :</b> ${detail.postCount} posté(s) · ${detail.trCount} traqueur(s)</div>
+                            <div><b>Prélèvements :</b> ${detail.totalKills} animal(aux) dont <b>${detail.boars}</b> sanglier(s) et <b>${detail.others}</b> autre(s)</div>
+                            ${Array.isArray(detail.killsDetails) && detail.killsDetails.length ? `
+                                <div class="pt-1.5 border-t border-dashed border-[#d9d1c1] space-y-1">
+                                    <div class="text-[11px] font-extrabold text-[#9a470e]">🎯 Détail des prélèvements (qui a prélevé quoi) :</div>
+                                    ${detail.killsDetails.map(kd => `
+                                        <div class="px-2.5 py-1.5 rounded-xl bg-white border border-[#e6cfb3] flex items-center justify-between gap-2">
+                                            <span class="font-extrabold text-[#13251e]">👤 ${E(kd.shooter)}</span>
+                                            <span class="font-bold text-[#9a470e] text-right">${E(kd.spLabel)}${E(kd.codeTxt)}${E(kd.bagueTxt)}${E(kd.poidsTxt)}${E(kd.posteTxt)}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            ` : '<div class="text-[11px] text-slate-500">Aucun prélèvement enregistré sur ce track.</div>'}
+                            ${detail.horaires ? `<div><b>Horaires :</b> ${E(detail.horaires)}</div>` : ''}
+                        </div>
+                    ` : ''}
+                ` : '<div class="text-xs text-slate-400 text-center py-4">Aucune battue enregistrée pour le moment.</div>'}
+            </div>`;
+        }
+
         function getHunterBattueHistoryRows() {
             const battuesObj = (s.battues && typeof s.battues === 'object') ? s.battues : {};
             const killsAll = Array.isArray(s.kills) ? s.kills.filter(Boolean) : [];
@@ -15065,9 +15148,9 @@ return {
                             <span class="mega-sub">ACCA &amp; ONF</span>
                         </button>
                         <button type="button" onclick="selectHomeRubrique('historique')" class="home-mega-tab tab-amber ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
-                            <span class="mega-ico">📜</span>
+                            <span class="mega-ico">📚</span>
                             <span>Historique</span>
-                            <span class="mega-sub">Dernière battue</span>
+                            <span class="mega-sub">Toutes les battues</span>
                         </button>
                         <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab tab-amber col-span-2 sm:col-span-4 !min-h-[66px] ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
                             <span class="mega-ico">🏆</span>
@@ -15200,27 +15283,7 @@ return {
                         `;
                     })() : ''}
 
-                    ${homeInteractiveMode === 'historique' ? (() => {
-                        const lastHunt = (seasonBattues || [])[0] || null;
-                        if (!lastHunt) {
-                            return `<div class="sheet-alt text-xs text-slate-500">Aucune battue enregistrée sur la saison pour le moment.</div>`;
-                        }
-                        const killsTxt = lastHunt.kills && lastHunt.kills.length
-                            ? lastHunt.kills.map(k => `${E(k.sp)}${k.sp === 'Sanglier' ? ' (hors bague)' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''})`}${k.tireur ? ` – ${E(k.tireur)}` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}`).join(' · ')
-                            : 'Aucun prélèvement déclaré';
-                        return `
-                            <div class="space-y-2 pt-1 text-xs">
-                                <div class="flex items-center justify-between gap-2">
-                                    <div class="font-extrabold text-[#13251e]">📜 Dernière battue : ${fd(lastHunt.date)} · ${E(lastHunt.sessionLabel || '')}</div>
-                                    <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-[11px] py-1 px-2.5">Fermer</button>
-                                </div>
-                                <div class="sheet-alt space-y-1">
-                                    <div><b>Zone :</b> ${E(lastHunt.zone || 'Non précisée')} · <b>Chef :</b> ${E(lastHunt.chef || 'Non renseigné')}</div>
-                                    <div><b>Participants :</b> ${(lastHunt.participants || []).length} chasseur(s) · <b>Prélèvements :</b> ${killsTxt}</div>
-                                </div>
-                            </div>
-                        `;
-                    })() : ''}
+                    ${homeInteractiveMode === 'historique' ? renderInteractiveBattueHistoryCard('overview') : ''}
 
                     ${homeInteractiveMode === 'tableau' ? renderTableauDeChasseHtml() : ''}
                 </div>
@@ -15382,83 +15445,7 @@ return {
                             </div>`;
                         })() : ''}
 
-                        ${homeInteractiveMode === 'historique' ? (() => {
-                            const histRows = getHunterBattueHistoryRows();
-                            const byDate = {};
-                            histRows.forEach(r => {
-                                if (!byDate[r.dateIso]) byDate[r.dateIso] = { dateIso: r.dateIso, dateFr: r.dateFr, sessions: {} };
-                                byDate[r.dateIso].sessions[r.session] = r;
-                            });
-                            const datesList = Object.values(byDate).sort((a, b) => b.dateIso.localeCompare(a.dateIso));
-                            const activeDate = (hunterHistDate && byDate[hunterHistDate]) ? hunterHistDate : (datesList[0]?.dateIso || '');
-                            const curDayGroup = activeDate ? byDate[activeDate] : null;
-                            const availSessions = curDayGroup ? ['1', '2'].filter(sn => Boolean(curDayGroup.sessions[sn])) : [];
-                            const activeSn = (curDayGroup && hunterHistSess && curDayGroup.sessions[hunterHistSess])
-                                ? hunterHistSess
-                                : (availSessions[availSessions.length - 1] || '');
-                            const detail = (curDayGroup && activeSn) ? curDayGroup.sessions[activeSn] : null;
-
-                            return `
-                            <div class="sheet space-y-2.5" style="border-top:4px solid #235946">
-                                <div class="rubrique-hdr">
-                                    <div>
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Saison ${E(s.seasonLabel || '2026-2027')}</div>
-                                        <div class="font-display font-extrabold text-base text-[#13251e]">📚 Historique des battues (${datesList.length} jour(s))</div>
-                                    </div>
-                                    <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
-                                </div>
-                                ${datesList.length ? `
-                                    <div class="space-y-1.5">
-                                        <div class="text-[11px] font-extrabold text-[#153b2e]">1. Choisir une date :</div>
-                                        <div class="flex gap-1.5 overflow-x-auto pb-1">
-                                            ${datesList.map(dGrp => {
-                                                const isSelD = dGrp.dateIso === activeDate;
-                                                return `<button type="button" onclick="hunterHistDate='${E(dGrp.dateIso)}';hunterHistSess='';renderAll()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer border ${isSelD ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-white text-[#13251e] border-[#d9d1c1]'}">${E(dGrp.dateFr)}</button>`;
-                                            }).join('')}
-                                        </div>
-                                    </div>
-                                    ${curDayGroup ? `
-                                        <div class="space-y-1.5">
-                                            <div class="text-[11px] font-extrabold text-[#153b2e]">2. Choisir le matin ou l’après-midi :</div>
-                                            <div class="grid grid-cols-2 gap-2">
-                                                ${['1', '2'].map(sn => {
-                                                    const sRow = curDayGroup.sessions[sn];
-                                                    const lbl = sn === '2' ? '🌅 Après-midi' : '🌄 Matin';
-                                                    if (!sRow) {
-                                                        return `<div class="p-2.5 rounded-xl bg-[#f4f0e6] border border-[#d9d1c1] text-xs font-bold text-slate-400 text-center">${lbl} · Non renseigné</div>`;
-                                                    }
-                                                    const isSelS = sn === activeSn;
-                                                    return `<button type="button" onclick="hunterHistSess='${sn}';renderAll()" class="p-2.5 rounded-xl text-xs font-extrabold text-center cursor-pointer border-2 transition-all ${isSelS ? 'bg-[#b85d19] text-white border-[#9a470e] shadow-sm' : 'bg-[#fffaf3] text-[#13251e] border-[#e6cfb3]'}">${lbl} · ${E(sRow.zoneName)}</button>`;
-                                                }).join('')}
-                                            </div>
-                                        </div>
-                                    ` : ''}
-                                    ${detail ? `
-                                        <div class="sheet-alt space-y-2 text-xs">
-                                            <div class="flex items-center justify-between gap-2 flex-wrap">
-                                                <span class="font-extrabold text-[#153b2e]">Résumé · ${E(detail.dateFr)} (${E(detail.sessionLabel)})</span>
-                                                <span class="px-2 py-0.5 rounded-lg bg-white border border-[#d9d1c1] font-extrabold text-[#13251e]">Zone : ${E(detail.zoneName)}</span>
-                                            </div>
-                                            <div><b>Chef de battue :</b> ${E(detail.chef || 'Non renseigné')}</div>
-                                            <div><b>Effectif :</b> ${detail.postCount} posté(s) · ${detail.trCount} traqueur(s)</div>
-                                            <div><b>Prélèvements :</b> ${detail.totalKills} animal(aux) dont <b>${detail.boars}</b> sanglier(s) et <b>${detail.others}</b> autre(s)</div>
-                                            ${Array.isArray(detail.killsDetails) && detail.killsDetails.length ? `
-                                                <div class="pt-1.5 border-t border-dashed border-[#d9d1c1] space-y-1">
-                                                    <div class="text-[11px] font-extrabold text-[#9a470e]">🎯 Détail des prélèvements (qui a prélevé quoi) :</div>
-                                                    ${detail.killsDetails.map(kd => `
-                                                        <div class="px-2.5 py-1.5 rounded-xl bg-white border border-[#e6cfb3] flex items-center justify-between gap-2">
-                                                            <span class="font-extrabold text-[#13251e]">👤 ${E(kd.shooter)}</span>
-                                                            <span class="font-bold text-[#9a470e] text-right">${E(kd.spLabel)}${E(kd.codeTxt)}${E(kd.bagueTxt)}${E(kd.poidsTxt)}${E(kd.posteTxt)}</span>
-                                                        </div>
-                                                    `).join('')}
-                                                </div>
-                                            ` : '<div class="text-[11px] text-slate-500">Aucun prélèvement enregistré sur ce track.</div>'}
-                                            ${detail.horaires ? `<div><b>Horaires :</b> ${E(detail.horaires)}</div>` : ''}
-                                        </div>
-                                    ` : ''}
-                                ` : '<div class="text-xs text-slate-400 text-center py-4">Aucune battue enregistrée pour le moment.</div>'}
-                            </div>`;
-                        })() : ''}
+                        ${homeInteractiveMode === 'historique' ? renderInteractiveBattueHistoryCard('overview') : ''}
 
                         ${homeInteractiveMode === 'meteo' ? `
                             <div class="sheet space-y-2" style="border-top:4px solid #b85d19">
