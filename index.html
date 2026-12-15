@@ -12942,6 +12942,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
             function setZone(zid) {
                 cTab = 'carnet';
+                tab = 'chef';
                 const cleanZid = String(zid || '').trim();
                 const obj = sess();
                 obj.zoneId = cleanZid;
@@ -12961,10 +12962,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     pushSharedChiefSliceNow(['battues']);
                 }
                 render();
+                const zSelAfter = $('c-zone-sel');
+                if (zSelAfter && cleanZid) zSelAfter.value = cleanZid;
                 if (typeof syncMapLayers === 'function') syncMapLayers();
-                if (z && Array.isArray(z.pts) && z.pts.length >= 3 && map) {
-                    map.fitBounds(L.latLngBounds(z.pts), { padding: [24, 24] });
-                }
             }
 
             function saveCarnet() {
