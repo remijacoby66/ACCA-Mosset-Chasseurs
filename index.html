@@ -9437,10 +9437,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 s.battues = mergeBattuesObjects(remoteBattues, s.battues, s.deletedBattues || {}, s.deletedBattueSessions || {});
                 persistLocalStateNow();
                 syncMapLayers();
+                renderAll();
                 if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
                     ChiefConsole.render();
-                } else {
-                    renderAll();
                 }
             }
         });
@@ -12724,7 +12723,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
             if (hid) sess.as[pid] = hid;
             else delete sess.as[pid];
-            saveState();
+            if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['battues', 'hunters']);
+            saveState({ immediate: true });
             syncMapLayers();
             renderAll();
         }
@@ -13198,7 +13198,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 for (const k in obj.as) if (hid && String(obj.as[k]) === String(hid)) delete obj.as[k];
                 if (hid) obj.as[pid] = hid;
                 else delete obj.as[pid];
-                saveState();
+                if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['battues', 'hunters']);
+                saveState({ immediate: true });
                 syncMapLayers();
                 render();
             }
