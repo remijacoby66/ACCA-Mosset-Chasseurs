@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.121';
+        const APP_BUILD_VERSION = '2026.12.15.122';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -9181,7 +9181,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (!fbRef || typeof fbRef.update !== 'function') return;
                 const nowPush = Date.now();
                 s.updatedAt = nowPush;
-                _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, nowPush + 800);
+                _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, nowPush + 160);
                 persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') {
                     snapshotCurrentCommuneToVault(true);
@@ -13037,13 +13037,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         };
                     }
                 }
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                render();
                 if (typeof pushSharedChiefSliceNow === 'function') {
                     pushSharedChiefSliceNow(['hunters', 'battues']);
                 }
-                saveState({ immediate: true });
-                render();
                 if (typeof snapshotCurrentCommuneToVault === 'function') {
-                    setTimeout(() => snapshotCurrentCommuneToVault(), 60);
+                    setTimeout(() => snapshotCurrentCommuneToVault(), 40);
                 }
             }
 
