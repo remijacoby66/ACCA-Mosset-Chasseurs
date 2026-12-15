@@ -515,27 +515,27 @@
 </head>
 <body class="flex flex-col text-sm" style="height:100dvh">
     <!-- Écran de connexion -->
-    <div id="login-screen" class="fixed inset-0 flex items-center justify-center p-4" style="z-index:2500;background:linear-gradient(155deg,#0c221a 0%,#153b2e 55%,#235946 100%)">
-        <div class="w-full max-w-sm bg-[#fcfaf5] rounded-3xl p-5 shadow-2xl border-2 border-[#d9d1c1] space-y-3">
-            <div class="flex items-center gap-3">
-                <div class="catalan-badge w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0">
+    <div id="login-screen" class="fixed inset-0 flex items-center justify-center p-2.5 overflow-y-auto" style="z-index:2500;background:linear-gradient(155deg,#0c221a 0%,#153b2e 55%,#235946 100%)">
+        <div class="w-full max-w-sm bg-[#fcfaf5] rounded-3xl p-3.5 sm:p-5 shadow-2xl border-2 border-[#d9d1c1] space-y-2 my-auto">
+            <div class="flex items-center gap-2.5">
+                <div class="catalan-badge w-10 h-10 rounded-2xl flex items-center justify-center text-xl shrink-0">
                     <span>🐗</span>
                 </div>
                 <div>
-                    <div id="login-club" class="font-display font-extrabold text-lg text-[#13251e] leading-tight">ACCA MOSSET</div>
-                    <div class="text-xs font-bold text-[#235946]">Portail Chasseur · Accès sécurisé</div>
+                    <div id="login-club" class="font-display font-extrabold text-base text-[#13251e] leading-tight">ACCA MOSSET</div>
+                    <div class="text-[11px] font-bold text-[#235946]">Portail Chasseur · Accès sécurisé</div>
                 </div>
             </div>
 
-            <div class="seg-bar mb-2">
-                <button type="button" id="auth-tab-login" onclick="setAuthScreenTab('login')" class="seg-btn active">🔑 Se connecter</button>
-                <button type="button" id="auth-tab-signup" onclick="setAuthScreenTab('signup')" class="seg-btn">✍️ Créer un compte</button>
+            <div class="seg-bar !p-1">
+                <button type="button" id="auth-tab-login" onclick="setAuthScreenTab('login')" class="seg-btn !py-1.5 !text-xs active">🔑 Se connecter</button>
+                <button type="button" id="auth-tab-signup" onclick="setAuthScreenTab('signup')" class="seg-btn !py-1.5 !text-xs">✍️ Créer un compte</button>
             </div>
 
             <div id="auth-panel-login">
-                <div class="mb-2">
-                    <label>Commune où vous chassez</label>
-                    <select id="login-commune-sel" class="in text-xs font-bold" onchange="onLoginCommuneChange(this.value)">
+                <div class="mb-1.5">
+                    <label class="!mt-1 !mb-0.5 !text-[10.5px]">Commune où vous chassez</label>
+                    <select id="login-commune-sel" class="in !py-1.5 !px-2.5 text-xs font-bold" onchange="onLoginCommuneChange(this.value)">
                         <option value="Mosset (66500)" selected>Mosset (66500)</option>
                         <option value="Molitg-les-Bains (66500)">Molitg-les-Bains (66500)</option>
                         <option value="Campôme (66500)">Campôme (66500)</option>
@@ -543,62 +543,62 @@
                         <option value="Prades (66500)">Prades (66500)</option>
                         <option value="__custom__">+ Autre commune / village...</option>
                     </select>
-                    <div id="login-custom-commune-wrap" class="hidden mt-1.5 flex gap-1.5">
+                    <div id="login-custom-commune-wrap" class="hidden mt-1 flex gap-1.5">
                         <input id="login-custom-commune-in" type="text" class="in text-xs flex-1" placeholder="Nom de la commune ou code postal (ex. Vinça ou 66320)">
                         <button type="button" onclick="applyCustomLoginCommune()" class="btn text-xs py-1.5 px-3 shrink-0">OK</button>
                     </div>
                 </div>
-                <div class="seg-bar mb-2">
-                    <button type="button" id="role-btn-hunter" onclick="setLoginRole('hunter')" class="seg-btn active">🎯 Chasseur</button>
-                    <button type="button" id="role-btn-chief" onclick="setLoginRole('chief')" class="seg-btn">📋 Chef de battue</button>
+                <div class="seg-bar !p-1 mb-1.5">
+                    <button type="button" id="role-btn-hunter" onclick="setLoginRole('hunter')" class="seg-btn !py-1.5 !text-xs active">🎯 Chasseur</button>
+                    <button type="button" id="role-btn-chief" onclick="setLoginRole('chief')" class="seg-btn !py-1.5 !text-xs">📋 Chef de battue</button>
                 </div>
-                <form onsubmit="handleLogin(event)" class="space-y-2">
+                <form onsubmit="handleLogin(event)" class="space-y-1.5">
                     <div id="hunter-login-fields">
-                        <label>Chasseur ou identifiant</label>
-                        <select id="login-hunter-sel" class="in" onchange="onSelectLoginHunter()">
+                        <label class="!mt-0.5 !mb-0.5 !text-[10.5px]">Chasseur ou identifiant</label>
+                        <select id="login-hunter-sel" class="in !py-1.5 !px-2.5 text-xs" onchange="onSelectLoginHunter()">
                             <option value="">— Sélectionner votre nom —</option>
                         </select>
                     </div>
-                    <div id="chief-login-fields" class="hidden space-y-1.5">
-                        <label>Compte Chef de battue</label>
-                        <select id="login-chief-sel" class="in" onchange="onSelectLoginChief()">
+                    <div id="chief-login-fields" class="hidden space-y-1">
+                        <label class="!mt-0.5 !mb-0.5 !text-[10.5px]">Compte Chef de battue</label>
+                        <select id="login-chief-sel" class="in !py-1.5 !px-2.5 text-xs" onchange="onSelectLoginChief()">
                             <option value="">— Choisir un compte Chef de battue —</option>
                             <option value="chef.mosset">Chef de battue — chef.mosset</option>
                             <option value="remi.jacoby">Rémy JACOBI — remi.jacoby</option>
                             <option value="damien.jacoby">Damien JACOBI — damien.jacoby</option>
                         </select>
                     </div>
-                    <input id="login-id" type="text" class="in" placeholder="Adresse mail ou identifiant" autocomplete="username">
+                    <input id="login-id" type="text" class="in !py-1.5 !px-2.5 text-xs" placeholder="Adresse mail ou identifiant" autocomplete="username">
 
-                    <div class="flex items-center justify-between gap-2">
-                        <label class="!m-0">Mot de passe ou Code PIN</label>
-                        <button type="button" onclick="openForgotPasswordModal()" class="text-[11px] font-extrabold text-[#b85d19] hover:underline cursor-pointer">Mot de passe oublié ?</button>
+                    <div class="flex items-center justify-between gap-2 pt-0.5">
+                        <label class="!m-0 !text-[10.5px]">Mot de passe ou Code PIN</label>
+                        <button type="button" onclick="openForgotPasswordModal()" class="text-[11px] font-extrabold text-[#b85d19] hover:underline cursor-pointer whitespace-nowrap shrink-0">Mot de passe oublié ?</button>
                     </div>
-                    <input id="login-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="32" class="in text-center tracking-[0.2em] font-extrabold text-base" placeholder="Mot de passe ou PIN" autocomplete="current-password">
+                    <input id="login-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="32" class="in !py-1.5 !px-2.5 text-center tracking-[0.2em] font-extrabold text-sm" placeholder="Mot de passe ou PIN" autocomplete="current-password">
 
-                <div class="grid grid-cols-3 gap-1.5 pt-1">
-                    <button type="button" class="pin-key" onclick="appendPin('1')">1</button>
-                    <button type="button" class="pin-key" onclick="appendPin('2')">2</button>
-                    <button type="button" class="pin-key" onclick="appendPin('3')">3</button>
-                    <button type="button" class="pin-key" onclick="appendPin('4')">4</button>
-                    <button type="button" class="pin-key" onclick="appendPin('5')">5</button>
-                    <button type="button" class="pin-key" onclick="appendPin('6')">6</button>
-                    <button type="button" class="pin-key" onclick="appendPin('7')">7</button>
-                    <button type="button" class="pin-key" onclick="appendPin('8')">8</button>
-                    <button type="button" class="pin-key" onclick="appendPin('9')">9</button>
-                    <button type="button" class="pin-key !text-xs" onclick="clearPin()">Effacer</button>
-                    <button type="button" class="pin-key" onclick="appendPin('0')">0</button>
-                    <button type="button" class="pin-key !text-xs" onclick="backspacePin()">←</button>
+                <div class="grid grid-cols-3 gap-1 pt-0.5">
+                    <button type="button" class="pin-key !py-2 !text-sm" onclick="appendPin('1')">1</button>
+                    <button type="button" class="pin-key !py-2 !text-sm" onclick="appendPin('2')">2</button>
+                    <button type="button" class="pin-key !py-2 !text-sm" onclick="appendPin('3')">3</button>
+                    <button type="button" class="pin-key !py-2 !text-sm" onclick="appendPin('4')">4</button>
+                    <button type="button" class="pin-key !py-2 !text-sm" onclick="appendPin('5')">5</button>
+                    <button type="button" class="pin-key !py-2 !text-sm" onclick="appendPin('6')">6</button>
+                    <button type="button" class="pin-key !py-2 !text-sm" onclick="appendPin('7')">7</button>
+                    <button type="button" class="pin-key !py-2 !text-sm" onclick="appendPin('8')">8</button>
+                    <button type="button" class="pin-key !py-2 !text-sm" onclick="appendPin('9')">9</button>
+                    <button type="button" class="pin-key !py-2 !text-[11px]" onclick="clearPin()">Effacer</button>
+                    <button type="button" class="pin-key !py-2 !text-sm" onclick="appendPin('0')">0</button>
+                    <button type="button" class="pin-key !py-2 !text-xs" onclick="backspacePin()">←</button>
                 </div>
 
-                <label class="flex items-center gap-2 !mt-2 cursor-pointer text-xs text-slate-600 !normal-case !tracking-normal">
+                <label class="flex items-center gap-2 !mt-1 cursor-pointer text-[11px] text-slate-600 !normal-case !tracking-normal">
                     <input id="login-remember" type="checkbox" checked class="rounded border-slate-300">
                     <span>Rester connecté sur cet appareil</span>
                 </label>
 
-                <div id="login-err" class="text-xs font-extrabold text-[#b91c1c] min-h-[16px]"></div>
-                <button type="submit" class="btn w-full py-2.5">Entrer sur l’application</button>
-                <button id="biometric-login-btn" type="button" onclick="handleBiometricLogin()" class="hidden btn btn-soft w-full py-2 text-xs">Déverrouiller avec Face ID / Empreinte</button>
+                <div id="login-err" class="text-[11px] font-extrabold text-[#b91c1c] min-h-[14px]"></div>
+                <button type="submit" class="btn w-full py-2 text-xs sm:text-sm">Entrer sur l’application</button>
+                <button id="biometric-login-btn" type="button" onclick="handleBiometricLogin()" class="hidden btn btn-soft w-full py-1.5 text-xs">Déverrouiller avec Face ID / Empreinte</button>
             </form>
             </div>
 
