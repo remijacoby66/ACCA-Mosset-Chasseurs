@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.122';
+        const APP_BUILD_VERSION = '2026.12.15.123';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -9272,7 +9272,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     if (res && res.committed && res.snapshot) {
                         const val = res.snapshot.val();
                         if (val && typeof val === 'object') {
-                            s = val;
+                            s = buildMergedStatePayload(s, val);
                             persistLocalStateNow();
                         }
                     }
@@ -13004,8 +13004,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const tStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
                 obj.savedAt = `${fd(D)} à ${tStr}`;
                 bannerMsg = `Carnet enregistré le ${obj.savedAt} (${sessLabel(SESS)}).`;
-                saveState();
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 render();
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow(['battues', 'hunters']);
+                }
+                saveState({ immediate: true });
             }
 
             function toggleAck(hid) {
