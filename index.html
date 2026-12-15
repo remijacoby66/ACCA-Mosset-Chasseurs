@@ -8846,11 +8846,222 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             alert(`✓ Nouvelle saison « ${cleanNext} » ouverte ! La saison « ${curLabel} » reste consultable dans l’historique multi-saisons.`);
         }
 
+
+        // === FUSION MULTI-TÉLÉPHONES (PRÉVENTION DES ÉCRASEMENTS SIMULTANÉS) ===
+        function mergeKillsLists(localKills, remoteKills, delDates = {}, delKillIds = {}) {
+            const map = new Map();
+            const addOrMerge = (k, isLocal) => {
+                if (!k || !k.id) return;
+                const kid = String(k.id);
+                if (delKillIds[kid]) return;
+                if (k.date && delDates[String(k.date)]) return;
+                const existing = map.get(kid);
+                if (!existing) {
+                    map.set(kid, { ...k });
+                } else {
+                    map.set(kid, {
+                        ...existing,
+                        ...k,
+                        validated: Boolean(existing.validated || k.validated),
+                        validatedAt: k.validatedAt || existing.validatedAt || '',
+                        validatedBy: k.validatedBy || existing.validatedBy || '',
+                        photo: (isLocal ? (k.photo || existing.photo) : (existing.photo || k.photo)) || ''
+                    });
+                }
+            };
+            (Array.isArray(remoteKills) ? remoteKills : []).forEach(k => addOrMerge(k, false));
+            (Array.isArray(localKills) ? localKills : []).forEach(k => addOrMerge(k, true));
+            return Array.from(map.values());
+        }
+
+        function mergeHuntersLists(localHunters, remoteHunters, delChiefs = {}, delHunterIds = {}) {
+            const map = new Map();
+            const order = [];
+            const upsert = (h, preferLocal) => {
+                if (!h || !h.id) return;
+                const hid = String(h.id);
+                const hKey = stripAccents(hid);
+                const lidKey = stripAccents(getHunterLoginId(h));
+                if (delHunterIds[hid] || delChiefs[hKey] || (lidKey && delChiefs[lidKey])) return;
+                if (!map.has(hid)) {
+                    order.push(hid);
+                    map.set(hid, { ...h });
+                } else {
+                    const prev = map.get(hid);
+                    const mergedPresentByDate = {
+                        ...(prev.presentByDate && typeof prev.presentByDate === 'object' ? prev.presentByDate : {}),
+                        ...(h.presentByDate && typeof h.presentByDate === 'object' ? h.presentByDate : {})
+                    };
+                    const mergedPresentBySess = {
+                        ...(prev.presentBySession && typeof prev.presentBySession === 'object' ? prev.presentBySession : {}),
+                        ...(h.presentBySession && typeof h.presentBySession === 'object' ? h.presentBySession : {})
+                    };
+                    map.set(hid, preferLocal ? {
+                        ...prev,
+                        ...h,
+                        presentByDate: mergedPresentByDate,
+                        presentBySession: mergedPresentBySess,
+                        permisPhoto: h.permisPhoto || prev.permisPhoto || '',
+                        assuranceDoc: h.assuranceDoc || prev.assuranceDoc || null,
+                        validationDoc: h.validationDoc || prev.validationDoc || null
+                    } : {
+                        ...h,
+                        ...prev,
+                        presentByDate: mergedPresentByDate,
+                        presentBySession: mergedPresentBySess,
+                        permisPhoto: prev.permisPhoto || h.permisPhoto || '',
+                        assuranceDoc: prev.assuranceDoc || h.assuranceDoc || null,
+                        validationDoc: prev.validationDoc || h.validationDoc || null
+                    });
+                }
+            };
+            (Array.isArray(remoteHunters) ? remoteHunters : []).forEach(h => upsert(h, false));
+            (Array.isArray(localHunters) ? localHunters : []).forEach(h => upsert(h, true));
+            return order.map(id => map.get(id));
+        }
+
+        function mergeBattuesObjects(localBattues, remoteBattues, delDates = {}, delSess = {}) {
+            const out = {};
+            const allDates = new Set([
+                ...Object.keys(remoteBattues && typeof remoteBattues === 'object' ? remoteBattues : {}),
+                ...Object.keys(localBattues && typeof localBattues === 'object' ? localBattues : {})
+            ]);
+            allDates.forEach(dKey => {
+                if (delDates[dKey]) return;
+                const rDay = (remoteBattues && remoteBattues[dKey]) || {};
+                const lDay = (localBattues && localBattues[dKey]) || {};
+                const mergedSessions = {};
+                ['1', '2'].forEach(sn => {
+                    if (delSess[`${dKey}_${sn}`]) return;
+                    const rS = (rDay.sessions && rDay.sessions[sn]) || null;
+                    const lS = (lDay.sessions && lDay.sessions[sn]) || null;
+                    if (!rS && !lS) return;
+                    const baseS = { ...(rS || {}), ...(lS || {}) };
+                    const mergedAck = {
+                        ...((rS && rS.consignesAck && typeof rS.consignesAck === 'object') ? rS.consignesAck : {}),
+                        ...((lS && lS.consignesAck && typeof lS.consignesAck === 'object') ? lS.consignesAck : {})
+                    };
+                    const mergedSent = {
+                        ...((rS && rS.consignesSent && typeof rS.consignesSent === 'object') ? rS.consignesSent : {}),
+                        ...((lS && lS.consignesSent && typeof lS.consignesSent === 'object') ? lS.consignesSent : {})
+                    };
+                    const mergedAs = {
+                        ...((rS && rS.as && typeof rS.as === 'object') ? rS.as : {}),
+                        ...((lS && lS.as && typeof lS.as === 'object') ? lS.as : {})
+                    };
+                    const trMap = new Map();
+                    [...(Array.isArray(rS && rS.trackers) ? rS.trackers : []), ...(Array.isArray(lS && lS.trackers) ? lS.trackers : [])].forEach(tr => {
+                        if (tr && tr.hunterId) trMap.set(String(tr.hunterId), tr);
+                    });
+                    const incMap = new Map();
+                    [...(Array.isArray(rS && rS.incidents) ? rS.incidents : []), ...(Array.isArray(lS && lS.incidents) ? lS.incidents : [])].forEach(inc => {
+                        if (inc && inc.id) incMap.set(String(inc.id), inc);
+                    });
+                    mergedSessions[sn] = {
+                        ...baseS,
+                        as: mergedAs,
+                        consignesAck: mergedAck,
+                        consignesSent: mergedSent,
+                        trackers: Array.from(trMap.values()),
+                        incidents: Array.from(incMap.values())
+                    };
+                });
+                if (Object.keys(mergedSessions).length) {
+                    out[dKey] = {
+                        activeSession: lDay.activeSession || rDay.activeSession || '1',
+                        sessions: mergedSessions
+                    };
+                }
+            });
+            return out;
+        }
+
+        function mergeNotificationsMap(localMap, remoteMap) {
+            const out = {};
+            const allKeys = new Set([
+                ...Object.keys(remoteMap && typeof remoteMap === 'object' ? remoteMap : {}),
+                ...Object.keys(localMap && typeof localMap === 'object' ? localMap : {})
+            ]);
+            allKeys.forEach(hid => {
+                const seen = new Map();
+                [...(Array.isArray(remoteMap?.[hid]) ? remoteMap[hid] : []), ...(Array.isArray(localMap?.[hid]) ? localMap[hid] : [])].forEach(n => {
+                    if (n && n.id) seen.set(String(n.id), n);
+                });
+                out[hid] = Array.from(seen.values()).slice(0, 60);
+            });
+            return out;
+        }
+
+        function buildMergedStatePayload(localObj, remoteObj) {
+            if (!remoteObj || typeof remoteObj !== 'object') return localObj;
+            if (!isMossetLabel(localObj.commune || MOSSET_COMMUNE_LABEL) && isMossetLabel(remoteObj.commune || MOSSET_COMMUNE_LABEL)) {
+                return localObj;
+            }
+            const delChiefs = {
+                ...(remoteObj.deletedChiefAccounts && typeof remoteObj.deletedChiefAccounts === 'object' ? remoteObj.deletedChiefAccounts : {}),
+                ...(localObj.deletedChiefAccounts && typeof localObj.deletedChiefAccounts === 'object' ? localObj.deletedChiefAccounts : {})
+            };
+            const delPresets = {
+                ...(remoteObj.deletedPresetChiefs && typeof remoteObj.deletedPresetChiefs === 'object' ? remoteObj.deletedPresetChiefs : {}),
+                ...(localObj.deletedPresetChiefs && typeof localObj.deletedPresetChiefs === 'object' ? localObj.deletedPresetChiefs : {})
+            };
+            const delDates = {
+                ...(remoteObj.deletedBattues && typeof remoteObj.deletedBattues === 'object' ? remoteObj.deletedBattues : {}),
+                ...(localObj.deletedBattues && typeof localObj.deletedBattues === 'object' ? localObj.deletedBattues : {})
+            };
+            const delSess = {
+                ...(remoteObj.deletedBattueSessions && typeof remoteObj.deletedBattueSessions === 'object' ? remoteObj.deletedBattueSessions : {}),
+                ...(localObj.deletedBattueSessions && typeof localObj.deletedBattueSessions === 'object' ? localObj.deletedBattueSessions : {})
+            };
+            const delKillIds = {
+                ...(remoteObj.deletedKillIds && typeof remoteObj.deletedKillIds === 'object' ? remoteObj.deletedKillIds : {}),
+                ...(localObj.deletedKillIds && typeof localObj.deletedKillIds === 'object' ? localObj.deletedKillIds : {})
+            };
+
+            const alertMap = new Map();
+            [...(Array.isArray(remoteObj.hunterAlerts) ? remoteObj.hunterAlerts : []), ...(Array.isArray(localObj.hunterAlerts) ? localObj.hunterAlerts : [])].forEach(a => {
+                if (a && a.id) alertMap.set(String(a.id), a);
+            });
+
+            const archMap = new Map();
+            [...(Array.isArray(remoteObj.seasonArchives) ? remoteObj.seasonArchives : []), ...(Array.isArray(localObj.seasonArchives) ? localObj.seasonArchives : [])].forEach(ar => {
+                if (ar && ar.seasonLabel) archMap.set(String(ar.seasonLabel), ar);
+            });
+
+            const mergedKills = mergeKillsLists(localObj.kills, remoteObj.kills, delDates, delKillIds);
+            const mergedBoarSeasonTotal = Math.max(
+                Number(localObj.boarSeasonTotal) || 0,
+                Number(remoteObj.boarSeasonTotal) || 0,
+                mergedKills.filter(k => k && stripAccents(k.sp || '').includes('sanglier')).length
+            );
+
+            return {
+                ...remoteObj,
+                ...localObj,
+                deletedChiefAccounts: delChiefs,
+                deletedPresetChiefs: delPresets,
+                deletedBattues: delDates,
+                deletedBattueSessions: delSess,
+                deletedKillIds: delKillIds,
+                postes: Array.isArray(localObj.postes) && localObj.postes.length ? localObj.postes.filter(Boolean) : (Array.isArray(remoteObj.postes) ? remoteObj.postes.filter(Boolean) : []),
+                zones: Array.isArray(localObj.zones) && localObj.zones.length ? localObj.zones.filter(Boolean) : (Array.isArray(remoteObj.zones) ? remoteObj.zones.filter(Boolean) : []),
+                tags: Array.isArray(localObj.tags) && localObj.tags.length ? localObj.tags.filter(Boolean) : (Array.isArray(remoteObj.tags) ? remoteObj.tags.filter(Boolean) : []),
+                hunters: mergeHuntersLists(localObj.hunters, remoteObj.hunters, delChiefs),
+                kills: mergedKills,
+                boarSeasonTotal: mergedBoarSeasonTotal,
+                battues: mergeBattuesObjects(localObj.battues, remoteObj.battues, delDates, delSess),
+                hunterAlerts: Array.from(alertMap.values()).slice(0, 50),
+                hunterNotifications: mergeNotificationsMap(localObj.hunterNotifications, remoteObj.hunterNotifications),
+                seasonArchives: Array.from(archMap.values()),
+                mossetPts: Array.isArray(localObj.mossetPts) && localObj.mossetPts.length >= 3 ? localObj.mossetPts : (Array.isArray(remoteObj.mossetPts) && remoteObj.mossetPts.length >= 3 ? remoteObj.mossetPts : MOS.map(p => [...p]))
+            };
+        }
+
         function saveState(opts = {}) {
             const immediate = Boolean(opts && opts.immediate);
             const hhmm = new Date().toTimeString().slice(0, 5);
             s.updatedAt = Date.now();
-            _suppressRemoteEchoUntil = Date.now() + 3000;
+            _suppressRemoteEchoUntil = Date.now() + 1800;
             window._lastSyncStatus = `Enregistré localement à ${hhmm}`;
 
             if (_localSaveTimer) clearTimeout(_localSaveTimer);
@@ -8863,15 +9074,36 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
             const pushFb = () => {
                 persistLocalStateNow();
-                return fbRef.set(s).then(() => {
+                return fbRef.transaction(remoteCurrent => {
+                    if (!remoteCurrent || typeof remoteCurrent !== 'object') {
+                        return { ...s, updatedAt: Date.now() };
+                    }
+                    const merged = buildMergedStatePayload(s, remoteCurrent);
+                    merged.updatedAt = Date.now();
+                    return merged;
+                }).then(res => {
+                    if (res && res.committed && res.snapshot) {
+                        const val = res.snapshot.val();
+                        if (val && typeof val === 'object') {
+                            s = val;
+                            persistLocalStateNow();
+                        }
+                    }
                     window._offlineQueue = [];
                     persistOfflineQueue();
-                    window._lastSyncStatus = `Synchronisé serveur (${new Date().toTimeString().slice(0, 5)})`;
+                    window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
                     return true;
                 }).catch(() => {
-                    enqueueOfflineAction('En attente synchro');
-                    window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
-                    return false;
+                    return fbRef.set(s).then(() => {
+                        window._offlineQueue = [];
+                        persistOfflineQueue();
+                        window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
+                        return true;
+                    }).catch(() => {
+                        enqueueOfflineAction('En attente synchro');
+                        window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
+                        return false;
+                    });
                 });
             };
             if (immediate) {
@@ -8884,7 +9116,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 return new Promise(resolve => {
                     _fbSyncTimer = setTimeout(() => {
                         pushFb().then(resolve);
-                    }, 180);
+                    }, 220);
                 });
             }
         }
@@ -8900,7 +9132,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     clearTimeout(_fbSyncTimer);
                     _fbSyncTimer = null;
                     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
-                    try { fbRef.set(s); } catch (e) {}
+                    try {
+                        fbRef.transaction(remoteCurrent => {
+                            if (!remoteCurrent || typeof remoteCurrent !== 'object') return s;
+                            const merged = buildMergedStatePayload(s, remoteCurrent);
+                            merged.updatedAt = Date.now();
+                            return merged;
+                        });
+                    } catch (e) {}
                 }
             };
             window.addEventListener('pagehide', flushPendingSyncOnLeave);
@@ -8914,78 +9153,26 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (Date.now() < _suppressRemoteEchoUntil) return;
             const remote = snap.val();
             if (remote && typeof remote === 'object') {
-                const localTs = Number(s.updatedAt || 0);
-                const remoteTs = Number(remote.updatedAt || 0);
-                if (localTs > 0 && remoteTs < localTs) {
-                    // Local state is newer than the server snapshot: push local state up instead of reverting!
-                    try { fbRef.set(s); } catch (e) {}
-                    return;
-                }
                 if (!isMossetLabel(s.commune || MOSSET_COMMUNE_LABEL) && isMossetLabel(remote.commune || MOSSET_COMMUNE_LABEL)) {
                     return;
                 }
-                const mergedDeletedChiefs = {
-                    ...(remote && remote.deletedChiefAccounts && typeof remote.deletedChiefAccounts === 'object' ? remote.deletedChiefAccounts : {}),
-                    ...(s && s.deletedChiefAccounts && typeof s.deletedChiefAccounts === 'object' ? s.deletedChiefAccounts : {})
-                };
-                const mergedDeletedPresets = {
-                    ...(remote && remote.deletedPresetChiefs && typeof remote.deletedPresetChiefs === 'object' ? remote.deletedPresetChiefs : {}),
-                    ...(s && s.deletedPresetChiefs && typeof s.deletedPresetChiefs === 'object' ? s.deletedPresetChiefs : {})
-                };
-                s = {
-                    ...s,
-                    ...remote,
-                    deletedChiefAccounts: mergedDeletedChiefs,
-                    deletedPresetChiefs: mergedDeletedPresets,
-                    postes: Array.isArray(remote.postes) ? remote.postes.filter(Boolean) : [],
-                    zones: Array.isArray(remote.zones) ? remote.zones.filter(Boolean) : [],
-                    hunters: Array.isArray(remote.hunters) ? remote.hunters.filter(Boolean) : [],
-                    kills: (() => {
-                        const rawK = Array.isArray(remote && remote.kills) ? remote.kills.filter(Boolean) : [];
-                        const delDates = {
-                            ...(remote && remote.deletedBattues && typeof remote.deletedBattues === 'object' ? remote.deletedBattues : {}),
-                            ...(s && s.deletedBattues && typeof s.deletedBattues === 'object' ? s.deletedBattues : {})
-                        };
-                        return rawK.filter(k => !(k && k.date && delDates[String(k.date)]));
-                    })(),
-                    tags: Array.isArray(remote.tags) ? remote.tags.filter(Boolean) : [],
-                    hunterAlerts: Array.isArray(remote.hunterAlerts) ? remote.hunterAlerts.filter(Boolean) : [],
-                    hunterNotifications: remote.hunterNotifications && typeof remote.hunterNotifications === 'object' ? remote.hunterNotifications : {},
-                    battues: (() => {
-                        const rawB = (remote && remote.battues && typeof remote.battues === 'object') ? { ...remote.battues } : {};
-                        const delDates = {
-                            ...(remote && remote.deletedBattues && typeof remote.deletedBattues === 'object' ? remote.deletedBattues : {}),
-                            ...(s && s.deletedBattues && typeof s.deletedBattues === 'object' ? s.deletedBattues : {})
-                        };
-                        const delSess = {
-                            ...(remote && remote.deletedBattueSessions && typeof remote.deletedBattueSessions === 'object' ? remote.deletedBattueSessions : {}),
-                            ...(s && s.deletedBattueSessions && typeof s.deletedBattueSessions === 'object' ? s.deletedBattueSessions : {})
-                        };
-                        Object.keys(delDates).forEach(dKey => {
-                            if (delDates[dKey]) delete rawB[dKey];
-                        });
-                        Object.keys(delSess).forEach(dsKey => {
-                            if (!delSess[dsKey]) return;
-                            const parts = String(dsKey).split('_');
-                            const sn = parts.pop();
-                            const dKey = parts.join('_');
-                            if (dKey && sn && rawB[dKey] && rawB[dKey].sessions && rawB[dKey].sessions[sn]) {
-                                delete rawB[dKey].sessions[sn];
-                            }
-                        });
-                        return rawB;
-                    })(),
-                    deletedBattues: {
-                        ...(remote && remote.deletedBattues && typeof remote.deletedBattues === 'object' ? remote.deletedBattues : {}),
-                        ...(s && s.deletedBattues && typeof s.deletedBattues === 'object' ? s.deletedBattues : {})
-                    },
-                    deletedBattueSessions: {
-                        ...(remote && remote.deletedBattueSessions && typeof remote.deletedBattueSessions === 'object' ? remote.deletedBattueSessions : {}),
-                        ...(s && s.deletedBattueSessions && typeof s.deletedBattueSessions === 'object' ? s.deletedBattueSessions : {})
-                    },
-                    mossetPts: Array.isArray(remote.mossetPts) && remote.mossetPts.length >= 3 ? remote.mossetPts : MOS.map(p => [...p])
-                };
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
+                const localTs = Number(s.updatedAt || 0);
+                const remoteTs = Number(remote.updatedAt || 0);
+                const hasPendingOffline = Array.isArray(window._offlineQueue) && window._offlineQueue.length > 0;
+
+                if (hasPendingOffline || (localTs > 0 && remoteTs < localTs)) {
+                    // Merge remote updates with local changes and push merged state up without losing any phone's edits
+                    s = buildMergedStatePayload(s, remote);
+                    s.updatedAt = Date.now();
+                    persistLocalStateNow();
+                    try {
+                        fbRef.transaction(cur => buildMergedStatePayload(s, cur));
+                    } catch (e) {}
+                } else {
+                    // Merge incoming server state while preserving local-only kills/acks/presences
+                    s = buildMergedStatePayload(remote, s);
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
+                }
                 applyVisualPreferences();
                 renderLoginSelect();
                 syncMapLayers();
@@ -11223,6 +11410,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (!confirm(`Supprimer le prélèvement : ${k.sp || 'Gibier'}${k.tireur ? ' (' + k.tireur + ')' : ''} ?`)) return;
             if (k.sp === 'Sanglier' && k.date >= (s.season || '1900-01-01') && k.date <= (s.seasonEnd || '2999-12-31')) {
                 s.boarSeasonTotal = Math.max(0, (Number(s.boarSeasonTotal) || 0) - 1);
+            }
+            if (k && k.id) {
+                if (!s.deletedKillIds || typeof s.deletedKillIds !== 'object') s.deletedKillIds = {};
+                s.deletedKillIds[String(k.id)] = true;
             }
             s.kills.splice(idx, 1);
             if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
