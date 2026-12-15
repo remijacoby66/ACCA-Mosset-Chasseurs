@@ -816,7 +816,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.150';
+        const APP_BUILD_VERSION = '2026.12.15.151';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -6092,18 +6092,29 @@
             /(?:[?&])login(?:=|&|$)/i.test(window.location.search || '')
         ));
 
+        function readCookieSessionFallback() {
+            try {
+                if (typeof document === 'undefined' || !document.cookie) return null;
+                const m = document.cookie.match(/(?:^|;\s*)acca_mosset_sess=([^;]+)/);
+                if (!m || !m[1]) return null;
+                return JSON.parse(decodeURIComponent(m[1]));
+            } catch (e) {
+                return null;
+            }
+        }
         try {
             let wnSess = null;
             if (typeof window !== 'undefined' && typeof window.name === 'string' && window.name.indexOf('ACCA_MOSSET_SESS:') !== -1) {
                 const rawWn = window.name.slice(window.name.indexOf('ACCA_MOSSET_SESS:') + 'ACCA_MOSSET_SESS:'.length);
-                wnSess = JSON.parse(rawWn);
+                const pipeIdx = rawWn.indexOf('|');
+                wnSess = JSON.parse(pipeIdx >= 0 ? rawWn.slice(0, pipeIdx) : rawWn);
             }
             const savedSess = JSON.parse(
                 localStorage.getItem(SESSION_HUNTER_KEY) ||
                 sessionStorage.getItem(SESSION_HUNTER_KEY) ||
                 localStorage.getItem('acca_mosset_android_last_user_v1') ||
                 'null'
-            ) || wnSess;
+            ) || wnSess || readCookieSessionFallback();
             if (savedSess) {
                 if (savedSess.hunterId) loggedHunterId = String(savedSess.hunterId);
                 if (savedSess.login) loggedHunterLogin = String(savedSess.login);
@@ -8266,9 +8277,20 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             const me = getCurrentHunter();
             if (!me || !nid) return;
             const hid = String(me.id);
+            const targetId = String(nid);
             const deleted = readHunterScopedSet(DELETED_NOTIFS_KEY, hid);
-            deleted.add(String(nid));
+            deleted.add(targetId);
             writeHunterScopedSet(DELETED_NOTIFS_KEY, hid, deleted);
+            if (s.hunterNotifications && typeof s.hunterNotifications === 'object' && Array.isArray(s.hunterNotifications[hid])) {
+                s.hunterNotifications[hid] = s.hunterNotifications[hid].filter(n => n && String(n.id) !== targetId);
+            }
+            if (!s.deletedHunterNotifIds || typeof s.deletedHunterNotifIds !== 'object') s.deletedHunterNotifIds = {};
+            if (!s.deletedHunterNotifIds[hid] || typeof s.deletedHunterNotifIds[hid] !== 'object') s.deletedHunterNotifIds[hid] = {};
+            s.deletedHunterNotifIds[hid][targetId] = true;
+            if (typeof pushSharedChiefSliceNow === 'function') {
+                pushSharedChiefSliceNow(['hunterNotifications']);
+            }
+            saveState({ immediate: true });
             updateCollectiveAndNotifUi(me);
             openPersonalNotifModal();
         }
@@ -8362,6 +8384,9 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 if (typeof window !== 'undefined') {
                     const baseName = String(window.name || '').replace(/ACCA_MOSSET_SESS:\{.*?\}(\||$)/g, '');
                     window.name = (baseName ? baseName + '|' : '') + 'ACCA_MOSSET_SESS:' + payload;
+                }
+                if (typeof document !== 'undefined') {
+                    document.cookie = 'acca_mosset_sess=' + encodeURIComponent(payload) + '; max-age=2592000; path=/; SameSite=Lax';
                 }
             } catch (e) {}
             try {
@@ -9171,9 +9196,19 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 ...Object.keys(localMap && typeof localMap === 'object' ? localMap : {})
             ]);
             allKeys.forEach(hid => {
+                const delMap = (s && s.deletedHunterNotifIds && typeof s.deletedHunterNotifIds === 'object' && s.deletedHunterNotifIds[hid])
+                    ? s.deletedHunterNotifIds[hid]
+                    : {};
+                let lsDelSet = null;
+                try {
+                    if (typeof readHunterScopedSet === 'function') lsDelSet = readHunterScopedSet(DELETED_NOTIFS_KEY, hid);
+                } catch (e) {}
                 const seen = new Map();
                 [...(Array.isArray(remoteMap?.[hid]) ? remoteMap[hid] : []), ...(Array.isArray(localMap?.[hid]) ? localMap[hid] : [])].forEach(n => {
-                    if (n && n.id) seen.set(String(n.id), n);
+                    if (!n || !n.id) return;
+                    const nidStr = String(n.id);
+                    if (delMap[nidStr] || (lsDelSet && lsDelSet.has(nidStr))) return;
+                    seen.set(nidStr, n);
                 });
                 out[hid] = Array.from(seen.values()).slice(0, 60);
             });
@@ -11419,16 +11454,25 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (t === 'accueil') {
                 homeInteractiveMode = 'overview';
                 homeOpenSection = 'jour';
+                if ($('v-accueil')) $('v-accueil').scrollTop = 0;
             } else if (t === 'territoire') {
                 subTabs.territoire = 'map';
+                if ($('ter-panel-posts')) $('ter-panel-posts').scrollTop = 0;
             } else if (t === 'action') {
                 subTabs.action = 'kill';
+                if ($('act-panel-kill')) $('act-panel-kill').scrollTop = 0;
+                if ($('act-panel-sec')) $('act-panel-sec').scrollTop = 0;
             } else if (t === 'saison') {
                 subTabs.saison = 'bilan';
+                if ($('sai-panel-bilan')) $('sai-panel-bilan').scrollTop = 0;
+                if ($('sai-panel-equipe')) $('sai-panel-equipe').scrollTop = 0;
+                if ($('sai-panel-bagues')) $('sai-panel-bagues').scrollTop = 0;
             } else if (t === 'compte') {
                 hunterCompteOpen = { identifiant: false, permis: false, coordonnees: false, securite: false };
+                if ($('v-compte')) $('v-compte').scrollTop = 0;
             } else if (t === 'reglages') {
                 hunterRegOpen = { affichage: false, carte: false, notifs: false, securite: false, session: false };
+                if ($('v-reglages')) $('v-reglages').scrollTop = 0;
             }
             const targetSection = (t === 'carnet') ? 'chef' : t;
             tab = targetSection;
