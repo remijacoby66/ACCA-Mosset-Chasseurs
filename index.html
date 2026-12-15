@@ -819,7 +819,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.152';
+        const APP_BUILD_VERSION = '2026.12.15.154';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -8383,10 +8383,13 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             try {
                 localStorage.setItem(SESSION_HUNTER_KEY, payload);
                 localStorage.setItem('acca_mosset_android_last_user_v1', payload);
+                const curTypedPin = ($('login-pin') && $('login-pin').value) ? String($('login-pin').value).trim() : '';
+                const savedPinVal = curTypedPin || String((h && (h.pin || h.password)) || '').trim();
                 localStorage.setItem('acca_mosset_remembered_id_v1', JSON.stringify({
                     hunterId: loggedHunterId,
                     login: getHunterLoginId(h) || loggedHunterLogin,
                     fullName: hn(h) || loggedHunterName,
+                    pin: savedPinVal,
                     roleMode: chosenRole,
                     commune: communeVal
                 }));
@@ -9849,8 +9852,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     if (idInput && !String(idInput.value || '').trim() && shownId) {
                         idInput.value = shownId;
                     }
+                    const pinInput = $('login-pin');
+                    if (pinInput && !String(pinInput.value || '').trim() && remRaw.pin) {
+                        pinInput.value = String(remRaw.pin).trim();
+                    }
                     if (badgeEl && shownId) {
-                        badgeEl.textContent = '✓ Mémorisé : ' + shownId;
+                        badgeEl.textContent = remRaw.pin ? ('✓ Mémorisé : ' + shownId + ' + PIN') : ('✓ Mémorisé : ' + shownId);
                         badgeEl.classList.remove('hidden');
                     }
                 } else if (badgeEl) {
@@ -10704,9 +10711,78 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
         let forceWelcomeGate = !(loggedHunterId || loggedHunterLogin || loggedHunterName);
 
+        let _autoEnterAttempted = false;
+        function attemptAutoEnterFromRemembered() {
+            if (_autoEnterAttempted || forceWelcomeGate) return false;
+            try {
+                const remRaw = JSON.parse(localStorage.getItem('acca_mosset_remembered_id_v1') || 'null');
+                if (!remRaw) return false;
+                const remId = String(remRaw.login || remRaw.fullName || '').trim();
+                const remPin = String(remRaw.pin || '').trim();
+                const remHid = String(remRaw.hunterId || '').trim();
+                const remRole = (remRaw.roleMode === 'chief' || remRaw.roleMode === 'hunter') ? remRaw.roleMode : activeRoleMode;
+                if (!remId && !remHid) return false;
+
+                let matched = null;
+                if (remHid) {
+                    matched = (s.hunters || []).find(h => h && String(h.id) === remHid) || null;
+                }
+                if (!matched && remId) {
+                    const normId = stripAccents(remId);
+                    matched = (s.hunters || []).find(h => {
+                        if (!h) return false;
+                        const lid = stripAccents(getHunterLoginId(h));
+                        const rawIdent = stripAccents(h.identifiant || '');
+                        const em = stripAccents(h.email || '');
+                        const full = stripAccents(hn(h));
+                        return lid === normId || rawIdent === normId || em === normId || full === normId;
+                    }) || null;
+                }
+                if (matched) {
+                    const hPin = getHunterPin(matched);
+                    const hPass = String(matched.password || '').trim();
+                    const pinOk = (!hPin && !hPass) || !remPin || (hPin && remPin === hPin) || (hPass && remPin === hPass);
+                    if (pinOk) {
+                        _autoEnterAttempted = true;
+                        activeRoleMode = remRole;
+                        loggedHunterId = String(matched.id);
+                        loggedHunterLogin = stripAccents(getHunterLoginId(matched));
+                        loggedHunterName = stripAccents(hn(matched));
+                        forceWelcomeGate = false;
+                        try {
+                            const sessPayload = JSON.stringify({
+                                deviceId: typeof getOrCreateDeviceId === 'function' ? getOrCreateDeviceId() : '',
+                                hunterId: loggedHunterId,
+                                login: loggedHunterLogin,
+                                fullName: loggedHunterName,
+                                roleMode: chosenRoleFallback(remRole),
+                                commune: matched.commune || s.commune || MOSSET_COMMUNE_LABEL,
+                                remembered: true,
+                                updatedAt: Date.now()
+                            });
+                            localStorage.setItem(SESSION_HUNTER_KEY, sessPayload);
+                            localStorage.setItem('acca_mosset_android_last_user_v1', sessPayload);
+                            sessionStorage.setItem(SESSION_HUNTER_KEY, sessPayload);
+                        } catch (e) {}
+                        return true;
+                    }
+                }
+            } catch (e) {}
+            return false;
+        }
+        function chosenRoleFallback(r) {
+            return (r === 'chief' || r === 'hunter') ? r : 'hunter';
+        }
+
         function updateLoginVisibility() {
-            const h = getCurrentHunter();
-            const isChief = activeRoleMode === 'chief' && Boolean(loggedHunterId || loggedHunterLogin);
+            let h = getCurrentHunter();
+            let isChief = activeRoleMode === 'chief' && Boolean(loggedHunterId || loggedHunterLogin);
+            if (!h && !isChief && !forceWelcomeGate) {
+                if (attemptAutoEnterFromRemembered()) {
+                    h = getCurrentHunter();
+                    isChief = activeRoleMode === 'chief' && Boolean(loggedHunterId || loggedHunterLogin);
+                }
+            }
             if ((h || isChief) && !forceWelcomeGate) {
                 if (!loggedHunterId && h) loggedHunterId = String(h.id);
             }
@@ -17753,6 +17829,14 @@ return {
                 renderAll();
             }
         };
+        try {
+            if (!_forceLoginFromLink && !(loggedHunterId || loggedHunterLogin || loggedHunterName)) {
+                const remCheck = JSON.parse(localStorage.getItem('acca_mosset_remembered_id_v1') || 'null');
+                if (remCheck && (remCheck.login || remCheck.fullName || remCheck.hunterId)) {
+                    forceWelcomeGate = false;
+                }
+            }
+        } catch (e) {}
         applyVisualPreferences();
         syncSessionForDate(D);
         renderLoginSelect();
