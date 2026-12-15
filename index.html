@@ -14808,9 +14808,26 @@ return {
                     const zoneName = zObj ? zObj.nom : (sessObj.secteur || 'Zone non précisée');
                     const postCount = sessObj.as ? Object.values(sessObj.as).filter(Boolean).length : 0;
                     const trCount = Array.isArray(sessObj.trackers) ? sessObj.trackers.length : 0;
-                    const sessKills = killsAll.filter(k => k && k.date === dateIso && (k.session || '1') === sn);
+                    const sessKills = killsAll.filter(k => k && k.date === dateIso && ((k.session || '1') === sn || (!k.session && sn === '1')));
                     const boars = sessKills.filter(k => stripAccents(k.sp || '').includes('sanglier')).length;
                     const others = sessKills.length - boars;
+                    const killsDetails = sessKills.map(k => {
+                        const hObj = k.hunterId ? (s.hunters || []).find(h => String(h.id) === String(k.hunterId)) : null;
+                        const shooter = (k.tireur && String(k.tireur).trim()) || (hObj ? hn(hObj) : 'Chasseur non précisé');
+                        const spLabel = String(k.sp || 'Gibier').trim();
+                        const codeTxt = k.code ? ` (${k.code})` : '';
+                        const bagueTxt = k.br ? ` · Bague n°${k.br}` : '';
+                        const poidsTxt = k.w ? ` · ${k.w} kg` : '';
+                        const posteTxt = k.poste ? ` · ${k.poste}` : '';
+                        return {
+                            shooter,
+                            spLabel,
+                            codeTxt,
+                            bagueTxt,
+                            poidsTxt,
+                            posteTxt
+                        };
+                    });
                     rows.push({
                         dateIso,
                         dateFr: fd(dateIso),
@@ -14823,6 +14840,7 @@ return {
                         totalKills: sessKills.length,
                         boars,
                         others,
+                        killsDetails,
                         horaires: [sessObj.heureDebutTraque, sessObj.heureFinTraque, sessObj.heureCloture].filter(Boolean).join(' · ')
                     });
                 });
@@ -14967,19 +14985,20 @@ return {
                     : `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-[#153b2e] border border-emerald-300 text-[10.5px] font-extrabold">📶 En ligne · Synchronisé</span>`);
 
             const fieldStatusBanner = isChefNow ? `
-                <div class="sheet-alt flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs" style="border-left:4px solid #9a470e">
-                    <div class="space-y-1">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="font-extrabold text-[#9a470e]">🏠 Écran d’accueil · Vue d’ensemble (${fd(D)} · ${sessLabel(SESS)})</span>
+                <details class="sheet-alt !py-1.5 !px-2.5 text-xs" style="border-left:3px solid #9a470e">
+                    <summary class="flex items-center justify-between gap-2 cursor-pointer list-none">
+                        <span class="font-extrabold text-[11.5px] text-[#9a470e] truncate">📊 Vue d’ensemble (${assignedCount}/${(s.postes || []).length} postes · ${presentCount} présent(s))</span>
+                        <span class="text-[10.5px] font-extrabold text-[#235946] shrink-0">▼ Détails</span>
+                    </summary>
+                    <div class="pt-2 mt-1.5 border-t border-dashed border-[#d9d1c1] space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
                             ${offlinePillHtml}
+                            <button type="button" onclick="flushOfflineQueueNow(true)" class="btn btn-soft text-[10.5px] py-1 px-2">🔄 Synchro</button>
                         </div>
                         <div><b>Postes occupés :</b> <b>${assignedCount}</b> / ${(s.postes || []).length} (${unassignedPostsCount} libre(s)) · <b>Présents :</b> <b>${presentCount}</b></div>
                         <div class="text-[11px] text-slate-600">${E(panLabel)} · ${E(window._lastSyncStatus || 'Prêt')}</div>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
-                        <button type="button" onclick="flushOfflineQueueNow(true)" class="btn btn-soft text-[11px] py-1.5 px-2.5">🔄 Synchro</button>
-                    </div>
-                </div>
+                </details>
             ` : `
                 <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e;background:linear-gradient(180deg,#ffffff 0%,#f5faf7 100%)">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -15415,7 +15434,7 @@ return {
                                         </div>
                                     ` : ''}
                                     ${detail ? `
-                                        <div class="sheet-alt space-y-1.5 text-xs">
+                                        <div class="sheet-alt space-y-2 text-xs">
                                             <div class="flex items-center justify-between gap-2 flex-wrap">
                                                 <span class="font-extrabold text-[#153b2e]">Résumé · ${E(detail.dateFr)} (${E(detail.sessionLabel)})</span>
                                                 <span class="px-2 py-0.5 rounded-lg bg-white border border-[#d9d1c1] font-extrabold text-[#13251e]">Zone : ${E(detail.zoneName)}</span>
@@ -15423,6 +15442,17 @@ return {
                                             <div><b>Chef de battue :</b> ${E(detail.chef || 'Non renseigné')}</div>
                                             <div><b>Effectif :</b> ${detail.postCount} posté(s) · ${detail.trCount} traqueur(s)</div>
                                             <div><b>Prélèvements :</b> ${detail.totalKills} animal(aux) dont <b>${detail.boars}</b> sanglier(s) et <b>${detail.others}</b> autre(s)</div>
+                                            ${Array.isArray(detail.killsDetails) && detail.killsDetails.length ? `
+                                                <div class="pt-1.5 border-t border-dashed border-[#d9d1c1] space-y-1">
+                                                    <div class="text-[11px] font-extrabold text-[#9a470e]">🎯 Détail des prélèvements (qui a prélevé quoi) :</div>
+                                                    ${detail.killsDetails.map(kd => `
+                                                        <div class="px-2.5 py-1.5 rounded-xl bg-white border border-[#e6cfb3] flex items-center justify-between gap-2">
+                                                            <span class="font-extrabold text-[#13251e]">👤 ${E(kd.shooter)}</span>
+                                                            <span class="font-bold text-[#9a470e] text-right">${E(kd.spLabel)}${E(kd.codeTxt)}${E(kd.bagueTxt)}${E(kd.poidsTxt)}${E(kd.posteTxt)}</span>
+                                                        </div>
+                                                    `).join('')}
+                                                </div>
+                                            ` : '<div class="text-[11px] text-slate-500">Aucun prélèvement enregistré sur ce track.</div>'}
                                             ${detail.horaires ? `<div><b>Horaires :</b> ${E(detail.horaires)}</div>` : ''}
                                         </div>
                                     ` : ''}
