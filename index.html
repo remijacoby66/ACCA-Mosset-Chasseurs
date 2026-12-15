@@ -874,7 +874,10 @@
         };
 
         let D = toIsoLocal(now);
-        let SESS = now.getHours() >= 12 ? '2' : '1';
+        function getTimeBasedSession(refDate = new Date()) {
+            return (refDate && typeof refDate.getHours === 'function' && refDate.getHours() >= 12) ? '2' : '1';
+        }
+        let SESS = getTimeBasedSession(now);
         let tab = 'accueil';
         let subTabs = { territoire: 'map', action: 'kill', saison: 'bilan' };
         let homeOpenSection = 'jour';
@@ -8965,10 +8968,23 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         ...(prev.presentByDate && typeof prev.presentByDate === 'object' ? prev.presentByDate : {}),
                         ...(h.presentByDate && typeof h.presentByDate === 'object' ? h.presentByDate : {})
                     };
+                    Object.keys(prev.presentByDate || {}).forEach(dk => {
+                        if (prev.presentByDate[dk] === true && !(h.absentByDate && h.absentByDate[dk] === true)) {
+                            mergedPresentByDate[dk] = true;
+                        }
+                    });
                     const mergedPresentBySess = {
                         ...(prev.presentBySession && typeof prev.presentBySession === 'object' ? prev.presentBySession : {}),
                         ...(h.presentBySession && typeof h.presentBySession === 'object' ? h.presentBySession : {})
                     };
+                    Object.keys(prev.presentBySession || {}).forEach(sk => {
+                        if (prev.presentBySession[sk] === true) {
+                            const dPart = sk.split('_')[0];
+                            if (!(h.absentByDate && h.absentByDate[dPart] === true)) {
+                                mergedPresentBySess[sk] = true;
+                            }
+                        }
+                    });
                     map.set(hid, preferLocal ? {
                         ...prev,
                         ...h,
@@ -12850,9 +12866,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
             function setSess(sn) {
                 SESS = sn === '2' ? '2' : '1';
+                if (!s.battues || typeof s.battues !== 'object') s.battues = {};
                 if (!s.battues[D]) s.battues[D] = { activeSession: SESS, sessions: {} };
                 s.battues[D].activeSession = SESS;
-                saveState();
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow(['battues']);
+                }
+                saveState({ immediate: true });
                 syncMapLayers();
                 render();
             }
@@ -13609,6 +13629,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
                 let body = '';
                 if (cTab === 'carnet') {
+                    const clockSess = getTimeBasedSession(new Date());
+                    if (!window._manualSessionOverride && SESS !== clockSess) {
+                        SESS = clockSess;
+                        if (!s.battues || typeof s.battues !== 'object') s.battues = {};
+                        if (!s.battues[D]) s.battues[D] = { activeSession: SESS, sessions: {} };
+                        s.battues[D].activeSession = SESS;
+                    }
                     const unackedPresent = presList.filter(h => !obj.consignesAck[h.id]);
                     const freePostsCount = Math.max(0, ps.length - occCount);
                     const activeTrackers = Array.isArray(obj.trackers) ? obj.trackers : [];
@@ -17036,6 +17063,20 @@ return {
         if (hunterPrefs.autoFocusPost && startTab === 'territoire') {
             setTimeout(() => focusMyPost(), 350);
         }
+            setInterval(() => {
+            if (window._manualSessionOverride) return;
+            const nextClockSess = getTimeBasedSession(new Date());
+            if (SESS !== nextClockSess) {
+                SESS = nextClockSess;
+                if (!s.battues || typeof s.battues !== 'object') s.battues = {};
+                if (!s.battues[D]) s.battues[D] = { activeSession: SESS, sessions: {} };
+                s.battues[D].activeSession = SESS;
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow(['battues']);
+                }
+                if (typeof renderAll === 'function') renderAll();
+            }
+        }, 30000);
     </script>
 </body>
 </html>
