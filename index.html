@@ -9150,6 +9150,77 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
             const pushFb = () => {
                 persistLocalStateNow();
+                const payloadNow = { ...s, updatedAt: Date.now() };
+                const writeDirect = () => fbRef.set(payloadNow).then(() => {
+                    window._offlineQueue = [];
+                    persistOfflineQueue();
+                    window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
+                    return true;
+                });
+                if (immediate) {
+                    return writeDirect().catch(() => {
+                        enqueueOfflineAction('En attente réseau');
+                        window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
+                        return false;
+                    });
+                }
+                return fbRef.transaction(remoteCurrent => {
+                    if (!remoteCurrent || typeof remoteCurrent !== 'object') {
+                        return payloadNow;
+                    }
+                    const merged = buildMergedStatePayload(s, remoteCurrent);
+                    merged.updatedAt = Date.now();
+                    return merged;
+                }).then(res => {
+                    if (res && res.committed && res.snapshot) {
+                        const val = res.snapshot.val();
+                        if (val && typeof val === 'object') {
+                            s = val;
+                            persistLocalStateNow();
+                        }
+                    }
+                    window._offlineQueue = [];
+                    persistOfflineQueue();
+                    window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
+                    return true;
+                }).catch(() => writeDirect().catch(() => {
+                    enqueueOfflineAction('En attente réseau');
+                    window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
+                    return false;
+                }));
+            };
+            if (immediate) {
+                if (_fbSyncTimer) { clearTimeout(_fbSyncTimer); _fbSyncTimer = null; }
+                return pushFb();
+            } else {
+                if (_fbSyncTimer) clearTimeout(_fbSyncTimer);
+                return new Promise(resolve => {
+                    _fbSyncTimer = setTimeout(() => {
+                        _fbSyncTimer = null;
+                        pushFb().then(resolve);
+                    }, 60);
+                });
+            }
+        }) {
+            const immediate = Boolean(opts && opts.immediate);
+            const hhmm = new Date().toTimeString().slice(0, 5);
+            s.updatedAt = Date.now();
+            _suppressRemoteEchoUntil = Date.now() + (immediate ? 350 : 900);
+            window._lastSyncStatus = `Enregistré localement à ${hhmm}`;
+
+            if (_localSaveTimer) { clearTimeout(_localSaveTimer); _localSaveTimer = null; }
+            persistLocalStateNow();
+            if (typeof snapshotCurrentCommuneToVault === 'function') {
+                snapshotCurrentCommuneToVault(true);
+            }
+
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                enqueueOfflineAction('Modification terrain');
+                window._lastSyncStatus = `Zone blanche · Hors-ligne (${hhmm})`;
+                return Promise.resolve(false);
+            }
+            const pushFb = () => {
+                persistLocalStateNow();
                 return fbRef.transaction(remoteCurrent => {
                     if (!remoteCurrent || typeof remoteCurrent !== 'object') {
                         return { ...s, updatedAt: Date.now() };
