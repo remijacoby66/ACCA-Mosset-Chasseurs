@@ -8704,7 +8704,10 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 validatedAt: nowValidated ? new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
                 validatedBy: nowValidated ? (loggedHunterName || 'Chef de battue') : ''
             };
-            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
+            if (typeof pushSharedChiefSliceNow === 'function') {
+                pushSharedChiefSliceNow(['kills', 'boarSeasonTotal']);
+            }
+            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
             saveState({ immediate: true });
             renderAll();
         }
@@ -8724,7 +8727,10 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 alert('Tous les prélèvements de cette séance sont déjà validés.');
                 return;
             }
-            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
+            if (typeof pushSharedChiefSliceNow === 'function') {
+                pushSharedChiefSliceNow(['kills', 'boarSeasonTotal']);
+            }
+            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
             saveState({ immediate: true });
             renderAll();
         }
@@ -9046,8 +9052,19 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     [...(Array.isArray(rS && rS.incidents) ? rS.incidents : []), ...(Array.isArray(lS && lS.incidents) ? lS.incidents : [])].forEach(inc => {
                         if (inc && inc.id) incMap.set(String(inc.id), inc);
                     });
+                    const rTs = Number(rS && rS._zoneUpdatedAt) || 0;
+                    const lTs = Number(lS && lS._zoneUpdatedAt) || 0;
+                    const chosenZoneId = (lTs >= rTs)
+                        ? ((lS && lS.zoneId) || (rS && rS.zoneId) || '')
+                        : ((rS && rS.zoneId) || (lS && lS.zoneId) || '');
+                    const chosenSecteur = (lTs >= rTs)
+                        ? ((lS && lS.secteur) || (rS && rS.secteur) || '')
+                        : ((rS && rS.secteur) || (lS && lS.secteur) || '');
                     mergedSessions[sn] = {
                         ...baseS,
+                        zoneId: chosenZoneId,
+                        secteur: chosenSecteur,
+                        _zoneUpdatedAt: Math.max(rTs, lTs),
                         as: mergedAs,
                         consignesAck: mergedAck,
                         consignesSent: mergedSent,
@@ -9341,7 +9358,21 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 } else if (nodeKey === 'tags' && Array.isArray(val)) {
                     s.tags = val.filter(Boolean);
                 } else if (nodeKey === 'kills' && Array.isArray(val)) {
-                    s.kills = mergeKillsLists(val, s.kills, s.deletedBattues || {}, s.deletedKillIds || {});
+                    const delK = s.deletedKillIds || {};
+                    const delD = s.deletedBattues || {};
+                    const cleanRemote = val.filter(k => k && k.id && !delK[String(k.id)] && !(k.date && delD[String(k.date)]));
+                    s.kills = mergeKillsLists(cleanRemote, s.kills, delD, delK).map(item => {
+                        const remMatch = cleanRemote.find(rk => rk && String(rk.id) === String(item.id));
+                        if (remMatch && typeof remMatch.validated === 'boolean') {
+                            return {
+                                ...item,
+                                validated: remMatch.validated,
+                                validatedAt: remMatch.validated ? (remMatch.validatedAt || item.validatedAt || '') : '',
+                                validatedBy: remMatch.validated ? (remMatch.validatedBy || item.validatedBy || '') : ''
+                            };
+                        }
+                        return item;
+                    });
                 } else if (nodeKey === 'hunterAlerts' && Array.isArray(val)) {
                     const mMap = new Map();
                     [...val, ...(Array.isArray(s.hunterAlerts) ? s.hunterAlerts : [])].forEach(a => {
@@ -11501,10 +11532,23 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (zid) {
                 const sd = getSessionData(D, SESS);
                 const zObj = (s.zones || []).find(x => String(x.id) === String(zid));
-                if (isChiefAuthenticated() && zObj) {
+                if (zObj) {
                     sd.zoneId = zid;
                     sd.secteur = zObj.nom;
-                    saveState();
+                    sd._zoneUpdatedAt = Date.now();
+                    if (!s.battues || typeof s.battues !== 'object') s.battues = {};
+                    if (!s.battues[D]) s.battues[D] = { activeSession: SESS, sessions: {} };
+                    if (!s.battues[D].sessions || typeof s.battues[D].sessions !== 'object') s.battues[D].sessions = {};
+                    s.battues[D].sessions[SESS] = {
+                        ...(s.battues[D].sessions[SESS] || {}),
+                        zoneId: zid,
+                        secteur: zObj.nom,
+                        _zoneUpdatedAt: sd._zoneUpdatedAt
+                    };
+                    if (typeof pushSharedChiefSliceNow === 'function') {
+                        pushSharedChiefSliceNow(['battues']);
+                    }
+                    saveState({ immediate: true });
                 }
             }
             syncMapLayers();
@@ -12258,6 +12302,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         }
                         sess.as[pid] = hid;
                     }
+                    if (typeof pushSharedChiefSliceNow === 'function') {
+                        pushSharedChiefSliceNow(['battues', 'hunters', 'postes']);
+                    }
                     saveState();
                     syncMapLayers();
                     renderAll();
@@ -12402,10 +12449,17 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             sess.zoneId = zid || '';
             const z = (s.zones || []).find(x => String(x.id) === String(zid));
             if (z) sess.secteur = z.nom;
+            sess._zoneUpdatedAt = Date.now();
             selectedZoneFilter = zid || '';
-            saveState();
+            if (typeof pushSharedChiefSliceNow === 'function') {
+                pushSharedChiefSliceNow(['battues']);
+            }
+            saveState({ immediate: true });
             syncMapLayers();
             renderAll();
+            if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render) {
+                ChiefConsole.render();
+            }
         }
 
         function chiefOpenMapTool(modeKind = 'drawZone') {
@@ -12890,18 +12944,30 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
 
             function setZone(zid) {
+                cTab = 'carnet';
+                tab = 'chef';
+                const cleanZid = String(zid || '').trim();
                 const obj = sess();
-                obj.zoneId = zid || '';
-                const z = (s.zones || []).find(x => String(x.id) === String(zid));
-                if (z) obj.secteur = z.nom;
-                selectedZoneFilter = zid || '';
+                obj.zoneId = cleanZid;
+                const z = (s.zones || []).find(x => String(x.id) === cleanZid);
+                if (z) {
+                    obj.secteur = z.nom;
+                } else if (!cleanZid) {
+                    obj.secteur = '';
+                }
+                obj._zoneUpdatedAt = Date.now();
+                selectedZoneFilter = cleanZid;
                 _hunterViewsDirty = true;
                 _mapLayersDirty = true;
-                render();
-                saveState();
-                if (z && Array.isArray(z.pts) && z.pts.length >= 3 && map) {
-                    map.fitBounds(L.latLngBounds(z.pts), { padding: [24, 24] });
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow(['battues']);
                 }
+                render();
+                const zSelAfter = $('c-zone-sel');
+                if (zSelAfter && cleanZid) zSelAfter.value = cleanZid;
+                if (typeof syncMapLayers === 'function') syncMapLayers();
             }
 
             function saveCarnet() {
@@ -13131,13 +13197,31 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 render();
             }
 
+            let carnetOnlyFreePosts = false;
+
+            function toggleCarnetOnlyFreePosts() {
+                carnetOnlyFreePosts = !carnetOnlyFreePosts;
+                render();
+            }
+
             function assignPost(pid, hid) {
+                cTab = 'carnet';
+                tab = 'chef';
                 const obj = sess();
+                const keepZoneId = String(obj.zoneId || selectedZoneFilter || '').trim();
+                const keepSecteur = String(obj.secteur || '').trim();
                 for (const k in obj.as) if (hid && String(obj.as[k]) === String(hid)) delete obj.as[k];
                 if (hid) obj.as[pid] = hid;
                 else delete obj.as[pid];
+                if (keepZoneId) {
+                    obj.zoneId = keepZoneId;
+                    selectedZoneFilter = keepZoneId;
+                }
+                if (keepSecteur) obj.secteur = keepSecteur;
+                obj._zoneUpdatedAt = Date.now();
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['battues', 'hunters']);
-                saveState({ immediate: true });
                 syncMapLayers();
                 render();
             }
@@ -13707,34 +13791,44 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 <div>
                                     <label>Zone de la séance (${E(zoneLabel)})</label>
                                     <div class="flex gap-1.5">
-                                        <select class="in font-bold flex-1" onchange="ChiefConsole.setZone(this.value)"><option value="">— Choisir une zone —</option>${(s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(obj.zoneId) ? 'selected' : ''}>${E(z.nom)} (${(s.postes || []).filter(p => posteZones(p).map(String).includes(String(z.id))).length} postes)</option>`).join('')}</select>
+                                        <select id="c-zone-sel" class="in font-bold flex-1" onchange="ChiefConsole.setZone(this.value)"><option value="">— Choisir une zone —</option>${(s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id).trim() === String(obj.zoneId || '').trim() ? 'selected' : ''}>${E(z.nom)} (${(s.postes || []).filter(p => posteZones(p).map(String).includes(String(z.id))).length} postes)</option>`).join('')}</select>
                                         <button type="button" onclick="openAllZonesModal()" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">Toutes (${(s.zones || []).length})</button>
                                     </div>
                                 </div>
                                 <div><label>Secteur / traque</label><input class="in" value="${E(obj.secteur || '')}" oninput="ChiefConsole.sess().secteur=this.value;saveState()"></div>
                             </div>
                             ${obj.zoneId ? (() => {
-                                const zonePosts = (s.postes || []).filter(p => posteZones(p).map(String).includes(String(obj.zoneId)));
+                                const zonePostsAll = (s.postes || []).filter(p => posteZones(p).map(String).includes(String(obj.zoneId)));
+                                const freeZonePosts = zonePostsAll.filter(p => !(obj.as && obj.as[p.id]));
+                                const sortedZonePosts = [...freeZonePosts, ...zonePostsAll.filter(p => Boolean(obj.as && obj.as[p.id]))];
+                                const shownZonePosts = carnetOnlyFreePosts ? freeZonePosts : sortedZonePosts;
                                 const presentList = getPresentHuntersForAssign('');
                                 return `<div class="p-2.5 rounded-2xl bg-[#f4f0e6] border border-[#d9d1c1] space-y-2">
                                     <div class="flex items-center justify-between gap-2 flex-wrap">
-                                        <div class="text-xs font-extrabold text-[#153b2e]">📍 Postes de la zone « ${E(zoneLabel)} » (${zonePosts.length})</div>
-                                        <span class="text-[11px] font-bold text-[#235946]">${presentList.length} chasseur(s) présent(s)</span>
+                                        <div class="text-xs font-extrabold text-[#153b2e]">📍 Postes de la zone « ${E(zoneLabel)} » · ${freeZonePosts.length} libre(s) / ${zonePostsAll.length}</div>
+                                        <div class="flex items-center gap-1.5">
+                                            <button type="button" onclick="ChiefConsole.toggleCarnetOnlyFreePosts()" class="px-2 py-0.5 rounded-lg text-[10.5px] font-extrabold cursor-pointer ${carnetOnlyFreePosts ? 'bg-[#153b2e] text-white' : 'bg-white text-[#153b2e] border border-[#d9d1c1]'}">${carnetOnlyFreePosts ? '✓ Libres uniquement' : 'Tous postes'}</button>
+                                            <span class="text-[11px] font-bold text-[#235946]">${presentList.length} présent(s)</span>
+                                        </div>
                                     </div>
                                     ${!presentList.length ? `<div class="text-[11px] font-bold text-[#b85d19] bg-amber-50 border border-amber-200 rounded-xl p-2">Aucun chasseur n’est encore coché présent aujourd’hui. Cochez les présents dans l’onglet Équipe pour les affecter aux postes.</div>` : ''}
-                                    ${zonePosts.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto">
-                                        ${zonePosts.map(p => {
+                                    ${shownZonePosts.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto">
+                                        ${shownZonePosts.map(p => {
                                             const curHid = (obj.as || {})[p.id] || '';
                                             const opts = getPresentHuntersForAssign(curHid);
-                                            return `<div class="p-2 rounded-xl bg-white border border-[#d9d1c1] space-y-1">
-                                                <div class="text-xs font-extrabold text-[#13251e] truncate">${E(p.numero)}${p.nom ? ' · ' + E(p.nom) : ''}</div>
+                                            const isFree = !curHid;
+                                            return `<div class="p-2 rounded-xl bg-white border ${isFree ? 'border-emerald-300' : 'border-[#d9d1c1]'} space-y-1">
+                                                <div class="flex items-center justify-between gap-1">
+                                                    <span class="text-xs font-extrabold text-[#13251e] truncate">${E(p.numero)}${p.nom ? ' · ' + E(p.nom) : ''}</span>
+                                                    <span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded-full ${isFree ? 'bg-emerald-100 text-[#153b2e]' : 'bg-amber-100 text-[#9a470e]'}">${isFree ? 'Disponible' : 'Occupé'}</span>
+                                                </div>
                                                 <select class="in !py-1 !px-2 text-xs font-bold" onchange="ChiefConsole.assignPost('${E(p.id)}',this.value)">
                                                     <option value="">— Libre —</option>
                                                     ${opts.map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))} (${E(h.role || 'Posté')})</option>`).join('')}
                                                 </select>
                                             </div>`;
                                         }).join('')}
-                                    </div>` : '<div class="text-xs text-slate-500">Aucun poste rattaché à cette zone.</div>'}
+                                    </div>` : `<div class="text-xs text-slate-500">${carnetOnlyFreePosts ? 'Tous les postes de cette zone sont déjà affectés.' : 'Aucun poste rattaché à cette zone.'}</div>`}
                                     <div class="pt-2 border-t border-[#d9d1c1] space-y-1.5">
                                         <div class="flex items-center justify-between gap-2 flex-wrap">
                                             <div class="text-xs font-extrabold text-[#1e40af]">🐕 Trackers présents de la zone « ${E(zoneLabel)} » (${activeTrackers.length})</div>
@@ -14988,6 +15082,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 }
 
                 el.innerHTML = hdrHtml + body;
+                const zSelEl = $('c-zone-sel');
+                if (zSelEl) {
+                    const targetZVal = String(obj.zoneId || '').trim();
+                    if (targetZVal) zSelEl.value = targetZVal;
+                    zSelEl.onchange = function () { setZone(this.value); };
+                }
                 if (cTab === 'histo') {
                     document.querySelectorAll('[data-histo-date]').forEach(card => {
                         const dVal = card.getAttribute('data-histo-date');
@@ -15418,7 +15518,7 @@ return {
                 closeBattueSessionNow,
                 addZoneTrackerFromPresent, removeTrackerFromSession,
                 toggleEditTeamHunter, saveTeamHunterEdit,
-                toggleHistoSummary, deleteHistoSession,
+                toggleHistoSummary, deleteHistoSession, toggleCarnetOnlyFreePosts,
                 setTab, setTabSilent, changeZoneColor: chiefChangeZoneColor, setHunterAbsent, addSpeciesQuota, delSpeciesQuota,
                      getTab: () => (cTab === 'territoire' ? terrSub : cTab), setTerrSub, setRegSec,
                 setSess, setZone, saveCarnet, toggleAck, ackAllPresent, sendAckRequest,
@@ -15937,7 +16037,7 @@ return {
                 tel: String(h.telephone || '').trim()
             }));
 
-            const chiefNameFull = sd.chefBattue || hn((s.hunters || []).find(h => stripAccents(h.role || '').includes('chef'))) || 'Non renseigné';
+            const chiefNameFull = (sd && sd.chefBattue && String(sd.chefBattue).trim()) ? String(sd.chefBattue).trim() : 'Non renseigné';
             const unassignedPostsCount = Math.max(0, (s.postes || []).length - assignedCount);
             const isOnlineNow = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
             const offlinePendingLen = Array.isArray(window._offlineQueue) ? window._offlineQueue.length : 0;
