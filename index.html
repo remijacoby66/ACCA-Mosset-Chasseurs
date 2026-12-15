@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.128';
+        const APP_BUILD_VERSION = '2026.12.15.130';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -9332,7 +9332,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         fbRef.child('hunters').on('value', snap => {
             const remoteHunters = snap.val();
             if (Array.isArray(remoteHunters)) {
-                s.hunters = mergeHuntersLists(remoteHunters, s.hunters, s.deletedChiefAccounts || {}, s.deletedHunterIds || {});
+                const delH = s.deletedHunterIds || {};
+                s.hunters = mergeHuntersLists(remoteHunters, s.hunters, s.deletedChiefAccounts || {}, delH)
+                    .filter(h => h && h.id && !delH[String(h.id)]);
                 persistLocalStateNow();
                 renderLoginSelect();
                 renderAll();
@@ -9396,7 +9398,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 } else if (nodeKey === 'hunterNotifications' && typeof val === 'object') {
                     s.hunterNotifications = mergeNotificationsMap(val, s.hunterNotifications);
                 } else if (nodeKey === 'boarSeasonTotal') {
-                    s.boarSeasonTotal = Math.max(Number(val) || 0, Number(s.boarSeasonTotal) || 0);
+                    const nextBoar = Math.max(0, Number(val) || 0);
+                    s.boarSeasonTotal = nextBoar;
+                    s.boarManualOverride = nextBoar;
+                    _hunterViewsDirty = true;
                 } else if (nodeKey === 'seasonArchives' && Array.isArray(val)) {
                     const aMap = new Map();
                     [...val, ...(Array.isArray(s.seasonArchives) ? s.seasonArchives : [])].forEach(ar => {
@@ -10377,6 +10382,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 $('login-pin').value = '';
                 updateLoginVisibility();
                 go('chef');
+                if (typeof forceSyncFromServer === 'function') forceSyncFromServer();
                 return;
             }
 
@@ -10419,6 +10425,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             $('login-pin').value = '';
             updateLoginVisibility();
             go('accueil');
+            if (typeof forceSyncFromServer === 'function') forceSyncFromServer();
             if (map) setTimeout(() => map.invalidateSize(), 120);
         }
 
@@ -13655,10 +13662,22 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
             function delHunter(hid) {
                 if (!confirm('Supprimer ce chasseur ?')) return;
-                s.hunters = (s.hunters || []).filter(h => String(h.id) !== String(hid));
+                const targetId = String(hid || '').trim();
+                if (!targetId) return;
+                if (!s.deletedHunterIds || typeof s.deletedHunterIds !== 'object') s.deletedHunterIds = {};
+                s.deletedHunterIds[targetId] = true;
+                s.hunters = (s.hunters || []).filter(h => h && String(h.id) !== targetId);
                 const obj = sess();
-                for (const k in obj.as) if (String(obj.as[k]) === String(hid)) delete obj.as[k];
-                saveState();
+                for (const k in obj.as) if (String(obj.as[k]) === targetId) delete obj.as[k];
+                if (Array.isArray(obj.trackers)) {
+                    obj.trackers = obj.trackers.filter(tr => String(tr && tr.hunterId) !== targetId);
+                }
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow(['hunters', 'deletedHunterIds', 'battues']);
+                }
+                saveState({ immediate: true });
                 renderLoginSelect();
                 render();
             }
@@ -13672,8 +13691,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (inpEl && String(inpEl.value) !== String(parsed) && document.activeElement !== inpEl) {
                     inpEl.value = parsed;
                 }
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow(['boarSeasonTotal']);
+                }
                 saveState({ immediate: true });
+                if (typeof renderAll === 'function') renderAll();
             }
 
             function adjustBoar(d) {
