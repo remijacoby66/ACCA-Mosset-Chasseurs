@@ -13788,7 +13788,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 <div>
                                     <label>Zone de la séance (${E(zoneLabel)})</label>
                                     <div class="flex gap-1.5">
-                                        <select id="c-zone-sel" class="in font-bold flex-1" onchange="ChiefConsole.setZone(this.value)" oninput="ChiefConsole.setZone(this.value)"><option value="">— Choisir une zone —</option>${(s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(obj.zoneId) ? 'selected' : ''}>${E(z.nom)} (${(s.postes || []).filter(p => posteZones(p).map(String).includes(String(z.id))).length} postes)</option>`).join('')}</select>
+                                        <select id="c-zone-sel" class="in font-bold flex-1" onchange="ChiefConsole.setZone(this.value)"><option value="">— Choisir une zone —</option>${(s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id).trim() === String(obj.zoneId || '').trim() ? 'selected' : ''}>${E(z.nom)} (${(s.postes || []).filter(p => posteZones(p).map(String).includes(String(z.id))).length} postes)</option>`).join('')}</select>
                                         <button type="button" onclick="openAllZonesModal()" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">Toutes (${(s.zones || []).length})</button>
                                     </div>
                                 </div>
@@ -15079,6 +15079,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 }
 
                 el.innerHTML = hdrHtml + body;
+                const zSelEl = $('c-zone-sel');
+                if (zSelEl) {
+                    const targetZVal = String(obj.zoneId || '').trim();
+                    if (targetZVal) zSelEl.value = targetZVal;
+                    zSelEl.onchange = function () { setZone(this.value); };
+                }
                 if (cTab === 'histo') {
                     document.querySelectorAll('[data-histo-date]').forEach(card => {
                         const dVal = card.getAttribute('data-histo-date');
