@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.145';
+        const APP_BUILD_VERSION = '2026.12.15.146';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17615,6 +17615,13 @@ return {
         renderLoginSelect();
         updateLoginVisibility();
         initMap();
+        if (typeof navigator !== 'undefined' && navigator.permissions && typeof navigator.permissions.query === 'function') {
+            navigator.permissions.query({ name: 'geolocation' }).then(st => {
+                if (st && st.state === 'granted' && typeof startContinuousGpsTracking === 'function') {
+                    startContinuousGpsTracking(false);
+                }
+            }).catch(() => {});
+        }
         if ($('login-commune-sel')) {
             $('login-commune-sel').value = s.commune || MOSSET_COMMUNE_LABEL;
         }
