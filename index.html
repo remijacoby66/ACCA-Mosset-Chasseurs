@@ -9849,7 +9849,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         }
 
 
-        // === RÉCUPÉRATION INDIVIDUELLE PAR IDENTIFIANT (UN SEUL COMPTE CIBLÉ) ===
+        // === RÉCUPÉRATION INDIVIDUELLE VERROUILLÉE PAR IDENTIFIANT + TÉLÉPHONE ===
         function openForgotPasswordModal(forceRole = '') {
             const rawId = ($('login-id')?.value || '').trim();
             const selHunterId = ($('login-hunter-sel')?.value || '').trim();
@@ -9857,7 +9857,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const effRole = forceRole || activeRoleMode || 'hunter';
             const prefill = rawId || (effRole === 'chief' ? selChiefId : '') || '';
             const preHunter = selHunterId ? (s.hunters || []).find(h => String(h.id) === selHunterId) : null;
-            const initialQuery = prefill || (preHunter ? (getHunterLoginId(preHunter) || preHunter.email || hn(preHunter)) : '');
+            const initialLoginId = prefill || (preHunter ? (getHunterLoginId(preHunter) || hn(preHunter)) : '');
 
             const modalEl = $('modal');
             const mcEl = $('mc');
@@ -9865,28 +9865,46 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
             mcEl.className = 'bg-white w-full max-w-md overflow-y-auto p-4 space-y-2 rounded-3xl shadow-2xl';
             mcEl.style.maxHeight = '88dvh';
+
+            if (!initialLoginId) {
+                mcEl.innerHTML = `
+                    <div class="flex items-start justify-between gap-2 pb-2 border-b border-[#d9d1c1]">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#b85d19]">Identification requise</div>
+                            <h3 class="font-display font-extrabold text-base text-[#13251e]">🔑 Mot de passe ou PIN oublié</h3>
+                        </div>
+                        <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">✕</button>
+                    </div>
+                    <div class="space-y-2.5 pt-2 text-xs">
+                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[#9a470e] font-bold">
+                            Saisissez d’abord votre <b>identifiant</b> sur l’écran de connexion avant de demander un nouveau mot de passe / code PIN.
+                        </div>
+                        <button type="button" onclick="closeModal()" class="btn w-full py-2.5 text-xs">Retour à la connexion</button>
+                    </div>
+                `;
+                modalEl.classList.remove('hidden');
+                return;
+            }
+
             mcEl.innerHTML = `
                 <div class="flex items-start justify-between gap-2 pb-2 border-b border-[#d9d1c1]">
                     <div>
-                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#b85d19]">Récupération individuelle</div>
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#b85d19]">Vérification individuelle</div>
                         <h3 class="font-display font-extrabold text-base text-[#13251e]">🔑 Mot de passe ou PIN oublié</h3>
                     </div>
                     <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">✕</button>
                 </div>
                 <form onsubmit="submitForgotPasswordReset(event)" class="space-y-2.5 pt-2 text-xs">
                     <div>
-                        <label>Mon identifiant (ou Nom / E-mail / Téléphone)</label>
-                        <input id="fp-query" type="text" required class="in text-xs" value="${E(initialQuery)}" placeholder="Saisissez uniquement votre identifiant">
+                        <label>Identifiant verrouillé (votre compte uniquement)</label>
+                        <input id="fp-login-locked" type="text" readonly class="in text-xs font-extrabold bg-[#f4f0e6] text-[#153b2e]" value="${E(initialLoginId)}">
                     </div>
                     <div>
-                        <label>Espace souhaité</label>
-                        <select id="fp-role" class="in text-xs font-bold">
-                            <option value="chief" ${effRole === 'chief' ? 'selected' : ''}>📋 Espace Chef de battue</option>
-                            <option value="hunter" ${effRole !== 'chief' ? 'selected' : ''}>🎯 Espace Chasseur</option>
-                        </select>
+                        <label>Votre numéro de téléphone (obligatoire pour vérifier l’identité)</label>
+                        <input id="fp-phone-verify" type="tel" required class="in text-xs" placeholder="Ex. 06 12 34 56 78">
                     </div>
                     <div>
-                        <label>Recevoir mon code par</label>
+                        <label>Recevoir le nouveau code par</label>
                         <div class="grid grid-cols-2 gap-2 pt-0.5">
                             <label class="flex items-center gap-2 p-2.5 rounded-xl bg-[#f4f0e6] border border-[#d9d1c1] !m-0 !normal-case cursor-pointer">
                                 <input type="radio" name="fp-channel" value="sms" checked>
@@ -9898,20 +9916,16 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                             </label>
                         </div>
                     </div>
-                    <div>
-                        <label>Téléphone ou e-mail de destination (optionnel)</label>
-                        <input id="fp-dest" type="text" class="in text-xs" placeholder="Vide = coordonnées de votre fiche uniquement">
-                    </div>
                     <div id="fp-err" class="text-xs font-extrabold text-[#b91c1c] min-h-[16px]"></div>
-                    <button type="submit" class="btn btn-accent w-full py-2.5 text-xs">✨ Générer un code pour cet identifiant</button>
+                    <button type="submit" class="btn btn-accent w-full py-2.5 text-xs">✨ Vérifier mon numéro et générer mon code</button>
                 </form>
             `;
             modalEl.classList.remove('hidden');
         }
 
-        function findIndividualAccountForReset(queryStr, targetRole = '') {
-            const q = stripAccents(queryStr);
-            const digitsOnly = String(queryStr || '').replace(/\D+/g, '');
+        function resolveStrictAccountForLoginId(loginQuery, targetRole = '') {
+            const q = stripAccents(loginQuery);
+            if (!q) return { error: 'Identifiant manquant.' };
             if (!Array.isArray(s.hunters)) s.hunters = [];
 
             const presetDefs = [
@@ -9924,18 +9938,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (!h) return false;
                 const lid = stripAccents(getHunterLoginId(h));
                 const rawIdent = stripAccents(h.identifiant || '');
-                const em = stripAccents(h.email || '');
                 const full = stripAccents(hn(h));
-                const revFull = stripAccents(`${h.nom || ''} ${h.prenom || ''}`);
-                const telDigits = String(h.telephone || '').replace(/\D+/g, '');
-                return (
-                    (q && (lid === q || rawIdent === q || em === q || full === q || revFull === q)) ||
-                    (digitsOnly.length >= 6 && telDigits && (telDigits.endsWith(digitsOnly) || digitsOnly.endsWith(telDigits)))
-                );
+                const slugFull = full.replace(/\s+/g, '.');
+                return lid === q || rawIdent === q || full === q || slugFull === q;
             });
 
             if (matches.length > 1) {
-                return { error: 'Plusieurs fiches correspondent : précisez votre identifiant exact (ex. prenom.nom).' };
+                return { error: 'Plusieurs fiches correspondent à cet identifiant.' };
             }
             if (matches.length === 1) {
                 return { account: matches[0] };
@@ -9944,7 +9953,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (targetRole === 'chief') {
                 const pDef = presetDefs.find(p => {
                     const pSlug = stripAccents(`${p.prenom} ${p.nom}`).replace(/\s+/g, '.');
-                    return q && (stripAccents(p.identifiant) === q || stripAccents(`${p.prenom} ${p.nom}`) === q || pSlug === q);
+                    return stripAccents(p.identifiant) === q || stripAccents(`${p.prenom} ${p.nom}`) === q || pSlug === q;
                 });
                 if (pDef) {
                     const ov = (s.chiefPresetOverrides && s.chiefPresetOverrides[pDef.identifiant]) || {};
@@ -9963,7 +9972,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 }
             }
 
-            return { error: 'Identifiant introuvable. Vérifiez votre saisie.' };
+            return { error: 'Identifiant introuvable.' };
+        }
+
+        function normalizePhoneDigitsForMatch(rawPhone) {
+            let d = String(rawPhone || '').replace(/\D+/g, '');
+            if (d.startsWith('0033')) d = '0' + d.slice(4);
+            else if (d.startsWith('33') && d.length >= 11) d = '0' + d.slice(2);
+            return d;
         }
 
         function enterSpaceWithIndividualCode(roleMode, loginId, codeVal) {
@@ -9983,59 +9999,67 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
         function submitForgotPasswordReset(e) {
             e.preventDefault();
-            const qVal = ($('fp-query')?.value || '').trim();
-            const chosenRole = ($('fp-role')?.value || activeRoleMode || 'hunter').trim();
+            const lockedId = ($('fp-login-locked')?.value || $('login-id')?.value || '').trim();
+            const phoneInput = ($('fp-phone-verify')?.value || '').trim();
             const channel = document.querySelector('input[name="fp-channel"]:checked')?.value || 'sms';
-            const customDest = ($('fp-dest')?.value || '').trim();
             const errEl = $('fp-err');
             if (errEl) errEl.textContent = '';
 
-            const resLookup = findIndividualAccountForReset(qVal, chosenRole);
+            const chosenRole = activeRoleMode || 'hunter';
+            const resLookup = resolveStrictAccountForLoginId(lockedId, chosenRole);
             if (!resLookup || !resLookup.account) {
                 if (errEl) errEl.textContent = (resLookup && resLookup.error) || 'Identifiant introuvable.';
                 return;
             }
             const acc = resLookup.account;
 
-            const lastReset = Number(acc._lastResetAt || 0);
-            if (lastReset && (Date.now() - lastReset) < 60000) {
-                const waitSec = Math.ceil((60000 - (Date.now() - lastReset)) / 1000);
-                if (errEl) errEl.textContent = `Patientez ${waitSec} s avant de générer un nouveau code pour cet identifiant.`;
+            const accountPhoneDigits = normalizePhoneDigitsForMatch(acc.telephone || '');
+            const enteredPhoneDigits = normalizePhoneDigitsForMatch(phoneInput);
+            if (!accountPhoneDigits) {
+                if (errEl) errEl.textContent = 'Aucun numéro de téléphone enregistré sur cet identifiant.';
+                return;
+            }
+            if (!enteredPhoneDigits || enteredPhoneDigits !== accountPhoneDigits) {
+                if (errEl) errEl.textContent = 'Le numéro de téléphone ne correspond pas à cet identifiant.';
                 return;
             }
 
-            // Individual generation: ONLY this single matching account in `s.hunters` is updated
+            const lastReset = Number(acc._lastResetAt || 0);
+            if (lastReset && (Date.now() - lastReset) < 60000) {
+                const waitSec = Math.ceil((60000 - (Date.now() - lastReset)) / 1000);
+                if (errEl) errEl.textContent = `Patientez ${waitSec} s avant de générer un nouveau code.`;
+                return;
+            }
+
             const newCode = String(Math.floor(1000 + Math.random() * 9000));
             const idx = (s.hunters || []).findIndex(h => h && String(h.id) === String(acc.id));
             if (idx === -1) {
-                if (errEl) errEl.textContent = 'Impossible de mettre à jour ce compte individuel.';
+                if (errEl) errEl.textContent = 'Impossible de mettre à jour ce compte.';
                 return;
             }
 
             const existingRole = String(s.hunters[idx].role || '').trim();
-            const nextRole = chosenRole === 'chief'
-                ? (stripAccents(existingRole).includes('chef') ? existingRole : 'Chef de battue')
-                : (existingRole || 'Posté');
+            const isChiefAccount = chosenRole === 'chief' || stripAccents(existingRole).includes('chef');
+            const effRoleMode = isChiefAccount ? 'chief' : 'hunter';
 
             s.hunters[idx] = {
                 ...s.hunters[idx],
-                role: nextRole,
                 pin: newCode,
                 password: newCode,
                 _lastResetAt: Date.now()
             };
 
             const updatedAcc = s.hunters[idx];
-            const targetPhone = customDest || String(updatedAcc.telephone || '').trim();
-            const targetEmail = customDest || String(updatedAcc.email || '').trim();
+            const targetPhone = String(updatedAcc.telephone || phoneInput).trim();
+            const targetEmail = String(updatedAcc.email || '').trim();
             const clubName = String(s.name || 'ACCA MOSSET').trim();
-            const loginId = getHunterLoginId(updatedAcc) || updatedAcc.identifiant || hn(updatedAcc);
-            const msgBody = `${clubName} : votre code individuel pour l'identifiant « ${loginId} » est : ${newCode}`;
+            const loginId = getHunterLoginId(updatedAcc) || lockedId;
+            const msgBody = `${clubName} : votre nouveau code pour l'identifiant « ${loginId} » est : ${newCode}`;
 
-            if (typeof setLoginRole === 'function') setLoginRole(chosenRole === 'chief' ? 'chief' : 'hunter');
+            if (typeof setLoginRole === 'function') setLoginRole(effRoleMode);
             if ($('login-id')) $('login-id').value = loginId;
             if ($('login-pin')) $('login-pin').value = newCode;
-            if (chosenRole === 'chief' && $('login-chief-sel')) {
+            if (effRoleMode === 'chief' && $('login-chief-sel')) {
                 window._preferredChiefLogin = loginId;
                 const opt = Array.from($('login-chief-sel').options).find(o => stripAccents(o.value) === stripAccents(loginId));
                 if (opt) $('login-chief-sel').value = opt.value;
@@ -10044,9 +10068,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             let actionHref = '';
             let destDisplay = '';
             if (channel === 'email') {
-                destDisplay = targetEmail || 'non renseignée';
+                destDisplay = targetEmail || 'non renseignée sur le compte';
                 if (targetEmail) {
-                    actionHref = `mailto:${encodeURIComponent(targetEmail)}?subject=${encodeURIComponent('Votre code individuel – ' + clubName)}&body=${encodeURIComponent(msgBody)}`;
+                    actionHref = `mailto:${encodeURIComponent(targetEmail)}?subject=${encodeURIComponent('Nouveau code d’accès – ' + clubName)}&body=${encodeURIComponent(msgBody)}`;
                 }
             } else {
                 const cleanPhone = targetPhone.replace(/[^+\d]/g, '');
@@ -10059,25 +10083,23 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             $('mc').innerHTML = `
                 <div class="flex items-start justify-between gap-2 pb-2 border-b border-[#d9d1c1]">
                     <div>
-                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#153b2e]">Code individuel activé</div>
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#153b2e]">Identité vérifiée · Code généré</div>
                         <h3 class="font-display font-extrabold text-base text-[#13251e]">✓ Nouveau code : <span class="text-[#b85d19] tracking-widest">${E(newCode)}</span></h3>
                     </div>
                     <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">✕</button>
                 </div>
                 <div class="space-y-2.5 pt-2 text-xs">
                     <div class="sheet-alt space-y-1">
-                        <div><b>Identifiant concerné :</b> ${E(loginId)} (${E(hn(updatedAcc))})</div>
-                        <div><b>Espace :</b> ${chosenRole === 'chief' ? '📋 Chef de battue' : '🎯 Chasseur'}</div>
-                        <div><b>Envoi :</b> ${channel === 'email' ? '✉️ E-mail' : '📱 SMS'} · <b>Destination :</b> ${E(destDisplay)}</div>
+                        <div><b>Identifiant :</b> ${E(loginId)} (${E(hn(updatedAcc))})</div>
+                        <div><b>Canal :</b> ${channel === 'email' ? '✉️ E-mail' : '📱 SMS'} · <b>Destination :</b> ${E(destDisplay)}</div>
                         <div class="text-[11px] text-slate-600 whitespace-pre-wrap pt-1">${E(msgBody)}</div>
                     </div>
-                    <button type="button" onclick="enterSpaceWithIndividualCode('${E(chosenRole)}','${E(loginId)}','${E(newCode)}')" class="btn btn-accent w-full py-2.5 text-xs">🚀 Entrer avec cet identifiant (${chosenRole === 'chief' ? 'Chef de battue' : 'Chasseur'})</button>
+                    <button type="button" onclick="enterSpaceWithIndividualCode('${E(effRoleMode)}','${E(loginId)}','${E(newCode)}')" class="btn btn-accent w-full py-2.5 text-xs">🚀 Entrer avec mon identifiant</button>
                     ${actionHref ? `<a href="${actionHref}" class="btn w-full py-2 text-xs text-center block">${channel === 'email' ? '✉️ Ouvrir l’application Mail' : '📱 Ouvrir l’application SMS'}</a>` : ''}
                     <button type="button" onclick="closeModal()" class="btn btn-soft w-full py-2 text-xs">Fermer (code pré-rempli)</button>
                 </div>
             `;
 
-            // Save only this single account update locally and to Firebase in background
             setTimeout(() => {
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
@@ -10086,7 +10108,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         dbRef.child('hunters/' + idx).update({
                             pin: newCode,
                             password: newCode,
-                            role: nextRole,
                             _lastResetAt: s.hunters[idx]._lastResetAt
                         }).catch(() => {});
                     }
