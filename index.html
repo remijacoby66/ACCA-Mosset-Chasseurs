@@ -848,7 +848,7 @@
         let hunterHistDate = '';
         let hunterHistSess = '';
         let hunterRegOpen = {
-            affichage: true,
+            affichage: false,
             carte: false,
             notifs: false,
             securite: false,
@@ -11431,7 +11431,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             let gs = 'A';
             let eqQ = '';
             let postFilter = 'all';
-            let regSec = 'apparence';
+            let regSec = '';
             let bannerMsg = '';
             let acctNotice = '';
 
@@ -11896,6 +11896,34 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 saveState({ immediate: true });
             }
 
+            function setHunterAbsent(hid) {
+                const key = String(hid);
+                const idx = (s.hunters || []).findIndex(h => String(h.id) === key);
+                if (idx === -1) return;
+                const prev = (s.hunters[idx].presentByDate && typeof s.hunters[idx].presentByDate === 'object') ? s.hunters[idx].presentByDate : {};
+                const prevAbs = (s.hunters[idx].absentByDate && typeof s.hunters[idx].absentByDate === 'object') ? s.hunters[idx].absentByDate : {};
+                s.hunters[idx] = {
+                    ...s.hunters[idx],
+                    present: false,
+                    presentByDate: { ...prev, [D]: false },
+                    absentByDate: { ...prevAbs, [D]: true }
+                };
+                const obj = sess();
+                if (!obj.consignesAck || typeof obj.consignesAck !== 'object') obj.consignesAck = {};
+                if (!obj.consignesSent || typeof obj.consignesSent !== 'object') obj.consignesSent = {};
+                if (!Array.isArray(obj.trackers)) obj.trackers = [];
+                for (const k in obj.as) if (String(obj.as[k]) === key) delete obj.as[k];
+                obj.trackers = obj.trackers.filter(tr => String(tr.hunterId) !== key);
+                delete obj.consignesAck[key];
+                delete obj.consignesSent[key];
+                updatePresenceDomFast(key, false);
+                if (typeof snapshotCurrentCommuneToVault === 'function') {
+                    snapshotCurrentCommuneToVault(false);
+                }
+                saveState({ immediate: true });
+                render();
+            }
+
             function setAllPresence(val) {
                 const obj = sess();
                 if (!obj.consignesAck || typeof obj.consignesAck !== 'object') obj.consignesAck = {};
@@ -12302,6 +12330,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                                         <div class="flex items-center gap-1.5 shrink-0">
                                             <button type="button" onclick="openKillModal('${E(postObj ? postObj.id : '')}','${E(h.id)}',false,false)" class="btn btn-accent text-[11px] py-1 px-2 shrink-0" title="Déclarer un prélèvement pour ${E(hn(h))}${postObj ? ' (' + E(postObj.numero) + ')' : ''}">+ 🎯</button>
                                             <button type="button" onclick="ChiefConsole.toggleAck('${E(h.id)}')" class="btn ${ack ? '' : 'btn-soft'} text-[11px] py-1 px-2.5 shrink-0">${ack ? '✓ Émargé' : 'Valider'}</button>
+                                            <button type="button" onclick="ChiefConsole.setHunterAbsent('${E(h.id)}')" class="btn btn-danger text-[11px] py-1 px-2 shrink-0" title="Retirer ${E(hn(h))} des présents et le marquer absent">✕</button>
                                         </div>
                                     </div>`;
                                 }).join('') : '<div class="text-xs text-slate-400">Aucun participant présent ou posté sur cette séance.</div>'}
@@ -13014,7 +13043,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                     body = `
                         <div class="space-y-2.5">
                             <details class="sheet" ${regSec === 'apparence' ? 'open' : ''}>
-                                <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
+                                <summary onclick="regSec = this.parentElement.hasAttribute('open') ? '' : 'apparence';" class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
                                     <span>🎨 <strong>Apparence &amp; Carte</strong></span>
                                     <span class="text-xs font-extrabold text-[#235946]">Appuyer pour ouvrir</span>
                                 </summary>
@@ -13708,7 +13737,7 @@ return {
                 removeTrackerFromSession,
                 toggleEditTeamHunter, saveTeamHunterEdit,
                 toggleHistoSummary, deleteHistoSession,
-                setTab, setTabSilent, changeZoneColor: chiefChangeZoneColor,
+                setTab, setTabSilent, changeZoneColor: chiefChangeZoneColor, setHunterAbsent,
                      getTab: () => (cTab === 'territoire' ? terrSub : cTab), setTerrSub, setRegSec,
                 setSess, setZone, saveCarnet, toggleAck, ackAllPresent, sendAckRequest,
                 addIncident, delIncident, exportCsv, addZone, renameZone, delZone,
