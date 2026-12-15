@@ -11532,10 +11532,23 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (zid) {
                 const sd = getSessionData(D, SESS);
                 const zObj = (s.zones || []).find(x => String(x.id) === String(zid));
-                if (isChiefAuthenticated() && zObj) {
+                if (zObj) {
                     sd.zoneId = zid;
                     sd.secteur = zObj.nom;
-                    saveState();
+                    sd._zoneUpdatedAt = Date.now();
+                    if (!s.battues || typeof s.battues !== 'object') s.battues = {};
+                    if (!s.battues[D]) s.battues[D] = { activeSession: SESS, sessions: {} };
+                    if (!s.battues[D].sessions || typeof s.battues[D].sessions !== 'object') s.battues[D].sessions = {};
+                    s.battues[D].sessions[SESS] = {
+                        ...(s.battues[D].sessions[SESS] || {}),
+                        zoneId: zid,
+                        secteur: zObj.nom,
+                        _zoneUpdatedAt: sd._zoneUpdatedAt
+                    };
+                    if (typeof pushSharedChiefSliceNow === 'function') {
+                        pushSharedChiefSliceNow(['battues']);
+                    }
+                    saveState({ immediate: true });
                 }
             }
             syncMapLayers();
@@ -12433,10 +12446,17 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             sess.zoneId = zid || '';
             const z = (s.zones || []).find(x => String(x.id) === String(zid));
             if (z) sess.secteur = z.nom;
+            sess._zoneUpdatedAt = Date.now();
             selectedZoneFilter = zid || '';
-            saveState();
+            if (typeof pushSharedChiefSliceNow === 'function') {
+                pushSharedChiefSliceNow(['battues']);
+            }
+            saveState({ immediate: true });
             syncMapLayers();
             renderAll();
+            if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render) {
+                ChiefConsole.render();
+            }
         }
 
         function chiefOpenMapTool(modeKind = 'drawZone') {
