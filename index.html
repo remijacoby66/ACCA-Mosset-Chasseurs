@@ -9326,6 +9326,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 } else {
                     // Merge incoming server state while preserving local-only kills/acks/presences
                     s = buildMergedStatePayload(remote, s);
+                    s.hunters = mergeHuntersLists(s.hunters, remote.hunters, s.deletedChiefAccounts || {}, s.deletedHunterIds || {});
                     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
                 }
                 applyVisualPreferences();
@@ -13119,9 +13120,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     $('login-commune-sel').value = communeVal;
                 }
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
-                saveState({ immediate: true });
                 renderLoginSelect();
                 renderAll();
+                saveState({ immediate: true });
                 alert(`Chasseur ajouté : ${prenom} ${nom} (identifiant : ${baseLog} · PIN : ${pin.slice(0, 6)}).`);
             }
 
