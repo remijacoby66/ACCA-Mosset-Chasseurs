@@ -13434,8 +13434,20 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     SESS = '1';
                 }
 
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow([
+                        'battues',
+                        'deletedBattues',
+                        'deletedBattueSessions',
+                        'kills',
+                        'boarSeasonTotal',
+                        'hunterAlerts',
+                        'hunterNotifications',
+                        'hunters'
+                    ]);
+                }
                 if (typeof snapshotCurrentCommuneToVault === 'function') {
-                    snapshotCurrentCommuneToVault();
+                    snapshotCurrentCommuneToVault(true);
                 }
                 saveState({ immediate: true });
                 if (typeof syncMapLayers === 'function') syncMapLayers();
@@ -15826,6 +15838,44 @@ return {
                     ? `<button type="button" onclick="flushOfflineQueueNow(true)" class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] border border-amber-400 text-[10.5px] font-extrabold cursor-pointer">🔄 ${offlinePendingLen} en attente · Synchroniser</button>`
                     : `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-[#153b2e] border border-emerald-300 text-[10.5px] font-extrabold">📶 En ligne · Synchronisé</span>`);
 
+            const dayParticipantsHtml = (() => {
+                const postedMap = (sd && sd.as && typeof sd.as === 'object') ? sd.as : {};
+                const postedIds = new Set(Object.values(postedMap).map(String).filter(Boolean));
+                const trackerIds = new Set((Array.isArray(sd && sd.trackers) ? sd.trackers : []).map(t => String(t && t.hunterId || '')).filter(Boolean));
+                const list = (s.hunters || []).filter(h => {
+                    if (!h || !h.id) return false;
+                    const hid = String(h.id);
+                    return isHunterPresentForDate(h, D, SESS) || postedIds.has(hid) || trackerIds.has(hid);
+                });
+                if (!list.length) {
+                    return `<div class="text-[11px] text-slate-500">Aucun chasseur ou invité encore enregistré pour cette séance.</div>`;
+                }
+                const isGuestItem = h => Boolean(h.isGuest === true || String(h.id || '').startsWith('inv_') || stripAccents(h.role || '').includes('invite'));
+                const regularCount = list.filter(h => !isGuestItem(h)).length;
+                const guestCount = list.filter(h => isGuestItem(h)).length;
+                return `
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
+                            <span class="font-extrabold text-[#153b2e]">👥 Participants de la battue (${list.length})</span>
+                            <span class="font-bold text-slate-600">${regularCount} chasseur(s) · <span class="text-[#7e22ce] font-extrabold">${guestCount} invité(s)</span></span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${list.map(h => {
+                                const guest = isGuestItem(h);
+                                const hId = String(h.id);
+                                const pEntry = Object.entries(postedMap).find(([, v]) => String(v) === hId);
+                                const pObj = pEntry ? (s.postes || []).find(p => String(p.id) === String(pEntry[0])) : null;
+                                const roleTag = pObj ? ` · ${pObj.numero}` : (trackerIds.has(hId) ? ' · Traqueur' : '');
+                                if (guest) {
+                                    return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-100 text-[#6b21a8] border border-purple-300 text-[11px] font-extrabold">🎟️ Invité · ${E(hn(h) || 'Invité')}${E(roleTag)}</span>`;
+                                }
+                                return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-[#153b2e] border border-emerald-200 text-[11px] font-bold">🎯 ${E(hn(h) || 'Chasseur')}${E(roleTag)}</span>`;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            })();
+
             const fieldStatusBanner = isChefNow ? `
                 <details class="sheet-alt !py-1.5 !px-2.5 text-xs" style="border-left:3px solid #9a470e">
                     <summary class="flex items-center justify-between gap-2 cursor-pointer list-none">
@@ -15853,6 +15903,9 @@ return {
                             <button type="button" onclick="flushOfflineQueueNow(true)" class="px-2 py-1 rounded-xl bg-[#f4f0e6] hover:bg-emerald-50 border border-[#d9d1c1] text-[10.5px] font-extrabold text-[#153b2e] cursor-pointer" title="Forcer la synchronisation hors-ligne / réseau">🔄</button>
                         </div>
                     </div>
+                    <div class="text-[11px] text-slate-600 leading-snug">
+                        Retrouvez ici le résumé clair de votre journée : votre affectation, le secteur de battue, votre émargement, les horaires et l’équipe présente.
+                    </div>
                     <div class="grid grid-cols-2 gap-1.5 text-xs">
                         <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
                             <div class="text-[10px] font-bold text-slate-500 uppercase">📍 Mon poste</div>
@@ -15871,8 +15924,14 @@ return {
                             <div class="font-extrabold text-[#13251e] truncate mt-0.5">${E(chefNameFull)}</div>
                         </div>
                     </div>
+                    ${horairesParts.length ? `<div class="px-2.5 py-1.5 rounded-xl bg-[#f4f0e6]/80 border border-[#d9d1c1] text-[11px] text-[#13251e]">
+                        <b>⏰ Horaires :</b> ${horairesParts.join(' · ')}
+                    </div>` : ''}
                     <div class="px-2.5 py-2 rounded-xl bg-amber-50/90 border border-amber-200 text-[11px] text-[#7c2d12]">
                         <b>⚠️ Consignes :</b> ${E(safetyText)}
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-white border border-[#d9d1c1]">
+                        ${dayParticipantsHtml}
                     </div>
                     ${myTodayKills.length ? `<div class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-[#153b2e]">
                         <b>🎯 Mes déclarations du jour (${myTodayKills.length}) :</b> ${myTodayKills.map(k => `${E(k.sp)}${k.validated ? ' ✓' : ' (en attente)'}`).join(', ')}
