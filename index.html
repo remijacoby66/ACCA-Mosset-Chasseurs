@@ -15,10 +15,13 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-main: #f4f0e6;
-            --bg-pattern: radial-gradient(#d8cfbe 1px, transparent 1px);
-            --surface: #ffffff;
-            --surface-alt: #f9f6ef;
+            --bg-main: #f3efe6;
+            --bg-gradient: linear-gradient(180deg, #f8f5ee 0%, #efe9dc 55%, #e8e0cf 100%);
+            --bg-pattern: radial-gradient(rgba(21, 59, 46, 0.08) 1px, transparent 1px), radial-gradient(rgba(184, 93, 25, 0.06) 1px, transparent 1px);
+            --bg-pattern-size: 28px 28px;
+            --bg-pattern-pos: 0 0, 14px 14px;
+            --surface: rgba(255, 255, 255, 0.96);
+            --surface-alt: #faf7f0;
             --ink: #13251e;
             --ink-muted: #57675f;
             --border: #d9d1c1;
@@ -28,8 +31,12 @@
             --crimson: #b91c1c;
         }
         body.theme-autumn {
-            --bg-main: #f7efe6;
-            --surface: #fffcf8;
+            --bg-main: #f6ede2;
+            --bg-gradient: linear-gradient(180deg, #fcf7f1 0%, #f4e8d9 60%, #ebd9c3 100%);
+            --bg-pattern: radial-gradient(rgba(130, 67, 29, 0.08) 1px, transparent 1px), radial-gradient(rgba(184, 93, 25, 0.06) 1px, transparent 1px);
+            --bg-pattern-size: 28px 28px;
+            --bg-pattern-pos: 0 0, 14px 14px;
+            --surface: rgba(255, 252, 248, 0.96);
             --surface-alt: #f5ebe0;
             --ink: #24160c;
             --ink-muted: #6e523d;
@@ -38,8 +45,12 @@
             --forest-mid: #82431d;
         }
         body.theme-slate {
-            --bg-main: #eef2f6;
-            --surface: #ffffff;
+            --bg-main: #e9eff5;
+            --bg-gradient: linear-gradient(180deg, #f5f8fb 0%, #e7eef5 60%, #dae4ef 100%);
+            --bg-pattern: radial-gradient(rgba(30, 41, 59, 0.07) 1px, transparent 1px), radial-gradient(rgba(51, 65, 85, 0.05) 1px, transparent 1px);
+            --bg-pattern-size: 28px 28px;
+            --bg-pattern-pos: 0 0, 14px 14px;
+            --surface: rgba(255, 255, 255, 0.96);
             --surface-alt: #f8fafc;
             --ink: #0f172a;
             --ink-muted: #475569;
@@ -48,8 +59,12 @@
             --forest-mid: #334155;
         }
         body.theme-dark {
-            --bg-main: #0c1512;
-            --surface: #14221d;
+            --bg-main: #0b1411;
+            --bg-gradient: radial-gradient(circle at 50% 0%, rgba(44, 107, 84, 0.24) 0%, rgba(11, 20, 17, 0.98) 70%);
+            --bg-pattern: radial-gradient(rgba(152, 175, 165, 0.08) 1px, transparent 1px);
+            --bg-pattern-size: 26px 26px;
+            --bg-pattern-pos: 0 0;
+            --surface: rgba(20, 34, 29, 0.96);
             --surface-alt: #1b2d27;
             --ink: #edf4f0;
             --ink-muted: #98afa5;
@@ -64,8 +79,10 @@
         body {
             font-family: 'DM Sans', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
             background-color: var(--bg-main);
-            background-image: var(--bg-pattern);
-            background-size: 24px 24px;
+            background-image: var(--bg-pattern), var(--bg-gradient);
+            background-size: var(--bg-pattern-size, 28px 28px), cover;
+            background-position: var(--bg-pattern-pos, 0 0), center;
+            background-attachment: fixed;
             color: var(--ink);
             line-height: 1.55;
             letter-spacing: 0.008em;
