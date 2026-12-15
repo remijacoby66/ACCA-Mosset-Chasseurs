@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.123';
+        const APP_BUILD_VERSION = '2026.12.15.124';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -11142,6 +11142,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const sess = rec && rec.sessions && rec.sessions[targetSess];
             const isSignedAck = Boolean(sess && sess.consignesAck && sess.consignesAck[hid]);
             if (isSignedAck) return true;
+            const isAssignedPost = Boolean(sess && sess.as && Object.values(sess.as).some(v => String(v) === hid));
+            const isAssignedTracker = Boolean(sess && Array.isArray(sess.trackers) && sess.trackers.some(t => String(t && t.hunterId) === hid));
+            if (isAssignedPost || isAssignedTracker) return true;
             const todayIso = toIsoLocal(new Date());
             if (targetDate === todayIso) return Boolean(h.present);
             return false;
