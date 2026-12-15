@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.139';
+        const APP_BUILD_VERSION = '2026.12.15.140';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -13063,14 +13063,17 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 obj.signalRetire = !!$('c-sret')?.checked;
                 obj.signalNotes = ($('c-snotes')?.value || '').trim();
                 obj.consignes = ($('c-cons')?.value || '').trim() || obj.consignes;
+                if (s.deletedBattues && s.deletedBattues[D]) delete s.deletedBattues[D];
+                if (s.deletedBattueSessions && s.deletedBattueSessions[`${D}_${SESS}`]) delete s.deletedBattueSessions[`${D}_${SESS}`];
                 const tStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
                 obj.savedAt = `${fd(D)} à ${tStr}`;
                 if (s.battues && s.battues[D]) s.battues[D].activeSession = SESS;
                 bannerMsg = `Carnet enregistré le ${obj.savedAt} (${sessLabel(SESS)}).`;
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
                 render();
                 if (typeof pushSharedChiefSliceNow === 'function') {
-                    pushSharedChiefSliceNow(['battues', 'hunters', 'kills']);
+                    pushSharedChiefSliceNow(['battues', 'deletedBattues', 'deletedBattueSessions', 'hunters', 'kills']);
                 }
                 saveState({ immediate: true });
             }
@@ -15350,12 +15353,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     lng: Number(centerPt[1]),
                     radius: radVal
                 });
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
+                syncMapLayers();
+                render();
                 if (typeof pushSharedChiefSliceNow === 'function') {
                     pushSharedChiefSliceNow(['battues', 'hunters']);
                 }
                 saveState({ immediate: true });
-                syncMapLayers();
-                render();
             }
 
             function removeTrackerFromSession(trId) {
