@@ -507,6 +507,33 @@
             justify-content: center;
             color: #ffffff;
         }
+
+        /* === AFFICHAGE MOBILE COMPACT & ACCESSIBLE SANS RÉGLAGE CHROME === */
+        #login-screen {
+            padding-top: max(8px, env(safe-area-inset-top));
+            padding-bottom: max(12px, env(safe-area-inset-bottom));
+            padding-left: max(10px, env(safe-area-inset-left));
+            padding-right: max(10px, env(safe-area-inset-right));
+        }
+        #login-screen > div {
+            max-height: calc(100dvh - 20px);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        @media (max-width: 480px) {
+            #login-screen .pin-key {
+                padding-top: 7px !important;
+                padding-bottom: 7px !important;
+                font-size: 13px !important;
+                border-radius: 10px !important;
+            }
+            #login-screen .in {
+                padding-top: 6px !important;
+                padding-bottom: 6px !important;
+                font-size: 12.5px !important;
+            }
+        }
+
         @keyframes gpsPulseAnim {
             0% { transform: scale(0.85); opacity: 0.85; }
             100% { transform: scale(1.9); opacity: 0; }
@@ -9480,8 +9507,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const chosenComm = $('login-commune-sel')?.value || s.commune || MOSSET_COMMUNE_LABEL;
             const commHunters = (s.hunters || []).filter(h => {
                 if (!h) return false;
-                if (!h.commune) return isMossetLabel(chosenComm);
-                return stripAccents(h.commune) === stripAccents(chosenComm);
+                if (!h.commune) return true;
+                return stripAccents(h.commune) === stripAccents(chosenComm) ||
+                    (isMossetLabel(chosenComm) && isMossetLabel(h.commune));
             });
             const sorted = commHunters.slice().sort((a, b) =>
                 (a.nom || '').localeCompare(b.nom || '', 'fr', { sensitivity: 'base' }) ||
@@ -13014,9 +13042,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     present: presentChecked,
                     presentByDate: { [D]: presentChecked }
                 });
+                if ($('login-commune-sel')) {
+                    ensureCommuneOptionExists($('login-commune-sel'), communeVal);
+                    $('login-commune-sel').value = communeVal;
+                }
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
                 saveState({ immediate: true });
                 renderLoginSelect();
-                render();
+                renderAll();
                 alert(`Chasseur ajouté : ${prenom} ${nom} (identifiant : ${baseLog} · PIN : ${pin.slice(0, 6)}).`);
             }
 
@@ -14956,10 +14989,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const idx = (s.hunters || []).findIndex(h => String(h.id) === String(hid));
                 if (idx === -1) return;
                 const curH = s.hunters[idx];
+                const prevId = getHunterLoginId(curH);
                 const nextPrenom = ($('ca-edit-pre')?.value || '').trim();
                 const nextNom = ($('ca-edit-nom')?.value || '').trim().toUpperCase();
                 const rawId = ($('ca-edit-id')?.value || '').trim().toLowerCase();
-                const nextId = rawId.replace(/[^a-z0-9._-]+/g, '.').replace(/^\.+|\.+$/g, '') || getHunterLoginId(curH);
+                const nextId = rawId.replace(/[^a-z0-9._-]+/g, '.').replace(/^\.+|\.+$/g, '') || prevId;
                 const nextPin = ($('ca-edit-pin')?.value || '').trim();
                 const nextTel = ($('ca-edit-tel')?.value || '').trim();
                 const nextMail = ($('ca-edit-mail')?.value || '').trim().toLowerCase();
@@ -14979,10 +15013,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     s.hunters[idx].pin = nextPin;
                     s.hunters[idx].password = nextPin;
                 }
+                if (String(s.hunters[idx].id) === String(loggedHunterId) || (prevId && stripAccents(prevId) === loggedHunterLogin)) {
+                    persistHunterSession(s.hunters[idx]);
+                }
                 editingChiefId = '';
-                acctNotice = `Compte mis à jour pour ${hn(s.hunters[idx])} (${s.commune || MOSSET_COMMUNE_LABEL}).`;
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
-                saveState();
+                acctNotice = `Compte mis à jour pour ${hn(s.hunters[idx])} · ID : ${nextId} (${s.commune || MOSSET_COMMUNE_LABEL}).`;
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
+                saveState({ immediate: true });
                 renderLoginSelect();
                 renderAll();
             }
