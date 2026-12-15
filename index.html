@@ -9420,13 +9420,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         fbRef.child('hunters').on('value', snap => {
             const remoteHunters = snap.val();
             if (Array.isArray(remoteHunters)) {
-                s.hunters = mergeHuntersLists(s.hunters, remoteHunters, s.deletedChiefAccounts || {}, s.deletedHunterIds || {});
+                s.hunters = mergeHuntersLists(remoteHunters, s.hunters, s.deletedChiefAccounts || {}, s.deletedHunterIds || {});
                 persistLocalStateNow();
                 renderLoginSelect();
+                renderAll();
                 if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
                     ChiefConsole.render();
-                } else {
-                    renderAll();
                 }
             }
         });
@@ -11202,8 +11201,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         function isHunterPresentForDate(h, targetDate = D, targetSess = SESS) {
             if (!h) return false;
             const hid = String(h.id);
+            const sessKey = `${targetDate}_${targetSess}`;
             if (h.absentByDate && typeof h.absentByDate === 'object' && h.absentByDate[targetDate] === true) {
                 return false;
+            }
+            if (h.presentBySession && typeof h.presentBySession === 'object' && sessKey in h.presentBySession) {
+                return Boolean(h.presentBySession[sessKey]);
             }
             if (h.presentByDate && typeof h.presentByDate === 'object' && targetDate in h.presentByDate) {
                 return Boolean(h.presentByDate[targetDate]);
