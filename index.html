@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.142';
+        const APP_BUILD_VERSION = '2026.12.15.144';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -9040,11 +9040,22 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     const rS = (rDay.sessions && rDay.sessions[sn]) || null;
                     const lS = (lDay.sessions && lDay.sessions[sn]) || null;
                     if (!rS && !lS) return;
-                    const baseS = { ...(rS || {}), ...(lS || {}) };
-                    const mergedAck = {
-                        ...((rS && rS.consignesAck && typeof rS.consignesAck === 'object') ? rS.consignesAck : {}),
-                        ...((lS && lS.consignesAck && typeof lS.consignesAck === 'object') ? lS.consignesAck : {})
-                    };
+                    const safeLocalPatch = {};
+                    if (lS && typeof lS === 'object') {
+                        Object.entries(lS).forEach(([k, v]) => {
+                            if (v === '' || v === undefined || v === null) return;
+                            safeLocalPatch[k] = v;
+                        });
+                    }
+                    const baseS = { ...(rS || {}), ...safeLocalPatch };
+                    const mergedAck = {};
+                    [rS && rS.consignesAck, lS && lS.consignesAck].forEach(ackObj => {
+                        if (!ackObj || typeof ackObj !== 'object') return;
+                        Object.entries(ackObj).forEach(([k, v]) => {
+                            if (!k || !v || v.signed === false) return;
+                            mergedAck[String(k)] = { ...(mergedAck[String(k)] || {}), ...v, signed: true };
+                        });
+                    });
                     const mergedSent = {
                         ...((rS && rS.consignesSent && typeof rS.consignesSent === 'object') ? rS.consignesSent : {}),
                         ...((lS && lS.consignesSent && typeof lS.consignesSent === 'object') ? lS.consignesSent : {})
@@ -9159,9 +9170,19 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 : Number(localObj.boarSeasonTotal) || 0;
             const mergedBoarSeasonTotal = Math.max(0, chosenBoarSource);
 
+            const safeLocalRoot = {};
+            if (localObj && typeof localObj === 'object') {
+                Object.entries(localObj).forEach(([k, v]) => {
+                    if (v === undefined || v === null) return;
+                    if (typeof v === 'string' && v.trim() === '' && remoteObj && typeof remoteObj[k] === 'string' && remoteObj[k].trim() !== '') {
+                        return;
+                    }
+                    safeLocalRoot[k] = v;
+                });
+            }
             return {
                 ...remoteObj,
-                ...localObj,
+                ...safeLocalRoot,
                 deletedChiefAccounts: delChiefs,
                 deletedPresetChiefs: delPresets,
                 deletedBattues: delDates,
