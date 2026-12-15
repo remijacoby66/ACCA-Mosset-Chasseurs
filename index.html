@@ -9241,7 +9241,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     }, 60);
                 });
             }
-        }) {
+        }
+
+        function saveState(opts = {}) {
             const immediate = Boolean(opts && opts.immediate);
             const hhmm = new Date().toTimeString().slice(0, 5);
             s.updatedAt = Date.now();
