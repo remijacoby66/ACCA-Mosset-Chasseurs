@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.126';
+        const APP_BUILD_VERSION = '2026.12.15.128';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -9347,6 +9347,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const remoteBattues = snap.val();
             if (remoteBattues && typeof remoteBattues === 'object') {
                 s.battues = mergeBattuesObjects(remoteBattues, s.battues, s.deletedBattues || {}, s.deletedBattueSessions || {});
+                if (s.deletedBattues && typeof s.deletedBattues === 'object') {
+                    Object.keys(s.deletedBattues).forEach(delD => {
+                        if (s.deletedBattues[delD] && s.battues && delD in s.battues) delete s.battues[delD];
+                    });
+                }
                 persistLocalStateNow();
                 syncMapLayers();
                 renderAll();
@@ -11291,8 +11296,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
             const targetSection = (t === 'carnet') ? 'chef' : t;
             tab = targetSection;
-            if (t === 'carnet' && typeof ChiefConsole !== 'undefined' && ChiefConsole.setTabSilent) {
-                ChiefConsole.setTabSilent('carnet');
+            if ((t === 'carnet' || targetSection === 'chef') && typeof ChiefConsole !== 'undefined') {
+                if (ChiefConsole.sess) ChiefConsole.sess();
+                if (t === 'carnet' && ChiefConsole.setTabSilent) ChiefConsole.setTabSilent('carnet');
             }
             ALL_SECTIONS.forEach(k => {
                 const el = $('v-' + k);
@@ -11301,13 +11307,21 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (isChiefAuthenticated()) {
                 updateChefBottomNav();
             } else {
-                $('nav').className = 'grid grid-cols-4 gap-2 mx-1.5 sm:mx-3 mb-2.5 mt-1.5 p-2 rounded-[28px] bg-white shrink-0 border-2 border-[#d9d1c1]';
-                $('nav').style.minHeight = '66px';
-                $('nav').style.boxShadow = '0 8px 24px rgba(19, 37, 30, 0.14)';
-                $('nav').innerHTML = TABS.map(([k, i]) => {
+                $('nav').className = 'grid grid-cols-4 gap-1.5 sm:gap-2 mx-2 sm:mx-4 mb-2.5 mt-1.5 p-1.5 rounded-[30px] bg-white/95 backdrop-blur-md shrink-0 border-2 border-[#d9d1c1]';
+                $('nav').style.minHeight = '70px';
+                $('nav').style.boxShadow = '0 10px 28px rgba(19, 37, 30, 0.16)';
+                $('nav').innerHTML = TABS.map(([k, i, lbl]) => {
                     const on = k === t;
-                    return `<button onclick="go('${k}')" class="flex flex-col items-center justify-center rounded-2xl py-3.5 px-2 transition-all cursor-pointer ${on ? 'bg-[#153b2e] text-white shadow-md scale-[1.02]' : 'text-[#57675f] hover:bg-[#f4f0e6]'}">
-                        <svg class="w-6 h-6 sm:w-7 sm:h-7 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${i}</svg>
+                    const isMap = k === 'territoire';
+                    const activeCls = isMap
+                        ? 'bg-gradient-to-br from-[#065f46] to-[#059669] text-white shadow-lg -translate-y-0.5 ring-2 ring-amber-300/80'
+                        : 'bg-gradient-to-br from-[#153b2e] to-[#235946] text-white shadow-md -translate-y-0.5';
+                    const idleCls = isMap
+                        ? 'text-[#047857] bg-emerald-50/70 hover:bg-emerald-100/80'
+                        : 'text-[#57675f] hover:bg-[#f4f0e6] hover:text-[#13251e]';
+                    return `<button type="button" onclick="go('${k}')" class="flex flex-col items-center justify-center gap-0.5 rounded-[22px] py-2 px-1.5 transition-all duration-150 cursor-pointer ${on ? activeCls : idleCls}">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${i}</svg>
+                        <span class="text-[10px] sm:text-[11px] font-extrabold tracking-tight leading-none">${E(lbl || k)}</span>
                     </button>`;
                 }).join('');
             }
@@ -11981,8 +11995,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 s.deletedKillIds[String(k.id)] = true;
             }
             s.kills.splice(idx, 1);
+            if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
             if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
-            saveState();
+            if (typeof pushSharedChiefSliceNow === 'function') {
+                pushSharedChiefSliceNow(['kills', 'boarSeasonTotal']);
+            }
+            saveState({ immediate: true });
             renderAll();
         }
 
@@ -13510,7 +13528,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (ev && ev.preventDefault) ev.preventDefault();
                 if (!d) return;
                 if (!window.confirm(`Supprimer l’historique de battue du ${fd(d)} ?`)) return;
-                _suppressRemoteEchoUntil = Date.now() + 5000;
+                _suppressRemoteEchoUntil = Date.now() + 250;
                 const dKey = String(d);
                 if (s.battues && Object.prototype.hasOwnProperty.call(s.battues, dKey)) {
                     delete s.battues[dKey];
@@ -13551,6 +13569,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         if (!h) return;
                         if (h.presentByDate && typeof h.presentByDate === 'object') {
                             delete h.presentByDate[dKey];
+                        }
+                        if (h.presentBySession && typeof h.presentBySession === 'object') {
+                            delete h.presentBySession[`${dKey}_1`];
+                            delete h.presentBySession[`${dKey}_2`];
                         }
                         if (dKey === todayIso) {
                             h.present = false;
