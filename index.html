@@ -9304,6 +9304,20 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             });
         }
 
+        fbRef.child('hunters').on('value', snap => {
+            const remoteHunters = snap.val();
+            if (Array.isArray(remoteHunters)) {
+                s.hunters = mergeHuntersLists(s.hunters, remoteHunters, s.deletedChiefAccounts || {}, s.deletedHunterIds || {});
+                persistLocalStateNow();
+                renderLoginSelect();
+                if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
+                    ChiefConsole.render();
+                } else {
+                    renderAll();
+                }
+            }
+        });
+
         fbRef.on('value', snap => {
             if (Date.now() < _suppressRemoteEchoUntil) return;
             const remote = snap.val();
@@ -13122,6 +13136,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
                 renderLoginSelect();
                 renderAll();
+                try {
+                    s.updatedAt = Date.now();
+                    persistLocalStateNow();
+                    fbRef.child('hunters').set(s.hunters).catch(() => {});
+                } catch (err) {}
                 saveState({ immediate: true });
                 alert(`Chasseur ajouté : ${prenom} ${nom} (identifiant : ${baseLog} · PIN : ${pin.slice(0, 6)}).`);
             }
