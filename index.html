@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.140';
+        const APP_BUILD_VERSION = '2026.12.15.142';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -7970,7 +7970,6 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
                     syncMapLayers();
                     renderAll();
-                    alert('Synchronisation terminée avec succès.');
                 }
             }).catch(() => alert('Impossible de joindre le serveur (mode hors ligne).'));
         }
@@ -9071,7 +9070,15 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         ? ((lS && lS.secteur) || (rS && rS.secteur) || '')
                         : ((rS && rS.secteur) || (lS && lS.secteur) || '');
                     mergedSessions[sn] = {
-                        ...baseS,
+                        ...(rS || {}),
+                        ...(lS || {}),
+                        chefBattue: (lS && String(lS.chefBattue || '').trim()) || (rS && String(rS.chefBattue || '').trim()) || '',
+                        secretaireBattue: (lS && String(lS.secretaireBattue || '').trim()) || (rS && String(rS.secretaireBattue || '').trim()) || '',
+                        consignes: (lS && String(lS.consignes || '').trim()) || (rS && String(rS.consignes || '').trim()) || baseS.consignes || '',
+                        heureDebutTraque: (lS && lS.heureDebutTraque) || (rS && rS.heureDebutTraque) || '',
+                        heureFinTraque: (lS && lS.heureFinTraque) || (rS && rS.heureFinTraque) || '',
+                        heureCloture: (lS && lS.heureCloture) || (rS && rS.heureCloture) || '',
+                        savedAt: (lS && lS.savedAt) || (rS && rS.savedAt) || '',
                         zoneId: chosenZoneId,
                         secteur: chosenSecteur,
                         _zoneUpdatedAt: Math.max(rTs, lTs),
