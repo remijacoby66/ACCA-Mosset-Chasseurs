@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.133';
+        const APP_BUILD_VERSION = '2026.12.15.135';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -6107,7 +6107,12 @@
         ));
 
         try {
-            const savedSess = JSON.parse(localStorage.getItem(SESSION_HUNTER_KEY) || sessionStorage.getItem(SESSION_HUNTER_KEY) || 'null');
+            const savedSess = JSON.parse(
+                localStorage.getItem(SESSION_HUNTER_KEY) ||
+                sessionStorage.getItem(SESSION_HUNTER_KEY) ||
+                localStorage.getItem('acca_mosset_android_last_user_v1') ||
+                'null'
+            );
             if (savedSess) {
                 if (savedSess.hunterId) loggedHunterId = String(savedSess.hunterId);
                 if (savedSess.login) loggedHunterLogin = String(savedSess.login);
@@ -8325,6 +8330,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             });
             try {
                 localStorage.setItem(SESSION_HUNTER_KEY, payload);
+                localStorage.setItem('acca_mosset_android_last_user_v1', payload);
                 sessionStorage.setItem(SESSION_HUNTER_KEY, payload);
             } catch (e) {}
         }
@@ -9868,7 +9874,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             s.commune = txt;
             s.weatherCityLabel = txt;
             s.name = isMossetLabel(txt) ? 'ACCA MOSSET' : `ACCA ${txt.split(' (')[0].toUpperCase()}`;
-            if ($('ttl')) $('ttl').textContent = getHeaderCommuneName();
+            if ($('ttl')) $('ttl').textContent = getHeaderCommuneName().toUpperCase();
             if ($('login-club')) $('login-club').textContent = s.name;
         }
 
@@ -9886,7 +9892,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const cVal = rawSel || 'Mosset (66500)';
             switchActiveCommune(cVal, null);
             saveState();
-            if ($('ttl')) $('ttl').textContent = getHeaderCommuneName();
+            if ($('ttl')) $('ttl').textContent = getHeaderCommuneName().toUpperCase();
             if ($('login-club')) $('login-club').textContent = s.name;
             syncMapLayers();
         }
@@ -11298,8 +11304,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         }
 
         const TABS = [
-            ['accueil', '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>', 'Accueil'],
+            ['saison', '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>', 'Bilan & Équipe'],
             ['territoire', '<path d="M9 3 3 5.5v15L9 18l6 3 6-2.5v-15L15 6zM9 3v15M15 6v15"/>', 'Carte'],
+            ['accueil', '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>', 'Accueil'],
             ['compte', '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', 'Compte'],
             ['reglages', '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>', 'Réglages']
         ];
@@ -11326,21 +11333,28 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (isChiefAuthenticated()) {
                 updateChefBottomNav();
             } else {
-                $('nav').className = 'grid grid-cols-4 gap-1.5 sm:gap-2 mx-2 sm:mx-4 mb-2.5 mt-1.5 p-1.5 rounded-[30px] bg-white/95 backdrop-blur-md shrink-0 border-2 border-[#d9d1c1]';
-                $('nav').style.minHeight = '70px';
-                $('nav').style.boxShadow = '0 10px 28px rgba(19, 37, 30, 0.16)';
+                $('nav').className = 'grid grid-cols-5 gap-1 sm:gap-2 mx-1.5 sm:mx-3 mb-2.5 mt-1.5 p-2 rounded-[28px] bg-white shrink-0 border-2 border-[#d9d1c1]';
+                $('nav').style.minHeight = '66px';
+                $('nav').style.boxShadow = '0 8px 24px rgba(19, 37, 30, 0.14)';
                 $('nav').innerHTML = TABS.map(([k, i, lbl]) => {
                     const on = k === t;
+                    const isCenterHome = k === 'accueil';
                     const isMap = k === 'territoire';
-                    const activeCls = isMap
-                        ? 'bg-gradient-to-br from-[#065f46] to-[#059669] text-white shadow-lg -translate-y-0.5 ring-2 ring-amber-300/80'
-                        : 'bg-gradient-to-br from-[#153b2e] to-[#235946] text-white shadow-md -translate-y-0.5';
-                    const idleCls = isMap
-                        ? 'text-[#047857] bg-emerald-50/70 hover:bg-emerald-100/80'
-                        : 'text-[#57675f] hover:bg-[#f4f0e6] hover:text-[#13251e]';
-                    return `<button type="button" onclick="go('${k}')" class="flex flex-col items-center justify-center gap-0.5 rounded-[22px] py-2 px-1.5 transition-all duration-150 cursor-pointer ${on ? activeCls : idleCls}">
-                        <svg class="w-5 h-5 sm:w-6 sm:h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${i}</svg>
-                        <span class="text-[10px] sm:text-[11px] font-extrabold tracking-tight leading-none">${E(lbl || k)}</span>
+                    let cls = 'text-[#57675f] hover:bg-[#f4f0e6] hover:text-[#13251e]';
+                    if (isCenterHome) {
+                        cls = on
+                            ? 'bg-gradient-to-br from-[#153b2e] to-[#235946] text-white shadow-lg -translate-y-1 ring-2 ring-emerald-300/80 scale-[1.03]'
+                            : 'text-[#153b2e] bg-[#f4f0e6]/80 hover:bg-[#ebe5d6] font-extrabold';
+                    } else if (isMap) {
+                        cls = on
+                            ? 'bg-gradient-to-br from-[#065f46] to-[#059669] text-white shadow-lg -translate-y-0.5 ring-2 ring-amber-300/80'
+                            : 'text-[#047857] bg-emerald-50/70 hover:bg-emerald-100/80';
+                    } else if (on) {
+                        cls = 'bg-gradient-to-br from-[#153b2e] to-[#235946] text-white shadow-md -translate-y-0.5';
+                    }
+                    return `<button type="button" onclick="go('${k}')" title="${E(lbl || k)}" class="flex flex-col items-center justify-center gap-0.5 rounded-2xl py-2 px-1 transition-all duration-150 cursor-pointer ${cls}">
+                        <svg class="${isCenterHome ? 'w-6 h-6 sm:w-7 sm:h-7' : 'w-5 h-5 sm:w-6 sm:h-6'} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${i}</svg>
+                        <span class="text-[9.5px] sm:text-[10.5px] font-extrabold tracking-tight leading-none truncate max-w-full">${E(lbl || k)}</span>
                     </button>`;
                 }).join('');
             }
@@ -15851,6 +15865,60 @@ return {
         }
 
 
+        function deleteHunterBattueHistory(dIso) {
+            if (!dIso) return;
+            if (!confirm(`Supprimer l’historique de battue du ${fd(dIso)} ?`)) return;
+            const dKey = String(dIso);
+            if (s.battues && Object.prototype.hasOwnProperty.call(s.battues, dKey)) {
+                delete s.battues[dKey];
+            }
+            if (!s.deletedBattues || typeof s.deletedBattues !== 'object') s.deletedBattues = {};
+            s.deletedBattues[dKey] = true;
+            if (!s.deletedBattueSessions || typeof s.deletedBattueSessions !== 'object') s.deletedBattueSessions = {};
+            s.deletedBattueSessions[`${dKey}_1`] = true;
+            s.deletedBattueSessions[`${dKey}_2`] = true;
+
+            const removedBoarsCount = Array.isArray(s.kills)
+                ? s.kills.filter(k => k && String(k.date) === dKey && stripAccents(k.sp || '').includes('sanglier')).length
+                : 0;
+            if (Array.isArray(s.kills)) {
+                s.kills = s.kills.filter(k => k && String(k.date) !== dKey);
+            }
+            const curBoarVal = Number(s.boarSeasonTotal) || 0;
+            const remDeclaredBoars = Array.isArray(s.kills)
+                ? s.kills.filter(k => k && stripAccents(k.sp || '').includes('sanglier')).length
+                : 0;
+            s.boarSeasonTotal = Math.max(remDeclaredBoars, Math.max(0, curBoarVal - removedBoarsCount));
+
+            if (Array.isArray(s.hunterAlerts)) {
+                s.hunterAlerts = s.hunterAlerts.filter(a => a && String(a.date) !== dKey);
+            }
+            if (s.hunterNotifications && typeof s.hunterNotifications === 'object') {
+                Object.keys(s.hunterNotifications).forEach(hid => {
+                    if (Array.isArray(s.hunterNotifications[hid])) {
+                        s.hunterNotifications[hid] = s.hunterNotifications[hid].filter(n => n && String(n.date) !== dKey);
+                    }
+                });
+            }
+            if (hunterHistDate === dKey) {
+                hunterHistDate = '';
+                hunterHistSess = '';
+            }
+            if (typeof pushSharedChiefSliceNow === 'function') {
+                pushSharedChiefSliceNow([
+                    'battues',
+                    'deletedBattues',
+                    'deletedBattueSessions',
+                    'kills',
+                    'boarSeasonTotal',
+                    'hunterAlerts',
+                    'hunterNotifications'
+                ]);
+            }
+            saveState({ immediate: true });
+            renderAll();
+        }
+
         function renderInteractiveBattueHistoryCard(backToMode = 'overview') {
             const histRows = getHunterBattueHistoryRows();
             const byDate = {};
@@ -15875,7 +15943,8 @@ return {
                         <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Saison ${E(s.seasonLabel || '2026-2027')}</div>
                         <div class="font-display font-extrabold text-base text-[#13251e]">📚 Historique des battues (${datesList.length} jour(s))</div>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                        ${activeDate ? `<button type="button" onclick="deleteHunterBattueHistory('${E(activeDate)}')" class="btn btn-danger text-xs py-1 px-2.5">🗑️ Supprimer</button>` : ''}
                         ${chiefMode ? `<button type="button" onclick="ChiefConsole.setTab('histo')" class="btn btn-accent text-xs py-1 px-2.5">Archives &amp; Édition →</button>` : ''}
                         <button type="button" onclick="homeInteractiveMode='${E(backToMode)}';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour</button>
                     </div>
@@ -16033,7 +16102,7 @@ return {
             const ack = me ? getSafetyAckState(D, SESS, me.id) : null;
             const isMePresent = me ? isHunterPresentForDate(me, D, SESS) : false;
 
-            $('ttl').textContent = getHeaderCommuneName();
+            $('ttl').textContent = getHeaderCommuneName().toUpperCase();
             $('dt').value = D;
 
             const chefHdr = getActiveChefHeaderLabel(me, sd);
