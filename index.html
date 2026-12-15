@@ -9393,6 +9393,76 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             if (map) setTimeout(() => map.invalidateSize(), 120);
         }
 
+
+        function deleteCurrentAccountWithConfirm() {
+            const me = getCurrentHunter();
+            const isChief = isChiefAuthenticated();
+            const label = me ? (hn(me) || getHunterLoginId(me) || 'ce compte') : (loggedHunterLogin || 'ce compte');
+            const ok = confirm(`Voulez-vous vraiment supprimer définitivement votre compte (${label}) ? Cette action est irréversible.`);
+            if (!ok) return;
+
+            const targetId = me ? String(me.id) : String(loggedHunterId || '');
+            const targetLogin = stripAccents(me ? (getHunterLoginId(me) || '') : (loggedHunterLogin || ''));
+
+            if (Array.isArray(s.hunters)) {
+                s.hunters = s.hunters.filter(h => {
+                    if (!h) return false;
+                    const sameId = targetId && String(h.id) === targetId;
+                    const sameLogin = targetLogin && stripAccents(getHunterLoginId(h)) === targetLogin;
+                    return !(sameId || sameLogin);
+                });
+            }
+
+            if (Array.isArray(s.admins)) {
+                s.admins = s.admins.filter(a => {
+                    if (!a) return false;
+                    const sameId = targetId && String(a.id) === targetId;
+                    const sameLogin = targetLogin && stripAccents(a.identifiant || a.email || '') === targetLogin;
+                    return !(sameId || sameLogin);
+                });
+            }
+
+            if (s.battues && typeof s.battues === 'object') {
+                Object.values(s.battues).forEach(dayRec => {
+                    if (!dayRec || !dayRec.sessions || typeof dayRec.sessions !== 'object') return;
+                    Object.values(dayRec.sessions).forEach(sessObj => {
+                        if (!sessObj) return;
+                        if (sessObj.as && typeof sessObj.as === 'object' && targetId) {
+                            for (const k in sessObj.as) {
+                                if (String(sessObj.as[k]) === targetId) delete sessObj.as[k];
+                            }
+                        }
+                        if (Array.isArray(sessObj.trackers) && targetId) {
+                            sessObj.trackers = sessObj.trackers.filter(tr => String(tr.hunterId) !== targetId);
+                        }
+                    });
+                });
+            }
+
+            if (targetId || targetLogin) {
+                if (!s.deletedChiefAccounts || typeof s.deletedChiefAccounts !== 'object') s.deletedChiefAccounts = {};
+                if (targetId) s.deletedChiefAccounts[stripAccents(targetId)] = true;
+                if (targetLogin) s.deletedChiefAccounts[targetLogin] = true;
+            }
+
+            try {
+                const bioRaw = JSON.parse(localStorage.getItem(BIOMETRIC_CREDS_KEY) || '{}');
+                if (bioRaw && typeof bioRaw === 'object') {
+                    if (targetId && bioRaw[targetId]) delete bioRaw[targetId];
+                    localStorage.setItem(BIOMETRIC_CREDS_KEY, JSON.stringify(bioRaw));
+                }
+            } catch (e) {}
+
+            if (typeof snapshotCurrentCommuneToVault === 'function') {
+                snapshotCurrentCommuneToVault(false);
+            }
+            saveState({ immediate: true });
+            logoutHunter();
+            if (isChief) {
+                setLoginRole('chief');
+            }
+        }
+
         function logoutHunter() {
             forceWelcomeGate = true;
             activeRoleMode = 'hunter';
@@ -12479,7 +12549,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
                                             <button type="button" onclick="ChiefConsole.openGuestModal()" class="btn btn-accent text-xs py-1.5 px-2.5">+ Invité</button>
-                                <button type="button" onclick="logoutHunter()" class="btn btn-danger text-xs py-1.5 px-2.5">Sortir</button>
+                                <div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="logoutHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">Sortir</button><button type="button" onclick="deleteCurrentAccountWithConfirm()" class="btn btn-danger text-xs py-1.5 px-2.5">🗑️ Supprimer mon compte</button></div>
                             </div>
                         </div>
 
@@ -15327,7 +15397,10 @@ return {
                                 <div class="font-display font-extrabold text-base text-[#13251e]">👤 ${E((me.nom || '').toUpperCase())} ${E(me.prenom || '')}</div>
                                 <div class="text-xs font-bold text-[#235946]">${E(me.role || 'Chasseur')} · ${isMePresent ? '✓ Présent (' + fd(D) + ')' : '○ Absent (' + fd(D) + ')'}</div>
                             </div>
-                            <button type="button" onclick="logoutHunter()" class="btn btn-danger text-xs py-1.5 px-3 shrink-0">🚪 Sortir</button>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="logoutHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">🚪 Sortir</button>
+                                <button type="button" onclick="deleteCurrentAccountWithConfirm()" class="btn btn-danger text-xs py-1.5 px-2.5">🗑️ Supprimer</button>
+                            </div>
                         </div>
                         <div class="sheet-alt text-xs grid grid-cols-2 gap-2">
                             <div><b>Identifiant :</b> ${E(myLogin || '—')}</div>
