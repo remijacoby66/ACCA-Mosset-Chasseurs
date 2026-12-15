@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.130';
+        const APP_BUILD_VERSION = '2026.12.15.131';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -9226,7 +9226,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 persistLocalStateNow();
                 const payloadNow = { ...s, updatedAt: Date.now() };
                 const writeDirect = () => {
-                    pushAllSharedStateToFirebase(['hunters', 'battues', 'updatedAt']);
+                    pushAllSharedStateToFirebase(ALL_SHARED_FB_KEYS);
                     return fbRef.transaction(remoteCurrent => {
                         if (!remoteCurrent || typeof remoteCurrent !== 'object') {
                             return payloadNow;
