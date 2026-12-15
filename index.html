@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.144';
+        const APP_BUILD_VERSION = '2026.12.15.145';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -9414,11 +9414,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const val = snap.val();
                 if (val === null || val === undefined) return;
                 if (nodeKey === 'zones' && Array.isArray(val)) {
-                    s.zones = val.filter(Boolean);
+                    const cleanZ = val.filter(Boolean);
+                    if (cleanZ.length || !Array.isArray(s.zones) || !s.zones.length) s.zones = cleanZ;
                 } else if (nodeKey === 'postes' && Array.isArray(val)) {
-                    s.postes = val.filter(Boolean);
+                    const cleanP = val.filter(Boolean);
+                    if (cleanP.length || !Array.isArray(s.postes) || !s.postes.length) s.postes = cleanP;
                 } else if (nodeKey === 'tags' && Array.isArray(val)) {
-                    s.tags = val.filter(Boolean);
+                    const cleanT = val.filter(Boolean);
+                    if (cleanT.length || !Array.isArray(s.tags) || !s.tags.length) s.tags = cleanT;
                 } else if (nodeKey === 'kills' && Array.isArray(val)) {
                     const delK = s.deletedKillIds || {};
                     const delD = s.deletedBattues || {};
@@ -9455,9 +9458,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     });
                     s.seasonArchives = Array.from(aMap.values());
                 } else if (nodeKey === 'avisAcca' && typeof val === 'string') {
-                    s.avisAcca = val;
+                    if (val.trim() !== '' || !String(s.avisAcca || '').trim()) s.avisAcca = val;
                 } else if (nodeKey === 'defaultConsigneText' && typeof val === 'string') {
-                    s.defaultConsigneText = val;
+                    if (val.trim() !== '' || !String(s.defaultConsigneText || '').trim()) s.defaultConsigneText = val;
                 }
                 persistLocalStateNow();
                 syncMapLayers();
