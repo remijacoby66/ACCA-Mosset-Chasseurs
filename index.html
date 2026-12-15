@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.132';
+        const APP_BUILD_VERSION = '2026.12.15.133';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -9139,11 +9139,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             });
 
             const mergedKills = mergeKillsLists(localObj.kills, remoteObj.kills, delDates, delKillIds);
-            const mergedBoarSeasonTotal = Math.max(
-                Number(localObj.boarSeasonTotal) || 0,
-                Number(remoteObj.boarSeasonTotal) || 0,
-                mergedKills.filter(k => k && stripAccents(k.sp || '').includes('sanglier')).length
-            );
+            const lTs = Number(localObj.updatedAt || 0);
+            const rTs = Number(remoteObj.updatedAt || 0);
+            const chosenBoarSource = (rTs > lTs && remoteObj && remoteObj.boarSeasonTotal !== undefined)
+                ? Number(remoteObj.boarSeasonTotal) || 0
+                : Number(localObj.boarSeasonTotal) || 0;
+            const mergedBoarSeasonTotal = Math.max(0, chosenBoarSource);
 
             return {
                 ...remoteObj,
