@@ -8544,11 +8544,65 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
         let _suppressRemoteEchoUntil = 0;
 
         let _localSaveTimer = null;
+
+        // === SÉCURISATION SILENCIEUSE DES DONNÉES (SAUVEGARDE LOCALE DE SECOURS & INTÉGRITÉ) ===
+        const RECOVERY_SNAPSHOTS_KEY = 'acca_mosset_recovery_snapshots_v1';
+
+        function isValidStateObject(cand) {
+            return Boolean(cand && typeof cand === 'object' && !Array.isArray(cand));
+        }
+
+        function recordSilentRecoverySnapshot(reason = 'auto') {
+            if (!isValidStateObject(s)) return;
+            try {
+                const listRaw = JSON.parse(localStorage.getItem(RECOVERY_SNAPSHOTS_KEY) || '[]');
+                const list = Array.isArray(listRaw) ? listRaw : [];
+                const slimKills = Array.isArray(s.kills) ? s.kills.slice(-200) : [];
+                const entry = {
+                    savedAt: Date.now(),
+                    reason,
+                    seasonLabel: s.seasonLabel || '2026-2027',
+                    commune: s.commune || 'Mosset (66500)',
+                    boarSeasonTotal: Number(s.boarSeasonTotal) || 0,
+                    killsCount: (s.kills || []).length,
+                    kills: slimKills,
+                    battues: s.battues && typeof s.battues === 'object' ? s.battues : {},
+                    tags: Array.isArray(s.tags) ? s.tags : []
+                };
+                list.unshift(entry);
+                localStorage.setItem(RECOVERY_SNAPSHOTS_KEY, JSON.stringify(list.slice(0, 3)));
+            } catch (e) {}
+        }
+
+        function getLocalStorageUsageKb() {
+            try {
+                let totalBytes = 0;
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    const v = k ? localStorage.getItem(k) : '';
+                    totalBytes += ((k ? k.length : 0) + (v ? v.length : 0)) * 2;
+                }
+                return Math.round(totalBytes / 1024);
+            } catch (e) {
+                return 0;
+            }
+        }
+
         function persistLocalStateNow() {
             if (_localSaveTimer) { clearTimeout(_localSaveTimer); _localSaveTimer = null; }
+            if (!isValidStateObject(s)) return;
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-            } catch (e) {}
+                if (!window._lastRecoverySnapAt || (Date.now() - window._lastRecoverySnapAt) > 60000) {
+                    window._lastRecoverySnapAt = Date.now();
+                    recordSilentRecoverySnapshot('persist');
+                }
+            } catch (e) {
+                try {
+                    localStorage.removeItem(RECOVERY_SNAPSHOTS_KEY);
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+                } catch (e2) {}
+            }
         }
 
 
@@ -13118,8 +13172,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 <div class="flex gap-1.5 flex-wrap">
                                     <button type="button" onclick="ChiefConsole.saveCarnet()" class="btn text-xs py-1.5 px-2.5">Enregistrer</button>
                                     <button type="button" onclick="ChiefConsole.closeBattueSessionNow()" class="btn btn-accent text-xs py-1.5 px-2.5">Clôturer</button>
-                                    <button type="button" onclick="ChiefConsole.exportCsv()" class="btn btn-soft text-xs py-1.5 px-2.5">CSV</button>
-                                    <button type="button" onclick="window.print()" class="btn btn-soft text-xs py-1.5 px-2.5">Imprimer</button>
                                 </div>
                             </div>
 
