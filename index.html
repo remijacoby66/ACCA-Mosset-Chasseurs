@@ -9145,11 +9145,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const immediate = Boolean(opts && opts.immediate);
             const hhmm = new Date().toTimeString().slice(0, 5);
             s.updatedAt = Date.now();
-            _suppressRemoteEchoUntil = Date.now() + 1800;
+            _suppressRemoteEchoUntil = Date.now() + (immediate ? 350 : 900);
             window._lastSyncStatus = `Enregistré localement à ${hhmm}`;
 
-            if (_localSaveTimer) clearTimeout(_localSaveTimer);
-            _localSaveTimer = setTimeout(persistLocalStateNow, immediate ? 16 : 120);
+            if (_localSaveTimer) { clearTimeout(_localSaveTimer); _localSaveTimer = null; }
+            persistLocalStateNow();
+            if (typeof snapshotCurrentCommuneToVault === 'function') {
+                snapshotCurrentCommuneToVault(true);
+            }
 
             if (typeof navigator !== 'undefined' && navigator.onLine === false) {
                 enqueueOfflineAction('Modification terrain');
@@ -9192,15 +9195,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             };
             if (immediate) {
                 if (_fbSyncTimer) { clearTimeout(_fbSyncTimer); _fbSyncTimer = null; }
-                return new Promise(resolve => {
-                    setTimeout(() => { pushFb().then(resolve); }, 0);
-                });
+                return pushFb();
             } else {
                 if (_fbSyncTimer) clearTimeout(_fbSyncTimer);
                 return new Promise(resolve => {
                     _fbSyncTimer = setTimeout(() => {
+                        _fbSyncTimer = null;
                         pushFb().then(resolve);
-                    }, 220);
+                    }, 60);
                 });
             }
         }
