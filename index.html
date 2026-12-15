@@ -9235,9 +9235,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         if (res && res.committed && res.snapshot) {
                             const val = res.snapshot.val();
                             if (val && typeof val === 'object') {
-                                s = val;
+                                s = buildMergedStatePayload(s, val);
                                 persistLocalStateNow();
-                                renderAll();
+                                if (typeof syncMapLayers === 'function') syncMapLayers();
+                                if (tab === 'chef' && typeof ChiefConsole !== 'undefined' && ChiefConsole.render) {
+                                    ChiefConsole.render();
+                                } else {
+                                    renderAll();
+                                }
                             }
                         }
                         window._offlineQueue = [];
