@@ -9150,9 +9150,23 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
             const pushFb = () => {
                 persistLocalStateNow();
+                const payloadNow = { ...s, updatedAt: Date.now() };
+                const writeDirect = () => fbRef.set(payloadNow).then(() => {
+                    window._offlineQueue = [];
+                    persistOfflineQueue();
+                    window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
+                    return true;
+                });
+                if (immediate) {
+                    return writeDirect().catch(() => {
+                        enqueueOfflineAction('En attente réseau');
+                        window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
+                        return false;
+                    });
+                }
                 return fbRef.transaction(remoteCurrent => {
                     if (!remoteCurrent || typeof remoteCurrent !== 'object') {
-                        return { ...s, updatedAt: Date.now() };
+                        return payloadNow;
                     }
                     const merged = buildMergedStatePayload(s, remoteCurrent);
                     merged.updatedAt = Date.now();
@@ -9169,18 +9183,43 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     persistOfflineQueue();
                     window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
                     return true;
-                }).catch(() => {
-                    return fbRef.set(s).then(() => {
-                        window._offlineQueue = [];
-                        persistOfflineQueue();
-                        window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
-                        return true;
-                    }).catch(() => {
-                        enqueueOfflineAction('En attente synchro');
+                }).catch(() => writeDirect().catch(() => {
+                    enqueueOfflineAction('En attente réseau');
+                    window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
+                    return false;
+                }));
+            };
+            if (immediate) {
+                    return writeDirect().catch(() => {
+                        enqueueOfflineAction('En attente réseau');
                         window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
                         return false;
                     });
-                });
+                }
+                return fbRef.transaction(remoteCurrent => {
+                    if (!remoteCurrent || typeof remoteCurrent !== 'object') {
+                        return payloadNow;
+                    }
+                    const merged = buildMergedStatePayload(s, remoteCurrent);
+                    merged.updatedAt = Date.now();
+                    return merged;
+                }).then(res => {
+                    if (res && res.committed && res.snapshot) {
+                        const val = res.snapshot.val();
+                        if (val && typeof val === 'object') {
+                            s = val;
+                            persistLocalStateNow();
+                        }
+                    }
+                    window._offlineQueue = [];
+                    persistOfflineQueue();
+                    window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
+                    return true;
+                }).catch(() => writeDirect().catch(() => {
+                    enqueueOfflineAction('En attente réseau');
+                    window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
+                    return false;
+                }));
             };
             if (immediate) {
                 if (_fbSyncTimer) { clearTimeout(_fbSyncTimer); _fbSyncTimer = null; }
