@@ -129,6 +129,11 @@
             padding-bottom: 9px;
             margin-bottom: 11px;
             border-bottom: 2px solid var(--border);
+            min-width: 0;
+        }
+        #v-accueil .sheet, #v-accueil .sheet-alt {
+            max-width: 100%;
+            overflow-x: clip;
         }
         .seg-bar {
             display: flex;
@@ -819,7 +824,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.156';
+        const APP_BUILD_VERSION = '2026.12.15.157';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -16220,15 +16225,14 @@ return {
 
             return `
             <div class="sheet space-y-2.5" style="border-top:4px solid #235946">
-                <div class="rubrique-hdr">
-                    <div>
+                <div class="rubrique-hdr !flex-col !items-stretch gap-2">
+                    <div class="min-w-0">
                         <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Saison ${E(s.seasonLabel || '2026-2027')}</div>
-                        <div class="font-display font-extrabold text-base text-[#13251e]">📚 Historique des battues (${datesList.length} jour(s))</div>
+                        <div class="font-display font-extrabold text-base text-[#13251e] leading-snug">📚 Historique des battues (${datesList.length} jour(s))</div>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
-                        ${activeDate ? `<button type="button" onclick="deleteHunterBattueHistory('${E(activeDate)}')" class="btn btn-danger text-xs py-1 px-2.5">🗑️ Supprimer</button>` : ''}
-                        ${chiefMode ? `<button type="button" onclick="ChiefConsole.setTab('histo')" class="btn btn-accent text-xs py-1 px-2.5">Archives &amp; Édition →</button>` : ''}
-                        <button type="button" onclick="homeInteractiveMode='${E(backToMode)}';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour</button>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        ${activeDate ? `<button type="button" onclick="deleteHunterBattueHistory('${E(activeDate)}')" class="btn btn-danger !text-[11px] !py-1.5 !px-2.5 shrink-0">🗑️ Supprimer</button>` : ''}
+                        ${chiefMode ? `<button type="button" onclick="ChiefConsole.setTab('histo')" class="btn btn-accent !text-[11px] !py-1.5 !px-2.5 shrink-0">Archives &amp; Édition →</button>` : ''}
                     </div>
                 </div>
                 ${datesList.length ? `
