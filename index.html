@@ -13186,15 +13186,27 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 render();
             }
 
+            let carnetOnlyFreePosts = false;
+
+            function toggleCarnetOnlyFreePosts() {
+                carnetOnlyFreePosts = !carnetOnlyFreePosts;
+                render();
+            }
+
             function assignPost(pid, hid) {
+                cTab = 'carnet';
                 const obj = sess();
                 const keepZoneId = obj.zoneId || '';
                 const keepSecteur = obj.secteur || '';
                 for (const k in obj.as) if (hid && String(obj.as[k]) === String(hid)) delete obj.as[k];
                 if (hid) obj.as[pid] = hid;
                 else delete obj.as[pid];
-                if (keepZoneId) obj.zoneId = keepZoneId;
+                if (keepZoneId) {
+                    obj.zoneId = keepZoneId;
+                    selectedZoneFilter = keepZoneId;
+                }
                 if (keepSecteur) obj.secteur = keepSecteur;
+                obj._zoneUpdatedAt = Date.now();
                 if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['battues', 'hunters']);
                 saveState({ immediate: true });
                 syncMapLayers();
@@ -13773,27 +13785,37 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 <div><label>Secteur / traque</label><input class="in" value="${E(obj.secteur || '')}" oninput="ChiefConsole.sess().secteur=this.value;saveState()"></div>
                             </div>
                             ${obj.zoneId ? (() => {
-                                const zonePosts = (s.postes || []).filter(p => posteZones(p).map(String).includes(String(obj.zoneId)));
+                                const zonePostsAll = (s.postes || []).filter(p => posteZones(p).map(String).includes(String(obj.zoneId)));
+                                const freeZonePosts = zonePostsAll.filter(p => !(obj.as && obj.as[p.id]));
+                                const sortedZonePosts = [...freeZonePosts, ...zonePostsAll.filter(p => Boolean(obj.as && obj.as[p.id]))];
+                                const shownZonePosts = carnetOnlyFreePosts ? freeZonePosts : sortedZonePosts;
                                 const presentList = getPresentHuntersForAssign('');
                                 return `<div class="p-2.5 rounded-2xl bg-[#f4f0e6] border border-[#d9d1c1] space-y-2">
                                     <div class="flex items-center justify-between gap-2 flex-wrap">
-                                        <div class="text-xs font-extrabold text-[#153b2e]">📍 Postes de la zone « ${E(zoneLabel)} » (${zonePosts.length})</div>
-                                        <span class="text-[11px] font-bold text-[#235946]">${presentList.length} chasseur(s) présent(s)</span>
+                                        <div class="text-xs font-extrabold text-[#153b2e]">📍 Postes de la zone « ${E(zoneLabel)} » · ${freeZonePosts.length} libre(s) / ${zonePostsAll.length}</div>
+                                        <div class="flex items-center gap-1.5">
+                                            <button type="button" onclick="ChiefConsole.toggleCarnetOnlyFreePosts()" class="px-2 py-0.5 rounded-lg text-[10.5px] font-extrabold cursor-pointer ${carnetOnlyFreePosts ? 'bg-[#153b2e] text-white' : 'bg-white text-[#153b2e] border border-[#d9d1c1]'}">${carnetOnlyFreePosts ? '✓ Libres uniquement' : 'Tous postes'}</button>
+                                            <span class="text-[11px] font-bold text-[#235946]">${presentList.length} présent(s)</span>
+                                        </div>
                                     </div>
                                     ${!presentList.length ? `<div class="text-[11px] font-bold text-[#b85d19] bg-amber-50 border border-amber-200 rounded-xl p-2">Aucun chasseur n’est encore coché présent aujourd’hui. Cochez les présents dans l’onglet Équipe pour les affecter aux postes.</div>` : ''}
-                                    ${zonePosts.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto">
-                                        ${zonePosts.map(p => {
+                                    ${shownZonePosts.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto">
+                                        ${shownZonePosts.map(p => {
                                             const curHid = (obj.as || {})[p.id] || '';
                                             const opts = getPresentHuntersForAssign(curHid);
-                                            return `<div class="p-2 rounded-xl bg-white border border-[#d9d1c1] space-y-1">
-                                                <div class="text-xs font-extrabold text-[#13251e] truncate">${E(p.numero)}${p.nom ? ' · ' + E(p.nom) : ''}</div>
+                                            const isFree = !curHid;
+                                            return `<div class="p-2 rounded-xl bg-white border ${isFree ? 'border-emerald-300' : 'border-[#d9d1c1]'} space-y-1">
+                                                <div class="flex items-center justify-between gap-1">
+                                                    <span class="text-xs font-extrabold text-[#13251e] truncate">${E(p.numero)}${p.nom ? ' · ' + E(p.nom) : ''}</span>
+                                                    <span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded-full ${isFree ? 'bg-emerald-100 text-[#153b2e]' : 'bg-amber-100 text-[#9a470e]'}">${isFree ? 'Disponible' : 'Occupé'}</span>
+                                                </div>
                                                 <select class="in !py-1 !px-2 text-xs font-bold" onchange="ChiefConsole.assignPost('${E(p.id)}',this.value)">
                                                     <option value="">— Libre —</option>
                                                     ${opts.map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))} (${E(h.role || 'Posté')})</option>`).join('')}
                                                 </select>
                                             </div>`;
                                         }).join('')}
-                                    </div>` : '<div class="text-xs text-slate-500">Aucun poste rattaché à cette zone.</div>'}
+                                    </div>` : `<div class="text-xs text-slate-500">${carnetOnlyFreePosts ? 'Tous les postes de cette zone sont déjà affectés.' : 'Aucun poste rattaché à cette zone.'}</div>`}
                                     <div class="pt-2 border-t border-[#d9d1c1] space-y-1.5">
                                         <div class="flex items-center justify-between gap-2 flex-wrap">
                                             <div class="text-xs font-extrabold text-[#1e40af]">🐕 Trackers présents de la zone « ${E(zoneLabel)} » (${activeTrackers.length})</div>
@@ -15477,7 +15499,7 @@ return {
                 closeBattueSessionNow,
                 addZoneTrackerFromPresent, removeTrackerFromSession,
                 toggleEditTeamHunter, saveTeamHunterEdit,
-                toggleHistoSummary, deleteHistoSession,
+                toggleHistoSummary, deleteHistoSession, toggleCarnetOnlyFreePosts,
                 setTab, setTabSilent, changeZoneColor: chiefChangeZoneColor, setHunterAbsent, addSpeciesQuota, delSpeciesQuota,
                      getTab: () => (cTab === 'territoire' ? terrSub : cTab), setTerrSub, setRegSec,
                 setSess, setZone, saveCarnet, toggleAck, ackAllPresent, sendAckRequest,
