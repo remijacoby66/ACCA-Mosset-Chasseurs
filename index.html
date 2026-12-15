@@ -9170,8 +9170,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         function saveState(opts = {}) {
             const immediate = Boolean(opts && opts.immediate);
             const hhmm = new Date().toTimeString().slice(0, 5);
-            s.updatedAt = Date.now();
-            _suppressRemoteEchoUntil = Date.now() + (immediate ? 350 : 900);
+            const nowTs = Date.now();
+            s.updatedAt = nowTs;
+            _suppressRemoteEchoUntil = nowTs + 40;
             window._lastSyncStatus = `Enregistré localement à ${hhmm}`;
 
             if (_localSaveTimer) { clearTimeout(_localSaveTimer); _localSaveTimer = null; }
@@ -9189,8 +9190,23 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 persistLocalStateNow();
                 const payloadNow = { ...s, updatedAt: Date.now() };
                 const writeDirect = () => {
-                    pushAllSharedStateToFirebase(ALL_SHARED_FB_KEYS);
-                    return fbRef.set(payloadNow).then(() => {
+                    pushAllSharedStateToFirebase(['hunters', 'battues', 'updatedAt']);
+                    return fbRef.transaction(remoteCurrent => {
+                        if (!remoteCurrent || typeof remoteCurrent !== 'object') {
+                            return payloadNow;
+                        }
+                        const merged = buildMergedStatePayload(s, remoteCurrent);
+                        merged.updatedAt = Date.now();
+                        return merged;
+                    }).then(res => {
+                        if (res && res.committed && res.snapshot) {
+                            const val = res.snapshot.val();
+                            if (val && typeof val === 'object') {
+                                s = val;
+                                persistLocalStateNow();
+                                renderAll();
+                            }
+                        }
                         window._offlineQueue = [];
                         persistOfflineQueue();
                         window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
@@ -9243,151 +9259,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
         }
 
-        function saveState(opts = {}) {
-            const immediate = Boolean(opts && opts.immediate);
-            const hhmm = new Date().toTimeString().slice(0, 5);
-            s.updatedAt = Date.now();
-            _suppressRemoteEchoUntil = Date.now() + (immediate ? 350 : 900);
-            window._lastSyncStatus = `Enregistré localement à ${hhmm}`;
-
-            if (_localSaveTimer) { clearTimeout(_localSaveTimer); _localSaveTimer = null; }
-            persistLocalStateNow();
-            if (typeof snapshotCurrentCommuneToVault === 'function') {
-                snapshotCurrentCommuneToVault(true);
-            }
-
-            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                enqueueOfflineAction('Modification terrain');
-                window._lastSyncStatus = `Zone blanche · Hors-ligne (${hhmm})`;
-                return Promise.resolve(false);
-            }
-            const pushFb = () => {
-                persistLocalStateNow();
-                const payloadNow = { ...s, updatedAt: Date.now() };
-                const writeDirect = () => fbRef.set(payloadNow).then(() => {
-                    window._offlineQueue = [];
-                    persistOfflineQueue();
-                    window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
-                    return true;
-                });
-                if (immediate) {
-                    return writeDirect().catch(() => {
-                        enqueueOfflineAction('En attente réseau');
-                        window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
-                        return false;
-                    });
-                }
-                return fbRef.transaction(remoteCurrent => {
-                    if (!remoteCurrent || typeof remoteCurrent !== 'object') {
-                        return payloadNow;
-                    }
-                    const merged = buildMergedStatePayload(s, remoteCurrent);
-                    merged.updatedAt = Date.now();
-                    return merged;
-                }).then(res => {
-                    if (res && res.committed && res.snapshot) {
-                        const val = res.snapshot.val();
-                        if (val && typeof val === 'object') {
-                            s = val;
-                            persistLocalStateNow();
-                        }
-                    }
-                    window._offlineQueue = [];
-                    persistOfflineQueue();
-                    window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
-                    return true;
-                }).catch(() => writeDirect().catch(() => {
-                    enqueueOfflineAction('En attente réseau');
-                    window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
-                    return false;
-                }));
-            };
-            if (immediate) {
-                if (_fbSyncTimer) { clearTimeout(_fbSyncTimer); _fbSyncTimer = null; }
-                return pushFb();
-            } else {
-                if (_fbSyncTimer) clearTimeout(_fbSyncTimer);
-                return new Promise(resolve => {
-                    _fbSyncTimer = setTimeout(() => {
-                        _fbSyncTimer = null;
-                        pushFb().then(resolve);
-                    }, 60);
-                });
-            }
-        }
-
-        function saveState(opts = {}) {
-            const immediate = Boolean(opts && opts.immediate);
-            const hhmm = new Date().toTimeString().slice(0, 5);
-            s.updatedAt = Date.now();
-            _suppressRemoteEchoUntil = Date.now() + (immediate ? 350 : 900);
-            window._lastSyncStatus = `Enregistré localement à ${hhmm}`;
-
-            if (_localSaveTimer) { clearTimeout(_localSaveTimer); _localSaveTimer = null; }
-            persistLocalStateNow();
-            if (typeof snapshotCurrentCommuneToVault === 'function') {
-                snapshotCurrentCommuneToVault(true);
-            }
-
-            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                enqueueOfflineAction('Modification terrain');
-                window._lastSyncStatus = `Zone blanche · Hors-ligne (${hhmm})`;
-                return Promise.resolve(false);
-            }
-            const pushFb = () => {
-                persistLocalStateNow();
-                const payloadNow = { ...s, updatedAt: Date.now() };
-                const writeDirect = () => fbRef.set(payloadNow).then(() => {
-                    window._offlineQueue = [];
-                    persistOfflineQueue();
-                    window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
-                    return true;
-                });
-                if (immediate) {
-                    return writeDirect().catch(() => {
-                        enqueueOfflineAction('En attente réseau');
-                        window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
-                        return false;
-                    });
-                }
-                return fbRef.transaction(remoteCurrent => {
-                    if (!remoteCurrent || typeof remoteCurrent !== 'object') {
-                        return payloadNow;
-                    }
-                    const merged = buildMergedStatePayload(s, remoteCurrent);
-                    merged.updatedAt = Date.now();
-                    return merged;
-                }).then(res => {
-                    if (res && res.committed && res.snapshot) {
-                        const val = res.snapshot.val();
-                        if (val && typeof val === 'object') {
-                            s = val;
-                            persistLocalStateNow();
-                        }
-                    }
-                    window._offlineQueue = [];
-                    persistOfflineQueue();
-                    window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
-                    return true;
-                }).catch(() => writeDirect().catch(() => {
-                    enqueueOfflineAction('En attente réseau');
-                    window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
-                    return false;
-                }));
-            };
-            if (immediate) {
-                if (_fbSyncTimer) { clearTimeout(_fbSyncTimer); _fbSyncTimer = null; }
-                return pushFb();
-            } else {
-                if (_fbSyncTimer) clearTimeout(_fbSyncTimer);
-                return new Promise(resolve => {
-                    _fbSyncTimer = setTimeout(() => {
-                        _fbSyncTimer = null;
-                        pushFb().then(resolve);
-                    }, 60);
-                });
-            }
-        }
 
         if (typeof window !== 'undefined') {
             const flushPendingSyncOnLeave = () => {
@@ -13035,11 +12906,24 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     };
                     if (hIdx !== -1) {
                         const prev = (s.hunters[hIdx].presentByDate && typeof s.hunters[hIdx].presentByDate === 'object') ? s.hunters[hIdx].presentByDate : {};
-                        s.hunters[hIdx] = { ...s.hunters[hIdx], present: true, presentByDate: { ...prev, [D]: true } };
+                        const prevSess = (s.hunters[hIdx].presentBySession && typeof s.hunters[hIdx].presentBySession === 'object') ? s.hunters[hIdx].presentBySession : {};
+                        const prevAbs = (s.hunters[hIdx].absentByDate && typeof s.hunters[hIdx].absentByDate === 'object') ? s.hunters[hIdx].absentByDate : {};
+                        const nextAbs = { ...prevAbs };
+                        delete nextAbs[D];
+                        s.hunters[hIdx] = {
+                            ...s.hunters[hIdx],
+                            present: true,
+                            presentByDate: { ...prev, [D]: true },
+                            presentBySession: { ...prevSess, [`${D}_${SESS}`]: true },
+                            absentByDate: nextAbs
+                        };
                     }
                 }
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow(['hunters', 'battues']);
+                }
+                saveState({ immediate: true });
                 render();
-                saveState();
                 if (typeof snapshotCurrentCommuneToVault === 'function') {
                     setTimeout(() => snapshotCurrentCommuneToVault(), 60);
                 }
@@ -13049,9 +12933,21 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const obj = sess();
                 const at = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
                 (s.hunters || []).filter(h => isHunterPresentForDate(h, D, SESS)).forEach(h => {
-                    obj.consignesAck[h.id] = { at, by: loggedHunterName || 'Chef' };
+                    obj.consignesAck[h.id] = { at, by: loggedHunterName || 'Chef', signed: true };
+                    const prev = (h.presentByDate && typeof h.presentByDate === 'object') ? h.presentByDate : {};
+                    const prevSess = (h.presentBySession && typeof h.presentBySession === 'object') ? h.presentBySession : {};
+                    const prevAbs = (h.absentByDate && typeof h.absentByDate === 'object') ? h.absentByDate : {};
+                    const nextAbs = { ...prevAbs };
+                    delete nextAbs[D];
+                    h.present = true;
+                    h.presentByDate = { ...prev, [D]: true };
+                    h.presentBySession = { ...prevSess, [`${D}_${SESS}`]: true };
+                    h.absentByDate = nextAbs;
                 });
-                saveState();
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow(['hunters', 'battues']);
+                }
+                saveState({ immediate: true });
                 render();
             }
 
@@ -13377,6 +13273,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 updatePresenceDomFast(key, nextPres);
                 pushSharedChiefSliceNow(['hunters', 'battues']);
                 saveState({ immediate: true });
+                render();
             }
 
             function setHunterAbsent(hid) {
@@ -13443,6 +13340,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 }
                 pushSharedChiefSliceNow(['hunters', 'battues']);
                 saveState({ immediate: true });
+                render();
             }
 
 
