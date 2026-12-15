@@ -567,22 +567,8 @@
                     <button type="button" id="role-btn-chief" onclick="setLoginRole('chief')" class="seg-btn !py-1.5 !text-xs">📋 Chef de battue</button>
                 </div>
                 <form onsubmit="handleLogin(event)" class="space-y-1.5">
-                    <div id="hunter-login-fields">
-                        <label class="!mt-0.5 !mb-0.5 !text-[10.5px]">Chasseur ou identifiant</label>
-                        <select id="login-hunter-sel" class="in" onchange="onSelectLoginHunter()">
-                            <option value="">— Sélectionner votre nom —</option>
-                        </select>
-                    </div>
-                    <div id="chief-login-fields" class="hidden space-y-1">
-                        <label class="!mt-0.5 !mb-0.5 !text-[10.5px]">Compte Chef de battue</label>
-                        <select id="login-chief-sel" class="in" onchange="onSelectLoginChief()">
-                            <option value="">— Choisir un compte Chef de battue —</option>
-                            <option value="chef.mosset">Chef de battue — chef.mosset</option>
-                            <option value="remi.jacoby">Rémy JACOBI — remi.jacoby</option>
-                            <option value="damien.jacoby">Damien JACOBI — damien.jacoby</option>
-                        </select>
-                    </div>
-                    <input id="login-id" type="text" class="in" placeholder="Adresse mail ou identifiant" autocomplete="username">
+                    <label class="!mt-0.5 !mb-0.5 !text-[10.5px]">Identifiant ou adresse mail</label>
+                    <input id="login-id" type="text" class="in" placeholder="Saisissez votre identifiant ou mail" autocomplete="username">
 
                     <div class="flex items-center justify-between gap-2 pt-0.5">
                         <label class="!m-0 !text-[10.5px]">Mot de passe ou Code PIN</label>
@@ -830,7 +816,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.149';
+        const APP_BUILD_VERSION = '2026.12.15.150';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -10458,7 +10444,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         function handleLogin(e) {
             e.preventDefault();
             const rawId = $('login-id').value.trim();
-            const selId = $('login-hunter-sel').value.trim();
+            const selId = '';
             const pin = $('login-pin').value.trim();
             const errEl = $('login-err');
 
