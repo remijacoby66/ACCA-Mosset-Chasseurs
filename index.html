@@ -9130,6 +9130,24 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             };
         }
 
+        function pushSharedChiefSliceNow(keys = ['hunters', 'battues']) {
+            try {
+                s.updatedAt = Date.now();
+                _suppressRemoteEchoUntil = Date.now() + 250;
+                persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') {
+                    snapshotCurrentCommuneToVault(true);
+                }
+                const list = Array.isArray(keys) ? keys : [keys];
+                list.forEach(k => {
+                    if (k && k in s) {
+                        fbRef.child(k).set(s[k]).catch(() => {});
+                    }
+                });
+                fbRef.child('updatedAt').set(s.updatedAt).catch(() => {});
+            } catch (e) {}
+        }
+
         function saveState(opts = {}) {
             const immediate = Boolean(opts && opts.immediate);
             const hhmm = new Date().toTimeString().slice(0, 5);
@@ -9316,6 +9334,51 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     renderAll();
                 }
             }
+        });
+
+        fbRef.child('battues').on('value', snap => {
+            const remoteBattues = snap.val();
+            if (remoteBattues && typeof remoteBattues === 'object') {
+                s.battues = mergeBattuesObjects(remoteBattues, s.battues, s.deletedBattues || {}, s.deletedBattueSessions || {});
+                persistLocalStateNow();
+                syncMapLayers();
+                if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
+                    ChiefConsole.render();
+                } else {
+                    renderAll();
+                }
+            }
+        });
+
+        ['zones', 'postes', 'tags', 'kills', 'hunterAlerts', 'hunterNotifications'].forEach(nodeKey => {
+            fbRef.child(nodeKey).on('value', snap => {
+                const val = snap.val();
+                if (val === null || val === undefined) return;
+                if (nodeKey === 'zones' && Array.isArray(val)) {
+                    s.zones = val.filter(Boolean);
+                } else if (nodeKey === 'postes' && Array.isArray(val)) {
+                    s.postes = val.filter(Boolean);
+                } else if (nodeKey === 'tags' && Array.isArray(val)) {
+                    s.tags = val.filter(Boolean);
+                } else if (nodeKey === 'kills' && Array.isArray(val)) {
+                    s.kills = mergeKillsLists(val, s.kills, s.deletedBattues || {}, s.deletedKillIds || {});
+                } else if (nodeKey === 'hunterAlerts' && Array.isArray(val)) {
+                    const mMap = new Map();
+                    [...val, ...(Array.isArray(s.hunterAlerts) ? s.hunterAlerts : [])].forEach(a => {
+                        if (a && a.id) mMap.set(String(a.id), a);
+                    });
+                    s.hunterAlerts = Array.from(mMap.values()).slice(0, 50);
+                } else if (nodeKey === 'hunterNotifications' && typeof val === 'object') {
+                    s.hunterNotifications = mergeNotificationsMap(val, s.hunterNotifications);
+                }
+                persistLocalStateNow();
+                syncMapLayers();
+                if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
+                    ChiefConsole.render();
+                } else {
+                    renderAll();
+                }
+            });
         });
 
         fbRef.on('value', snap => {
@@ -13191,9 +13254,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     obj.consignesSent[key] = obj.consignesSent[key] || at;
                 }
                 updatePresenceDomFast(key, nextPres);
-                if (typeof snapshotCurrentCommuneToVault === 'function') {
-                    snapshotCurrentCommuneToVault(false);
-                }
+                pushSharedChiefSliceNow(['hunters', 'battues']);
                 saveState({ immediate: true });
             }
 
@@ -13218,9 +13279,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 delete obj.consignesAck[key];
                 delete obj.consignesSent[key];
                 updatePresenceDomFast(key, false);
-                if (typeof snapshotCurrentCommuneToVault === 'function') {
-                    snapshotCurrentCommuneToVault(false);
-                }
+                pushSharedChiefSliceNow(['hunters', 'battues']);
                 saveState({ immediate: true });
                 render();
             }
@@ -13257,7 +13316,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     const totalPres = (s.hunters || []).filter(h => isHunterPresentForDate(h, D, SESS)).length;
                     cntEl.textContent = `${totalPres} / ${(s.hunters || []).length} présent(s)`;
                 }
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                pushSharedChiefSliceNow(['hunters', 'battues']);
                 saveState({ immediate: true });
             }
 
