@@ -9130,7 +9130,19 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             };
         }
 
-        function pushSharedChiefSliceNow(keys = ['hunters', 'battues']) {
+        const ALL_SHARED_FB_KEYS = [
+            'hunters', 'battues', 'zones', 'postes', 'tags', 'kills',
+            'hunterAlerts', 'hunterNotifications', 'boarSeasonTotal',
+            'seasonArchives', 'avisAcca', 'defaultConsigneText',
+            'name', 'departement', 'commune', 'weatherCityLabel',
+            'weatherLat', 'weatherLng', 'weatherElevation', 'meteoFranceUrl',
+            'seasonLabel', 'season', 'seasonEnd', 'mossetPts',
+            'deletedChiefAccounts', 'deletedPresetChiefs', 'deletedBattues',
+            'deletedBattueSessions', 'deletedKillIds', 'deletedHunterIds',
+            'chiefPresetOverrides'
+        ];
+
+        function pushAllSharedStateToFirebase(keys = ALL_SHARED_FB_KEYS) {
             try {
                 s.updatedAt = Date.now();
                 _suppressRemoteEchoUntil = Date.now() + 250;
@@ -9138,6 +9150,23 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (typeof snapshotCurrentCommuneToVault === 'function') {
                     snapshotCurrentCommuneToVault(true);
                 }
+                const targetKeys = Array.isArray(keys) && keys.length ? keys : ALL_SHARED_FB_KEYS;
+                const updates = { updatedAt: s.updatedAt };
+                targetKeys.forEach(k => {
+                    if (k && k in s && s[k] !== undefined) {
+                        updates[k] = s[k];
+                    }
+                });
+                fbRef.update(updates).catch(() => {
+                    fbRef.set({ ...s, updatedAt: s.updatedAt }).catch(() => {});
+                });
+            } catch (e) {}
+        }
+
+        function pushSharedChiefSliceNow(keys = ALL_SHARED_FB_KEYS) {
+            pushAllSharedStateToFirebase(keys);
+        }
+
                 const list = Array.isArray(keys) ? keys : [keys];
                 list.forEach(k => {
                     if (k && k in s) {
@@ -9149,6 +9178,80 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         }
 
         function saveState(opts = {}) {
+            const immediate = Boolean(opts && opts.immediate);
+            const hhmm = new Date().toTimeString().slice(0, 5);
+            s.updatedAt = Date.now();
+            _suppressRemoteEchoUntil = Date.now() + (immediate ? 350 : 900);
+            window._lastSyncStatus = `Enregistré localement à ${hhmm}`;
+
+            if (_localSaveTimer) { clearTimeout(_localSaveTimer); _localSaveTimer = null; }
+            persistLocalStateNow();
+            if (typeof snapshotCurrentCommuneToVault === 'function') {
+                snapshotCurrentCommuneToVault(true);
+            }
+
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                enqueueOfflineAction('Modification terrain');
+                window._lastSyncStatus = `Zone blanche · Hors-ligne (${hhmm})`;
+                return Promise.resolve(false);
+            }
+            const pushFb = () => {
+                persistLocalStateNow();
+                const payloadNow = { ...s, updatedAt: Date.now() };
+                const writeDirect = () => {
+                    pushAllSharedStateToFirebase(ALL_SHARED_FB_KEYS);
+                    return fbRef.set(payloadNow).then(() => {
+                        window._offlineQueue = [];
+                        persistOfflineQueue();
+                        window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
+                        return true;
+                    });
+                };
+                if (immediate) {
+                    return writeDirect().catch(() => {
+                        enqueueOfflineAction('En attente réseau');
+                        window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
+                        return false;
+                    });
+                }
+                return fbRef.transaction(remoteCurrent => {
+                    if (!remoteCurrent || typeof remoteCurrent !== 'object') {
+                        return payloadNow;
+                    }
+                    const merged = buildMergedStatePayload(s, remoteCurrent);
+                    merged.updatedAt = Date.now();
+                    return merged;
+                }).then(res => {
+                    if (res && res.committed && res.snapshot) {
+                        const val = res.snapshot.val();
+                        if (val && typeof val === 'object') {
+                            s = val;
+                            persistLocalStateNow();
+                        }
+                    }
+                    window._offlineQueue = [];
+                    persistOfflineQueue();
+                    window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
+                    return true;
+                }).catch(() => writeDirect().catch(() => {
+                    enqueueOfflineAction('En attente réseau');
+                    window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
+                    return false;
+                }));
+            };
+            if (immediate) {
+                if (_fbSyncTimer) { clearTimeout(_fbSyncTimer); _fbSyncTimer = null; }
+                return pushFb();
+            } else {
+                if (_fbSyncTimer) clearTimeout(_fbSyncTimer);
+                return new Promise(resolve => {
+                    _fbSyncTimer = setTimeout(() => {
+                        _fbSyncTimer = null;
+                        pushFb().then(resolve);
+                    }, 60);
+                });
+            }
+        }) {
             const immediate = Boolean(opts && opts.immediate);
             const hhmm = new Date().toTimeString().slice(0, 5);
             s.updatedAt = Date.now();
@@ -9350,7 +9453,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
         });
 
-        ['zones', 'postes', 'tags', 'kills', 'hunterAlerts', 'hunterNotifications'].forEach(nodeKey => {
+        ['zones', 'postes', 'tags', 'kills', 'hunterAlerts', 'hunterNotifications', 'boarSeasonTotal', 'seasonArchives', 'avisAcca', 'defaultConsigneText'].forEach(nodeKey => {
             fbRef.child(nodeKey).on('value', snap => {
                 const val = snap.val();
                 if (val === null || val === undefined) return;
@@ -9370,6 +9473,18 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     s.hunterAlerts = Array.from(mMap.values()).slice(0, 50);
                 } else if (nodeKey === 'hunterNotifications' && typeof val === 'object') {
                     s.hunterNotifications = mergeNotificationsMap(val, s.hunterNotifications);
+                } else if (nodeKey === 'boarSeasonTotal') {
+                    s.boarSeasonTotal = Math.max(Number(val) || 0, Number(s.boarSeasonTotal) || 0);
+                } else if (nodeKey === 'seasonArchives' && Array.isArray(val)) {
+                    const aMap = new Map();
+                    [...val, ...(Array.isArray(s.seasonArchives) ? s.seasonArchives : [])].forEach(ar => {
+                        if (ar && ar.seasonLabel) aMap.set(String(ar.seasonLabel), ar);
+                    });
+                    s.seasonArchives = Array.from(aMap.values());
+                } else if (nodeKey === 'avisAcca' && typeof val === 'string') {
+                    s.avisAcca = val;
+                } else if (nodeKey === 'defaultConsigneText' && typeof val === 'string') {
+                    s.defaultConsigneText = val;
                 }
                 persistLocalStateNow();
                 syncMapLayers();
