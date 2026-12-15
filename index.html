@@ -830,7 +830,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.124';
+        const APP_BUILD_VERSION = '2026.12.15.126';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -10002,7 +10002,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 pin: nextCode,
                 accessCode: nextCode
             };
-            saveState();
+            if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+            if (typeof pushSharedChiefSliceNow === 'function') {
+                pushSharedChiefSliceNow(['battues', 'hunters']);
+            }
+            saveState({ immediate: true });
             renderAll();
         }
 
@@ -13006,11 +13010,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 obj.consignes = ($('c-cons')?.value || '').trim() || obj.consignes;
                 const tStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
                 obj.savedAt = `${fd(D)} à ${tStr}`;
+                if (s.battues && s.battues[D]) s.battues[D].activeSession = SESS;
                 bannerMsg = `Carnet enregistré le ${obj.savedAt} (${sessLabel(SESS)}).`;
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 render();
                 if (typeof pushSharedChiefSliceNow === 'function') {
-                    pushSharedChiefSliceNow(['battues', 'hunters']);
+                    pushSharedChiefSliceNow(['battues', 'hunters', 'kills']);
                 }
                 saveState({ immediate: true });
             }
