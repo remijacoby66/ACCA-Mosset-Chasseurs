@@ -9167,16 +9167,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             pushAllSharedStateToFirebase(keys);
         }
 
-                const list = Array.isArray(keys) ? keys : [keys];
-                list.forEach(k => {
-                    if (k && k in s) {
-                        fbRef.child(k).set(s[k]).catch(() => {});
-                    }
-                });
-                fbRef.child('updatedAt').set(s.updatedAt).catch(() => {});
-            } catch (e) {}
-        }
-
         function saveState(opts = {}) {
             const immediate = Boolean(opts && opts.immediate);
             const hhmm = new Date().toTimeString().slice(0, 5);
