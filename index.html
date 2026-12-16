@@ -952,7 +952,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.178';
+        const APP_BUILD_VERSION = '2026.12.16.179';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -16252,8 +16252,32 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 renderAll();
             }
 
+            function syncCarnetDraftInputsToSession(targetObj = null) {
+                const obj = targetObj || (typeof sess === 'function' ? sess() : null);
+                if (!obj) return;
+                const chefEl = $('c-chef');
+                const secEl = $('c-sec');
+                const hdebEl = $('c-hdeb');
+                const hfinEl = $('c-hfin');
+                const hclotEl = $('c-hclot');
+                const sposeEl = $('c-spose');
+                const sretEl = $('c-sret');
+                const snotesEl = $('c-snotes');
+                const consEl = $('c-cons');
+                if (chefEl && chefEl.value.trim() !== '') obj.chefBattue = chefEl.value.trim();
+                if (secEl && secEl.value.trim() !== '') obj.secretaireBattue = secEl.value.trim();
+                if (hdebEl && hdebEl.value.trim() !== '') obj.heureDebutTraque = hdebEl.value.trim();
+                if (hfinEl && hfinEl.value.trim() !== '') obj.heureFinTraque = hfinEl.value.trim();
+                if (hclotEl && hclotEl.value.trim() !== '') obj.heureCloture = hclotEl.value.trim();
+                if (sposeEl) obj.signalPose = !!sposeEl.checked;
+                if (sretEl) obj.signalRetire = !!sretEl.checked;
+                if (snotesEl && snotesEl.value.trim() !== '') obj.signalNotes = snotesEl.value.trim();
+                if (consEl && consEl.value.trim() !== '') obj.consignes = consEl.value.trim();
+            }
+
             function addZoneTrackerFromPresent() {
                 const obj = sess();
+                syncCarnetDraftInputsToSession(obj);
                 const hid = ($('c-zone-tracker-sel')?.value || '').trim();
                 const radVal = Math.max(20, Math.min(2000, parseInt($('c-zone-tracker-rad')?.value || '150', 10) || 150));
                 if (!hid) {
@@ -16267,34 +16291,40 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         ? getPolygonCenter(s.mossetPts)
                         : [42.675, 2.31]);
                 if (!Array.isArray(obj.trackers)) obj.trackers = [];
+                const existing = obj.trackers.find(t => t && String(t.hunterId) === String(hid));
                 obj.trackers = obj.trackers.filter(t => String(t && t.hunterId) !== String(hid));
                 obj.trackers.push({
-                    id: 'tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    id: (existing && existing.id) ? existing.id : ('tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
                     hunterId: String(hid),
                     zoneId: String(obj.zoneId || ''),
                     lat: Number(centerPt[0]),
                     lng: Number(centerPt[1]),
                     radius: radVal
                 });
+                obj._trackersUpdatedAt = Date.now();
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
-                syncMapLayers();
                 render();
+                if (typeof syncMapLayers === 'function') syncMapLayers();
                 if (typeof pushSharedChiefSliceNow === 'function') {
-                    pushSharedChiefSliceNow(['battues', 'hunters']);
+                    pushSharedChiefSliceNow(['battues']);
                 }
                 saveState({ immediate: true });
             }
 
             function removeTrackerFromSession(trId) {
                 const obj = sess();
+                syncCarnetDraftInputsToSession(obj);
                 obj.trackers = (obj.trackers || []).filter(t => String(t.id) !== String(trId));
+                obj._trackersUpdatedAt = Date.now();
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
+                render();
+                if (typeof syncMapLayers === 'function') syncMapLayers();
                 if (typeof pushSharedChiefSliceNow === 'function') {
-                    pushSharedChiefSliceNow(['battues', 'hunters']);
+                    pushSharedChiefSliceNow(['battues']);
                 }
                 saveState({ immediate: true });
-                syncMapLayers();
-                render();
             }
 
             window.openMapTrackerActionsModal = function(trId) {
