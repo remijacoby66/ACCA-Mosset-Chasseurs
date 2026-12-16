@@ -671,6 +671,15 @@
             100% { transform: scale(1.9); opacity: 0; }
         }
     </style>
+<style>
+#v-chef{background:linear-gradient(180deg,#eef2e8,#f8f5ee)}
+#v-chef .sheet{border-radius:18px;border:1px solid #d5ddcb;box-shadow:0 4px 14px rgba(21,59,46,.10);background:#fff}
+#v-chef .sheet>summary{font-weight:800;color:#153b2e;letter-spacing:.02em}
+#v-chef .in{border-radius:12px;border:1.5px solid #c5d0bb;min-height:40px}
+#v-chef .in:focus{border-color:#b85d19;outline:2px solid rgba(184,93,25,.25)}
+#v-chef .btn{border-radius:12px;font-weight:800}
+#v-chef label{font-weight:700;color:#3d5248}
+</style>
 </head>
 <body class="flex flex-col text-sm" style="height:100dvh">
     <!-- Écran de connexion -->
@@ -966,7 +975,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.203';
+        const APP_BUILD_VERSION = '2026.12.16.204';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -15472,14 +15481,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 <div class="flex items-center justify-between gap-2 flex-wrap">
                                     <div>
                                         <div class="text-xs font-extrabold text-[#1e40af]">🐕 Trackers du brouillon (${activeTrackers.length})</div>
-                                        <div class="text-[11px] text-slate-600">Ajoutez un 1er ou 2e tracker avec un nom distinct, puis cliquez sur « 💾 Enregistrer ».</div>
+                                        <div class="text-[11px] text-slate-600">Ajoutez autant de traqueurs que nécessaire, avec un nom distinct, puis cliquez sur « 💾 Enregistrer ».</div>
                                     </div>
                                     <button type="button" onclick="ChiefConsole.syncCarnetDraftInputsToSession();subTabs.territoire='map';go('territoire');setTimeout(()=>{if(typeof toggleMapToolsBar==='function')toggleMapToolsBar(true);if(typeof activateMapTool==='function')activateMapTool('tracker');if(typeof focusActiveBattueOnMap==='function')focusActiveBattueOnMap();},120)" class="btn btn-soft !py-1.5 !px-2.5 text-[11px] shrink-0">🗺️ Carte</button>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                     <select id="c-zone-tracker-sel" class="in !py-1.5 !px-2 text-xs font-bold bg-white">
                                         <option value="">— Chasseur / Traqueur —</option>
-                                        ${presentList.map(h => `<option value="${E(h.id)}">${E(hn(h))}${h.role ? ' (' + E(h.role) + ')' : ''}</option>`).join('')}
+                                        ${[...presentList, ...(s.hunters || []).filter(x => !presentList.some(y => String(y.id) === String(x.id)))].map(h => `<option value="${E(h.id)}">${E(hn(h))}${h.role ? ' (' + E(h.role) + ')' : ''}${presentList.some(y => String(y.id) === String(h.id)) ? '' : ' · non pointé'}</option>`).join('')}
                                     </select>
                                     <input id="c-zone-tracker-lbl" class="in !py-1.5 !px-2 text-xs font-bold bg-white" placeholder="Nom du tracker (ex. Chien 2 / Nord)">
                                     <input id="c-zone-tracker-rad" type="number" min="20" max="2000" step="10" class="in !py-1.5 !px-2 text-xs font-bold bg-white" value="150" placeholder="Rayon (m)">
@@ -16682,7 +16691,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 </div>
                             </details>
 
-                            <details class="sheet" ${regSec === 'donnees' ? 'open' : ''} style="border-top:4px solid #153b2e">
+                            <button type="button" onclick="recupererPrelevements()" class="btn btn-accent w-full py-2.5 text-xs">🔎 Récupérer des prélèvements disparus</button>
+<details class="sheet" ${regSec === 'donnees' ? 'open' : ''} style="border-top:4px solid #153b2e">
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
                                     <span>☁️ Données, Exports Essentiels &amp; Sauvegarde</span>
                                     
@@ -16742,7 +16752,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v203 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v204 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19619,7 +19629,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v203 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v204 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19863,6 +19873,22 @@ setInterval(() => { if (syReady) syncNow(); }, 15000);
     if (v !== undefined && d.open !== v) d.open = v;
   })).observe(document.body, { childList: true, subtree: true });
 })();
+
+function recupererPrelevements() {
+  const known = new Set((s.kills || []).map(k => String(k.id))), found = new Map(), del = s.deletedKillIds || {};
+  const scan = v => {
+    if (typeof v === 'string') { if (v[0] === '{' || v[0] === '[') { try { scan(JSON.parse(v)); } catch (e) {} } return; }
+    if (!v || typeof v !== 'object') return;
+    if (v.id && v.sp && v.date && ('session' in v) && !known.has(String(v.id)) && !del[v.id]) found.set(String(v.id), v);
+    Object.values(v).forEach(scan);
+  };
+  Object.keys(localStorage).forEach(k => scan(localStorage.getItem(k)));
+  if (!found.size) return alert('Aucun prélèvement manquant trouvé sur ce téléphone. Essayez sur les autres téléphones.');
+  const list = [...found.values()];
+  if (!confirm(list.length + ' prélèvement(s) trouvé(s) :\n' + list.map(k => k.date + ' · ' + k.sp + ' · ' + (k.tireur || '')).join('\n') + '\n\nLes remettre dans l’historique ?')) return;
+  if (!Array.isArray(s.kills)) s.kills = [];
+  s.kills.push(...list); saveState(); renderAll(); ChiefConsole.render();
+}
 </script>
 </body>
 </html>
