@@ -824,7 +824,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.164';
+        const APP_BUILD_VERSION = '2026.12.16.165';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -7934,54 +7934,19 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             fbRef.once('value').then(snap => {
                 const remote = snap.val();
                 if (remote && typeof remote === 'object') {
-                    const mergedFromServer = buildMergedStatePayload(s, remote);
+                    const isChiefNow = (typeof isChiefAuthenticated === 'function') ? isChiefAuthenticated() : false;
+                    const mergedFromServer = isChiefNow
+                        ? buildMergedStatePayload(s, remote)
+                        : buildMergedStatePayload(remote, s);
                     s = {
                         ...s,
                         ...mergedFromServer,
-                        kills: (() => {
-                        const rawK = Array.isArray(remote && remote.kills) ? remote.kills.filter(Boolean) : [];
-                        const delDates = {
-                            ...(remote && remote.deletedBattues && typeof remote.deletedBattues === 'object' ? remote.deletedBattues : {}),
-                            ...(s && s.deletedBattues && typeof s.deletedBattues === 'object' ? s.deletedBattues : {})
-                        };
-                        return rawK.filter(k => !(k && k.date && delDates[String(k.date)]));
-                    })(),
-                        tags: Array.isArray(remote.tags) ? remote.tags.filter(Boolean) : [],
-                        hunterAlerts: Array.isArray(remote.hunterAlerts) ? remote.hunterAlerts.filter(Boolean) : [],
-                        hunterNotifications: remote.hunterNotifications && typeof remote.hunterNotifications === 'object' ? remote.hunterNotifications : {},
-                        battues: (() => {
-                        const rawB = (remote && remote.battues && typeof remote.battues === 'object') ? { ...remote.battues } : {};
-                        const delDates = {
-                            ...(remote && remote.deletedBattues && typeof remote.deletedBattues === 'object' ? remote.deletedBattues : {}),
-                            ...(s && s.deletedBattues && typeof s.deletedBattues === 'object' ? s.deletedBattues : {})
-                        };
-                        const delSess = {
-                            ...(remote && remote.deletedBattueSessions && typeof remote.deletedBattueSessions === 'object' ? remote.deletedBattueSessions : {}),
-                            ...(s && s.deletedBattueSessions && typeof s.deletedBattueSessions === 'object' ? s.deletedBattueSessions : {})
-                        };
-                        Object.keys(delDates).forEach(dKey => {
-                            if (delDates[dKey]) delete rawB[dKey];
-                        });
-                        Object.keys(delSess).forEach(dsKey => {
-                            if (!delSess[dsKey]) return;
-                            const parts = String(dsKey).split('_');
-                            const sn = parts.pop();
-                            const dKey = parts.join('_');
-                            if (dKey && sn && rawB[dKey] && rawB[dKey].sessions && rawB[dKey].sessions[sn]) {
-                                delete rawB[dKey].sessions[sn];
-                            }
-                        });
-                        return rawB;
-                    })(),
-                    deletedBattues: {
-                        ...(remote && remote.deletedBattues && typeof remote.deletedBattues === 'object' ? remote.deletedBattues : {}),
-                        ...(s && s.deletedBattues && typeof s.deletedBattues === 'object' ? s.deletedBattues : {})
-                    },
-                    deletedBattueSessions: {
-                        ...(remote && remote.deletedBattueSessions && typeof remote.deletedBattueSessions === 'object' ? remote.deletedBattueSessions : {}),
-                        ...(s && s.deletedBattueSessions && typeof s.deletedBattueSessions === 'object' ? s.deletedBattueSessions : {})
-                    },
-                        mossetPts: Array.isArray(remote.mossetPts) && remote.mossetPts.length >= 3 ? remote.mossetPts : MOS.map(p => [...p])
+                        hunters: isChiefNow
+                            ? mergeHuntersLists(s.hunters, remote.hunters, s.deletedChiefAccounts || {}, s.deletedHunterIds || {})
+                            : mergeHuntersLists(remote.hunters, s.hunters, s.deletedChiefAccounts || {}, s.deletedHunterIds || {}),
+                        battues: isChiefNow
+                            ? mergeBattuesObjects(s.battues, remote.battues, s.deletedBattues || {}, s.deletedBattueSessions || {})
+                            : mergeBattuesObjects(remote.battues, s.battues, s.deletedBattues || {}, s.deletedBattueSessions || {})
                     };
                     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
                     syncMapLayers();
@@ -11482,10 +11447,22 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
         function getSafetyAckState(d = D, sn = SESS, hid = '') {
             if (!hid) return null;
+            const targetHid = String(hid);
             const rec = s.battues && s.battues[d];
-            const sess = rec && rec.sessions && rec.sessions[sn];
-            if (sess && sess.consignesAck && sess.consignesAck[hid]) {
-                return sess.consignesAck[hid];
+            if (rec && rec.sessions && typeof rec.sessions === 'object') {
+                const sess = rec.sessions[sn];
+                if (sess && sess.consignesAck && sess.consignesAck[targetHid]) {
+                    return sess.consignesAck[targetHid];
+                }
+                const altSn = (String(sn) === '2') ? '1' : '2';
+                const altSess = rec.sessions[altSn];
+                if (altSess && altSess.consignesAck && altSess.consignesAck[targetHid]) {
+                    return altSess.consignesAck[targetHid];
+                }
+            }
+            const hObj = (s.hunters || []).find(h => h && String(h.id) === targetHid);
+            if (hObj && hObj.consignesAckByDate && hObj.consignesAckByDate[d]) {
+                return hObj.consignesAckByDate[d];
             }
             return null;
         }
@@ -13512,6 +13489,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
                 render();
+                try {
+                    if ((typeof navigator === 'undefined' || navigator.onLine !== false) && fbRef && typeof fbRef.child === 'function') {
+                        fbRef.child('battues').child(String(D)).child('sessions').child(String(SESS)).child('consignesAck').set(obj.consignesAck).catch(() => {});
+                        fbRef.child('hunters').set(s.hunters).catch(() => {});
+                    }
+                } catch (e) {}
                 if (typeof pushSharedChiefSliceNow === 'function') {
                     pushSharedChiefSliceNow(['hunters', 'battues']);
                 }
