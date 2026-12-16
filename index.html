@@ -952,7 +952,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.175';
+        const APP_BUILD_VERSION = '2026.12.16.176';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17982,9 +17982,9 @@ return {
                                 <span class="mega-sub">Sangliers &amp; classement</span>
                             </button>
                             <button type="button" onclick="selectHomeRubrique('equipe')" class="home-mega-tab hmt-teal col-span-2 sm:col-span-3 !min-h-[66px] !py-2 !px-3 ${homeInteractiveMode==='equipe' ? 'is-active' : ''}">
-                                <span class="mega-ico !text-2xl">👥</span>
-                                <span class="text-sm font-extrabold">Équipe (${commTeamList.length})</span>
-                                <span class="mega-sub">Chasseurs &amp; téléphones de la commune</span>
+                                <span class="mega-ico !text-2xl">🤝</span>
+                                <span class="text-sm font-extrabold">Équipe &amp; Contacts (${commTeamList.length})</span>
+                                <span class="mega-sub">Chasseurs &amp; téléphones partagés</span>
                             </button>
                         </div>
 
@@ -18179,6 +18179,15 @@ return {
                                 <div class="font-bold text-[#13251e] break-words">${E(safetyText)}</div>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Historique interactif de chaque battue (partage de données en direct) -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2 px-1">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#4c1d95]">🔄 Partage de données · Historique des battues</span>
+                            <button type="button" onclick="if(typeof pushSharedChiefSliceNow==='function'){pushSharedChiefSliceNow(['battues','kills','boarSeasonTotal']);}if(typeof saveState==='function'){saveState({immediate:true});}renderAll();" class="btn btn-soft !py-1 !px-2.5 text-[11px] font-extrabold">↻ Synchroniser</button>
+                        </div>
+                        ${renderInteractiveBattueHistoryCard('overview')}
                     </div>
 
                     <!-- Prélèvements du jour sur l'accueil Chasseur (Modifier / Supprimer) -->
