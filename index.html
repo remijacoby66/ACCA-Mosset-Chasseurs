@@ -855,7 +855,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.169';
+        const APP_BUILD_VERSION = '2026.12.16.170';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -9063,31 +9063,42 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     map.set(hid, { ...h });
                 } else {
                     const prev = map.get(hid);
-                    const mergedPresentByDate = {
-                        ...(prev.presentByDate && typeof prev.presentByDate === 'object' ? prev.presentByDate : {}),
-                        ...(h.presentByDate && typeof h.presentByDate === 'object' ? h.presentByDate : {})
-                    };
-                    Object.keys(prev.presentByDate || {}).forEach(dk => {
-                        const rVal = h.presentByDate && Object.prototype.hasOwnProperty.call(h.presentByDate, dk) ? h.presentByDate[dk] : undefined;
-                        if (rVal === false || (h.absentByDate && h.absentByDate[dk] === true)) {
-                            mergedPresentByDate[dk] = false;
-                        } else if (prev.presentByDate[dk] === true && rVal === undefined) {
-                            mergedPresentByDate[dk] = true;
+                    const prevPresTs = Number(prev._presenceUpdatedAt || 0);
+                    const hPresTs = Number(h._presenceUpdatedAt || 0);
+                    const newerPresObj = (hPresTs > prevPresTs) ? h : ((prevPresTs > hPresTs) ? prev : null);
+                    const mergedPresentByDate = newerPresObj
+                        ? {
+                            ...(prev.presentByDate && typeof prev.presentByDate === 'object' ? prev.presentByDate : {}),
+                            ...(h.presentByDate && typeof h.presentByDate === 'object' ? h.presentByDate : {}),
+                            ...(newerPresObj.presentByDate && typeof newerPresObj.presentByDate === 'object' ? newerPresObj.presentByDate : {})
                         }
-                    });
-                    const mergedPresentBySess = {
-                        ...(prev.presentBySession && typeof prev.presentBySession === 'object' ? prev.presentBySession : {}),
-                        ...(h.presentBySession && typeof h.presentBySession === 'object' ? h.presentBySession : {})
-                    };
-                    Object.keys(prev.presentBySession || {}).forEach(sk => {
-                        const rSVal = h.presentBySession && Object.prototype.hasOwnProperty.call(h.presentBySession, sk) ? h.presentBySession[sk] : undefined;
-                        const dPart = sk.split('_')[0];
-                        if (rSVal === false || (h.absentByDate && h.absentByDate[dPart] === true)) {
-                            mergedPresentBySess[sk] = false;
-                        } else if (prev.presentBySession[sk] === true && rSVal === undefined) {
-                            mergedPresentBySess[sk] = true;
+                        : {
+                            ...(prev.presentByDate && typeof prev.presentByDate === 'object' ? prev.presentByDate : {}),
+                            ...(h.presentByDate && typeof h.presentByDate === 'object' ? h.presentByDate : {})
+                        };
+                    const mergedPresentBySess = newerPresObj
+                        ? {
+                            ...(prev.presentBySession && typeof prev.presentBySession === 'object' ? prev.presentBySession : {}),
+                            ...(h.presentBySession && typeof h.presentBySession === 'object' ? h.presentBySession : {}),
+                            ...(newerPresObj.presentBySession && typeof newerPresObj.presentBySession === 'object' ? newerPresObj.presentBySession : {})
                         }
+                        : {
+                            ...(prev.presentBySession && typeof prev.presentBySession === 'object' ? prev.presentBySession : {}),
+                            ...(h.presentBySession && typeof h.presentBySession === 'object' ? h.presentBySession : {})
+                        };
+                    const mergedAbsentByDate = newerPresObj
+                        ? { ...(newerPresObj.absentByDate && typeof newerPresObj.absentByDate === 'object' ? newerPresObj.absentByDate : {}) }
+                        : {
+                            ...(prev.absentByDate && typeof prev.absentByDate === 'object' ? prev.absentByDate : {}),
+                            ...(h.absentByDate && typeof h.absentByDate === 'object' ? h.absentByDate : {})
+                        };
+                    Object.keys(mergedPresentByDate).forEach(dk => {
+                        if (mergedPresentByDate[dk] === true) delete mergedAbsentByDate[dk];
                     });
+                    const effPresentFlag = newerPresObj
+                        ? Boolean(newerPresObj.present)
+                        : (preferLocal ? Boolean(h.present) : Boolean(prev.present));
+                    const effPresTs = Math.max(prevPresTs, hPresTs);
                     const effTel = preferLocal
                         ? ((h.telephone && String(h.telephone).trim()) || (prev.telephone && String(prev.telephone).trim()) || '')
                         : ((prev.telephone && String(prev.telephone).trim()) || (h.telephone && String(h.telephone).trim()) || '');
@@ -9103,8 +9114,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         telephone: effTel,
                         email: effEmail,
                         permis: effPermis,
+                        present: effPresentFlag,
                         presentByDate: mergedPresentByDate,
                         presentBySession: mergedPresentBySess,
+                        absentByDate: mergedAbsentByDate,
+                        _presenceUpdatedAt: effPresTs,
                         permisPhoto: h.permisPhoto || prev.permisPhoto || '',
                         assuranceDoc: h.assuranceDoc || prev.assuranceDoc || null,
                         validationDoc: h.validationDoc || prev.validationDoc || null
@@ -9114,8 +9128,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         telephone: effTel,
                         email: effEmail,
                         permis: effPermis,
+                        present: effPresentFlag,
                         presentByDate: mergedPresentByDate,
                         presentBySession: mergedPresentBySess,
+                        absentByDate: mergedAbsentByDate,
+                        _presenceUpdatedAt: effPresTs,
                         permisPhoto: prev.permisPhoto || h.permisPhoto || '',
                         assuranceDoc: prev.assuranceDoc || h.assuranceDoc || null,
                         validationDoc: prev.validationDoc || h.validationDoc || null
@@ -9504,7 +9521,25 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         });
             window.addEventListener('beforeunload', flushPendingSyncOnLeave);
             document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'hidden') flushPendingSyncOnLeave();
+                if (document.visibilityState === 'hidden') {
+                    flushPendingSyncOnLeave();
+                } else if (document.visibilityState === 'visible') {
+                    try {
+                        fbRef.child('hunters').once('value').then(snap => {
+                            const remH = snap.val();
+                            if (Array.isArray(remH)) {
+                                const delH = s.deletedHunterIds || {};
+                                s.hunters = mergeHuntersLists(s.hunters, remH, s.deletedChiefAccounts || {}, delH)
+                                    .filter(h => h && h.id && !delH[String(h.id)]);
+                                persistLocalStateNow();
+                                renderAll();
+                                if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
+                                    ChiefConsole.render();
+                                }
+                            }
+                        }).catch(() => {});
+                    } catch (e) {}
+                }
             });
         }
 
@@ -9533,6 +9568,15 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     Object.keys(s.deletedBattues).forEach(delD => {
                         if (s.deletedBattues[delD] && s.battues && delD in s.battues) delete s.battues[delD];
                     });
+                }
+                if (!isChiefAuthenticated() && !window._manualSessionOverride) {
+                    const remoteDayRec = remoteBattues[D];
+                    const remActiveSn = remoteDayRec && (remoteDayRec.activeSession === '1' || remoteDayRec.activeSession === '2')
+                        ? remoteDayRec.activeSession
+                        : '';
+                    if (remActiveSn && SESS !== remActiveSn) {
+                        SESS = remActiveSn;
+                    }
                 }
                 persistLocalStateNow();
                 syncMapLayers();
@@ -11568,6 +11612,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     }).catch(() => {});
                 }
             } catch (e) {}
+            s.updatedAt = nowPresTs;
             if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
             if (typeof snapshotCurrentCommuneToVault === 'function') {
                 snapshotCurrentCommuneToVault(false);
@@ -14044,7 +14089,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     present: nextPres,
                     presentByDate: nextPresentByDate,
                     presentBySession: nextPresentBySession,
-                    absentByDate: nextAbsentByDate
+                    absentByDate: nextAbsentByDate,
+                    _presenceUpdatedAt: Date.now()
                 };
                 const obj = sess();
                 if (!obj.consignesAck || typeof obj.consignesAck !== 'object') obj.consignesAck = {};
@@ -14075,7 +14121,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     present: false,
                     presentByDate: { ...prev, [D]: false },
                     presentBySession: { ...prevSess, [`${D}_${SESS}`]: false },
-                    absentByDate: { ...prevAbs, [D]: true }
+                    absentByDate: { ...prevAbs, [D]: true },
+                    _presenceUpdatedAt: Date.now()
                 };
                 const obj = sess();
                 if (!obj.consignesAck || typeof obj.consignesAck !== 'object') obj.consignesAck = {};
@@ -14108,6 +14155,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     h.presentByDate = { ...prev, [D]: boolVal };
                     h.presentBySession = { ...prevSess, [`${D}_${SESS}`]: boolVal };
                     h.absentByDate = nextAbs;
+                    h._presenceUpdatedAt = Date.now();
                     if (!boolVal) {
                         for (const k in obj.as) if (String(obj.as[k]) === String(h.id)) delete obj.as[k];
                         delete obj.consignesAck[h.id];
@@ -17491,8 +17539,12 @@ return {
                                 <h2 class="font-display font-extrabold text-lg sm:text-xl text-[#13251e] mt-1 break-words">
                                     Bonjour ${me ? E(me.prenom || hn(me)) : 'chasseur'}
                                 </h2>
-                                <div class="text-xs font-bold text-[#57675f]">
-                                    ${fd(D)} · Séance <b>${E(sessLabel(SESS))}</b> · ${E(dayInfo.label)}
+                                <div class="text-xs font-bold text-[#57675f] flex items-center gap-1.5 flex-wrap mt-0.5">
+                                    <span>${fd(D)} · ${E(dayInfo.label)}</span>
+                                    <span class="inline-flex items-center p-0.5 rounded-lg bg-[#f4f0e6] border border-[#d9d1c1]">
+                                        <button type="button" onclick="window._manualSessionOverride=true;SESS='1';syncMapLayers();renderAll()" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold cursor-pointer ${SESS === '1' ? 'bg-[#153b2e] text-white' : 'text-[#57675f]'}">Matin</button>
+                                        <button type="button" onclick="window._manualSessionOverride=true;SESS='2';syncMapLayers();renderAll()" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold cursor-pointer ${SESS === '2' ? 'bg-[#153b2e] text-white' : 'text-[#57675f]'}">Après-midi</button>
+                                    </span>
                                 </div>
                             </div>
                             <div class="flex items-center justify-end gap-1.5 flex-wrap shrink-0">
