@@ -680,16 +680,14 @@
 #v-chef .btn{border-radius:12px;font-weight:800}
 #v-chef label{font-weight:700;color:#3d5248}
 /* ===== v210 : lisibilité terrain, navigation, palette sobre ===== */
-.text-\[9\.5px\]{font-size:11px!important}
-.text-\[10px\]{font-size:12px!important}
-.text-\[10\.5px\]{font-size:12px!important}
-.text-\[11px\]{font-size:13px!important}
 .btn{min-height:40px}
 .in{min-height:42px}
 .nav-lbl{display:block;font:800 9.5px/1 'Plus Jakarta Sans',sans-serif;margin-top:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.01em}
 #sub-info{white-space:normal!important;line-height:1.2;overflow:visible!important;text-overflow:clip!important}
 #main-hdr{padding-top:10px!important;padding-bottom:10px!important}
 /* carnet : une seule couleur d'accent (vert forêt) au lieu d'un arc-en-ciel */
+#v-chef section[id^="cv-"] .text-sm{font-size:13px}
+#v-chef section[id^="cv-"] .font-display{font-size:15px}
 #v-chef section[id^="cv-"]{border-top-color:#235946!important;border-radius:20px}
 #v-chef section[id^="cv-"] > div:first-child > span:first-child{background:#153b2e!important}
 /* pastille de synchro discrète */
@@ -992,7 +990,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.211';
+        const APP_BUILD_VERSION = '2026.12.17.212';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -13008,11 +13006,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const img = new Image();
                 img.onload = () => {
                     const c = document.createElement('canvas');
-                    const ratio = Math.min(1, 700 / Math.max(img.width, img.height));
+                    const ratio = Math.min(1, 560 / Math.max(img.width, img.height));
                     c.width = Math.round(img.width * ratio);
                     c.height = Math.round(img.height * ratio);
                     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                    photoData = c.toDataURL('image/jpeg', 0.68);
+                    photoData = c.toDataURL('image/jpeg', 0.6);
                     const el = $(imgId);
                     if (el) { el.src = photoData; el.classList.remove('hidden'); }
                 };
@@ -15924,8 +15922,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         const bar = `
                             <div class="sticky bottom-2 z-10 flex gap-1.5 p-2 rounded-2xl bg-white/95 border border-[#d9d1c1] shadow-lg backdrop-blur">
                                 <button type="button" onclick="ChiefConsole.saveCarnet()" class="btn flex-1 text-sm py-2.5">💾 Enregistrer &amp; publier</button>
-                                <button type="button" onclick="ChiefConsole.closeBattueSessionNow()" class="btn btn-accent text-xs py-2.5 px-3">🔒 Clôturer</button>
-                                <button type="button" onclick="ChiefConsole.startNewFreshBattueSession()" class="btn btn-soft text-xs py-2.5 px-3" title="Nouvelle chasse">🆕</button>
+                            </div>
+                            <div class="flex gap-1.5 justify-center pt-1">
+                                <button type="button" onclick="ChiefConsole.closeBattueSessionNow()" class="btn btn-soft text-xs py-2 px-3">🔒 Clôturer la battue</button>
+                                <button type="button" onclick="ChiefConsole.startNewFreshBattueSession()" class="btn btn-soft text-xs py-2 px-3">🆕 Nouvelle chasse</button>
                             </div>`;
                         return `<div class="space-y-3 pb-2">${head}${lieu}${qui}${heures}${postes}${traqueurs}${secu}${prelev}${incidents}${recap}${bar}</div>`;
                     };
@@ -16951,6 +16951,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                             </details>
 
                             <button type="button" onclick="recupererPrelevements()" class="btn btn-accent w-full py-2.5 text-xs">🔎 Récupérer des prélèvements disparus</button>
+                            <label class="btn btn-accent w-full py-2.5 text-xs text-center cursor-pointer !normal-case">🔀 Fusionner un fichier JSON (n’efface rien — recommandé)<input type="file" accept=".json,application/json" class="hidden" onchange="importFusion(this)"></label>
+                            <button type="button" onclick="alleger()" class="btn btn-soft w-full py-2.5 text-xs">🗜️ Alléger les photos (libère de la mémoire)</button>
 <details class="sheet" ${regSec === 'donnees' ? 'open' : ''} style="border-top:4px solid #153b2e">
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
                                     <span>☁️ Données, Exports Essentiels &amp; Sauvegarde</span>
@@ -17011,7 +17013,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v211 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v212 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -18931,6 +18933,7 @@ return {
                             <b>Consignes :</b> ${E(safetyText)}
                         </div>
                     </div>
+                    ${(typeof V2 !== 'undefined' && V2.inPlaceCard) ? V2.inPlaceCard() : ''}
                     <!-- En-tête Chasseur + Gros boutons principaux en haut -->
                     <div class="sheet space-y-3" style="border-top:4px solid #d97706;border-color:#fcd34d;background:linear-gradient(180deg,#ffffff 0%,#fffbeb 100%)">
                         <div class="flex items-start justify-between gap-2 flex-wrap">
@@ -19900,7 +19903,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v211 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v212 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20160,6 +20163,244 @@ function recupererPrelevements() {
   if (!Array.isArray(s.kills)) s.kills = [];
   s.kills.push(...list); saveState(); renderAll(); ChiefConsole.render();
 }
+// ===================== v212 : fiabilité + sécurité + appel + bilan =====================
+var V2 = {};
+V2.esc = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+V2.hhmm = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+V2.DEF = 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
+V2.sess = () => { // séance du jour (créée si besoin, sans toucher à l'autre demi-journée)
+  if (!s.battues || typeof s.battues !== 'object') s.battues = {};
+  if (!s.battues[D]) s.battues[D] = { activeSession: SESS, sessions: {} };
+  const r = s.battues[D];
+  if (!r.sessions || typeof r.sessions !== 'object') r.sessions = {};
+  if (!r.sessions[SESS]) r.sessions[SESS] = { zoneId: '', secteur: '', consignes: s.defaultConsigneText || V2.DEF, as: {}, trackers: [], incidents: [], consignesAck: {}, consignesSent: {} };
+  const o = r.sessions[SESS];
+  if (!o.consignesAck || typeof o.consignesAck !== 'object') o.consignesAck = {};
+  return o;
+};
+V2.flush = () => { s.updatedAt = Date.now(); persistLocalStateNow(); return syncNow(); };
+
+// ---------- 1. FIABILITÉ ----------
+// stockage du téléphone
+V2.storage = () => { let n = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; } } catch (e) {} return n; };
+V2.storageBanner = () => {
+  let b = document.getElementById('v2-store'); const pct = V2.storage() / 5e6 * 100;
+  if (pct < 80) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'v2-store'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:78px;z-index:2900;background:#fff7ed;border:2px solid #b85d19;border-radius:14px;padding:10px 12px;font:700 12px "Plus Jakarta Sans",sans-serif;color:#7c3a0b;box-shadow:0 6px 20px rgba(0,0,0,.25)'; document.body.appendChild(b); }
+  b.innerHTML = '⚠️ Mémoire du téléphone pleine à ' + Math.round(pct) + ' %. Risque de ne plus pouvoir enregistrer. <button onclick="alleger()" style="margin-left:6px;background:#153b2e;color:#fff;border-radius:10px;padding:5px 10px;font-weight:800">Alléger les photos</button> <button onclick="this.parentNode.remove()" style="margin-left:4px;padding:5px 8px">✕</button>';
+};
+setInterval(V2.storageBanner, 30000); setTimeout(V2.storageBanner, 4000);
+V2.shrink = (src, max, q) => new Promise(res => {
+  const im = new Image();
+  im.onload = () => { const r = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const o = c.toDataURL('image/jpeg', q); res(o.length < src.length ? o : src); };
+  im.onerror = () => res(src); im.src = src;
+});
+async function alleger() {
+  const before = V2.storage(); let n = 0;
+  for (const k of (s.kills || [])) if (k && typeof k.photo === 'string' && k.photo.length > 60000) { k.photo = await V2.shrink(k.photo, 560, 0.6); n++; }
+  for (const h of (s.hunters || [])) {
+    if (!h) continue;
+    for (const f of ['permitPhoto', 'permisPhoto', 'photoPermis', 'permitPhotoData']) if (typeof h[f] === 'string' && h[f].length > 150000) { h[f] = await V2.shrink(h[f], 1000, 0.6); n++; }
+  }
+  V2.flush(); try { if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false); } catch (e) {}
+  const after = V2.storage(); V2.storageBanner();
+  alert(n + ' photo(s) allégée(s). Mémoire : ' + (before / 1e6).toFixed(2) + ' Mo → ' + (after / 1e6).toFixed(2) + ' Mo (sur ~5 Mo).');
+}
+// double tap sur « enregistrer un prélèvement »
+(() => {
+  const orig = submitKillForm;
+  submitKillForm = function (e, prefix) {
+    try {
+      const sig = [D, SESS, document.getElementById(prefix + 'sp')?.value, document.getElementById(prefix + 'h')?.value, document.getElementById(prefix + 'p')?.value, document.getElementById(prefix + 'w')?.value].join('|');
+      const now = Date.now();
+      if (V2.lastSig === sig && now - V2.lastKillTs < 30000) {
+        if (e && e.preventDefault) e.preventDefault();
+        if (!confirm('Le même prélèvement vient d’être enregistré il y a ' + Math.round((now - V2.lastKillTs) / 1000) + ' s. L’ajouter une 2e fois ?')) return;
+      }
+      V2.lastSig = sig; V2.lastKillTs = now;
+    } catch (x) {}
+    return orig.apply(this, arguments);
+  };
+})();
+// import « fusionner » : n'efface jamais rien
+function importFusion(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const p = JSON.parse(String(ev.target.result || '')); const c = { k: 0, h: 0, z: 0, po: 0, b: 0 };
+      const addById = (key, cnt) => { if (!Array.isArray(p[key])) return; if (!Array.isArray(s[key])) s[key] = []; const have = new Set(s[key].map(x => String(x && x.id))); p[key].forEach(x => { if (x && x.id != null && !have.has(String(x.id))) { s[key].push(x); c[cnt]++; } }); };
+      const delK = s.deletedKillIds || {};
+      if (Array.isArray(p.kills)) { if (!Array.isArray(s.kills)) s.kills = []; const have = new Set(s.kills.map(x => String(x && x.id))); p.kills.forEach(x => { if (x && x.id && !have.has(String(x.id)) && !delK[x.id]) { s.kills.push(x); c.k++; } }); }
+      addById('hunters', 'h'); addById('zones', 'z'); addById('postes', 'po');
+      if (p.battues && typeof p.battues === 'object') {
+        if (!s.battues) s.battues = {};
+        Object.keys(p.battues).forEach(d => {
+          const src = p.battues[d]; if (!src || !src.sessions) return;
+          if (!s.battues[d]) s.battues[d] = { activeSession: src.activeSession || '1', sessions: {} };
+          const dst = s.battues[d]; if (!dst.sessions) dst.sessions = {};
+          Object.keys(src.sessions).forEach(sn => {
+            const a = src.sessions[sn]; if (!a) return;
+            if (!dst.sessions[sn]) { dst.sessions[sn] = JSON.parse(JSON.stringify(a)); c.b++; if (s.deletedBattueSessions) delete s.deletedBattueSessions[d + '_' + sn]; return; }
+            const b = dst.sessions[sn];
+            ['as', 'consignesAck', 'inPlace'].forEach(k => { if (a[k] && typeof a[k] === 'object') { b[k] = b[k] || {}; Object.keys(a[k]).forEach(x => { if (!(x in b[k])) b[k][x] = a[k][x]; }); } });
+            ['trackers', 'incidents'].forEach(k => { if (Array.isArray(a[k])) { b[k] = b[k] || []; const key = t => JSON.stringify([t && (t.id || t.hunterId), t && t.hunterId, t && (t.type || t.lat)]); const have = new Set(b[k].map(key)); a[k].forEach(t => { if (!have.has(key(t))) b[k].push(t); }); } });
+            ['zoneId', 'secteur', 'chef', 'hdeb', 'hfin'].forEach(k => { if (!b[k] && a[k]) b[k] = a[k]; });
+          });
+        });
+      }
+      const boars = (s.kills || []).filter(k => k && /sanglier/i.test(k.sp || '')).length;
+      s.boarSeasonTotal = Math.max(Number(s.boarSeasonTotal) || 0, Number(p.boarSeasonTotal) || 0, boars);
+      V2.flush(); renderLoginSelect(); syncMapLayers(); renderAll();
+      alert('Fusion terminée — rien n’a été supprimé.\n+' + c.k + ' prélèvement(s), +' + c.h + ' chasseur(s), +' + c.z + ' zone(s), +' + c.po + ' poste(s), +' + c.b + ' battue(s) ajoutée(s).');
+    } catch (err) { alert('Impossible de lire ce fichier .json.'); }
+    inp.value = '';
+  };
+  r.readAsText(f);
+}
+
+// ---------- 2. SÉCURITÉ : émargement, « en place », alerte plein écran ----------
+V2.me = () => { try { return getCurrentHunter(); } catch (e) { return null; } };
+// Émargement : on affiche les consignes, le chasseur coche « lu » puis signe ; envoi immédiat au chef
+signSafetyFromHunterApp = function () {
+  const me = V2.me(); if (!me) return alert('Connectez-vous d’abord avec votre identifiant et votre code PIN.');
+  const o = V2.sess();
+  const txt = o.consignes || s.defaultConsigneText || V2.DEF;
+  const done = o.consignesAck[me.id];
+  document.getElementById('mc').innerHTML = `
+    <div class="font-display font-extrabold text-lg text-[#153b2e]">✍️ Émargement · ${V2.esc(fd(D))} · ${V2.esc(sessLabel(SESS))}</div>
+    <div class="rounded-xl p-3 text-sm font-bold" style="background:#fef2f2;border:2px solid #dc2626;color:#7f1d1d;white-space:pre-wrap">${V2.esc(txt)}</div>
+    ${done ? `<div class="text-xs font-bold text-emerald-700">✓ Déjà signé à ${V2.esc(done.at || '')}</div>` : ''}
+    <label class="flex items-start gap-2 text-sm font-bold text-[#13251e] cursor-pointer"><input type="checkbox" id="v2-lu" class="mt-1 w-5 h-5" onchange="document.getElementById('v2-sign').disabled=!this.checked"> <span>J’ai lu et compris les consignes de sécurité, je m’engage à les respecter.</span></label>
+    <div class="text-[11px] text-slate-500">${V2.esc(hn(me))} · ${V2.esc(V2.hhmm())}</div>
+    <button id="v2-sign" disabled onclick="V2.doSign()" class="btn btn-accent w-full py-3" style="opacity:1">✍️ Je signe</button>
+    <button onclick="closeModal()" class="btn btn-soft w-full py-2 text-xs">Annuler</button>`;
+  document.getElementById('modal').classList.remove('hidden');
+};
+V2.doSign = async function () {
+  const me = V2.me(); if (!me) return; const o = V2.sess(); const now = Date.now();
+  o.consignesAck[me.id] = { at: V2.hhmm(), by: hn(me), signed: true, ts: now, d: D, updatedAt: now };
+  o._ackUpdatedAt = now;
+  const i = (s.hunters || []).findIndex(h => String(h.id) === String(me.id));
+  if (i > -1) { const h = s.hunters[i]; h.present = true; h.presentByDate = { ...(h.presentByDate || {}), [D]: true }; h.presentBySession = { ...(h.presentBySession || {}), [D + '_' + SESS]: true }; h._presenceUpdatedAt = now; if (h.absentByDate) delete h.absentByDate[D]; }
+  closeModal(); renderAll();
+  const ok = await V2.flush();
+  V2.toast(ok ? '✓ Émargement envoyé au chef de battue' : '✓ Signé sur ce téléphone — sera envoyé dès le réseau');
+};
+V2.toast = t => { let d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:#153b2e;color:#fff;padding:10px 16px;border-radius:14px;font:800 13px "Plus Jakarta Sans",sans-serif;z-index:3500;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:90vw;text-align:center'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); };
+// « Je suis en place / je quitte mon poste »
+V2.setPlace = async function (on) {
+  const me = V2.me(); if (!me) return alert('Connectez-vous d’abord.');
+  const o = V2.sess(); if (!o.inPlace || typeof o.inPlace !== 'object') o.inPlace = {};
+  const now = Date.now();
+  o.inPlace[me.id] = { on: !!on, at: V2.hhmm(), ts: now, by: hn(me) };
+  renderAll(); const ok = await V2.flush();
+  V2.toast(on ? (ok ? '📍 Le chef voit que vous êtes en place' : '📍 Enregistré, envoi dès le réseau') : '🚶 Poste quitté — le chef est prévenu');
+};
+V2.inPlaceCard = function () {
+  const me = V2.me(); if (!me) return '';
+  const o = ((s.battues || {})[D] || {}).sessions; const ss = o && o[SESS]; const st = ss && ss.inPlace && ss.inPlace[me.id]; const on = st && st.on;
+  return `<div class="sheet space-y-2" style="border-top:4px solid ${on ? '#15803d' : '#235946'}">
+    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#235946]">📍 Mon poste · ${V2.esc(sessLabel(SESS))}</div>
+    <div class="font-display font-extrabold text-sm text-[#13251e]">${on ? '✓ En place depuis ' + V2.esc(st.at || '') : 'Pas encore en place'}</div>
+    <div class="flex gap-2">
+      <button type="button" onclick="V2.setPlace(true)" class="btn flex-1 py-3 text-sm" style="background:${on ? '#15803d' : '#153b2e'}">${on ? '✓ En place' : '📍 Je suis en place'}</button>
+      <button type="button" onclick="V2.setPlace(false)" class="btn btn-soft flex-1 py-3 text-sm" ${on ? '' : 'disabled style="opacity:.5"'}>🚶 Je quitte mon poste</button>
+    </div></div>`;
+};
+// Alerte plein écran (STOP TIR, traque en cours…) : s'affiche, vibre, sonne ; le chef voit qui l'a reçue
+V2.seenKey = hid => 'acca_alert_seen_' + hid;
+V2.beep = () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, .35, .7].forEach(t => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.value = .4; o.connect(g); g.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + .22); }); } catch (e) {} };
+V2.showAlert = al => {
+  let ov = document.getElementById('v2-alert');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'v2-alert'; document.body.appendChild(ov); }
+  const col = al.level === 'stop' ? '#b91c1c' : al.level === 'fin' ? '#15803d' : '#c2410c';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:4000;background:' + col + ';color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:18px;font-family:"Plus Jakarta Sans",sans-serif';
+  ov.innerHTML = `<div style="font-size:64px">${al.level === 'fin' ? '✅' : '🚨'}</div><div style="font-size:34px;font-weight:900;line-height:1.1">${V2.esc(al.title || 'ALERTE')}</div><div style="font-size:18px;font-weight:700;white-space:pre-wrap">${V2.esc(al.message || '')}</div><div style="font-size:12px;opacity:.85">Envoyé à ${V2.esc(al.sentAt || '')} par le chef de battue</div><button onclick="V2.ackAlert('${V2.esc(al.id)}')" style="background:#fff;color:#111;font-weight:900;font-size:20px;border-radius:18px;padding:16px 34px">✓ J’ai reçu</button>`;
+  try { navigator.vibrate && navigator.vibrate([400, 150, 400, 150, 600]); } catch (e) {} V2.beep();
+};
+V2.ackAlert = async function (id) {
+  const me = V2.me(); const ov = document.getElementById('v2-alert'); if (ov) ov.remove();
+  if (!me) return;
+  try { localStorage.setItem(V2.seenKey(me.id), id); } catch (e) {}
+  const a = (s.hunterAlerts || []).find(x => x && String(x.id) === String(id));
+  if (a) { if (!a.acks || typeof a.acks !== 'object') a.acks = {}; a.acks[me.id] = { at: V2.hhmm(), by: hn(me) }; await V2.flush(); }
+};
+V2.watchAlerts = () => {
+  try {
+    if (isChiefAuthenticated()) return; const me = V2.me(); if (!me || document.getElementById('v2-alert')) return;
+    let seen = ''; try { seen = localStorage.getItem(V2.seenKey(me.id)) || ''; } catch (e) {}
+    const al = (s.hunterAlerts || []).filter(a => a && a.urgent && a.id).sort((x, y) => (y.ts || 0) - (x.ts || 0))[0];
+    if (!al || String(al.id) === seen || Date.now() - (al.ts || 0) > 3 * 3600e3) return;
+    V2.showAlert(al);
+  } catch (e) {}
+};
+setInterval(V2.watchAlerts, 3000);
+V2.sendAlert = async function (level) {
+  const T = { stop: ['STOP TIR', 'Arrêtez tout tir immédiatement. Armes déchargées.'], traque: ['TRAQUE EN COURS', 'La traque commence. Restez à votre poste, tirs fichants uniquement.'], fin: ['FIN DE TRAQUE', 'La traque est terminée. Déchargez vos armes avant de quitter le poste.'] };
+  let title, msg;
+  if (level === 'libre') { msg = prompt('Message à envoyer en plein écran à tous les chasseurs :', ''); if (!msg) return; title = 'MESSAGE DU CHEF'; } else { [title, msg] = T[level]; if (!confirm('Envoyer « ' + title + ' » en plein écran à tous les chasseurs ?')) return; }
+  const sd = getSessionData(D, SESS); const z = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));
+  if (!Array.isArray(s.hunterAlerts)) s.hunterAlerts = [];
+  const now = Date.now();
+  s.hunterAlerts.unshift({ id: 'alert_' + now, ts: now, urgent: true, level, title, date: D, dateFr: fd(D), zone: z ? z.nom : (sd.secteur || ''), message: msg, sentAt: V2.hhmm() });
+  s.hunterAlerts = s.hunterAlerts.slice(0, 50);
+  const ok = await V2.flush(); V2.toast(ok ? '🚨 Alerte envoyée' : 'Alerte gardée sur ce téléphone — envoi dès le réseau'); V2.renderAppel();
+};
+
+// ---------- 3. CHEF : appel des présents + bilan ----------
+V2.renderAppel = function () {
+  const mc = document.getElementById('mc'); if (!mc || document.getElementById('modal').classList.contains('hidden') || mc.dataset.v2 !== 'appel') return;
+  const sd = getSessionData(D, SESS); const ss = ((s.battues || {})[D] || {}).sessions; const so = (ss && ss[SESS]) || {};
+  const hs = (s.hunters || []).filter(h => h && !h.deleted);
+  const rows = hs.map(h => { const pres = isHunterPresentForDate(h, D, SESS); const ack = so.consignesAck && so.consignesAck[h.id]; const ip = so.inPlace && so.inPlace[h.id]; return { h, pres, ack, on: ip && ip.on, at: ip && ip.at }; });
+  const P = rows.filter(r => r.pres), nP = P.length, nA = P.filter(r => r.ack).length, nI = P.filter(r => r.on).length;
+  const lastAl = (s.hunterAlerts || []).find(a => a && a.urgent);
+  const nAck = lastAl && lastAl.acks ? Object.keys(lastAl.acks).length : 0;
+  const chip = (ok, t) => `<span style="padding:2px 7px;border-radius:99px;font-size:11px;font-weight:800;background:${ok ? '#dcfce7' : '#f1f5f9'};color:${ok ? '#166534' : '#94a3b8'}">${ok ? '✓' : '○'} ${t}</span>`;
+  const line = r => `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #eee"><b style="flex:1;min-width:120px;font-size:13px">${V2.esc(hn(r.h))}</b>${chip(r.pres, 'Présent')}${chip(!!r.ack, 'Émargé' + (r.ack && r.ack.at ? ' ' + V2.esc(r.ack.at) : ''))}${chip(!!r.on, 'En place' + (r.on && r.at ? ' ' + V2.esc(r.at) : ''))}</div>`;
+  const ready = nP > 0 && nA === nP && nI === nP;
+  mc.innerHTML = `<div class="font-display font-extrabold text-lg text-[#153b2e]">📋 Appel · ${V2.esc(fd(D))} · ${V2.esc(sessLabel(SESS))}</div>
+  <div style="display:flex;gap:6px;text-align:center"><div style="flex:1;background:#f0fdf4;border-radius:12px;padding:8px"><b style="font-size:20px">${nP}</b><div style="font-size:10px;font-weight:800">PRÉSENTS</div></div><div style="flex:1;background:#f0fdf4;border-radius:12px;padding:8px"><b style="font-size:20px">${nA}/${nP}</b><div style="font-size:10px;font-weight:800">ÉMARGÉS</div></div><div style="flex:1;background:#f0fdf4;border-radius:12px;padding:8px"><b style="font-size:20px">${nI}/${nP}</b><div style="font-size:10px;font-weight:800">EN PLACE</div></div></div>
+  <div style="padding:8px;border-radius:12px;font-size:12px;font-weight:800;background:${ready ? '#dcfce7' : '#fff7ed'};color:${ready ? '#166534' : '#9a470e'}">${ready ? '✅ Tout le monde est émargé et en place : la traque peut démarrer.' : nP === 0 ? 'Aucun chasseur présent pour l’instant.' : '⏳ En attente : ' + P.filter(r => !r.ack || !r.on).map(r => V2.esc(hn(r.h)) + (r.ack ? '' : ' (émargement)') + (r.on ? '' : ' (en place)')).join(', ')}</div>
+  <div>${P.map(line).join('') || ''}</div>
+  <details style="font-size:12px"><summary style="font-weight:800;cursor:pointer;padding:6px 0">Non pointés (${rows.length - nP})</summary>${rows.filter(r => !r.pres).map(line).join('')}</details>
+  <div style="font-size:11px;font-weight:800;color:#64748b;margin-top:6px">ALERTES EN PLEIN ÉCRAN${lastAl ? ' · dernière : ' + V2.esc(lastAl.title || '') + ' (reçue par ' + nAck + ')' : ''}</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+    <button onclick="V2.sendAlert('stop')" class="btn py-3 text-sm" style="background:#b91c1c">🛑 STOP TIR</button>
+    <button onclick="V2.sendAlert('traque')" class="btn py-3 text-sm" style="background:#c2410c">🐕 Traque en cours</button>
+    <button onclick="V2.sendAlert('fin')" class="btn py-3 text-sm" style="background:#15803d">✅ Fin de traque</button>
+    <button onclick="V2.sendAlert('libre')" class="btn btn-soft py-3 text-sm">✉️ Message libre</button></div>
+  <button onclick="V2.shareBilan()" class="btn btn-accent w-full py-3 text-sm">📤 Partager le bilan de la battue</button>
+  <button onclick="closeModal()" class="btn btn-soft w-full py-2 text-xs">Fermer</button>`;
+};
+V2.openAppel = function () { const mc = document.getElementById('mc'); mc.dataset.v2 = 'appel'; document.getElementById('modal').classList.remove('hidden'); V2.renderAppel(); };
+setInterval(() => { if (!document.getElementById('modal').classList.contains('hidden')) V2.renderAppel(); }, 3000);
+V2.bilanText = function () {
+  const sd = getSessionData(D, SESS); const z = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));
+  const ss = (((s.battues || {})[D] || {}).sessions || {})[SESS] || {};
+  const pres = (s.hunters || []).filter(h => h && isHunterPresentForDate(h, D, SESS));
+  const ks = (s.kills || []).filter(k => k && k.date === D && String(k.session) === String(SESS));
+  const by = {}; ks.forEach(k => { const e = by[k.sp] = by[k.sp] || { n: 0, kg: 0 }; e.n++; e.kg += parseFloat(k.w) || 0; });
+  const lines = ['🦌 BILAN DE BATTUE · ' + (s.name || 'ACCA Mosset'), fd(D) + ' · ' + sessLabel(SESS), 'Secteur : ' + ((z && z.nom) || sd.secteur || '—') + (ss.chef ? ' · Chef : ' + ss.chef : ''),
+    'Présents : ' + pres.length + ' · Émargés : ' + pres.filter(h => ss.consignesAck && ss.consignesAck[h.id]).length, '', 'PRÉLÈVEMENTS : ' + ks.length];
+  Object.keys(by).forEach(sp => lines.push('• ' + sp + ' : ' + by[sp].n + (by[sp].kg ? ' (' + Math.round(by[sp].kg) + ' kg)' : '')));
+  if (ks.length) { lines.push('', 'Détail :'); ks.forEach(k => lines.push('- ' + (k.tireur || '?') + ' · ' + k.sp + (k.w ? ' ' + k.w + ' kg' : '') + (k.poste ? ' · ' + k.poste : ''))); }
+  const inc = (ss.incidents || []).filter(Boolean).length; lines.push('', 'Incidents : ' + (inc || 'aucun'));
+  return lines.join('\n');
+};
+V2.shareBilan = async function () {
+  const t = V2.bilanText();
+  try { if (navigator.share) { await navigator.share({ text: t }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(t); V2.toast('Bilan copié : collez-le dans WhatsApp'); } catch (e) { prompt('Copiez le bilan :', t); }
+};
+// bouton flottant « Appel » pour le chef
+setInterval(() => {
+  let b = document.getElementById('v2-appel-btn'); const chief = (function () { try { return isChiefAuthenticated(); } catch (e) { return false; } })();
+  if (!chief) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.id = 'v2-appel-btn'; b.textContent = '📋 Appel'; b.onclick = V2.openAppel; b.style.cssText = 'position:fixed;right:10px;bottom:84px;z-index:2800;background:#153b2e;color:#fff;font:800 13px "Plus Jakarta Sans",sans-serif;border-radius:99px;padding:11px 16px;box-shadow:0 6px 18px rgba(0,0,0,.35);border:2px solid #fff'; document.body.appendChild(b); }
+}, 2000);
+
 </script>
 <script>
 (function(){try{var d=document.createElement('div');d.id='sync-dot';d.title='Synchro';document.body.appendChild(d);
