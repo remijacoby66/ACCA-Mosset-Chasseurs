@@ -15078,65 +15078,75 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     const panelStatusOk = Boolean(obj.signalPose || obj.signalRetire);
 
                     body = `
-                        <div class="sheet space-y-2.5" style="border-top:4px solid #15803d;border-color:#86efac;background:linear-gradient(180deg,#ffffff 0%,#f0fdf4 100%)">
-                            <div class="flex gap-1.5 flex-wrap">
-                                <button type="button" onclick="ChiefConsole.setSess('1')" class="flex-1 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${SESS === '1' ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">Matin</button>
-                                <button type="button" onclick="ChiefConsole.setSess('2')" class="flex-1 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${SESS === '2' ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">Après-midi</button>
-                                <button type="button" onclick="ChiefConsole.duplicatePreviousBattue()" class="py-1.5 px-2.5 rounded-xl text-xs font-extrabold bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1] cursor-pointer">📋 Dupliquer</button>
-                                <button type="button" onclick="toggleMapToolsBar(true);subTabs.territoire='map';go('territoire')" class="py-1.5 px-2.5 rounded-xl text-xs font-extrabold bg-amber-100 text-[#9a470e] cursor-pointer">🛠️ Carte</button>
+                        <div class="sheet space-y-3" style="border-top:4px solid #15803d;border-color:#86efac;background:linear-gradient(180deg,#ffffff 0%,#f0fdf4 100%)">
+                            <div class="flex items-center justify-between gap-2 flex-wrap pb-2 border-b border-emerald-200/80">
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Étape 1 · Séance &amp; Actions rapides</div>
+                                    <div class="font-display font-extrabold text-sm text-[#13251e]">🗓️ Créneau de battue (${fd(D)})</div>
+                                </div>
+                                <div class="flex gap-1.5 flex-wrap">
+                                    <button type="button" onclick="ChiefConsole.saveCarnet()" class="btn text-xs py-1.5 px-2.5">💾 Enregistrer</button>
+                                    <button type="button" onclick="ChiefConsole.closeBattueSessionNow()" class="btn btn-accent text-xs py-1.5 px-2.5">🔒 Clôturer</button>
+                                </div>
                             </div>
 
-                            <div class="sheet-alt !bg-[#f9f6ef] space-y-1.5">
+                            <div class="flex gap-1.5 flex-wrap">
+                                <button type="button" onclick="ChiefConsole.setSess('1')" class="flex-1 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${SESS === '1' ? 'bg-[#153b2e] text-white shadow-sm' : 'bg-[#f4f0e6] text-[#13251e]'}">🌅 Matin</button>
+                                <button type="button" onclick="ChiefConsole.setSess('2')" class="flex-1 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${SESS === '2' ? 'bg-[#153b2e] text-white shadow-sm' : 'bg-[#f4f0e6] text-[#13251e]'}">🌇 Après-midi</button>
+                                <button type="button" onclick="ChiefConsole.duplicatePreviousBattue()" class="py-2 px-2.5 rounded-xl text-xs font-extrabold bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1] cursor-pointer">📋 Dupliquer</button>
+                                <button type="button" onclick="toggleMapToolsBar(true);subTabs.territoire='map';go('territoire')" class="py-2 px-2.5 rounded-xl text-xs font-extrabold bg-amber-100 text-[#9a470e] cursor-pointer">🛠️ Carte</button>
+                            </div>
+
+                            <div class="p-2.5 rounded-2xl bg-[#f9f6ef] border border-[#d9d1c1] space-y-2">
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="text-xs font-extrabold text-[#153b2e]">🚦 Contrôle avant départ / terrain</span>
-                                    <span class="text-[11px] font-extrabold ${unackedPresent.length === 0 && panelStatusOk ? 'text-[#153b2e]' : 'text-[#b85d19]'}">${unackedPresent.length === 0 && panelStatusOk ? '✓ Prêt' : 'À vérifier'}</span>
+                                    <span class="text-xs font-extrabold text-[#153b2e]">🚦 Contrôle réglementaire avant départ / terrain</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold ${unackedPresent.length === 0 && panelStatusOk ? 'bg-emerald-100 text-[#153b2e]' : 'bg-amber-100 text-[#9a470e]'}">${unackedPresent.length === 0 && panelStatusOk ? '✓ Prêt' : 'À vérifier'}</span>
                                 </div>
                                 <div class="grid grid-cols-3 gap-1.5 text-[11px]">
-                                    <div class="p-1.5 rounded-lg bg-white border border-[#d9d1c1]">
+                                    <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
                                         <div class="text-slate-500 font-bold">Non émargés</div>
-                                        <div class="font-extrabold ${unackedPresent.length ? 'text-[#b91c1c]' : 'text-[#153b2e]'}">${unackedPresent.length} présent(s)</div>
+                                        <div class="font-extrabold mt-0.5 ${unackedPresent.length ? 'text-[#b91c1c]' : 'text-[#153b2e]'}">${unackedPresent.length} présent(s)</div>
                                     </div>
-                                    <div class="p-1.5 rounded-lg bg-white border border-[#d9d1c1]">
+                                    <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
                                         <div class="text-slate-500 font-bold">Postes libres</div>
-                                        <div class="font-extrabold text-[#13251e]">${freePostsCount} / ${ps.length}</div>
+                                        <div class="font-extrabold text-[#13251e] mt-0.5">${freePostsCount} / ${ps.length}</div>
                                     </div>
-                                    <div class="p-1.5 rounded-lg bg-white border border-[#d9d1c1]">
+                                    <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
                                         <div class="text-slate-500 font-bold">Panneaux</div>
-                                        <div class="font-extrabold text-[#13251e]">${obj.signalRetire ? 'Retirés' : (obj.signalPose ? 'Posés' : 'Non noté')}</div>
+                                        <div class="font-extrabold text-[#13251e] mt-0.5">${obj.signalRetire ? 'Retirés' : (obj.signalPose ? 'Posés' : 'Non noté')}</div>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <div class="font-display font-extrabold text-sm text-[#13251e]">Carnet de battue · FDC 66 / SDGC</div>
-                                <div class="flex gap-1.5 flex-wrap">
-                                    <button type="button" onclick="ChiefConsole.saveCarnet()" class="btn text-xs py-1.5 px-2.5">Enregistrer</button>
-                                    <button type="button" onclick="ChiefConsole.closeBattueSessionNow()" class="btn btn-accent text-xs py-1.5 px-2.5">Clôturer</button>
+                            <div class="p-2.5 rounded-2xl bg-white/90 border border-[#d9d1c1] space-y-2">
+                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Étape 2 · Territoire &amp; Secteur</div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="!mt-0">Zone de la séance (${E(zoneLabel)})</label>
+                                        <div class="flex gap-1.5">
+                                            <select id="c-zone-sel" class="in font-bold flex-1" onchange="ChiefConsole.setZone(this.value)"><option value="">— Choisir une zone —</option>${(s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id).trim() === String(obj.zoneId || '').trim() ? 'selected' : ''}>${E(z.nom)} (${(s.postes || []).filter(p => posteZones(p).map(String).includes(String(z.id))).length} postes)</option>`).join('')}</select>
+                                            <button type="button" onclick="openAllZonesModal()" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">Toutes (${(s.zones || []).length})</button>
+                                        </div>
+                                    </div>
+                                    <div><label class="!mt-0">Secteur / traque</label><input class="in" value="${E(obj.secteur || '')}" oninput="ChiefConsole.sess().secteur=this.value;saveState()"></div>
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <div>
-                                    <label>Zone de la séance (${E(zoneLabel)})</label>
-                                    <div class="flex gap-1.5">
-                                        <select id="c-zone-sel" class="in font-bold flex-1" onchange="ChiefConsole.setZone(this.value)"><option value="">— Choisir une zone —</option>${(s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id).trim() === String(obj.zoneId || '').trim() ? 'selected' : ''}>${E(z.nom)} (${(s.postes || []).filter(p => posteZones(p).map(String).includes(String(z.id))).length} postes)</option>`).join('')}</select>
-                                        <button type="button" onclick="openAllZonesModal()" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">Toutes (${(s.zones || []).length})</button>
-                                    </div>
-                                </div>
-                                <div><label>Secteur / traque</label><input class="in" value="${E(obj.secteur || '')}" oninput="ChiefConsole.sess().secteur=this.value;saveState()"></div>
-                            </div>
                             ${obj.zoneId ? (() => {
                                 const zonePostsAll = (s.postes || []).filter(p => posteZones(p).map(String).includes(String(obj.zoneId)));
                                 const freeZonePosts = zonePostsAll.filter(p => !(obj.as && obj.as[p.id]));
                                 const sortedZonePosts = [...freeZonePosts, ...zonePostsAll.filter(p => Boolean(obj.as && obj.as[p.id]))];
                                 const shownZonePosts = carnetOnlyFreePosts ? freeZonePosts : sortedZonePosts;
                                 const presentList = getPresentHuntersForAssign('');
-                                return `<div class="p-2.5 rounded-2xl bg-[#f4f0e6] border border-[#d9d1c1] space-y-2">
+                                return `<div class="p-2.5 rounded-2xl bg-[#f4f0e6] border border-[#d9d1c1] space-y-2.5">
                                     <div class="flex items-center justify-between gap-2 flex-wrap">
-                                        <div class="text-xs font-extrabold text-[#153b2e]">📍 Postes de la zone « ${E(zoneLabel)} » · ${freeZonePosts.length} libre(s) / ${zonePostsAll.length}</div>
+                                        <div>
+                                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Étape 3 · Affectations terrain</div>
+                                            <div class="text-xs font-extrabold text-[#153b2e]">📍 Postes de la zone « ${E(zoneLabel)} » · ${freeZonePosts.length} libre(s) / ${zonePostsAll.length}</div>
+                                        </div>
                                         <div class="flex items-center gap-1.5">
-                                            <button type="button" onclick="ChiefConsole.toggleCarnetOnlyFreePosts()" class="px-2 py-0.5 rounded-lg text-[10.5px] font-extrabold cursor-pointer ${carnetOnlyFreePosts ? 'bg-[#153b2e] text-white' : 'bg-white text-[#153b2e] border border-[#d9d1c1]'}">${carnetOnlyFreePosts ? '✓ Libres uniquement' : 'Tous postes'}</button>
-                                            <span class="text-[11px] font-bold text-[#235946]">${presentList.length} présent(s)</span>
+                                            <button type="button" onclick="ChiefConsole.toggleCarnetOnlyFreePosts()" class="px-2 py-1 rounded-lg text-[10.5px] font-extrabold cursor-pointer ${carnetOnlyFreePosts ? 'bg-[#153b2e] text-white' : 'bg-white text-[#153b2e] border border-[#d9d1c1]'}">${carnetOnlyFreePosts ? '✓ Libres uniquement' : 'Tous postes'}</button>
+                                            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-[#153b2e] text-[10.5px] font-extrabold">${presentList.length} présent(s)</span>
                                         </div>
                                     </div>
                                     ${!presentList.length ? `<div class="text-[11px] font-bold text-[#b85d19] bg-amber-50 border border-amber-200 rounded-xl p-2">Aucun chasseur n’est encore coché présent aujourd’hui. Cochez les présents dans l’onglet Équipe pour les affecter aux postes.</div>` : ''}
@@ -15185,24 +15195,28 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </div>
                                 </div>`;
                             })() : ''}
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <div><label>Chef de battue</label><input id="c-chef" class="in" value="${E(obj.chefBattue || loggedHunterName || '')}" placeholder="Nom du chef de battue"></div>
-                                <div><label>Secrétaire / adjoint</label><input id="c-sec" class="in" value="${E(obj.secretaireBattue || '')}" placeholder="Optionnel"></div>
-                            </div>
-                            <div class="grid grid-cols-3 gap-2">
-                                <div><label>Début traque</label><input id="c-hdeb" type="time" class="in" value="${E(obj.heureDebutTraque || '')}"></div>
-                                <div><label>Fin traque</label><input id="c-hfin" type="time" class="in" value="${E(obj.heureFinTraque || '')}"></div>
-                                <div><label>Clôture</label><input id="c-hclot" type="time" class="in" value="${E(obj.heureCloture || '')}"></div>
-                            </div>
-                            <div class="pt-1 space-y-1.5 border-t border-[#d9d1c1]">
-                                <div class="text-xs font-extrabold text-[#153b2e]">Signalisation des accès (« Chasse en cours »)</div>
-                                <div class="flex flex-wrap gap-4 text-xs font-bold">
-                                    <label class="flex items-center gap-1.5 !m-0 !normal-case cursor-pointer"><input id="c-spose" type="checkbox" ${obj.signalPose ? 'checked' : ''}><span>Panneaux posés</span></label>
-                                    <label class="flex items-center gap-1.5 !m-0 !normal-case cursor-pointer"><input id="c-sret" type="checkbox" ${obj.signalRetire ? 'checked' : ''}><span>Panneaux retirés</span></label>
+
+                            <div class="p-2.5 rounded-2xl bg-white/90 border border-[#d9d1c1] space-y-2.5">
+                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Étape 4 · Mentions réglementaires, Horaires &amp; Consignes</div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div><label class="!mt-0">Chef de battue</label><input id="c-chef" class="in" value="${E(obj.chefBattue || loggedHunterName || '')}" placeholder="Nom du chef de battue"></div>
+                                    <div><label class="!mt-0">Secrétaire / adjoint</label><input id="c-sec" class="in" value="${E(obj.secretaireBattue || '')}" placeholder="Optionnel"></div>
                                 </div>
-                                <input id="c-snotes" class="in text-xs" value="${E(obj.signalNotes || '')}" placeholder="Chemins / accès balisés...">
+                                <div class="grid grid-cols-3 gap-2">
+                                    <div><label class="!mt-0">Début traque</label><input id="c-hdeb" type="time" class="in" value="${E(obj.heureDebutTraque || '')}"></div>
+                                    <div><label class="!mt-0">Fin traque</label><input id="c-hfin" type="time" class="in" value="${E(obj.heureFinTraque || '')}"></div>
+                                    <div><label class="!mt-0">Clôture</label><input id="c-hclot" type="time" class="in" value="${E(obj.heureCloture || '')}"></div>
+                                </div>
+                                <div class="p-2 rounded-xl bg-[#f9f6ef] border border-[#e5dec9] space-y-1.5">
+                                    <div class="text-xs font-extrabold text-[#153b2e]">🚧 Signalisation des accès (« Chasse en cours »)</div>
+                                    <div class="flex flex-wrap gap-4 text-xs font-bold">
+                                        <label class="flex items-center gap-1.5 !m-0 !normal-case cursor-pointer"><input id="c-spose" type="checkbox" ${obj.signalPose ? 'checked' : ''}><span>Panneaux posés</span></label>
+                                        <label class="flex items-center gap-1.5 !m-0 !normal-case cursor-pointer"><input id="c-sret" type="checkbox" ${obj.signalRetire ? 'checked' : ''}><span>Panneaux retirés</span></label>
+                                    </div>
+                                    <input id="c-snotes" class="in text-xs bg-white" value="${E(obj.signalNotes || '')}" placeholder="Chemins / accès balisés...">
+                                </div>
+                                <div><label class="!mt-0">Consigne du jour</label><textarea id="c-cons" rows="2" class="in text-xs">${E(obj.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste')}</textarea></div>
                             </div>
-                            <div><label>Consigne du jour</label><textarea id="c-cons" rows="2" class="in text-xs">${E(obj.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste')}</textarea></div>
                         </div>
 
                         <div class="sheet space-y-2" style="border-top:4px solid #e11d48;border-color:#fda4af;background:linear-gradient(180deg,#ffffff 0%,#fff1f2 100%)">
@@ -15464,7 +15478,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                             <button type="button" onclick="ChiefConsole.delZone('${E(z.id)}')" class="btn btn-danger text-[11px] py-1 px-2 shrink-0">✕</button>
                                         </div>
                                         <div class="flex items-center justify-between gap-1.5 flex-wrap pt-0.5">
-                                            <span class="text-[10.5px] font-bold text-slate-500">${Array.isArray(z.pts) ? z.pts.length : 0} point(s) · ${(s.postes || []).filter(p => posteZones(p).map(String).includes(String(z.id))).length} poste(s)</span>
+                                            ${(() => {
+                                                const zPosts = (s.postes || []).filter(p => posteZones(p).map(String).includes(String(z.id)));
+                                                const zOcc = zPosts.filter(p => Boolean(obj.as && obj.as[p.id])).length;
+                                                const zFree = Math.max(0, zPosts.length - zOcc);
+                                                return `<span class="text-[10.5px] font-bold text-slate-600">${Array.isArray(z.pts) ? z.pts.length : 0} pt(s) · <b>${zPosts.length}</b> poste(s) (<span class="text-[#153b2e]">${zFree} libre(s)</span> · <span class="text-[#9a470e]">${zOcc} pris</span>)</span>`;
+                                            })()}
                                             <div class="flex items-center gap-1">
                                                 <button type="button" onclick="startInteractiveZoneContourEdit('${E(z.id)}')" class="btn btn-soft text-[11px] py-1 px-2">✏️ Contour</button>
                                                 <button type="button" onclick="ChiefConsole.recenterZoneOnMap('${E(z.id)}')" class="btn btn-soft text-[11px] py-1 px-2">🎯 Centrer</button>
@@ -15539,8 +15558,22 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         const pInfo = getPermitInfo(h);
                         return stripAccents(`${h.nom || ''} ${h.prenom || ''} ${h.role || ''} ${h.telephone || ''} ${pInfo.numero || ''}`).includes(q);
                     };
-                    const list = regularMembersAll.filter(matchesFilter);
-                    const guestFilteredList = guestMembersAll.filter(matchesFilter);
+                    const list = regularMembersAll
+                        .filter(matchesFilter)
+                        .sort((a, b) => {
+                            const pa = isHunterPresentForDate(a, D, SESS) ? 0 : 1;
+                            const pb = isHunterPresentForDate(b, D, SESS) ? 0 : 1;
+                            if (pa !== pb) return pa - pb;
+                            return stripAccents(hn(a)).localeCompare(stripAccents(hn(b)));
+                        });
+                    const guestFilteredList = guestMembersAll
+                        .filter(matchesFilter)
+                        .sort((a, b) => {
+                            const pa = isHunterPresentForDate(a, D, SESS) ? 0 : 1;
+                            const pb = isHunterPresentForDate(b, D, SESS) ? 0 : 1;
+                            if (pa !== pb) return pa - pb;
+                            return stripAccents(hn(a)).localeCompare(stripAccents(hn(b)));
+                        });
 
                     const renderMemberCardHtml = (h, isGuestCard = false) => {
                         const pres = isHunterPresentForDate(h, D, SESS);
@@ -15804,6 +15837,15 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 </div>
                                 <button type="button" onclick="openKillModal()" class="btn btn-accent text-xs py-1.5 px-2.5 shrink-0">+ Déclarer tir</button>
                             </div>
+                            ${(() => {
+                                const totAccaRem = allTags.reduce((acc, t) => acc + Math.max(0, (Number(t.q) || 0) - seasonKills.filter(k => k && k.code === t.c && (k.src || 'A') !== 'O' && k.sp !== 'Sanglier').length), 0);
+                                const totOnfRem = allTags.reduce((acc, t) => acc + Math.max(0, (Number(t.o) || 0) - seasonKills.filter(k => k && k.code === t.c && k.src === 'O' && k.sp !== 'Sanglier').length), 0);
+                                return `<div class="grid grid-cols-3 gap-1.5 text-center text-xs">
+                                    <div class="p-2 rounded-2xl bg-amber-50/90 border border-amber-200"><div class="text-[10px] font-bold text-[#9a470e]">Sangliers saison</div><div class="font-display font-extrabold text-sm text-[#13251e]">${boarCount} <span class="text-[10px] font-bold text-slate-500">(${boarKillsCount} tir(s))</span></div></div>
+                                    <div class="p-2 rounded-2xl bg-emerald-50/90 border border-emerald-200"><div class="text-[10px] font-bold text-[#153b2e]">Bagues ACCA restantes</div><div class="font-display font-extrabold text-sm text-[#153b2e]">${totAccaRem}</div></div>
+                                    <div class="p-2 rounded-2xl bg-orange-50/90 border border-orange-200"><div class="text-[10px] font-bold text-[#9a470e]">Bagues ONF restantes</div><div class="font-display font-extrabold text-sm text-[#9a470e]">${totOnfRem}</div></div>
+                                </div>`;
+                            })()}
 
                             <div class="rubrique-card rubrique-accent-boar min-w-0 overflow-hidden space-y-2.5">
                                 <div class="rubrique-card-top min-w-0">
@@ -16151,9 +16193,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                             </details>
 
                             <details class="sheet" ${regSec === 'saison' ? 'open' : ''}>
-                                <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
+                                <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between gap-2">
                                     <span>🐗 Association &amp; Saison</span>
-                                    
+                                    <span class="text-[10.5px] font-bold text-slate-500 truncate">${E(s.name || 'ACCA MOSSET')} · ${E(s.seasonLabel || '2026-2027')}</span>
                                 </summary>
                                 <div class="pt-3 space-y-2">
                                     <div class="grid grid-cols-2 gap-2">
@@ -16326,9 +16368,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                             </details>
 
                             <details class="sheet" ${regSec === 'meteo' ? 'open' : ''}>
-                                <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
+                                <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between gap-2">
                                     <span>🌤️ Météo &amp; Station</span>
-                                    
+                                    <span class="text-[10.5px] font-bold text-slate-500 truncate">${E(s.weatherCityLabel || 'Mosset (66500)')}</span>
                                 </summary>
                                 <div class="pt-3 grid grid-cols-3 gap-2">
                                     <div><label>Lieu</label><input class="in text-xs" value="${E(s.weatherCityLabel||'Mosset (66500)')}" onchange="s.weatherCityLabel=this.value;saveState();renderAll()"></div>
