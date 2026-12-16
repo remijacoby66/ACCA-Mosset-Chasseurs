@@ -966,7 +966,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.190';
+        const APP_BUILD_VERSION = '2026.12.16.192';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -8187,11 +8187,9 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                             await Promise.all(regs.map(r => r.unregister().catch(() => {})));
                         } catch (e) {}
                     }
-                    const nextUrl = new URL(window.location.href);
-                    nextUrl.hash = '';
-                    nextUrl.searchParams.set('v', serverBuild + '_' + Date.now());
-                    window.location.replace(nextUrl.toString());
-                    return true;
+                    window._availableServerBuild = serverBuild;
+                    window._lastSyncStatus = `Nouvelle version dispo (${serverBuild.split('.').pop()})`;
+                    return false;
                 }
             } catch (e) {
             } finally {
@@ -9012,7 +9010,22 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             }
             const pendingCount = (window._offlineQueue || []).length;
             persistLocalStateNow();
-            return fbRef.set(s).then(() => {
+            const snapBeforeFlush = JSON.parse(JSON.stringify(s));
+            snapBeforeFlush.updatedAt = Date.now();
+            _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, Date.now() + 12000);
+            const txOp = (typeof fbRef.transaction === 'function')
+                ? fbRef.transaction(remoteCur => {
+                    const merged = buildMergedStatePayload(snapBeforeFlush, remoteCur || {});
+                    merged.updatedAt = Date.now();
+                    return merged;
+                }, undefined, false).then(res => {
+                    if (res && res.committed && res.snapshot && res.snapshot.val()) {
+                        s = buildMergedStatePayload(s, res.snapshot.val());
+                        persistLocalStateNow();
+                    }
+                })
+                : fbRef.update(buildMergedStatePayload(snapBeforeFlush, {}));
+            return txOp.then(() => {
                 window._offlineQueue = [];
                 persistOfflineQueue();
                 const hhmm = new Date().toTimeString().slice(0, 5);
@@ -9865,8 +9878,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             flushPendingSyncOnLeave();
         });
             window.addEventListener('beforeunload', flushPendingSyncOnLeave);
+            let _lastWakeSyncAt = 0;
             const handleAppWakeOrOpen = (reason = 'wake') => {
                 if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+                if (reason !== 'online' && (Date.now() - _lastWakeSyncAt) < 10000) return;
+                _lastWakeSyncAt = Date.now();
                 if (typeof checkRemoteHtmlBuildAndAutoReload === 'function') {
                     checkRemoteHtmlBuildAndAutoReload(false).then(reloading => {
                         if (!reloading && typeof silentSyncAllFromServer === 'function') {
@@ -9893,7 +9909,17 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             });
         }
 
+        const isUserEditingChiefForm = () => {
+            try {
+                const ae = document.activeElement;
+                return Boolean(ae && ae.closest && ae.closest('#v-chef') && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT'));
+            } catch (e) {
+                return false;
+            }
+        };
+
         fbRef.child('hunters').on('value', snap => {
+            if (Date.now() < _suppressRemoteEchoUntil) return;
             const remoteHunters = snap.val();
             if (Array.isArray(remoteHunters)) {
                 const delH = s.deletedHunterIds || {};
@@ -9901,9 +9927,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     .filter(h => h && h.id && !delH[String(h.id)]);
                 persistLocalStateNow();
                 renderLoginSelect();
-                renderAll();
-                if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
-                    ChiefConsole.render();
+                if (!isUserEditingChiefForm()) {
+                    renderAll();
+                    if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
+                        ChiefConsole.render();
+                    }
                 }
             }
         });
@@ -9929,17 +9957,18 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 }
                 persistLocalStateNow();
                 syncMapLayers();
-                renderAll();
-                const ae = document.activeElement;
-                const isTypingInChief = ae && ae.closest && ae.closest('#v-chef') && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT');
-                if (!isTypingInChief && typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
-                    ChiefConsole.render();
+                if (!isUserEditingChiefForm()) {
+                    renderAll();
+                    if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
+                        ChiefConsole.render();
+                    }
                 }
             }
         });
 
         ['zones', 'postes', 'tags', 'kills', 'hunterAlerts', 'hunterNotifications', 'boarSeasonTotal', 'seasonArchives', 'avisAcca', 'defaultConsigneText'].forEach(nodeKey => {
             fbRef.child(nodeKey).on('value', snap => {
+                if (Date.now() < _suppressRemoteEchoUntil) return;
                 const val = snap.val();
                 if (val === null || val === undefined) return;
                 if (nodeKey === 'zones' && Array.isArray(val)) {
@@ -9948,19 +9977,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     (Array.isArray(s.zones) ? s.zones : []).forEach(z => { if (z && z.id && !delZ[String(z.id)]) zMap.set(String(z.id), z); });
                     val.forEach(z => { if (z && z.id && !delZ[String(z.id)]) zMap.set(String(z.id), z); });
                     const mergedZ = Array.from(zMap.values());
-                    if (mergedZ.length) {
-                        s.zones = mergedZ;
-                        persistLocalStateNow();
-                    }
+                    if (mergedZ.length) s.zones = mergedZ;
                 } else if (nodeKey === 'postes' && Array.isArray(val)) {
                     const pMap = new Map();
                     (Array.isArray(s.postes) ? s.postes : []).forEach(p => { if (p && p.id) pMap.set(String(p.id), p); });
                     val.forEach(p => { if (p && p.id) pMap.set(String(p.id), p); });
                     const mergedP = Array.from(pMap.values());
-                    if (mergedP.length) {
-                        s.postes = mergedP;
-                        persistLocalStateNow();
-                    }
+                    if (mergedP.length) s.postes = mergedP;
                 } else if (nodeKey === 'tags' && Array.isArray(val)) {
                     const cleanT = val.filter(Boolean);
                     if (cleanT.length || !Array.isArray(s.tags) || !s.tags.length) s.tags = cleanT;
@@ -10006,45 +10029,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 }
                 persistLocalStateNow();
                 syncMapLayers();
-                if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
-                    ChiefConsole.render();
-                } else {
-                    renderAll();
+                if (!isUserEditingChiefForm()) {
+                    if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
+                        ChiefConsole.render();
+                    } else {
+                        renderAll();
+                    }
                 }
             });
-        });
-
-        fbRef.on('value', snap => {
-            if (Date.now() < _suppressRemoteEchoUntil) return;
-            const remote = snap.val();
-            if (remote && typeof remote === 'object') {
-                if (!isMossetLabel(s.commune || MOSSET_COMMUNE_LABEL) && isMossetLabel(remote.commune || MOSSET_COMMUNE_LABEL)) {
-                    return;
-                }
-                const localTs = Number(s.updatedAt || 0);
-                const remoteTs = Number(remote.updatedAt || 0);
-                const hasPendingOffline = Array.isArray(window._offlineQueue) && window._offlineQueue.length > 0;
-
-                if (hasPendingOffline || (localTs > 0 && remoteTs < localTs)) {
-                    // Merge remote updates with local changes and push merged state up without losing any phone's edits
-                    s = buildMergedStatePayload(s, remote);
-                    s.updatedAt = Date.now();
-                    persistLocalStateNow();
-                    try {
-                        fbRef.transaction(cur => buildMergedStatePayload(s, cur));
-                    } catch (e) {}
-                } else {
-                    // Merge incoming server state while preserving local edits/acks/presences
-                    s = buildMergedStatePayload(s, remote);
-                    s.hunters = mergeHuntersLists(s.hunters, remote.hunters, s.deletedChiefAccounts || {}, s.deletedHunterIds || {});
-                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
-                }
-                applyVisualPreferences();
-                renderLoginSelect();
-                syncMapLayers();
-                loadOfficialMossetBoundary(false);
-                renderAll();
-            }
         });
 
         const sessLabel = (sn = SESS) => sn == '2' ? 'Après-midi' : 'Matin';
@@ -11290,6 +11282,20 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (!rec) return { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', avisAcca: '', as: {}, trackers: [], hasExplicitRecord: false };
             if (rec.sessions && rec.sessions[sn]) {
                 const obj = rec.sessions[sn];
+                const isChiefViewer = (typeof isChiefAuthenticated === 'function') ? isChiefAuthenticated() : false;
+                const isPub = Boolean(obj.published || obj.savedAt || obj._carnetSavedAt || obj.heureDebutTraque || obj.heureFinTraque || obj.heureCloture);
+                if (!isChiefViewer && !isPub) {
+                    return {
+                        zoneId: '',
+                        secteur: '',
+                        consignes: obj.consignes || s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste',
+                        avisAcca: obj.avisAcca || rec.avisAcca || '',
+                        as: {},
+                        trackers: [],
+                        hasExplicitRecord: false,
+                        isDraftUnpublished: true
+                    };
+                }
                 return {
                     zoneId: obj.zoneId || '',
                     secteur: obj.secteur || '',
@@ -11297,7 +11303,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     avisAcca: obj.avisAcca || rec.avisAcca || '',
                     as: obj.as && typeof obj.as === 'object' ? obj.as : {},
                     trackers: Array.isArray(obj.trackers) ? obj.trackers : [],
-                    hasExplicitRecord: true
+                    hasExplicitRecord: true,
+                    isDraftUnpublished: false
                 };
             }
             return {
@@ -14161,6 +14168,67 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 render();
             }
 
+            function setCarnetSection(sec) {
+                syncCarnetDraftInputsToSession();
+                carnetSection = ['zone', 'terrain', 'horaires', 'emargement'].includes(sec) ? sec : 'zone';
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                render();
+            }
+
+            function startNewFreshBattueSession() {
+                const targetLabel = `${fd(D)} (${sessLabel(SESS)})`;
+                if (!confirm(`Démarrer une feuille vierge pour le ${targetLabel} ?\n(Les zones, postes et chasseurs de l’ACCA sont conservés.)`)) {
+                    return;
+                }
+                window._manualSessionOverride = true;
+                if (!s.battues || typeof s.battues !== 'object') s.battues = {};
+                if (!s.battues[D]) s.battues[D] = { activeSession: SESS, sessions: {} };
+                if (!s.battues[D].sessions) s.battues[D].sessions = {};
+                const nowReset = Date.now();
+                s.battues[D].activeSession = SESS;
+                s.battues[D]._activeSessionUpdatedAt = nowReset;
+                s.battues[D].sessions[SESS] = {
+                    zoneId: '',
+                    secteur: '',
+                    chefBattue: loggedHunterName || '',
+                    secretaireBattue: '',
+                    heureDebutTraque: '',
+                    heureFinTraque: '',
+                    heureCloture: '',
+                    signalPose: false,
+                    signalRetire: false,
+                    signalNotes: '',
+                    consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste',
+                    as: {},
+                    trackers: [],
+                    incidents: [],
+                    consignesAck: {},
+                    consignesSent: {},
+                    published: false,
+                    savedAt: '',
+                    _zoneUpdatedAt: nowReset,
+                    _asUpdatedAt: nowReset,
+                    _trackersUpdatedAt: nowReset,
+                    _ackUpdatedAt: nowReset,
+                    _carnetSavedAt: nowReset
+                };
+                selectedZoneFilter = '';
+                carnetSection = 'zone';
+                bannerMsg = `Brouillon vierge prêt pour ${targetLabel}. Cliquez sur « 💾 Enregistrer » pour publier aux chasseurs.`;
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                if (typeof syncMapLayers === 'function') syncMapLayers();
+                render();
+            }
+
+            function setCarnetTimeNow(fieldId, fieldName) {
+                const hhmm = new Date().toTimeString().slice(0, 5);
+                const el = $(fieldId);
+                if (el) el.value = hhmm;
+                draftCarnetField(fieldName, hhmm, false);
+                render();
+            }
+
             function setSess(sn) {
                 syncCarnetDraftInputsToSession();
                 window._manualSessionOverride = true;
@@ -14172,8 +14240,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         activeSession: SESS,
                         _activeSessionUpdatedAt: nowSw,
                         sessions: {
-                            '1': { zoneId: '', secteur: '', consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {}, consignesSent: {} },
-                            '2': { zoneId: '', secteur: '', consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {}, consignesSent: {} }
+                            '1': { zoneId: '', secteur: '', consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {}, consignesSent: {}, published: false },
+                            '2': { zoneId: '', secteur: '', consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {}, consignesSent: {}, published: false }
                         }
                     };
                 } else {
@@ -14181,19 +14249,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     s.battues[D]._activeSessionUpdatedAt = nowSw;
                     if (!s.battues[D].sessions || typeof s.battues[D].sessions !== 'object') s.battues[D].sessions = {};
                     if (!s.battues[D].sessions[SESS]) {
-                        s.battues[D].sessions[SESS] = { zoneId: '', secteur: '', consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {}, consignesSent: {} };
+                        s.battues[D].sessions[SESS] = { zoneId: '', secteur: '', consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {}, consignesSent: {}, published: false };
                     }
                 }
                 hunterHistDate = D;
                 hunterHistSess = SESS;
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
-                if (typeof pushSharedChiefSliceNow === 'function') {
-                    pushSharedChiefSliceNow(['battues']);
-                }
-                saveState({ immediate: true });
-                syncMapLayers();
-                renderAll();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                if (typeof syncMapLayers === 'function') syncMapLayers();
                 render();
             }
 
@@ -14221,19 +14284,16 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 selectedZoneFilter = cleanZid;
                 _hunterViewsDirty = true;
                 _mapLayersDirty = true;
+                bannerMsg = cleanZid
+                    ? `Zone « ${z ? z.nom : cleanZid} » sélectionnée en brouillon (cliquez sur « 💾 Enregistrer » pour diffuser aux chasseurs).`
+                    : 'Zone retirée en brouillon.';
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
-                if (typeof pushSharedChiefSliceNow === 'function') {
-                    pushSharedChiefSliceNow(['battues']);
-                }
-                saveState({ immediate: true });
-                syncMapLayers();
-                renderAll();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                if (typeof syncMapLayers === 'function') syncMapLayers();
                 render();
             }
 
-            let _carnetDraftPushTimer = null;
-            function draftCarnetField(field, val, flushNow = false) {
+            function draftCarnetField(field, val) {
                 const obj = sess();
                 if (!field) return;
                 const nowD = Date.now();
@@ -14249,14 +14309,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 }
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
-                if (_carnetDraftPushTimer) clearTimeout(_carnetDraftPushTimer);
-                _carnetDraftPushTimer = setTimeout(() => {
-                    _carnetDraftPushTimer = null;
-                    if (typeof pushSharedChiefSliceNow === 'function') {
-                        pushSharedChiefSliceNow(['battues']);
-                    }
-                    if (typeof renderAll === 'function') renderAll();
-                }, flushNow ? 10 : 450);
             }
 
             function saveCarnet() {
@@ -14265,6 +14317,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const nowSave = Date.now();
                 obj._carnetSavedAt = nowSave;
                 obj._zoneUpdatedAt = Math.max(Number(obj._zoneUpdatedAt) || 0, nowSave);
+                obj.published = true;
                 if (s.deletedBattues && s.deletedBattues[D]) delete s.deletedBattues[D];
                 if (s.deletedBattueSessions && s.deletedBattueSessions[`${D}_${SESS}`]) delete s.deletedBattueSessions[`${D}_${SESS}`];
                 const tStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -14273,7 +14326,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     s.battues[D].activeSession = SESS;
                     s.battues[D]._activeSessionUpdatedAt = nowSave;
                 }
-                bannerMsg = `Carnet enregistré le ${obj.savedAt} (${sessLabel(SESS)}).`;
+                bannerMsg = `Carnet enregistré et publié le ${obj.savedAt} (${sessLabel(SESS)}).`;
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
                 syncMapLayers();
@@ -14761,12 +14814,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     s.battues[D].activeSession = SESS;
                     s.battues[D]._activeSessionUpdatedAt = obj._asUpdatedAt;
                 }
+                bannerMsg = 'Affectation enregistrée en brouillon sur le carnet (cliquez sur « 💾 Enregistrer » pour publier).';
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
-                if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['battues', 'hunters']);
-                saveState({ immediate: true });
-                syncMapLayers();
-                renderAll();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                if (typeof syncMapLayers === 'function') syncMapLayers();
                 render();
             }
 
@@ -15310,10 +15361,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     const activeTrackers = Array.isArray(obj.trackers) ? obj.trackers : [];
                     const panelStatusOk = Boolean(obj.signalPose || obj.signalRetire);
                     const isOnlineHotspot = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
-                    const pendingSyncCount = Array.isArray(window._offlineQueue) ? window._offlineQueue.length : 0;
-                    const syncBadgeHtml = !isOnlineHotspot
-                        ? `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] border border-amber-300 text-[10.5px] font-extrabold">📴 Hors-ligne · Sauvé sur téléphone (${pendingSyncCount})</span>`
-                        : `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-[#153b2e] border border-emerald-300 text-[10.5px] font-extrabold">📶 Partage / Réseau OK · ${E(window._lastSyncStatus || 'Synchronisé')}</span>`;
+                    const isPublishedNow = Boolean(obj.published || obj.savedAt);
+                    const pubBadgeHtml = isPublishedNow
+                        ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-[#153b2e] border border-emerald-300 text-[10.5px] font-extrabold">✓ Publié aux chasseurs (${E(obj.savedAt || 'Enregistré')})</span>`
+                        : `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] border border-amber-300 text-[10.5px] font-extrabold">✏️ Brouillon · Non publié (cliquez Enregistrer)</span>`;
+                    const netPillHtml = !isOnlineHotspot
+                        ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-extrabold">📴 Hors-ligne</span>`
+                        : `<span class="px-2 py-0.5 rounded-full bg-sky-50 text-[#1e40af] text-[10px] font-extrabold">📶 Réseau / Partage prêt</span>`;
 
                     const zonePostsAll = obj.zoneId
                         ? (s.postes || []).filter(p => posteZones(p).map(String).includes(String(obj.zoneId)))
@@ -15327,12 +15381,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         <div class="sheet space-y-3" style="border-top:4px solid #15803d">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
                                 <div>
-                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Étape 1 · Choix du territoire</div>
-                                    <h3 class="font-display font-extrabold text-base text-[#13251e]">🗺️ Zone de battue &amp; Secteur</h3>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Étape 1 · Zone &amp; Secteur</div>
+                                    <h3 class="font-display font-extrabold text-base text-[#13251e]">🗺️ Choisir la zone de battue</h3>
                                 </div>
                                 <div class="flex gap-1.5">
                                     <button type="button" onclick="openAllZonesModal()" class="btn btn-soft text-xs py-1.5 px-2.5">Toutes (${(s.zones || []).length})</button>
-                                    <button type="button" onclick="ChiefConsole.setTab('zones')" class="btn btn-soft text-xs py-1.5 px-2.5">+ Créer zone</button>
+                                    <button type="button" onclick="ChiefConsole.setTab('zones')" class="btn btn-soft text-xs py-1.5 px-2.5">+ Zone</button>
                                 </div>
                             </div>
 
@@ -15347,21 +15401,22 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                                     <span class="w-3 h-3 rounded-full shrink-0" style="background:${E(z.col || '#16a34a')}"></span>
                                                     <span class="font-display font-extrabold text-sm text-[#13251e] truncate">${E(z.nom)}</span>
                                                 </div>
-                                                <div class="text-[11px] font-bold text-slate-600 mt-0.5">${zPosts.length} poste(s) rattaché(s)</div>
+                                                <div class="text-[11px] font-bold text-slate-600 mt-0.5">${zPosts.length} poste(s)</div>
                                             </div>
                                             <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${isSel ? 'bg-[#15803d] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">${isSel ? '✓ Active' : 'Choisir'}</span>
                                         </button>`;
                                     }).join('')}
                                 </div>
-                            ` : `<div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-bold text-[#9a470e]">Aucune zone créée pour cette commune. Cliquez sur « + Créer zone » pour en ajouter une.</div>`}
+                            ` : `<div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-bold text-[#9a470e]">Aucune zone créée pour cette commune. Cliquez sur « + Zone ».</div>`}
 
-                            <div class="pt-1">
-                                <label class="!mt-0">Précision secteur / lieu-dit de traque</label>
-                                <input id="c-secteur" class="in font-bold" value="${E(obj.secteur || '')}" placeholder="Ex. Bois Noir / Versant Sud" oninput="ChiefConsole.draftCarnetField('secteur', this.value)" onchange="ChiefConsole.draftCarnetField('secteur', this.value, true)">
+                            <div>
+                                <label class="!mt-0">Secteur / lieu-dit</label>
+                                <input id="c-secteur" class="in font-bold" value="${E(obj.secteur || '')}" placeholder="Ex. Bois Noir / Versant Sud" oninput="ChiefConsole.draftCarnetField('secteur', this.value)" onchange="ChiefConsole.draftCarnetField('secteur', this.value)">
                             </div>
 
-                            <div class="flex justify-end pt-1">
-                                <button type="button" onclick="ChiefConsole.setCarnetSection('terrain')" class="btn text-xs py-2 px-4">Continuer vers Postes &amp; Équipe →</button>
+                            <div class="flex justify-between items-center gap-2 pt-1">
+                                <button type="button" onclick="ChiefConsole.saveCarnet()" class="btn text-xs py-2 px-3.5">💾 Enregistrer &amp; Publier</button>
+                                <button type="button" onclick="ChiefConsole.setCarnetSection('terrain')" class="btn btn-soft text-xs py-2 px-3.5">Postes →</button>
                             </div>
                         </div>
                     `;
@@ -15381,15 +15436,15 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
                             ${!obj.zoneId ? `
                                 <div class="p-3 rounded-2xl bg-amber-50 border border-amber-300 text-xs font-bold text-[#9a470e] flex items-center justify-between gap-2 flex-wrap">
-                                    <span>⚠️ Sélectionnez d’abord une zone pour filtrer automatiquement ses postes.</span>
-                                    <button type="button" onclick="ChiefConsole.setCarnetSection('zone')" class="btn btn-accent text-xs py-1.5 px-3">Choisir une zone</button>
+                                    <span>⚠️ Choisissez d’abord une zone pour voir ses postes.</span>
+                                    <button type="button" onclick="ChiefConsole.setCarnetSection('zone')" class="btn btn-accent text-xs py-1.5 px-3">1. Zone</button>
                                 </div>
                             ` : `
                                 <div class="flex items-center justify-between gap-2 flex-wrap bg-[#f4f0e6] p-2.5 rounded-2xl border border-[#d9d1c1]">
-                                    <span class="text-xs font-extrabold text-[#153b2e]">📍 ${freeZonePosts.length} poste(s) libre(s) sur ${zonePostsAll.length}</span>
-                                    <button type="button" onclick="ChiefConsole.toggleCarnetOnlyFreePosts()" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer ${carnetOnlyFreePosts ? 'bg-[#153b2e] text-white' : 'bg-white text-[#153b2e] border border-[#d9d1c1]'}">${carnetOnlyFreePosts ? '✓ Libres uniquement' : 'Afficher tous'}</button>
+                                    <span class="text-xs font-extrabold text-[#153b2e]">📍 ${freeZonePosts.length} libre(s) / ${zonePostsAll.length} poste(s)</span>
+                                    <button type="button" onclick="ChiefConsole.toggleCarnetOnlyFreePosts()" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer ${carnetOnlyFreePosts ? 'bg-[#153b2e] text-white' : 'bg-white text-[#153b2e] border border-[#d9d1c1]'}">${carnetOnlyFreePosts ? '✓ Libres' : 'Tous'}</button>
                                 </div>
-                                ${!presentList.length ? `<div class="text-xs font-bold text-[#b85d19] bg-amber-50 border border-amber-200 rounded-xl p-2.5">Aucun chasseur n’est coché présent pour cette séance. Ouvrez « Présents » pour cocher l’équipe.</div>` : ''}
+                                ${!presentList.length ? `<div class="text-xs font-bold text-[#b85d19] bg-amber-50 border border-amber-200 rounded-xl p-2.5">Cochez les présents dans l’onglet « Présents » pour les affecter aux postes.</div>` : ''}
                                 ${shownZonePosts.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-80 overflow-y-auto pr-0.5">
                                     ${shownZonePosts.map(p => {
                                         const curHid = (obj.as || {})[p.id] || '';
@@ -15406,16 +15461,16 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                             </select>
                                         </div>`;
                                     }).join('')}
-                                </div>` : `<div class="text-xs text-slate-500 py-2">${carnetOnlyFreePosts ? 'Tous les postes de cette zone sont déjà affectés.' : 'Aucun poste rattaché à cette zone.'}</div>`}
+                                </div>` : `<div class="text-xs text-slate-500 py-2">${carnetOnlyFreePosts ? 'Tous les postes sont affectés.' : 'Aucun poste rattaché à cette zone.'}</div>`}
                             `}
 
                             <div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2">
                                 <div class="flex items-center justify-between gap-2 flex-wrap">
                                     <div>
-                                        <div class="text-xs font-extrabold text-[#1e40af]">🐕 Traqueurs sur le terrain (${activeTrackers.length})</div>
-                                        <div class="text-[11px] text-slate-600">L’ajout et le positionnement des traqueurs se font manuellement sur la carte.</div>
+                                        <div class="text-xs font-extrabold text-[#1e40af]">🐕 Traqueurs sur la carte (${activeTrackers.length})</div>
+                                        <div class="text-[11px] text-slate-600">Placement manuel directement sur la carte.</div>
                                     </div>
-                                    <button type="button" onclick="ChiefConsole.syncCarnetDraftInputsToSession();subTabs.territoire='map';go('territoire');setTimeout(()=>{if(typeof toggleMapToolsBar==='function')toggleMapToolsBar(true);if(typeof activateMapTool==='function')activateMapTool('tracker');if(typeof focusActiveBattueOnMap==='function')focusActiveBattueOnMap();},120)" class="btn !py-2 !px-3 text-xs shrink-0">🗺️ Ajouter un traqueur sur la carte</button>
+                                    <button type="button" onclick="ChiefConsole.syncCarnetDraftInputsToSession();subTabs.territoire='map';go('territoire');setTimeout(()=>{if(typeof toggleMapToolsBar==='function')toggleMapToolsBar(true);if(typeof activateMapTool==='function')activateMapTool('tracker');if(typeof focusActiveBattueOnMap==='function')focusActiveBattueOnMap();},120)" class="btn !py-2 !px-3 text-xs shrink-0">🗺️ Placer un traqueur</button>
                                 </div>
                                 ${activeTrackers.length ? `<div class="flex flex-wrap gap-1.5 pt-1">
                                     ${activeTrackers.map(tr => {
@@ -15428,12 +15483,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                             <button type="button" onclick="ChiefConsole.removeTrackerFromSession('${E(tr.id)}')" class="text-red-600 hover:text-red-800 font-extrabold cursor-pointer" title="Retirer">✕</button>
                                         </span>`;
                                     }).join('')}
-                                </div>` : '<div class="text-[11px] text-slate-500">Aucun traqueur placé sur la carte pour cette séance.</div>'}
+                                </div>` : '<div class="text-[11px] text-slate-500">Aucun traqueur placé.</div>'}
                             </div>
 
                             <div class="flex items-center justify-between gap-2 pt-1">
-                                <button type="button" onclick="ChiefConsole.setCarnetSection('zone')" class="btn btn-soft text-xs py-2 px-3">← Zone</button>
-                                <button type="button" onclick="ChiefConsole.setCarnetSection('horaires')" class="btn text-xs py-2 px-4">Continuer vers Horaires &amp; Consignes →</button>
+                                <button type="button" onclick="ChiefConsole.saveCarnet()" class="btn text-xs py-2 px-3.5">💾 Enregistrer &amp; Publier</button>
+                                <button type="button" onclick="ChiefConsole.setCarnetSection('horaires')" class="btn btn-soft text-xs py-2 px-3.5">Horaires →</button>
                             </div>
                         </div>
                     `;
@@ -15441,62 +15496,62 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     const stepHorairesHtml = `
                         <div class="sheet space-y-3" style="border-top:4px solid #0f766e">
                             <div>
-                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#0f766e]">Étape 3 · Sécurité, Horaires &amp; Encadrement</div>
-                                <h3 class="font-display font-extrabold text-base text-[#13251e]">⏰ Horaires, Panneaux &amp; Consignes</h3>
+                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#0f766e]">Étape 3 · Horaires &amp; Consignes</div>
+                                <h3 class="font-display font-extrabold text-base text-[#13251e]">⏰ Encadrement, Heures &amp; Panneaux</h3>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <div>
                                     <label class="!mt-0">Chef de battue</label>
-                                    <input id="c-chef" class="in font-bold" value="${E(obj.chefBattue || loggedHunterName || '')}" placeholder="Nom du chef de battue" oninput="ChiefConsole.draftCarnetField('chefBattue', this.value)" onchange="ChiefConsole.draftCarnetField('chefBattue', this.value, true)">
+                                    <input id="c-chef" class="in font-bold" value="${E(obj.chefBattue || loggedHunterName || '')}" placeholder="Nom du chef de battue" oninput="ChiefConsole.draftCarnetField('chefBattue', this.value)" onchange="ChiefConsole.draftCarnetField('chefBattue', this.value)">
                                 </div>
                                 <div>
                                     <label class="!mt-0">Secrétaire / adjoint</label>
-                                    <input id="c-sec" class="in" value="${E(obj.secretaireBattue || '')}" placeholder="Optionnel" oninput="ChiefConsole.draftCarnetField('secretaireBattue', this.value)" onchange="ChiefConsole.draftCarnetField('secretaireBattue', this.value, true)">
+                                    <input id="c-sec" class="in" value="${E(obj.secretaireBattue || '')}" placeholder="Optionnel" oninput="ChiefConsole.draftCarnetField('secretaireBattue', this.value)" onchange="ChiefConsole.draftCarnetField('secretaireBattue', this.value)">
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-3 gap-2">
                                 <div class="p-2 rounded-2xl bg-[#f9f6ef] border border-[#d9d1c1] space-y-1">
                                     <div class="flex items-center justify-between gap-1">
-                                        <span class="text-[10.5px] font-extrabold text-[#13251e]">Début traque</span>
+                                        <span class="text-[10.5px] font-extrabold text-[#13251e]">Début</span>
                                         <button type="button" onclick="ChiefConsole.setCarnetTimeNow('c-hdeb','heureDebutTraque')" class="text-[10px] font-extrabold text-[#15803d] underline cursor-pointer">Maintenant</button>
                                     </div>
-                                    <input id="c-hdeb" type="time" class="in !py-1.5 !px-2 text-xs font-bold bg-white" value="${E(obj.heureDebutTraque || '')}" oninput="ChiefConsole.draftCarnetField('heureDebutTraque', this.value)" onchange="ChiefConsole.draftCarnetField('heureDebutTraque', this.value, true)">
+                                    <input id="c-hdeb" type="time" class="in !py-1.5 !px-2 text-xs font-bold bg-white" value="${E(obj.heureDebutTraque || '')}" oninput="ChiefConsole.draftCarnetField('heureDebutTraque', this.value)" onchange="ChiefConsole.draftCarnetField('heureDebutTraque', this.value)">
                                 </div>
                                 <div class="p-2 rounded-2xl bg-[#f9f6ef] border border-[#d9d1c1] space-y-1">
                                     <div class="flex items-center justify-between gap-1">
-                                        <span class="text-[10.5px] font-extrabold text-[#13251e]">Fin traque</span>
+                                        <span class="text-[10.5px] font-extrabold text-[#13251e]">Fin</span>
                                         <button type="button" onclick="ChiefConsole.setCarnetTimeNow('c-hfin','heureFinTraque')" class="text-[10px] font-extrabold text-[#15803d] underline cursor-pointer">Maintenant</button>
                                     </div>
-                                    <input id="c-hfin" type="time" class="in !py-1.5 !px-2 text-xs font-bold bg-white" value="${E(obj.heureFinTraque || '')}" oninput="ChiefConsole.draftCarnetField('heureFinTraque', this.value)" onchange="ChiefConsole.draftCarnetField('heureFinTraque', this.value, true)">
+                                    <input id="c-hfin" type="time" class="in !py-1.5 !px-2 text-xs font-bold bg-white" value="${E(obj.heureFinTraque || '')}" oninput="ChiefConsole.draftCarnetField('heureFinTraque', this.value)" onchange="ChiefConsole.draftCarnetField('heureFinTraque', this.value)">
                                 </div>
                                 <div class="p-2 rounded-2xl bg-[#f9f6ef] border border-[#d9d1c1] space-y-1">
                                     <div class="flex items-center justify-between gap-1">
                                         <span class="text-[10.5px] font-extrabold text-[#13251e]">Clôture</span>
                                         <button type="button" onclick="ChiefConsole.setCarnetTimeNow('c-hclot','heureCloture')" class="text-[10px] font-extrabold text-[#15803d] underline cursor-pointer">Maintenant</button>
                                     </div>
-                                    <input id="c-hclot" type="time" class="in !py-1.5 !px-2 text-xs font-bold bg-white" value="${E(obj.heureCloture || '')}" oninput="ChiefConsole.draftCarnetField('heureCloture', this.value)" onchange="ChiefConsole.draftCarnetField('heureCloture', this.value, true)">
+                                    <input id="c-hclot" type="time" class="in !py-1.5 !px-2 text-xs font-bold bg-white" value="${E(obj.heureCloture || '')}" oninput="ChiefConsole.draftCarnetField('heureCloture', this.value)" onchange="ChiefConsole.draftCarnetField('heureCloture', this.value)">
                                 </div>
                             </div>
 
                             <div class="p-2.5 rounded-2xl bg-[#f9f6ef] border border-[#e5dec9] space-y-2">
-                                <div class="text-xs font-extrabold text-[#153b2e]">🚧 Signalisation des accès (« Chasse en cours »)</div>
+                                <div class="text-xs font-extrabold text-[#153b2e]">🚧 Panneaux « Chasse en cours »</div>
                                 <div class="flex flex-wrap gap-4 text-xs font-bold">
-                                    <label class="flex items-center gap-1.5 !m-0 !normal-case cursor-pointer"><input id="c-spose" type="checkbox" ${obj.signalPose ? 'checked' : ''} onchange="ChiefConsole.draftCarnetField('signalPose', this.checked, true);ChiefConsole.render()"><span>Panneaux posés</span></label>
-                                    <label class="flex items-center gap-1.5 !m-0 !normal-case cursor-pointer"><input id="c-sret" type="checkbox" ${obj.signalRetire ? 'checked' : ''} onchange="ChiefConsole.draftCarnetField('signalRetire', this.checked, true);ChiefConsole.render()"><span>Panneaux retirés</span></label>
+                                    <label class="flex items-center gap-1.5 !m-0 !normal-case cursor-pointer"><input id="c-spose" type="checkbox" ${obj.signalPose ? 'checked' : ''} onchange="ChiefConsole.draftCarnetField('signalPose', this.checked);ChiefConsole.render()"><span>Panneaux posés</span></label>
+                                    <label class="flex items-center gap-1.5 !m-0 !normal-case cursor-pointer"><input id="c-sret" type="checkbox" ${obj.signalRetire ? 'checked' : ''} onchange="ChiefConsole.draftCarnetField('signalRetire', this.checked);ChiefConsole.render()"><span>Panneaux retirés</span></label>
                                 </div>
-                                <input id="c-snotes" class="in text-xs bg-white" value="${E(obj.signalNotes || '')}" placeholder="Chemins / accès balisés..." oninput="ChiefConsole.draftCarnetField('signalNotes', this.value)" onchange="ChiefConsole.draftCarnetField('signalNotes', this.value, true)">
+                                <input id="c-snotes" class="in text-xs bg-white" value="${E(obj.signalNotes || '')}" placeholder="Chemins / accès balisés..." oninput="ChiefConsole.draftCarnetField('signalNotes', this.value)" onchange="ChiefConsole.draftCarnetField('signalNotes', this.value)">
                             </div>
 
                             <div>
-                                <label class="!mt-0">Consignes de sécurité affichées aux chasseurs</label>
-                                <textarea id="c-cons" rows="2" class="in text-xs" oninput="ChiefConsole.draftCarnetField('consignes', this.value)" onchange="ChiefConsole.draftCarnetField('consignes', this.value, true)">${E(obj.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste')}</textarea>
+                                <label class="!mt-0">Consignes du jour</label>
+                                <textarea id="c-cons" rows="2" class="in text-xs" oninput="ChiefConsole.draftCarnetField('consignes', this.value)" onchange="ChiefConsole.draftCarnetField('consignes', this.value)">${E(obj.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste')}</textarea>
                             </div>
 
                             <div class="flex items-center justify-between gap-2 pt-1">
-                                <button type="button" onclick="ChiefConsole.setCarnetSection('terrain')" class="btn btn-soft text-xs py-2 px-3">← Postes</button>
-                                <button type="button" onclick="ChiefConsole.setCarnetSection('emargement')" class="btn text-xs py-2 px-4">Continuer vers Émargement →</button>
+                                <button type="button" onclick="ChiefConsole.saveCarnet()" class="btn text-xs py-2 px-3.5">💾 Enregistrer &amp; Publier</button>
+                                <button type="button" onclick="ChiefConsole.setCarnetSection('emargement')" class="btn btn-soft text-xs py-2 px-3.5">Émarger →</button>
                             </div>
                         </div>
                     `;
@@ -15505,11 +15560,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         <div class="sheet space-y-2.5" style="border-top:4px solid #e11d48;background:linear-gradient(180deg,#ffffff 0%,#fff1f2 100%)">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
                                 <div>
-                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b91c1c]">Étape 4 · Validation &amp; Signatures</div>
-                                    <h3 class="font-display font-extrabold text-base text-[#b91c1c]">✍️ Émargement (${ackCount} / ${partList.length})</h3>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b91c1c]">Étape 4 · Émargement</div>
+                                    <h3 class="font-display font-extrabold text-base text-[#b91c1c]">✍️ Signatures (${ackCount} / ${partList.length})</h3>
                                 </div>
                                 <div class="flex gap-1.5 flex-wrap items-center">
-                                    <button type="button" onclick="ChiefConsole.sendAckRequest()" class="btn btn-accent text-[11px] py-1.5 px-2.5">Envoyer aux présents (${presCount})</button>
+                                    <button type="button" onclick="ChiefConsole.sendAckRequest()" class="btn btn-accent text-[11px] py-1.5 px-2.5">Envoyer (${presCount})</button>
                                     <button type="button" onclick="ChiefConsole.ackAllPresent()" class="btn text-[11px] py-1.5 px-2.5">Valider tous</button>
                                 </div>
                             </div>
@@ -15537,12 +15592,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                                 ${badgeHtml}
                                             </div>
                                             <div class="text-[11px] font-semibold mt-0.5 ${ack ? 'text-[#153b2e]' : 'text-slate-500'}">
-                                                ${ack ? `✓ Émargé à ${E(ack.at)} (${E(ack.by || 'Chasseur')})` : (sentAt ? `📩 Envoyé à ${E(sentAt)} — En attente` : 'En attente d’émargement')}
+                                                ${ack ? `✓ Émargé à ${E(ack.at)} (${E(ack.by || 'Chasseur')})` : (sentAt ? `📩 Envoyé à ${E(sentAt)} — En attente` : 'En attente')}
                                             </div>
                                         </div>
                                         <button type="button" onclick="ChiefConsole.toggleAck('${E(h.id)}')" class="btn text-xs py-1.5 px-3 shrink-0 ${ack ? 'btn-soft' : 'btn-accent'}">${ack ? 'Annuler' : 'Émarger'}</button>
                                     </div>`;
-                                }).join('') : '<div class="text-xs text-slate-500 py-2">Cochez les présents dans l’onglet Équipe pour préparer la feuille d’émargement.</div>'}
+                                }).join('') : '<div class="text-xs text-slate-500 py-2">Cochez les présents dans « Présents ».</div>'}
                             </div>
                         </div>
                     `;
@@ -15556,18 +15611,20 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     body = `
                         <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e;background:linear-gradient(180deg,#ffffff 0%,#f5faf7 100%)">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
-                                ${syncBadgeHtml}
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    ${pubBadgeHtml}
+                                    ${netPillHtml}
+                                </div>
                                 <div class="flex gap-1.5 flex-wrap">
-                                    <button type="button" onclick="ChiefConsole.startNewFreshBattueSession()" class="btn btn-soft text-[11px] py-1 px-2.5" title="Démarrer une nouvelle chasse vierge sur ce créneau">🆕 Nouvelle chasse</button>
-                                    <button type="button" onclick="ChiefConsole.duplicatePreviousBattue()" class="btn btn-soft text-[11px] py-1 px-2.5">📋 Dupliquer</button>
-                                    <button type="button" onclick="ChiefConsole.saveCarnet()" class="btn text-[11px] py-1 px-2.5">💾 Enregistrer</button>
+                                    <button type="button" onclick="ChiefConsole.startNewFreshBattueSession()" class="btn btn-soft text-[11px] py-1 px-2.5">🆕 Nouvelle chasse</button>
+                                    <button type="button" onclick="ChiefConsole.saveCarnet()" class="btn text-[11px] py-1.5 px-3">💾 Enregistrer</button>
                                     <button type="button" onclick="ChiefConsole.closeBattueSessionNow()" class="btn btn-accent text-[11px] py-1 px-2.5">🔒 Clôturer</button>
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-2 gap-1.5">
-                                <button type="button" onclick="ChiefConsole.setSess('1')" class="py-2 rounded-xl text-xs font-extrabold cursor-pointer ${SESS === '1' ? 'bg-[#153b2e] text-white shadow-sm' : 'bg-[#f4f0e6] text-[#13251e]'}">🌅 Séance Matin</button>
-                                <button type="button" onclick="ChiefConsole.setSess('2')" class="py-2 rounded-xl text-xs font-extrabold cursor-pointer ${SESS === '2' ? 'bg-[#153b2e] text-white shadow-sm' : 'bg-[#f4f0e6] text-[#13251e]'}">🌇 Séance Après-midi</button>
+                                <button type="button" onclick="ChiefConsole.setSess('1')" class="py-2 rounded-xl text-xs font-extrabold cursor-pointer ${SESS === '1' ? 'bg-[#153b2e] text-white shadow-sm' : 'bg-[#f4f0e6] text-[#13251e]'}">🌅 Matin</button>
+                                <button type="button" onclick="ChiefConsole.setSess('2')" class="py-2 rounded-xl text-xs font-extrabold cursor-pointer ${SESS === '2' ? 'bg-[#153b2e] text-white shadow-sm' : 'bg-[#f4f0e6] text-[#13251e]'}">🌇 Après-midi</button>
                             </div>
 
                             <div class="grid grid-cols-4 gap-1 text-[11px] font-extrabold bg-[#f4f0e6] p-1 rounded-2xl border border-[#d9d1c1]">
@@ -15579,7 +15636,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
                             <div class="grid grid-cols-3 gap-1.5 text-[11px]">
                                 <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
-                                    <div class="text-slate-500 font-bold">Zone active</div>
+                                    <div class="text-slate-500 font-bold">Zone</div>
                                     <div class="font-extrabold text-[#153b2e] truncate mt-0.5">${E(zoneLabel)}</div>
                                 </div>
                                 <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
@@ -16697,7 +16754,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v190 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v192 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -17103,9 +17160,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (!obj.secretaireBattue && $('c-sec')?.value) obj.secretaireBattue = $('c-sec').value.trim();
                 if ($('c-cons')?.value) obj.consignes = $('c-cons').value.trim();
                 obj.savedAt = `${fd(D)} à ${nowTime}`;
-                bannerMsg = `Battue clôturée à ${obj.heureCloture} (panneaux marqués retirés).`;
-                saveState();
+                obj.published = true;
+                bannerMsg = `Battue clôturée et publiée à ${obj.heureCloture} (panneaux marqués retirés).`;
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['battues', 'hunters', 'kills']);
+                saveState({ immediate: true });
                 syncMapLayers();
+                renderAll();
                 render();
             }
 
@@ -19556,7 +19617,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v190 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v192 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19666,20 +19727,7 @@ return {
         if (hunterPrefs.autoFocusPost && startTab === 'territoire') {
             setTimeout(() => focusMyPost(), 350);
         }
-            setInterval(() => {
-            if (window._manualSessionOverride) return;
-            const nextClockSess = getTimeBasedSession(new Date());
-            if (SESS !== nextClockSess) {
-                SESS = nextClockSess;
-                if (!s.battues || typeof s.battues !== 'object') s.battues = {};
-                if (!s.battues[D]) s.battues[D] = { activeSession: SESS, sessions: {} };
-                s.battues[D].activeSession = SESS;
-                if (typeof pushSharedChiefSliceNow === 'function') {
-                    pushSharedChiefSliceNow(['battues']);
-                }
-                if (typeof renderAll === 'function') renderAll();
-            }
-        }, 30000);
+        // Minuterie auto-bascule séance supprimée pour préserver la stabilité du carnet
     </script>
 </body>
 </html>
