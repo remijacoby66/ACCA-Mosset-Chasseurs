@@ -9409,6 +9409,20 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 ...Object.keys(remoteBattues && typeof remoteBattues === 'object' ? remoteBattues : {}),
                 ...Object.keys(localBattues && typeof localBattues === 'object' ? localBattues : {})
             ]);
+            const pickByTs = (lObj, rObj, lTs, rTs, getter) => {
+                const lVal = lObj ? getter(lObj) : undefined;
+                const rVal = rObj ? getter(rObj) : undefined;
+                if (lTs > 0 && lTs >= rTs) {
+                    if (lVal !== undefined && lVal !== null && !(typeof lVal === 'string' && lVal.trim() === '')) return lVal;
+                    return rVal;
+                }
+                if (rTs > 0 && rTs > lTs) {
+                    if (rVal !== undefined && rVal !== null && !(typeof rVal === 'string' && rVal.trim() === '')) return rVal;
+                    return lVal;
+                }
+                if (lVal !== undefined && lVal !== null && !(typeof lVal === 'string' && lVal.trim() === '')) return lVal;
+                return rVal;
+            };
             allDates.forEach(dKey => {
                 if (delDates[dKey]) return;
                 const rDay = (remoteBattues && remoteBattues[dKey]) || {};
@@ -9419,20 +9433,17 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     const rS = (rDay.sessions && rDay.sessions[sn]) || null;
                     const lS = (lDay.sessions && lDay.sessions[sn]) || null;
                     if (!rS && !lS) return;
-                    const safeLocalPatch = {};
-                    if (lS && typeof lS === 'object') {
-                        Object.entries(lS).forEach(([k, v]) => {
-                            if (v === '' || v === undefined || v === null) return;
-                            safeLocalPatch[k] = v;
-                        });
-                    }
-                    const baseS = { ...(rS || {}), ...safeLocalPatch };
+
                     const rAsTs = Number(rS && rS._asUpdatedAt) || 0;
                     const lAsTs = Number(lS && lS._asUpdatedAt) || 0;
                     const rAckTs = Number(rS && rS._ackUpdatedAt) || 0;
                     const lAckTs = Number(lS && lS._ackUpdatedAt) || 0;
                     const rTrTs = Number(rS && rS._trackersUpdatedAt) || 0;
                     const lTrTs = Number(lS && lS._trackersUpdatedAt) || 0;
+                    const rZoneTs = Number(rS && rS._zoneUpdatedAt) || 0;
+                    const lZoneTs = Number(lS && lS._zoneUpdatedAt) || 0;
+                    const rCarnetTs = Math.max(Number(rS && rS._carnetSavedAt) || 0, Number(rS && rS._carnetDraftUpdatedAt) || 0);
+                    const lCarnetTs = Math.max(Number(lS && lS._carnetSavedAt) || 0, Number(lS && lS._carnetDraftUpdatedAt) || 0);
 
                     const mergedAck = {};
                     const ackSources = (rAckTs > lAckTs)
@@ -9445,10 +9456,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                             mergedAck[String(k)] = { ...(mergedAck[String(k)] || {}), ...v, signed: true };
                         });
                     });
+
                     const mergedSent = {
                         ...((rS && rS.consignesSent && typeof rS.consignesSent === 'object') ? rS.consignesSent : {}),
                         ...((lS && lS.consignesSent && typeof lS.consignesSent === 'object') ? lS.consignesSent : {})
                     };
+
                     let mergedAs = {};
                     if (lAsTs > 0 && lAsTs >= rAsTs && lS && lS.as && typeof lS.as === 'object') {
                         mergedAs = { ...lS.as };
@@ -9460,6 +9473,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                             ...((lS && lS.as && typeof lS.as === 'object') ? lS.as : {})
                         };
                     }
+
                     const trMap = new Map();
                     const trKeyOf = (tr, idx) => String((tr && tr.id) ? tr.id : ((tr && tr.hunterId) ? (tr.hunterId + '_' + idx) : ('tr_' + idx)));
                     if (lTrTs > 0 && lTrTs > rTrTs) {
@@ -9475,34 +9489,54 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                             if (tr && (tr.id || tr.hunterId)) trMap.set(trKeyOf(tr, idx), tr);
                         });
                     }
+
                     const incMap = new Map();
                     [...(Array.isArray(rS && rS.incidents) ? rS.incidents : []), ...(Array.isArray(lS && lS.incidents) ? lS.incidents : [])].forEach(inc => {
                         if (inc && inc.id) incMap.set(String(inc.id), inc);
                     });
-                    const rTs = Number(rS && rS._zoneUpdatedAt) || 0;
-                    const lTs = Number(lS && lS._zoneUpdatedAt) || 0;
-                    const chosenZoneId = (lTs >= rTs)
-                        ? ((lS && lS.zoneId) || (rS && rS.zoneId) || '')
-                        : ((rS && rS.zoneId) || (lS && lS.zoneId) || '');
-                    const chosenSecteur = (lTs >= rTs)
-                        ? ((lS && lS.secteur) || (rS && rS.secteur) || '')
-                        : ((rS && rS.secteur) || (lS && lS.secteur) || '');
+
+                    const chosenZoneId = pickByTs(lS, rS, lZoneTs, rZoneTs, o => o.zoneId);
+                    const chosenSecteur = pickByTs(lS, rS, Math.max(lZoneTs, lCarnetTs), Math.max(rZoneTs, rCarnetTs), o => o.secteur);
+                    const chosenChef = pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.chefBattue);
+                    const chosenSec = pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.secretaireBattue);
+                    const chosenHdeb = pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.heureDebutTraque);
+                    const chosenHfin = pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.heureFinTraque);
+                    const chosenHclot = pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.heureCloture);
+                    const chosenSignalNotes = pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.signalNotes);
+                    const chosenConsignes = pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.consignes) || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
+                    const chosenSignalPose = Boolean(pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.signalPose));
+                    const chosenSignalRetire = Boolean(pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.signalRetire));
+                    const chosenSavedAt = pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.savedAt) || '';
+
+                    const baseMerged = { ...(rS || {}), ...(lS || {}) };
+                    Object.keys(baseMerged).forEach(k => {
+                        if (lS && rS && (baseMerged[k] === '' || baseMerged[k] === undefined || baseMerged[k] === null)) {
+                            if (rS[k] !== '' && rS[k] !== undefined && rS[k] !== null) {
+                                baseMerged[k] = rS[k];
+                            }
+                        }
+                    });
+
                     mergedSessions[sn] = {
-                        ...(rS || {}),
-                        ...(lS || {}),
-                        chefBattue: (lS && String(lS.chefBattue || '').trim()) || (rS && String(rS.chefBattue || '').trim()) || '',
-                        secretaireBattue: (lS && String(lS.secretaireBattue || '').trim()) || (rS && String(rS.secretaireBattue || '').trim()) || '',
-                        consignes: (lS && String(lS.consignes || '').trim()) || (rS && String(rS.consignes || '').trim()) || baseS.consignes || '',
-                        heureDebutTraque: (lS && lS.heureDebutTraque) || (rS && rS.heureDebutTraque) || '',
-                        heureFinTraque: (lS && lS.heureFinTraque) || (rS && rS.heureFinTraque) || '',
-                        heureCloture: (lS && lS.heureCloture) || (rS && rS.heureCloture) || '',
-                        savedAt: (lS && lS.savedAt) || (rS && rS.savedAt) || '',
-                        zoneId: chosenZoneId,
-                        secteur: chosenSecteur,
-                        _zoneUpdatedAt: Math.max(rTs, lTs),
+                        ...baseMerged,
+                        chefBattue: chosenChef || '',
+                        secretaireBattue: chosenSec || '',
+                        consignes: chosenConsignes,
+                        heureDebutTraque: chosenHdeb || '',
+                        heureFinTraque: chosenHfin || '',
+                        heureCloture: chosenHclot || '',
+                        signalPose: chosenSignalPose,
+                        signalRetire: chosenSignalRetire,
+                        signalNotes: chosenSignalNotes || '',
+                        savedAt: chosenSavedAt,
+                        zoneId: chosenZoneId || '',
+                        secteur: chosenSecteur || '',
+                        _zoneUpdatedAt: Math.max(rZoneTs, lZoneTs),
                         _asUpdatedAt: Math.max(rAsTs, lAsTs),
                         _ackUpdatedAt: Math.max(rAckTs, lAckTs),
                         _trackersUpdatedAt: Math.max(rTrTs, lTrTs),
+                        _carnetSavedAt: Math.max(Number(rS && rS._carnetSavedAt) || 0, Number(lS && lS._carnetSavedAt) || 0),
+                        _carnetDraftUpdatedAt: Math.max(Number(rS && rS._carnetDraftUpdatedAt) || 0, Number(lS && lS._carnetDraftUpdatedAt) || 0),
                         as: mergedAs,
                         consignesAck: mergedAck,
                         consignesSent: mergedSent,
@@ -9511,15 +9545,20 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     };
                 });
                 if (Object.keys(mergedSessions).length) {
+                    const lDayTs = Number(lDay && lDay._activeSessionUpdatedAt) || 0;
+                    const rDayTs = Number(rDay && rDay._activeSessionUpdatedAt) || 0;
+                    const chosenActiveSess = (lDayTs >= rDayTs)
+                        ? (lDay.activeSession || rDay.activeSession || '1')
+                        : (rDay.activeSession || lDay.activeSession || '1');
                     out[dKey] = {
-                        activeSession: lDay.activeSession || rDay.activeSession || '1',
+                        activeSession: chosenActiveSess,
+                        _activeSessionUpdatedAt: Math.max(lDayTs, rDayTs),
                         sessions: mergedSessions
                     };
                 }
             });
             return out;
         }
-
         function mergeNotificationsMap(localMap, remoteMap) {
             const out = {};
             const allKeys = new Set([
@@ -16802,10 +16841,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (obj.as && typeof obj.as === 'object') {
                     obj._asUpdatedAt = Math.max(Number(obj._asUpdatedAt) || 0, nowTr);
                 }
-                if (s.battues && s.battues[D]) s.battues[D].activeSession = SESS;
+                if (s.battues && s.battues[D]) {
+                    s.battues[D].activeSession = SESS;
+                    s.battues[D]._activeSessionUpdatedAt = nowTr;
+                }
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
                 render();
+                if (typeof renderAll === 'function') renderAll();
                 if (typeof syncMapLayers === 'function') syncMapLayers();
                 if (typeof pushSharedChiefSliceNow === 'function') {
                     pushSharedChiefSliceNow(['battues']);
@@ -16823,10 +16866,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (obj.as && typeof obj.as === 'object') {
                     obj._asUpdatedAt = Math.max(Number(obj._asUpdatedAt) || 0, nowTr);
                 }
-                if (s.battues && s.battues[D]) s.battues[D].activeSession = SESS;
+                if (s.battues && s.battues[D]) {
+                    s.battues[D].activeSession = SESS;
+                    s.battues[D]._activeSessionUpdatedAt = nowTr;
+                }
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
                 render();
+                if (typeof renderAll === 'function') renderAll();
                 if (typeof syncMapLayers === 'function') syncMapLayers();
                 if (typeof pushSharedChiefSliceNow === 'function') {
                     pushSharedChiefSliceNow(['battues']);
