@@ -966,7 +966,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.197';
+        const APP_BUILD_VERSION = '2026.12.16.198';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -6964,9 +6964,49 @@
 
         function normalizeImportedBackup(parsed) {
             if (!parsed || typeof parsed !== 'object') return null;
+            const nowImport = Date.now();
+            const nextBattues = (parsed.battues && typeof parsed.battues === 'object')
+                ? JSON.parse(JSON.stringify(parsed.battues))
+                : JSON.parse(JSON.stringify(s.battues || {}));
+            const delBattues = {
+                ...(s.deletedBattues && typeof s.deletedBattues === 'object' ? s.deletedBattues : {}),
+                ...(parsed.deletedBattues && typeof parsed.deletedBattues === 'object' ? parsed.deletedBattues : {})
+            };
+            const delSess = {
+                ...(s.deletedBattueSessions && typeof s.deletedBattueSessions === 'object' ? s.deletedBattueSessions : {}),
+                ...(parsed.deletedBattueSessions && typeof parsed.deletedBattueSessions === 'object' ? parsed.deletedBattueSessions : {})
+            };
+            Object.keys(nextBattues).forEach(dKey => {
+                delete delBattues[dKey];
+                delete delSess[`${dKey}_1`];
+                delete delSess[`${dKey}_2`];
+                const dayObj = nextBattues[dKey];
+                if (dayObj && dayObj.sessions && typeof dayObj.sessions === 'object') {
+                    ['1', '2'].forEach(sn => {
+                        if (dayObj.sessions[sn] && typeof dayObj.sessions[sn] === 'object') {
+                            dayObj.sessions[sn]._carnetSavedAt = Math.max(Number(dayObj.sessions[sn]._carnetSavedAt) || 0, nowImport);
+                            dayObj.sessions[sn]._zoneUpdatedAt = Math.max(Number(dayObj.sessions[sn]._zoneUpdatedAt) || 0, nowImport);
+                            dayObj.sessions[sn]._asUpdatedAt = Math.max(Number(dayObj.sessions[sn]._asUpdatedAt) || 0, nowImport);
+                        }
+                    });
+                }
+            });
+            const nextKills = Array.isArray(parsed.kills) ? parsed.kills.filter(Boolean) : (s.kills || []);
+            const delKills = {
+                ...(s.deletedKillIds && typeof s.deletedKillIds === 'object' ? s.deletedKillIds : {}),
+                ...(parsed.deletedKillIds && typeof parsed.deletedKillIds === 'object' ? parsed.deletedKillIds : {})
+            };
+            nextKills.forEach(k => {
+                if (k && k.id) delete delKills[String(k.id)];
+                if (k && k.date) delete delBattues[String(k.date)];
+            });
             return {
                 ...s,
                 ...parsed,
+                updatedAt: nowImport,
+                deletedBattues: delBattues,
+                deletedBattueSessions: delSess,
+                deletedKillIds: delKills,
                 name: String(parsed.name || s.name || 'ACCA MOSSET').trim() || 'ACCA MOSSET',
                 seasonLabel: String(parsed.seasonLabel || s.seasonLabel || '2026-2027'),
                 season: String(parsed.season || s.season || '2026-09-13'),
@@ -6974,9 +7014,9 @@
                 postes: Array.isArray(parsed.postes) ? parsed.postes.filter(Boolean) : (s.postes || []),
                 zones: Array.isArray(parsed.zones) ? parsed.zones.filter(Boolean) : (s.zones || []),
                 hunters: Array.isArray(parsed.hunters) ? parsed.hunters.filter(Boolean) : (s.hunters || []),
-                kills: Array.isArray(parsed.kills) ? parsed.kills.filter(Boolean) : (s.kills || []),
+                kills: nextKills,
                 tags: Array.isArray(parsed.tags) ? parsed.tags.filter(Boolean) : (s.tags || []),
-                battues: parsed.battues && typeof parsed.battues === 'object' ? parsed.battues : (s.battues || {}),
+                battues: nextBattues,
                 mossetPts: Array.isArray(parsed.mossetPts) && parsed.mossetPts.length >= 3 ? parsed.mossetPts : (s.mossetPts || MOS.map(p => [...p]))
             };
         }
@@ -14318,7 +14358,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 obj._zoneUpdatedAt = Math.max(Number(obj._zoneUpdatedAt) || 0, nowSave);
                 obj.published = true;
                 if (s.deletedBattues && s.deletedBattues[D]) delete s.deletedBattues[D];
-                if (s.deletedBattueSessions && s.deletedBattueSessions[`${D}_${SESS}`]) delete s.deletedBattueSessions[`${D}_${SESS}`];
+                if (s.deletedBattueSessions) {
+                    delete s.deletedBattueSessions[`${D}_1`];
+                    delete s.deletedBattueSessions[`${D}_2`];
+                }
                 const tStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
                 obj.savedAt = `${fd(D)} à ${tStr}`;
                 if (s.battues && s.battues[D]) {
@@ -16714,7 +16757,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v197 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v198 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19589,7 +19632,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v197 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v198 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
