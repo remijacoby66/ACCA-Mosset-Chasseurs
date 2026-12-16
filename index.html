@@ -966,7 +966,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.189';
+        const APP_BUILD_VERSION = '2026.12.16.190';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -9666,14 +9666,18 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 })(),
                 zones: (() => {
                     const zMap = new Map();
-                    const rZones = Array.isArray(remoteObj.zones) ? remoteObj.zones.filter(Boolean) : [];
-                    const lZones = Array.isArray(localObj.zones) ? localObj.zones.filter(Boolean) : [];
+                    const delZones = {
+                        ...(remoteObj.deletedZoneIds && typeof remoteObj.deletedZoneIds === 'object' ? remoteObj.deletedZoneIds : {}),
+                        ...(localObj.deletedZoneIds && typeof localObj.deletedZoneIds === 'object' ? localObj.deletedZoneIds : {})
+                    };
+                    const rZones = Array.isArray(remoteObj.zones) ? remoteObj.zones.filter(z => z && z.id && !delZones[String(z.id)]) : [];
+                    const lZones = Array.isArray(localObj.zones) ? localObj.zones.filter(z => z && z.id && !delZones[String(z.id)]) : [];
                     if (lTs > 0 && lTs >= rTs) {
-                        rZones.forEach(z => { if (z && z.id) zMap.set(String(z.id), z); });
-                        lZones.forEach(z => { if (z && z.id) zMap.set(String(z.id), z); });
+                        rZones.forEach(z => zMap.set(String(z.id), z));
+                        lZones.forEach(z => zMap.set(String(z.id), z));
                     } else {
-                        lZones.forEach(z => { if (z && z.id) zMap.set(String(z.id), z); });
-                        rZones.forEach(z => { if (z && z.id) zMap.set(String(z.id), z); });
+                        lZones.forEach(z => zMap.set(String(z.id), z));
+                        rZones.forEach(z => zMap.set(String(z.id), z));
                     }
                     return Array.from(zMap.values());
                 })(),
@@ -9926,7 +9930,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 persistLocalStateNow();
                 syncMapLayers();
                 renderAll();
-                if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
+                const ae = document.activeElement;
+                const isTypingInChief = ae && ae.closest && ae.closest('#v-chef') && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT');
+                if (!isTypingInChief && typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
                     ChiefConsole.render();
                 }
             }
@@ -9937,11 +9943,24 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const val = snap.val();
                 if (val === null || val === undefined) return;
                 if (nodeKey === 'zones' && Array.isArray(val)) {
-                    const cleanZ = val.filter(Boolean);
-                    if (cleanZ.length || !Array.isArray(s.zones) || !s.zones.length) s.zones = cleanZ;
+                    const delZ = s.deletedZoneIds || {};
+                    const zMap = new Map();
+                    (Array.isArray(s.zones) ? s.zones : []).forEach(z => { if (z && z.id && !delZ[String(z.id)]) zMap.set(String(z.id), z); });
+                    val.forEach(z => { if (z && z.id && !delZ[String(z.id)]) zMap.set(String(z.id), z); });
+                    const mergedZ = Array.from(zMap.values());
+                    if (mergedZ.length) {
+                        s.zones = mergedZ;
+                        persistLocalStateNow();
+                    }
                 } else if (nodeKey === 'postes' && Array.isArray(val)) {
-                    const cleanP = val.filter(Boolean);
-                    if (cleanP.length || !Array.isArray(s.postes) || !s.postes.length) s.postes = cleanP;
+                    const pMap = new Map();
+                    (Array.isArray(s.postes) ? s.postes : []).forEach(p => { if (p && p.id) pMap.set(String(p.id), p); });
+                    val.forEach(p => { if (p && p.id) pMap.set(String(p.id), p); });
+                    const mergedP = Array.from(pMap.values());
+                    if (mergedP.length) {
+                        s.postes = mergedP;
+                        persistLocalStateNow();
+                    }
                 } else if (nodeKey === 'tags' && Array.isArray(val)) {
                     const cleanT = val.filter(Boolean);
                     if (cleanT.length || !Array.isArray(s.tags) || !s.tags.length) s.tags = cleanT;
@@ -13713,7 +13732,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
         function chiefDeleteZone(zid) {
             if (!confirm('Supprimer cette zone ?')) return;
-            s.zones = (s.zones || []).filter(z => String(z.id) !== String(zid));
+            if (!s.deletedZoneIds || typeof s.deletedZoneIds !== 'object') s.deletedZoneIds = {}; s.deletedZoneIds[String(zid)] = Date.now(); s.zones = (s.zones || []).filter(z => String(z.id) !== String(zid));
             if (String(selectedZoneFilter) === String(zid)) selectedZoneFilter = '';
             const sess = chiefEnsureSessionObj();
             if (String(sess.zoneId) === String(zid)) sess.zoneId = '';
@@ -14001,6 +14020,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
         const ChiefConsole = (() => {
             let cTab = 'carnet';
+            let carnetSection = 'zone'; // 'zone' | 'terrain' | 'horaires' | 'emargement'
             let terrSub = 'zones'; // 'zones' | 'postes'
             let gs = 'A';
             let eqQ = '';
@@ -14080,13 +14100,77 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             function setTerrSub(sub) { terrSub = sub; render(); }
             function setRegSec(sec) { regSec = sec; render(); }
 
+            function setCarnetSection(sec) {
+                syncCarnetDraftInputsToSession();
+                carnetSection = ['zone', 'terrain', 'horaires', 'emargement'].includes(sec) ? sec : 'zone';
+                render();
+            }
+
+            function startNewFreshBattueSession() {
+                const targetLabel = `${fd(D)} (${sessLabel(SESS)})`;
+                if (!confirm(`Réinitialiser uniquement la feuille vierge du ${targetLabel} pour démarrer une nouvelle battue ?\n(Les zones, postes et chasseurs de l’ACCA sont conservés.)`)) {
+                    return;
+                }
+                window._manualSessionOverride = true;
+                if (!s.battues || typeof s.battues !== 'object') s.battues = {};
+                if (!s.battues[D]) s.battues[D] = { activeSession: SESS, sessions: {} };
+                if (!s.battues[D].sessions) s.battues[D].sessions = {};
+                const nowReset = Date.now();
+                s.battues[D].activeSession = SESS;
+                s.battues[D]._activeSessionUpdatedAt = nowReset;
+                s.battues[D].sessions[SESS] = {
+                    zoneId: '',
+                    secteur: '',
+                    chefBattue: loggedHunterName || '',
+                    secretaireBattue: '',
+                    heureDebutTraque: '',
+                    heureFinTraque: '',
+                    heureCloture: '',
+                    signalPose: false,
+                    signalRetire: false,
+                    signalNotes: '',
+                    consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste',
+                    as: {},
+                    trackers: [],
+                    incidents: [],
+                    consignesAck: {},
+                    consignesSent: {},
+                    _zoneUpdatedAt: nowReset,
+                    _asUpdatedAt: nowReset,
+                    _trackersUpdatedAt: nowReset,
+                    _ackUpdatedAt: nowReset,
+                    _carnetSavedAt: nowReset
+                };
+                selectedZoneFilter = '';
+                carnetSection = 'zone';
+                bannerMsg = `Nouvelle feuille vierge prête pour le ${targetLabel}.`;
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
+                if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['battues']);
+                saveState({ immediate: true });
+                syncMapLayers();
+                renderAll();
+                render();
+            }
+
+            function setCarnetTimeNow(fieldId, fieldName) {
+                const hhmm = new Date().toTimeString().slice(0, 5);
+                const el = $(fieldId);
+                if (el) el.value = hhmm;
+                draftCarnetField(fieldName, hhmm, true);
+                render();
+            }
+
             function setSess(sn) {
+                syncCarnetDraftInputsToSession();
                 window._manualSessionOverride = true;
                 SESS = sn === '2' ? '2' : '1';
                 if (!s.battues || typeof s.battues !== 'object') s.battues = {};
+                const nowSw = Date.now();
                 if (!s.battues[D]) {
                     s.battues[D] = {
                         activeSession: SESS,
+                        _activeSessionUpdatedAt: nowSw,
                         sessions: {
                             '1': { zoneId: '', secteur: '', consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {}, consignesSent: {} },
                             '2': { zoneId: '', secteur: '', consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {}, consignesSent: {} }
@@ -14094,6 +14178,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     };
                 } else {
                     s.battues[D].activeSession = SESS;
+                    s.battues[D]._activeSessionUpdatedAt = nowSw;
                     if (!s.battues[D].sessions || typeof s.battues[D].sessions !== 'object') s.battues[D].sessions = {};
                     if (!s.battues[D].sessions[SESS]) {
                         s.battues[D].sessions[SESS] = { zoneId: '', secteur: '', consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {}, consignesSent: {} };
@@ -14102,19 +14187,24 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 hunterHistDate = D;
                 hunterHistSess = SESS;
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
                 if (typeof pushSharedChiefSliceNow === 'function') {
                     pushSharedChiefSliceNow(['battues']);
                 }
                 saveState({ immediate: true });
                 syncMapLayers();
+                renderAll();
                 render();
             }
 
             function setZone(zid) {
+                syncCarnetDraftInputsToSession();
                 cTab = 'carnet';
                 tab = 'chef';
+                window._manualSessionOverride = true;
                 const cleanZid = String(zid || '').trim();
                 const obj = sess();
+                const nowZ = Date.now();
                 obj.zoneId = cleanZid;
                 const z = (s.zones || []).find(x => String(x.id) === cleanZid);
                 if (z) {
@@ -14122,59 +14212,72 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 } else if (!cleanZid) {
                     obj.secteur = '';
                 }
-                obj._zoneUpdatedAt = Date.now();
+                obj._zoneUpdatedAt = nowZ;
+                obj._secteurUpdatedAt = nowZ;
+                if (s.battues && s.battues[D]) {
+                    s.battues[D].activeSession = SESS;
+                    s.battues[D]._activeSessionUpdatedAt = nowZ;
+                }
                 selectedZoneFilter = cleanZid;
                 _hunterViewsDirty = true;
                 _mapLayersDirty = true;
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
                 if (typeof pushSharedChiefSliceNow === 'function') {
                     pushSharedChiefSliceNow(['battues']);
                 }
+                saveState({ immediate: true });
+                syncMapLayers();
+                renderAll();
                 render();
-                const zSelAfter = $('c-zone-sel');
-                if (zSelAfter && cleanZid) zSelAfter.value = cleanZid;
-                if (typeof syncMapLayers === 'function') syncMapLayers();
             }
 
-            function draftCarnetField(field, val) {
+            let _carnetDraftPushTimer = null;
+            function draftCarnetField(field, val, flushNow = false) {
                 const obj = sess();
                 if (!field) return;
+                const nowD = Date.now();
                 obj[field] = val;
                 if (field === 'secteur') {
-                    obj._secteurUpdatedAt = Date.now();
+                    obj._secteurUpdatedAt = nowD;
+                    obj._zoneUpdatedAt = Math.max(Number(obj._zoneUpdatedAt) || 0, nowD);
                 } else {
-                    obj._carnetDraftUpdatedAt = Date.now();
+                    obj._carnetDraftUpdatedAt = nowD;
+                }
+                if (s.battues && s.battues[D]) {
+                    s.battues[D].activeSession = SESS;
                 }
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                if (_carnetDraftPushTimer) clearTimeout(_carnetDraftPushTimer);
+                _carnetDraftPushTimer = setTimeout(() => {
+                    _carnetDraftPushTimer = null;
+                    if (typeof pushSharedChiefSliceNow === 'function') {
+                        pushSharedChiefSliceNow(['battues']);
+                    }
+                    if (typeof renderAll === 'function') renderAll();
+                }, flushNow ? 10 : 450);
             }
 
             function saveCarnet() {
                 const obj = sess();
-                const secVal = ($('c-secteur')?.value);
-                if (typeof secVal === 'string') {
-                    obj.secteur = secVal.trim();
-                    obj._secteurUpdatedAt = Date.now();
-                }
-                obj.chefBattue = ($('c-chef')?.value || '').trim();
-                obj.secretaireBattue = ($('c-sec')?.value || '').trim();
-                obj.heureDebutTraque = ($('c-hdeb')?.value || '').trim();
-                obj.heureFinTraque = ($('c-hfin')?.value || '').trim();
-                obj.heureCloture = ($('c-hclot')?.value || '').trim();
-                obj.signalPose = !!$('c-spose')?.checked;
-                obj.signalRetire = !!$('c-sret')?.checked;
-                obj.signalNotes = ($('c-snotes')?.value || '').trim();
-                obj.consignes = ($('c-cons')?.value || '').trim() || obj.consignes;
-                obj._carnetSavedAt = Date.now();
+                syncCarnetDraftInputsToSession(obj);
+                const nowSave = Date.now();
+                obj._carnetSavedAt = nowSave;
+                obj._zoneUpdatedAt = Math.max(Number(obj._zoneUpdatedAt) || 0, nowSave);
                 if (s.deletedBattues && s.deletedBattues[D]) delete s.deletedBattues[D];
                 if (s.deletedBattueSessions && s.deletedBattueSessions[`${D}_${SESS}`]) delete s.deletedBattueSessions[`${D}_${SESS}`];
                 const tStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
                 obj.savedAt = `${fd(D)} à ${tStr}`;
-                if (s.battues && s.battues[D]) s.battues[D].activeSession = SESS;
+                if (s.battues && s.battues[D]) {
+                    s.battues[D].activeSession = SESS;
+                    s.battues[D]._activeSessionUpdatedAt = nowSave;
+                }
                 bannerMsg = `Carnet enregistré le ${obj.savedAt} (${sessLabel(SESS)}).`;
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
+                syncMapLayers();
+                renderAll();
                 render();
                 if (typeof pushSharedChiefSliceNow === 'function') {
                     pushSharedChiefSliceNow(['battues', 'deletedBattues', 'deletedBattueSessions', 'hunters', 'kills']);
@@ -14653,10 +14756,17 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 }
                 if (keepSecteur) obj.secteur = keepSecteur;
                 obj._zoneUpdatedAt = Date.now();
+                obj._asUpdatedAt = Date.now();
+                if (s.battues && s.battues[D]) {
+                    s.battues[D].activeSession = SESS;
+                    s.battues[D]._activeSessionUpdatedAt = obj._asUpdatedAt;
+                }
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
                 if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['battues', 'hunters']);
+                saveState({ immediate: true });
                 syncMapLayers();
+                renderAll();
                 render();
             }
 
@@ -15195,173 +15305,215 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
                 let body = '';
                 if (cTab === 'carnet') {
-                    const clockSess = getTimeBasedSession(new Date());
-                    if (!window._manualSessionOverride && SESS !== clockSess) {
-                        SESS = clockSess;
-                        if (!s.battues || typeof s.battues !== 'object') s.battues = {};
-                        if (!s.battues[D]) s.battues[D] = { activeSession: SESS, sessions: {} };
-                        s.battues[D].activeSession = SESS;
-                    }
                     const unackedPresent = presList.filter(h => !obj.consignesAck[h.id]);
                     const freePostsCount = Math.max(0, ps.length - occCount);
                     const activeTrackers = Array.isArray(obj.trackers) ? obj.trackers : [];
                     const panelStatusOk = Boolean(obj.signalPose || obj.signalRetire);
+                    const isOnlineHotspot = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
+                    const pendingSyncCount = Array.isArray(window._offlineQueue) ? window._offlineQueue.length : 0;
+                    const syncBadgeHtml = !isOnlineHotspot
+                        ? `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] border border-amber-300 text-[10.5px] font-extrabold">📴 Hors-ligne · Sauvé sur téléphone (${pendingSyncCount})</span>`
+                        : `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-[#153b2e] border border-emerald-300 text-[10.5px] font-extrabold">📶 Partage / Réseau OK · ${E(window._lastSyncStatus || 'Synchronisé')}</span>`;
 
-                    body = `
-                        <div class="sheet space-y-3" style="border-top:4px solid #15803d;border-color:#86efac;background:linear-gradient(180deg,#ffffff 0%,#f0fdf4 100%)">
-                            <div class="flex items-center justify-between gap-2 flex-wrap pb-2 border-b border-emerald-200/80">
+                    const zonePostsAll = obj.zoneId
+                        ? (s.postes || []).filter(p => posteZones(p).map(String).includes(String(obj.zoneId)))
+                        : [];
+                    const freeZonePosts = zonePostsAll.filter(p => !(obj.as && obj.as[p.id]));
+                    const sortedZonePosts = [...freeZonePosts, ...zonePostsAll.filter(p => Boolean(obj.as && obj.as[p.id]))];
+                    const shownZonePosts = carnetOnlyFreePosts ? freeZonePosts : sortedZonePosts;
+                    const presentList = getPresentHuntersForAssign('');
+
+                    const stepZoneHtml = `
+                        <div class="sheet space-y-3" style="border-top:4px solid #15803d">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
                                 <div>
-                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Étape 1 · Séance &amp; Actions rapides</div>
-                                    <div class="font-display font-extrabold text-sm text-[#13251e]">🗓️ Créneau de battue (${fd(D)})</div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Étape 1 · Choix du territoire</div>
+                                    <h3 class="font-display font-extrabold text-base text-[#13251e]">🗺️ Zone de battue &amp; Secteur</h3>
                                 </div>
-                                <div class="flex gap-1.5 flex-wrap">
-                                    <button type="button" onclick="ChiefConsole.saveCarnet()" class="btn text-xs py-1.5 px-2.5">💾 Enregistrer</button>
-                                    <button type="button" onclick="ChiefConsole.closeBattueSessionNow()" class="btn btn-accent text-xs py-1.5 px-2.5">🔒 Clôturer</button>
-                                </div>
-                            </div>
-
-                            <div class="flex gap-1.5 flex-wrap">
-                                <button type="button" onclick="ChiefConsole.setSess('1')" class="flex-1 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${SESS === '1' ? 'bg-[#153b2e] text-white shadow-sm' : 'bg-[#f4f0e6] text-[#13251e]'}">🌅 Matin</button>
-                                <button type="button" onclick="ChiefConsole.setSess('2')" class="flex-1 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${SESS === '2' ? 'bg-[#153b2e] text-white shadow-sm' : 'bg-[#f4f0e6] text-[#13251e]'}">🌇 Après-midi</button>
-                                <button type="button" onclick="ChiefConsole.duplicatePreviousBattue()" class="py-2 px-2.5 rounded-xl text-xs font-extrabold bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1] cursor-pointer">📋 Dupliquer</button>
-                                <button type="button" onclick="toggleMapToolsBar(true);subTabs.territoire='map';go('territoire')" class="py-2 px-2.5 rounded-xl text-xs font-extrabold bg-amber-100 text-[#9a470e] cursor-pointer">🛠️ Carte</button>
-                            </div>
-
-                            <div class="p-2.5 rounded-2xl bg-[#f9f6ef] border border-[#d9d1c1] space-y-2">
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="text-xs font-extrabold text-[#153b2e]">🚦 Contrôle réglementaire avant départ / terrain</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold ${unackedPresent.length === 0 && panelStatusOk ? 'bg-emerald-100 text-[#153b2e]' : 'bg-amber-100 text-[#9a470e]'}">${unackedPresent.length === 0 && panelStatusOk ? '✓ Prêt' : 'À vérifier'}</span>
-                                </div>
-                                <div class="grid grid-cols-3 gap-1.5 text-[11px]">
-                                    <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
-                                        <div class="text-slate-500 font-bold">Non émargés</div>
-                                        <div class="font-extrabold mt-0.5 ${unackedPresent.length ? 'text-[#b91c1c]' : 'text-[#153b2e]'}">${unackedPresent.length} présent(s)</div>
-                                    </div>
-                                    <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
-                                        <div class="text-slate-500 font-bold">Postes libres</div>
-                                        <div class="font-extrabold text-[#13251e] mt-0.5">${freePostsCount} / ${ps.length}</div>
-                                    </div>
-                                    <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
-                                        <div class="text-slate-500 font-bold">Panneaux</div>
-                                        <div class="font-extrabold text-[#13251e] mt-0.5">${obj.signalRetire ? 'Retirés' : (obj.signalPose ? 'Posés' : 'Non noté')}</div>
-                                    </div>
+                                <div class="flex gap-1.5">
+                                    <button type="button" onclick="openAllZonesModal()" class="btn btn-soft text-xs py-1.5 px-2.5">Toutes (${(s.zones || []).length})</button>
+                                    <button type="button" onclick="ChiefConsole.setTab('zones')" class="btn btn-soft text-xs py-1.5 px-2.5">+ Créer zone</button>
                                 </div>
                             </div>
 
-                            <div class="p-2.5 rounded-2xl bg-white/90 border border-[#d9d1c1] space-y-2">
-                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Étape 2 · Territoire &amp; Secteur</div>
+                            ${(s.zones || []).length ? `
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    <div>
-                                        <label class="!mt-0">Zone de la séance (${E(zoneLabel)})</label>
-                                        <div class="flex gap-1.5">
-                                            <select id="c-zone-sel" class="in font-bold flex-1" onchange="ChiefConsole.setZone(this.value)"><option value="">— Choisir une zone —</option>${(s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id).trim() === String(obj.zoneId || '').trim() ? 'selected' : ''}>${E(z.nom)} (${(s.postes || []).filter(p => posteZones(p).map(String).includes(String(z.id))).length} postes)</option>`).join('')}</select>
-                                            <button type="button" onclick="openAllZonesModal()" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">Toutes (${(s.zones || []).length})</button>
-                                        </div>
-                                    </div>
-                                    <div><label class="!mt-0">Secteur / traque</label><input id="c-secteur" class="in" value="${E(obj.secteur || '')}" oninput="ChiefConsole.draftCarnetField('secteur', this.value)" onchange="ChiefConsole.draftCarnetField('secteur', this.value)"></div>
-                                </div>
-                            </div>
-
-                            ${obj.zoneId ? (() => {
-                                const zonePostsAll = (s.postes || []).filter(p => posteZones(p).map(String).includes(String(obj.zoneId)));
-                                const freeZonePosts = zonePostsAll.filter(p => !(obj.as && obj.as[p.id]));
-                                const sortedZonePosts = [...freeZonePosts, ...zonePostsAll.filter(p => Boolean(obj.as && obj.as[p.id]))];
-                                const shownZonePosts = carnetOnlyFreePosts ? freeZonePosts : sortedZonePosts;
-                                const presentList = getPresentHuntersForAssign('');
-                                return `<div class="p-2.5 rounded-2xl bg-[#f4f0e6] border border-[#d9d1c1] space-y-2.5">
-                                    <div class="flex items-center justify-between gap-2 flex-wrap">
-                                        <div>
-                                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Étape 3 · Affectations terrain</div>
-                                            <div class="text-xs font-extrabold text-[#153b2e]">📍 Postes de la zone « ${E(zoneLabel)} » · ${freeZonePosts.length} libre(s) / ${zonePostsAll.length}</div>
-                                        </div>
-                                        <div class="flex items-center gap-1.5">
-                                            <button type="button" onclick="ChiefConsole.toggleCarnetOnlyFreePosts()" class="px-2 py-1 rounded-lg text-[10.5px] font-extrabold cursor-pointer ${carnetOnlyFreePosts ? 'bg-[#153b2e] text-white' : 'bg-white text-[#153b2e] border border-[#d9d1c1]'}">${carnetOnlyFreePosts ? '✓ Libres uniquement' : 'Tous postes'}</button>
-                                            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-[#153b2e] text-[10.5px] font-extrabold">${presentList.length} présent(s)</span>
-                                        </div>
-                                    </div>
-                                    ${!presentList.length ? `<div class="text-[11px] font-bold text-[#b85d19] bg-amber-50 border border-amber-200 rounded-xl p-2">Aucun chasseur n’est encore coché présent aujourd’hui. Cochez les présents dans l’onglet Équipe pour les affecter aux postes.</div>` : ''}
-                                    ${shownZonePosts.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto">
-                                        ${shownZonePosts.map(p => {
-                                            const curHid = (obj.as || {})[p.id] || '';
-                                            const opts = getPresentHuntersForAssign(curHid);
-                                            const isFree = !curHid;
-                                            return `<div class="p-2 rounded-xl bg-white border ${isFree ? 'border-emerald-300' : 'border-[#d9d1c1]'} space-y-1">
-                                                <div class="flex items-center justify-between gap-1">
-                                                    <span class="text-xs font-extrabold text-[#13251e] truncate">${E(p.numero)}${p.nom ? ' · ' + E(p.nom) : ''}</span>
-                                                    <span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded-full ${isFree ? 'bg-emerald-100 text-[#153b2e]' : 'bg-amber-100 text-[#9a470e]'}">${isFree ? 'Disponible' : 'Occupé'}</span>
+                                    ${(s.zones || []).map(z => {
+                                        const isSel = String(z.id).trim() === String(obj.zoneId || '').trim();
+                                        const zPosts = (s.postes || []).filter(p => posteZones(p).map(String).includes(String(z.id)));
+                                        return `<button type="button" onclick="ChiefConsole.setZone('${E(z.id)}')" class="p-3 rounded-2xl text-left border-2 transition cursor-pointer flex items-center justify-between gap-2 ${isSel ? 'bg-emerald-50 border-[#15803d] shadow-sm' : 'bg-white border-[#d9d1c1] hover:border-emerald-400'}">
+                                            <div class="min-w-0">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="w-3 h-3 rounded-full shrink-0" style="background:${E(z.col || '#16a34a')}"></span>
+                                                    <span class="font-display font-extrabold text-sm text-[#13251e] truncate">${E(z.nom)}</span>
                                                 </div>
-                                                <select class="in !py-1 !px-2 text-xs font-bold" onchange="ChiefConsole.assignPost('${E(p.id)}',this.value)">
-                                                    <option value="">— Libre —</option>
-                                                    ${opts.map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))} (${E(h.role || 'Posté')})</option>`).join('')}
-                                                </select>
-                                            </div>`;
-                                        }).join('')}
-                                    </div>` : `<div class="text-xs text-slate-500">${carnetOnlyFreePosts ? 'Tous les postes de cette zone sont déjà affectés.' : 'Aucun poste rattaché à cette zone.'}</div>`}
-                                    <div class="pt-2 border-t border-[#d9d1c1] space-y-1.5">
-                                        <div class="flex items-center justify-between gap-2 flex-wrap">
-                                            <div class="text-xs font-extrabold text-[#1e40af]">🐕 Trackers présents de la zone « ${E(zoneLabel)} » (${activeTrackers.length})</div>
-                                            <span class="text-[11px] font-bold text-slate-600">${partList.length} présent(s) / émargement</span>
-                                        </div>
-                                        <div class="flex items-center justify-between gap-2 flex-wrap">
-                                            <span class="text-[11px] text-slate-600">Placez et gérez les traqueurs directement sur la carte du territoire.</span>
-                                            <button type="button" onclick="ChiefConsole.syncCarnetDraftInputsToSession();subTabs.territoire='map';go('territoire');setTimeout(()=>{if(typeof toggleMapToolsBar==='function')toggleMapToolsBar(true);if(typeof activateMapTool==='function')activateMapTool('tracker');if(typeof focusActiveBattueOnMap==='function')focusActiveBattueOnMap();},120)" class="btn !py-1.5 !px-3 text-xs shrink-0">🗺️ Ajouter un traqueur sur la carte</button>
-                                        </div>
-                                        ${activeTrackers.length ? `<div class="flex flex-wrap gap-1.5 pt-0.5">
-                                            ${activeTrackers.map((tr, tIdx) => {
-                                                const trH = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
-                                                const sameH = activeTrackers.filter(x => String(x.hunterId) === String(tr.hunterId));
-                                                const subTag = tr.label ? ` · ${E(tr.label)}` : (sameH.length > 1 ? ` #${sameH.findIndex(x => String(x.id) === String(tr.id)) + 1}` : '');
-                                                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-extrabold">
-                                                    🐕 ${E(trH ? hn(trH) : 'Traqueur')}${subTag} · ${E(tr.radius || 150)} m
-                                                    <button type="button" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>{if(map)map.setView([${Number(tr.lat)},${Number(tr.lng)}],16);},120)" class="text-sky-700 hover:text-sky-900 font-extrabold cursor-pointer" title="Voir sur la carte">📍</button>
-                                                    <button type="button" onclick="ChiefConsole.removeTrackerFromSession('${E(tr.id)}')" class="text-red-600 hover:text-red-800 font-extrabold cursor-pointer" title="Retirer">✕</button>
-                                                </span>`;
-                                            }).join('')}
-                                        </div>` : '<div class="text-[11px] text-slate-500">Aucun tracker placé sur cette zone pour l’instant.</div>'}
-                                    </div>
-                                </div>`;
-                            })() : ''}
+                                                <div class="text-[11px] font-bold text-slate-600 mt-0.5">${zPosts.length} poste(s) rattaché(s)</div>
+                                            </div>
+                                            <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${isSel ? 'bg-[#15803d] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">${isSel ? '✓ Active' : 'Choisir'}</span>
+                                        </button>`;
+                                    }).join('')}
+                                </div>
+                            ` : `<div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-bold text-[#9a470e]">Aucune zone créée pour cette commune. Cliquez sur « + Créer zone » pour en ajouter une.</div>`}
 
-                            <div class="p-2.5 rounded-2xl bg-white/90 border border-[#d9d1c1] space-y-2.5">
-                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Étape 4 · Mentions réglementaires, Horaires &amp; Consignes</div>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    <div><label class="!mt-0">Chef de battue</label><input id="c-chef" class="in" value="${E(obj.chefBattue || loggedHunterName || '')}" placeholder="Nom du chef de battue"></div>
-                                    <div><label class="!mt-0">Secrétaire / adjoint</label><input id="c-sec" class="in" value="${E(obj.secretaireBattue || '')}" placeholder="Optionnel"></div>
-                                </div>
-                                <div class="grid grid-cols-3 gap-2">
-                                    <div><label class="!mt-0">Début traque</label><input id="c-hdeb" type="time" class="in" value="${E(obj.heureDebutTraque || '')}"></div>
-                                    <div><label class="!mt-0">Fin traque</label><input id="c-hfin" type="time" class="in" value="${E(obj.heureFinTraque || '')}"></div>
-                                    <div><label class="!mt-0">Clôture</label><input id="c-hclot" type="time" class="in" value="${E(obj.heureCloture || '')}"></div>
-                                </div>
-                                <div class="p-2 rounded-xl bg-[#f9f6ef] border border-[#e5dec9] space-y-1.5">
-                                    <div class="text-xs font-extrabold text-[#153b2e]">🚧 Signalisation des accès (« Chasse en cours »)</div>
-                                    <div class="flex flex-wrap gap-4 text-xs font-bold">
-                                        <label class="flex items-center gap-1.5 !m-0 !normal-case cursor-pointer"><input id="c-spose" type="checkbox" ${obj.signalPose ? 'checked' : ''}><span>Panneaux posés</span></label>
-                                        <label class="flex items-center gap-1.5 !m-0 !normal-case cursor-pointer"><input id="c-sret" type="checkbox" ${obj.signalRetire ? 'checked' : ''}><span>Panneaux retirés</span></label>
-                                    </div>
-                                    <input id="c-snotes" class="in text-xs bg-white" value="${E(obj.signalNotes || '')}" placeholder="Chemins / accès balisés...">
-                                </div>
-                                <div><label class="!mt-0">Consigne du jour</label><textarea id="c-cons" rows="2" class="in text-xs">${E(obj.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste')}</textarea></div>
+                            <div class="pt-1">
+                                <label class="!mt-0">Précision secteur / lieu-dit de traque</label>
+                                <input id="c-secteur" class="in font-bold" value="${E(obj.secteur || '')}" placeholder="Ex. Bois Noir / Versant Sud" oninput="ChiefConsole.draftCarnetField('secteur', this.value)" onchange="ChiefConsole.draftCarnetField('secteur', this.value, true)">
+                            </div>
+
+                            <div class="flex justify-end pt-1">
+                                <button type="button" onclick="ChiefConsole.setCarnetSection('terrain')" class="btn text-xs py-2 px-4">Continuer vers Postes &amp; Équipe →</button>
                             </div>
                         </div>
+                    `;
 
-                        <div class="sheet space-y-2" style="border-top:4px solid #e11d48;border-color:#fda4af;background:linear-gradient(180deg,#ffffff 0%,#fff1f2 100%)">
+                    const stepTerrainHtml = `
+                        <div class="sheet space-y-3" style="border-top:4px solid #b85d19">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <button type="button" onclick="ChiefConsole.toggleCarnetEmargement()" class="flex items-center gap-1.5 text-left font-display font-extrabold text-sm text-[#b91c1c] cursor-pointer">
-                                    <span>${carnetEmargementCollapsed ? '▸' : '▾'} ✍️ Émargement &amp; Listing de la journée (${ackCount} / ${partList.length})</span>
-                                </button>
-                                <div class="flex gap-1.5 flex-wrap items-center">
-                                    <button type="button" onclick="ChiefConsole.toggleCarnetEmargement()" class="btn btn-soft text-[11px] py-1 px-2.5 font-extrabold">${carnetEmargementCollapsed ? `Ouvrir (${partList.length})` : 'Réduire'}</button>
-                                    <button type="button" onclick="activateMapTool('tracker');subTabs.territoire='map';go('territoire')" class="btn btn-soft text-[11px] py-1 px-2">+ Tracker</button>
-                                    <button type="button" onclick="ChiefConsole.sendAckRequest()" class="btn btn-accent text-[11px] py-1 px-2">Envoyer aux présents (${presCount})</button>
-                                    <button type="button" onclick="ChiefConsole.ackAllPresent()" class="btn text-[11px] py-1 px-2">Valider tous</button>
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#9a470e]">Étape 2 · Postes &amp; Traqueurs</div>
+                                    <h3 class="font-display font-extrabold text-base text-[#13251e]">🎯 Affectations · ${E(zoneLabel)}</h3>
+                                </div>
+                                <div class="flex gap-1.5 flex-wrap">
+                                    <button type="button" onclick="ChiefConsole.setTab('equipe')" class="btn btn-soft text-xs py-1.5 px-2.5">👥 Présents (${presCount})</button>
+                                    <button type="button" onclick="ChiefConsole.openGuestModal()" class="btn btn-soft text-xs py-1.5 px-2.5">+ Invité</button>
                                 </div>
                             </div>
-                            ${carnetEmargementCollapsed ? `<div class="text-[11px] font-bold text-[#57675f] flex items-center justify-between gap-2 pt-0.5">
-                                <span>Rubrique réduite · ${ackCount} émargé(s) sur ${partList.length} participant(s)</span>
-                                <button type="button" onclick="ChiefConsole.toggleCarnetEmargement()" class="text-[#b91c1c] underline font-extrabold cursor-pointer">Afficher la liste</button>
-                            </div>` : `
-                            <details class="sheet-alt !bg-white/80 text-xs">
+
+                            ${!obj.zoneId ? `
+                                <div class="p-3 rounded-2xl bg-amber-50 border border-amber-300 text-xs font-bold text-[#9a470e] flex items-center justify-between gap-2 flex-wrap">
+                                    <span>⚠️ Sélectionnez d’abord une zone pour filtrer automatiquement ses postes.</span>
+                                    <button type="button" onclick="ChiefConsole.setCarnetSection('zone')" class="btn btn-accent text-xs py-1.5 px-3">Choisir une zone</button>
+                                </div>
+                            ` : `
+                                <div class="flex items-center justify-between gap-2 flex-wrap bg-[#f4f0e6] p-2.5 rounded-2xl border border-[#d9d1c1]">
+                                    <span class="text-xs font-extrabold text-[#153b2e]">📍 ${freeZonePosts.length} poste(s) libre(s) sur ${zonePostsAll.length}</span>
+                                    <button type="button" onclick="ChiefConsole.toggleCarnetOnlyFreePosts()" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer ${carnetOnlyFreePosts ? 'bg-[#153b2e] text-white' : 'bg-white text-[#153b2e] border border-[#d9d1c1]'}">${carnetOnlyFreePosts ? '✓ Libres uniquement' : 'Afficher tous'}</button>
+                                </div>
+                                ${!presentList.length ? `<div class="text-xs font-bold text-[#b85d19] bg-amber-50 border border-amber-200 rounded-xl p-2.5">Aucun chasseur n’est coché présent pour cette séance. Ouvrez « Présents » pour cocher l’équipe.</div>` : ''}
+                                ${shownZonePosts.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-80 overflow-y-auto pr-0.5">
+                                    ${shownZonePosts.map(p => {
+                                        const curHid = (obj.as || {})[p.id] || '';
+                                        const opts = getPresentHuntersForAssign(curHid);
+                                        const isFree = !curHid;
+                                        return `<div class="p-2.5 rounded-2xl bg-white border-2 ${isFree ? 'border-emerald-200' : 'border-amber-300'} space-y-1.5">
+                                            <div class="flex items-center justify-between gap-1">
+                                                <span class="text-xs font-extrabold text-[#13251e] truncate">${E(p.numero)}${p.nom ? ' · ' + E(p.nom) : ''}</span>
+                                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isFree ? 'bg-emerald-100 text-[#153b2e]' : 'bg-amber-100 text-[#9a470e]'}">${isFree ? 'Libre' : 'Posté'}</span>
+                                            </div>
+                                            <select class="in !py-1.5 !px-2 text-xs font-bold" onchange="ChiefConsole.assignPost('${E(p.id)}',this.value)">
+                                                <option value="">— Libre —</option>
+                                                ${opts.map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))} (${E(h.role || 'Posté')})</option>`).join('')}
+                                            </select>
+                                        </div>`;
+                                    }).join('')}
+                                </div>` : `<div class="text-xs text-slate-500 py-2">${carnetOnlyFreePosts ? 'Tous les postes de cette zone sont déjà affectés.' : 'Aucun poste rattaché à cette zone.'}</div>`}
+                            `}
+
+                            <div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <div>
+                                        <div class="text-xs font-extrabold text-[#1e40af]">🐕 Traqueurs sur le terrain (${activeTrackers.length})</div>
+                                        <div class="text-[11px] text-slate-600">L’ajout et le positionnement des traqueurs se font manuellement sur la carte.</div>
+                                    </div>
+                                    <button type="button" onclick="ChiefConsole.syncCarnetDraftInputsToSession();subTabs.territoire='map';go('territoire');setTimeout(()=>{if(typeof toggleMapToolsBar==='function')toggleMapToolsBar(true);if(typeof activateMapTool==='function')activateMapTool('tracker');if(typeof focusActiveBattueOnMap==='function')focusActiveBattueOnMap();},120)" class="btn !py-2 !px-3 text-xs shrink-0">🗺️ Ajouter un traqueur sur la carte</button>
+                                </div>
+                                ${activeTrackers.length ? `<div class="flex flex-wrap gap-1.5 pt-1">
+                                    ${activeTrackers.map(tr => {
+                                        const trH = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
+                                        const sameH = activeTrackers.filter(x => String(x.hunterId) === String(tr.hunterId));
+                                        const subTag = tr.label ? ` · ${E(tr.label)}` : (sameH.length > 1 ? ` #${sameH.findIndex(x => String(x.id) === String(tr.id)) + 1}` : '');
+                                        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-blue-300 text-blue-900 text-[11px] font-extrabold">
+                                            🐕 ${E(trH ? hn(trH) : 'Traqueur')}${subTag} · ${E(tr.radius || 150)} m
+                                            <button type="button" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>{if(map)map.setView([${Number(tr.lat)},${Number(tr.lng)}],16);},120)" class="text-sky-700 hover:text-sky-900 font-extrabold cursor-pointer" title="Voir sur la carte">📍</button>
+                                            <button type="button" onclick="ChiefConsole.removeTrackerFromSession('${E(tr.id)}')" class="text-red-600 hover:text-red-800 font-extrabold cursor-pointer" title="Retirer">✕</button>
+                                        </span>`;
+                                    }).join('')}
+                                </div>` : '<div class="text-[11px] text-slate-500">Aucun traqueur placé sur la carte pour cette séance.</div>'}
+                            </div>
+
+                            <div class="flex items-center justify-between gap-2 pt-1">
+                                <button type="button" onclick="ChiefConsole.setCarnetSection('zone')" class="btn btn-soft text-xs py-2 px-3">← Zone</button>
+                                <button type="button" onclick="ChiefConsole.setCarnetSection('horaires')" class="btn text-xs py-2 px-4">Continuer vers Horaires &amp; Consignes →</button>
+                            </div>
+                        </div>
+                    `;
+
+                    const stepHorairesHtml = `
+                        <div class="sheet space-y-3" style="border-top:4px solid #0f766e">
+                            <div>
+                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#0f766e]">Étape 3 · Sécurité, Horaires &amp; Encadrement</div>
+                                <h3 class="font-display font-extrabold text-base text-[#13251e]">⏰ Horaires, Panneaux &amp; Consignes</h3>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <div>
+                                    <label class="!mt-0">Chef de battue</label>
+                                    <input id="c-chef" class="in font-bold" value="${E(obj.chefBattue || loggedHunterName || '')}" placeholder="Nom du chef de battue" oninput="ChiefConsole.draftCarnetField('chefBattue', this.value)" onchange="ChiefConsole.draftCarnetField('chefBattue', this.value, true)">
+                                </div>
+                                <div>
+                                    <label class="!mt-0">Secrétaire / adjoint</label>
+                                    <input id="c-sec" class="in" value="${E(obj.secretaireBattue || '')}" placeholder="Optionnel" oninput="ChiefConsole.draftCarnetField('secretaireBattue', this.value)" onchange="ChiefConsole.draftCarnetField('secretaireBattue', this.value, true)">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-2">
+                                <div class="p-2 rounded-2xl bg-[#f9f6ef] border border-[#d9d1c1] space-y-1">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span class="text-[10.5px] font-extrabold text-[#13251e]">Début traque</span>
+                                        <button type="button" onclick="ChiefConsole.setCarnetTimeNow('c-hdeb','heureDebutTraque')" class="text-[10px] font-extrabold text-[#15803d] underline cursor-pointer">Maintenant</button>
+                                    </div>
+                                    <input id="c-hdeb" type="time" class="in !py-1.5 !px-2 text-xs font-bold bg-white" value="${E(obj.heureDebutTraque || '')}" oninput="ChiefConsole.draftCarnetField('heureDebutTraque', this.value)" onchange="ChiefConsole.draftCarnetField('heureDebutTraque', this.value, true)">
+                                </div>
+                                <div class="p-2 rounded-2xl bg-[#f9f6ef] border border-[#d9d1c1] space-y-1">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span class="text-[10.5px] font-extrabold text-[#13251e]">Fin traque</span>
+                                        <button type="button" onclick="ChiefConsole.setCarnetTimeNow('c-hfin','heureFinTraque')" class="text-[10px] font-extrabold text-[#15803d] underline cursor-pointer">Maintenant</button>
+                                    </div>
+                                    <input id="c-hfin" type="time" class="in !py-1.5 !px-2 text-xs font-bold bg-white" value="${E(obj.heureFinTraque || '')}" oninput="ChiefConsole.draftCarnetField('heureFinTraque', this.value)" onchange="ChiefConsole.draftCarnetField('heureFinTraque', this.value, true)">
+                                </div>
+                                <div class="p-2 rounded-2xl bg-[#f9f6ef] border border-[#d9d1c1] space-y-1">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span class="text-[10.5px] font-extrabold text-[#13251e]">Clôture</span>
+                                        <button type="button" onclick="ChiefConsole.setCarnetTimeNow('c-hclot','heureCloture')" class="text-[10px] font-extrabold text-[#15803d] underline cursor-pointer">Maintenant</button>
+                                    </div>
+                                    <input id="c-hclot" type="time" class="in !py-1.5 !px-2 text-xs font-bold bg-white" value="${E(obj.heureCloture || '')}" oninput="ChiefConsole.draftCarnetField('heureCloture', this.value)" onchange="ChiefConsole.draftCarnetField('heureCloture', this.value, true)">
+                                </div>
+                            </div>
+
+                            <div class="p-2.5 rounded-2xl bg-[#f9f6ef] border border-[#e5dec9] space-y-2">
+                                <div class="text-xs font-extrabold text-[#153b2e]">🚧 Signalisation des accès (« Chasse en cours »)</div>
+                                <div class="flex flex-wrap gap-4 text-xs font-bold">
+                                    <label class="flex items-center gap-1.5 !m-0 !normal-case cursor-pointer"><input id="c-spose" type="checkbox" ${obj.signalPose ? 'checked' : ''} onchange="ChiefConsole.draftCarnetField('signalPose', this.checked, true);ChiefConsole.render()"><span>Panneaux posés</span></label>
+                                    <label class="flex items-center gap-1.5 !m-0 !normal-case cursor-pointer"><input id="c-sret" type="checkbox" ${obj.signalRetire ? 'checked' : ''} onchange="ChiefConsole.draftCarnetField('signalRetire', this.checked, true);ChiefConsole.render()"><span>Panneaux retirés</span></label>
+                                </div>
+                                <input id="c-snotes" class="in text-xs bg-white" value="${E(obj.signalNotes || '')}" placeholder="Chemins / accès balisés..." oninput="ChiefConsole.draftCarnetField('signalNotes', this.value)" onchange="ChiefConsole.draftCarnetField('signalNotes', this.value, true)">
+                            </div>
+
+                            <div>
+                                <label class="!mt-0">Consignes de sécurité affichées aux chasseurs</label>
+                                <textarea id="c-cons" rows="2" class="in text-xs" oninput="ChiefConsole.draftCarnetField('consignes', this.value)" onchange="ChiefConsole.draftCarnetField('consignes', this.value, true)">${E(obj.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste')}</textarea>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-2 pt-1">
+                                <button type="button" onclick="ChiefConsole.setCarnetSection('terrain')" class="btn btn-soft text-xs py-2 px-3">← Postes</button>
+                                <button type="button" onclick="ChiefConsole.setCarnetSection('emargement')" class="btn text-xs py-2 px-4">Continuer vers Émargement →</button>
+                            </div>
+                        </div>
+                    `;
+
+                    const stepEmargementHtml = `
+                        <div class="sheet space-y-2.5" style="border-top:4px solid #e11d48;background:linear-gradient(180deg,#ffffff 0%,#fff1f2 100%)">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b91c1c]">Étape 4 · Validation &amp; Signatures</div>
+                                    <h3 class="font-display font-extrabold text-base text-[#b91c1c]">✍️ Émargement (${ackCount} / ${partList.length})</h3>
+                                </div>
+                                <div class="flex gap-1.5 flex-wrap items-center">
+                                    <button type="button" onclick="ChiefConsole.sendAckRequest()" class="btn btn-accent text-[11px] py-1.5 px-2.5">Envoyer aux présents (${presCount})</button>
+                                    <button type="button" onclick="ChiefConsole.ackAllPresent()" class="btn text-[11px] py-1.5 px-2.5">Valider tous</button>
+                                </div>
+                            </div>
+                            <details class="sheet-alt !bg-white/90 text-xs">
                                 <summary class="font-extrabold text-[#13251e] cursor-pointer">Règles de sécurité FDC 66 / SDGC (${RULES_66.length} points)</summary>
                                 <ul class="list-disc pl-5 space-y-1 text-xs text-[#13251e] mt-1.5">
                                     ${RULES_66.map(r => `<li>${E(r)}</li>`).join('')}
@@ -15378,112 +15530,70 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     const badgeHtml = isTracker
                                         ? `<span class="px-2 py-0.5 rounded-lg bg-blue-100 text-blue-800 text-[10px] font-extrabold">🐕 Tracker${hunterTrs.length > 1 ? ` ×${hunterTrs.length}` : (trObj && trObj.radius ? ` · ${E(trObj.radius)} m` : '')}</span>`
                                         : `<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-[#153b2e] text-[10px] font-extrabold">🎯 Posté${postObj ? ` · ${E(postObj.numero)}${postObj.nom ? ' (' + E(postObj.nom) + ')' : ''}` : ''}</span>`;
-                                    return `<div class="sheet-alt !bg-white flex items-center justify-between gap-2 text-xs">
+                                    return `<div class="p-2.5 rounded-xl bg-white border ${ack ? 'border-emerald-300' : 'border-rose-200'} flex items-center justify-between gap-2">
                                         <div class="min-w-0">
                                             <div class="flex items-center gap-1.5 flex-wrap">
-                                                <b>${E(hn(h))}</b>
+                                                <span class="font-extrabold text-xs text-[#13251e] truncate">${E(hn(h))}</span>
                                                 ${badgeHtml}
                                             </div>
-                                            <div class="text-[11px] mt-0.5 ${ack ? 'text-[#153b2e] font-extrabold' : 'text-[#b91c1c] font-bold'}">${ack ? `✓ Émargé à ${E(ack.at)}` : (sentAt ? `Envoyé à ${E(sentAt)} · En attente` : 'En attente d’émargement')}</div>
+                                            <div class="text-[11px] font-semibold mt-0.5 ${ack ? 'text-[#153b2e]' : 'text-slate-500'}">
+                                                ${ack ? `✓ Émargé à ${E(ack.at)} (${E(ack.by || 'Chasseur')})` : (sentAt ? `📩 Envoyé à ${E(sentAt)} — En attente` : 'En attente d’émargement')}
+                                            </div>
                                         </div>
-                                        <div class="flex items-center gap-1.5 shrink-0">
-                                            <button type="button" onclick="openKillModal('${E(postObj ? postObj.id : '')}','${E(h.id)}',false,false)" class="btn btn-accent text-[11px] py-1 px-2 shrink-0" title="Déclarer un prélèvement pour ${E(hn(h))}${postObj ? ' (' + E(postObj.numero) + ')' : ''}">+ 🎯</button>
-                                            <button type="button" onclick="ChiefConsole.toggleAck('${E(h.id)}')" class="btn ${ack ? '' : 'btn-soft'} text-[11px] py-1 px-2.5 shrink-0">${ack ? '✓ Émargé' : 'Valider'}</button>
-                                            <button type="button" onclick="ChiefConsole.setHunterAbsent('${E(h.id)}')" class="btn btn-danger text-[11px] py-1 px-2 shrink-0" title="Retirer ${E(hn(h))} des présents et le marquer absent">✕</button>
-                                        </div>
+                                        <button type="button" onclick="ChiefConsole.toggleAck('${E(h.id)}')" class="btn text-xs py-1.5 px-3 shrink-0 ${ack ? 'btn-soft' : 'btn-accent'}">${ack ? 'Annuler' : 'Émarger'}</button>
                                     </div>`;
-                                }).join('') : '<div class="text-xs text-slate-400">Aucun participant présent ou posté sur cette séance.</div>'}
-                            </div>`}
+                                }).join('') : '<div class="text-xs text-slate-500 py-2">Cochez les présents dans l’onglet Équipe pour préparer la feuille d’émargement.</div>'}
+                            </div>
                         </div>
+                    `;
 
-                        <div class="sheet space-y-2" style="border-top:4px solid #2563eb;border-color:#93c5fd;background:linear-gradient(180deg,#ffffff 0%,#eff6ff 100%)">
+                    const activeCarnetStepHtml = carnetSection === 'terrain'
+                        ? stepTerrainHtml
+                        : (carnetSection === 'horaires'
+                            ? stepHorairesHtml
+                            : (carnetSection === 'emargement' ? stepEmargementHtml : stepZoneHtml));
+
+                    body = `
+                        <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e;background:linear-gradient(180deg,#ffffff 0%,#f5faf7 100%)">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <div>
-                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#b85d19]">Contrôle &amp; Validation rapide</div>
-                                    <div class="font-display font-extrabold text-sm text-[#13251e]">🎯 Prélèvements de la séance (${dayKills.length})</div>
-                                </div>
-                                <div class="flex items-center gap-1.5">
-                                    ${dayKills.some(k => !k.validated) ? `<button type="button" onclick="validateAllSessionKills()" class="btn text-xs py-1 px-2.5">✓ Tout valider</button>` : ''}
-                                    <button type="button" onclick="openKillModal()" class="btn btn-accent text-xs py-1 px-2.5">+ Prélèvement</button>
+                                ${syncBadgeHtml}
+                                <div class="flex gap-1.5 flex-wrap">
+                                    <button type="button" onclick="ChiefConsole.startNewFreshBattueSession()" class="btn btn-soft text-[11px] py-1 px-2.5" title="Démarrer une nouvelle chasse vierge sur ce créneau">🆕 Nouvelle chasse</button>
+                                    <button type="button" onclick="ChiefConsole.duplicatePreviousBattue()" class="btn btn-soft text-[11px] py-1 px-2.5">📋 Dupliquer</button>
+                                    <button type="button" onclick="ChiefConsole.saveCarnet()" class="btn text-[11px] py-1 px-2.5">💾 Enregistrer</button>
+                                    <button type="button" onclick="ChiefConsole.closeBattueSessionNow()" class="btn btn-accent text-[11px] py-1 px-2.5">🔒 Clôturer</button>
                                 </div>
                             </div>
-                            ${dayKills.length ? dayKills.map(k => {
-                                const isVal = Boolean(k.validated);
-                                const needsRing = k.sp !== 'Sanglier' && !String(k.br || '').trim();
-                                return `<div class="sheet-alt text-xs flex items-center justify-between gap-2 ${isVal ? '!bg-emerald-50/60 !border-emerald-200' : '!bg-amber-50/70 !border-amber-300'}">
-                                    <div class="min-w-0 flex-1 space-y-0.5">
-                                        <div class="flex items-center gap-1.5 flex-wrap">
-                                            <b>${E(k.sp)}</b>${k.code ? ` <span class="font-bold text-[#235946]">(${E(k.code)})</span>` : ''}
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isVal ? 'bg-emerald-100 text-[#153b2e]' : 'bg-amber-200 text-[#7c2d12]'}">${isVal ? `✓ Validé${k.validatedAt ? ' · ' + E(k.validatedAt) : ''}` : '⏳ À vérifier'}</span>
-                                            ${needsRing ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-[#b91c1c] text-[10px] font-extrabold">⚠️ N° bague manquant</span>` : ''}
-                                        </div>
-                                        <div class="text-[11px] text-slate-700">
-                                            ${k.sp === 'Sanglier' ? 'Hors bague' : `${k.src == 'O' ? '🌲 ONF' : '🏷️ ACCA'}${k.br ? ` · Bague <b>n°${E(k.br)}</b>` : ''}`}
-                                            ${k.w ? ` · <b>${E(k.w)} kg</b>` : ''}${k.tireur ? ` · Tireur : <b>${E(k.tireur)}</b>` : ''}${k.poste ? ` · Poste : <b>${E(k.poste)}</b>` : ''}
-                                        </div>
-                                    </div>
-                                    <div class="flex items-center gap-1 shrink-0">
-                                        <button type="button" onclick="toggleKillValidation('${E(k.id)}')" class="btn ${isVal ? 'btn-soft' : ''} !py-1 !px-2 !text-[11px]" title="Valider / Contrôler ce prélèvement">${isVal ? '✓ OK' : '✓ Valider'}</button>
-                                        <button type="button" onclick="openEditKillModal('${E(k.id)}')" class="btn btn-soft !py-1 !px-2 !text-[11px]" title="Contrôler / Modifier bague &amp; poids">✏️</button>
-                                        <button type="button" onclick="deleteKill('${E(k.id)}')" class="btn btn-danger !py-1 !px-2 !text-[11px]" title="Supprimer">🗑️</button>
-                                    </div>
-                                </div>`;
-                            }).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement sur cette séance.</div>'}
-                        </div>
 
-                        <div class="sheet space-y-2" style="border-top:4px solid #7c3aed;border-color:#c4b5fd;background:linear-gradient(180deg,#ffffff 0%,#f5f3ff 100%)">
-                            <div class="flex items-center justify-between gap-2">
-                                <div>
-                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Communication terrain</div>
-                                    <div class="font-display font-extrabold text-sm text-[#13251e]">📣 Diffusion ciblée de messages</div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button type="button" onclick="ChiefConsole.setSess('1')" class="py-2 rounded-xl text-xs font-extrabold cursor-pointer ${SESS === '1' ? 'bg-[#153b2e] text-white shadow-sm' : 'bg-[#f4f0e6] text-[#13251e]'}">🌅 Séance Matin</button>
+                                <button type="button" onclick="ChiefConsole.setSess('2')" class="py-2 rounded-xl text-xs font-extrabold cursor-pointer ${SESS === '2' ? 'bg-[#153b2e] text-white shadow-sm' : 'bg-[#f4f0e6] text-[#13251e]'}">🌇 Séance Après-midi</button>
+                            </div>
+
+                            <div class="grid grid-cols-4 gap-1 text-[11px] font-extrabold bg-[#f4f0e6] p-1 rounded-2xl border border-[#d9d1c1]">
+                                <button type="button" onclick="ChiefConsole.setCarnetSection('zone')" class="py-2 px-1 rounded-xl cursor-pointer text-center ${carnetSection === 'zone' ? 'bg-white text-[#153b2e] shadow-sm' : 'text-slate-600'}">1. Zone${obj.zoneId ? ' ✓' : ''}</button>
+                                <button type="button" onclick="ChiefConsole.setCarnetSection('terrain')" class="py-2 px-1 rounded-xl cursor-pointer text-center ${carnetSection === 'terrain' ? 'bg-white text-[#153b2e] shadow-sm' : 'text-slate-600'}">2. Postes (${occCount})</button>
+                                <button type="button" onclick="ChiefConsole.setCarnetSection('horaires')" class="py-2 px-1 rounded-xl cursor-pointer text-center ${carnetSection === 'horaires' ? 'bg-white text-[#153b2e] shadow-sm' : 'text-slate-600'}">3. Horaires</button>
+                                <button type="button" onclick="ChiefConsole.setCarnetSection('emargement')" class="py-2 px-1 rounded-xl cursor-pointer text-center ${carnetSection === 'emargement' ? 'bg-white text-[#153b2e] shadow-sm' : 'text-slate-600'}">4. Émarger (${ackCount}/${partList.length})</button>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+                                <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
+                                    <div class="text-slate-500 font-bold">Zone active</div>
+                                    <div class="font-extrabold text-[#153b2e] truncate mt-0.5">${E(zoneLabel)}</div>
                                 </div>
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
-                                <select id="c-msg-target" class="in !py-1.5 !px-2 text-xs font-bold" onchange="$('c-msg-hunter-wrap').classList.toggle('hidden', this.value !== 'one')">
-                                    <option value="all">📢 Tous les chasseurs</option>
-                                    <option value="presents">✅ Présents du jour uniquement (${presCount})</option>
-                                    <option value="postes">🎯 Postés uniquement</option>
-                                    <option value="traqueurs">🐕 Traqueurs uniquement</option>
-                                    <option value="one">👤 Un chasseur précis...</option>
-                                </select>
-                                <div id="c-msg-hunter-wrap" class="hidden">
-                                    <select id="c-msg-hunter" class="in !py-1.5 !px-2 text-xs font-bold">
-                                        <option value="">— Choisir un chasseur —</option>
-                                        ${(s.hunters || []).filter(Boolean).map(h => `<option value="${E(h.id)}">${E(hn(h))}</option>`).join('')}
-                                    </select>
+                                <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
+                                    <div class="text-slate-500 font-bold">Postes libres</div>
+                                    <div class="font-extrabold text-[#13251e] mt-0.5">${freePostsCount} / ${ps.length}</div>
                                 </div>
-                            </div>
-                            <div class="flex gap-1.5">
-                                <input id="c-msg-text" class="in !py-1.5 !px-2.5 text-xs flex-1" placeholder="Ex. Fin de traque dans 10 min, déchargez les armes...">
-                                <button type="button" onclick="sendTargetedChiefMessage()" class="btn btn-accent text-xs py-1.5 px-3 shrink-0">Envoyer</button>
-                            </div>
-                            <div class="flex flex-wrap gap-1.5">
-                                <button type="button" onclick="if($('c-msg-text'))$('c-msg-text').value='🔔 Début de traque : armes chargées au poste uniquement, vigilance 30°.'" class="px-2 py-1 rounded-lg bg-[#f4f0e6] text-[10.5px] font-bold text-[#13251e] cursor-pointer">🔔 Début traque</button>
-                                <button type="button" onclick="if($('c-msg-text'))$('c-msg-text').value='🛑 Fin de traque : déchargez immédiatement vos armes.'" class="px-2 py-1 rounded-lg bg-[#f4f0e6] text-[10.5px] font-bold text-[#13251e] cursor-pointer">🛑 Fin traque</button>
-                                <button type="button" onclick="if($('c-msg-text'))$('c-msg-text').value='🐕 Recherche au sang en cours : restez postés et silencieux jusqu’au signal.'" class="px-2 py-1 rounded-lg bg-[#f4f0e6] text-[10.5px] font-bold text-[#13251e] cursor-pointer">🐕 Recherche au sang</button>
+                                <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
+                                    <div class="text-slate-500 font-bold">Panneaux</div>
+                                    <div class="font-extrabold mt-0.5 ${panelStatusOk ? 'text-[#153b2e]' : 'text-[#b91c1c]'}">${obj.signalRetire ? 'Retirés' : (obj.signalPose ? 'Posés' : 'À noter')}</div>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="sheet space-y-2">
-                            <div class="font-display font-extrabold text-sm text-[#13251e]">Journal incidents, blessures &amp; recherches au sang (${(obj.incidents || []).length})</div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <select id="c-inctype" class="in text-xs">
-                                    <option>Animal blessé / Recherche au sang</option>
-                                    <option>Tir manqué / Vérification sécurité</option>
-                                    <option>Rencontre promeneur / VTT / Troupeau</option>
-                                    <option>Incident matériel ou santé</option>
-                                </select>
-                                <input id="c-incact" class="in text-xs" placeholder="Mesure prise / suite donnée...">
-                            </div>
-                            <div class="flex gap-2">
-                                <input id="c-incdet" class="in text-xs flex-1" placeholder="Détail de l’incident, secteur, poste...">
-                                <button type="button" onclick="ChiefConsole.addIncident()" class="btn text-xs shrink-0">Ajouter</button>
-                            </div>
-                            ${(obj.incidents || []).map(inc => `<div class="sheet-alt text-xs flex items-start justify-between gap-2">
-                                <div><b>[${E(inc.time)}] ${E(inc.type)}</b> — ${E(inc.detail)}${inc.action ? ` (${E(inc.action)})` : ''}</div>
-                                <button type="button" onclick="ChiefConsole.delIncident('${E(inc.id)}')" class="text-[#b91c1c] font-bold">✕</button>
-                            </div>`).join('')}
-                        </div>
+                        ${activeCarnetStepHtml}
                     `;
 
                     const hasSessionActivity = (d, sn) => {
@@ -15514,30 +15624,23 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         const isExpanded = histoExpandedKey === key;
                         const info = getSessionSummaryDetails(d, sn);
 
-                        return `<div class="sheet-alt !p-2.5 text-[11px] space-y-2 ${active ? '' : 'opacity-65'}">
-                            <div class="flex items-start justify-between gap-1.5">
-                                <button type="button" onclick="ChiefConsole.toggleHistoSummary('${E(d)}','${E(sn)}')" class="flex-1 text-left cursor-pointer min-w-0">
-                                    <div class="flex items-center justify-between gap-1">
-                                        <span class="font-extrabold text-[#153b2e]">${E(lbl)}</span>
-                                        <span class="font-bold text-slate-600 truncate">${E(zName)}</span>
-                                    </div>
-                                    <div class="text-slate-600 mt-0.5">
-                                        Postes : <b>${postsCount}</b> · Traqueurs : <b>${trCount}</b> · Tirs : <b>${kCount}</b>${kList.filter(k => k && k.photo).length ? ` · <span class="text-[#9a470e] font-extrabold">📷 ${kList.filter(k => k && k.photo).length} photo(s)</span>` : ''}
-                                    </div>
-                                    <div class="text-[10px] font-bold text-[#235946] mt-0.5">${isExpanded ? '▲ Masquer le résumé' : '▼ Aperçu &amp; résumé'}</div>
-                                </button>
-                                <div class="flex items-center gap-1 shrink-0">
-                                    <button type="button" onclick="event.stopPropagation();openEditHistoSessionModal('${E(d)}','${E(sn)}')" class="btn btn-soft text-[10px] py-1 px-2">✏️ Modif.</button>
-                                    <button type="button" onclick="ChiefConsole.deleteHistoSession('${E(d)}','${E(sn)}',event)" class="btn btn-danger text-[10px] py-1 px-2">🗑️ Suppr.</button>
-                                </div>
+                        return `<div class="sheet-alt !p-2.5 text-xs space-y-1.5 ${active ? 'bg-white border-emerald-200' : 'opacity-70'}">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-extrabold text-[#13251e]">${lbl}</span>
+                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${active ? 'bg-emerald-100 text-[#153b2e]' : 'bg-slate-100 text-slate-500'}">${active ? 'Renseignée' : 'Vide'}</span>
                             </div>
-
+                            <div class="text-[11px] text-slate-600">Zone : <b>${E(zName)}</b></div>
+                            <div class="text-[11px] font-bold text-[#235946]">${postsCount} posté(s) · ${trCount} tracker(s) · ${kCount} prélèvement(s)</div>
+                            <div class="flex gap-1.5 pt-0.5 flex-wrap">
+                                <button type="button" onclick="D='${E(d)}';SESS='${sn}';window._manualSessionOverride=true;ChiefConsole.setTab('carnet')" class="btn btn-soft text-[11px] py-1 px-2">Ouvrir</button>
+                                ${active ? `<button type="button" onclick="ChiefConsole.toggleHistoSummary('${E(d)}','${sn}')" class="btn btn-soft text-[11px] py-1 px-2">${isExpanded ? 'Masquer' : 'Résumé'}</button>` : ''}
+                                ${active ? `<button type="button" onclick="ChiefConsole.deleteHistoSession('${E(d)}','${sn}')" class="btn btn-danger text-[11px] py-1 px-2">Suppr.</button>` : ''}
+                            </div>
                             ${isExpanded ? `
-                                <div class="p-2 rounded-xl bg-white border border-[#d9d1c1] space-y-1 text-[11px] text-[#13251e]">
-                                    <div class="font-extrabold text-[#153b2e]">📋 Résumé ${E(lbl)} · ${fd(d)}</div>
-                                    <div><b>Zone / Secteur :</b> ${E(info.zName)}</div>
-                                    ${info.chef ? `<div><b>Chef de battue :</b> ${E(info.chef)}</div>` : ''}
-                                    ${(info.hDeb || info.hFin) ? `<div><b>Horaires :</b> ${E(info.hDeb || '--:--')} → ${E(info.hFin || '--:--')}</div>` : ''}
+                                <div class="mt-2 pt-2 border-t border-dashed border-[#d9d1c1] space-y-1.5 text-[11px] text-[#13251e] bg-[#f9f6ef] p-2 rounded-xl">
+                                    <div><b>Chef :</b> ${E(info.chef)} · <b>Secrétaire :</b> ${E(info.secretaire)}</div>
+                                    <div><b>Horaires :</b> Début ${E(info.debut)} · Fin ${E(info.fin)} · Clôture ${E(info.cloture)}</div>
+                                    <div><b>Émargements :</b> ${info.ackCount} / ${info.partCount} · <b>Signalisation :</b> ${info.signalPose ? 'Posée' : 'Non'} / ${info.signalRetire ? 'Retirée' : 'Non'}</div>
                                     <div><b>Postes affectés (${info.postsAssigned.length}) :</b> ${info.postsAssigned.length ? E(info.postsAssigned.join(', ')) : 'Aucun'}</div>
                                     <div><b>Traqueurs (${info.trackerNames.length}) :</b> ${info.trackerNames.length ? E(info.trackerNames.join(', ')) : 'Aucun'}</div>
                                     ${renderChiefSessionKillsHtml(info.killsList)}
@@ -15565,7 +15668,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                             <span class="text-[11px] text-slate-500 ml-1">(${getHuntDayInfo(d).dayName})</span>
                                         </div>
                                         <div class="flex items-center gap-1.5">
-                                            <button type="button" onclick="D='${E(d)}';syncSessionForDate(D);ChiefConsole.setTab('carnet')" class="btn btn-soft text-[11px] py-1 px-2.5">✏️ Ouvrir</button>
+                                            <button type="button" onclick="D='${E(d)}';syncSessionForDate(D);window._manualSessionOverride=true;ChiefConsole.setTab('carnet')" class="btn btn-soft text-[11px] py-1 px-2.5">✏️ Ouvrir</button>
                                             <button type="button" onclick="if(confirm('Supprimer toute la battue du ${fd(d)} ?')){delete s.battues['${E(d)}'];if(typeof snapshotCurrentCommuneToVault==='function')snapshotCurrentCommuneToVault();saveState();syncMapLayers();ChiefConsole.render();}" class="btn btn-danger text-[11px] py-1 px-2.5">🗑️ Jour</button>
                                         </div>
                                     </div>
@@ -16594,7 +16697,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v189 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v190 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -17242,6 +17345,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
 return {
                 toggleExpandTeamHunter,
+                setCarnetSection,
+                startNewFreshBattueSession,
+                setCarnetTimeNow,
                 duplicatePreviousBattue,
                 closeBattueSessionNow,
                 syncCarnetDraftInputsToSession, addZoneTrackerFromPresent, removeTrackerFromSession,
@@ -18206,7 +18312,11 @@ return {
                         </div>
                         <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
                             <div class="text-[10px] font-bold text-slate-500 uppercase">📋 Chef de battue</div>
-                            <div class="font-extrabold text-[#13251e] truncate mt-0.5">${E(chefNameFull)}</div>
+                            <div class="font-extrabold text-[#13251e] truncate mt-0.5">${E(chefNameFull)}${secLabelDisplay ? ` · Adj : ${E(secLabelDisplay)}` : ''}</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-white border border-[#d9d1c1] col-span-2">
+                            <div class="text-[10px] font-bold text-slate-500 uppercase">🚧 Signalisation terrain</div>
+                            <div class="font-extrabold text-[#13251e] mt-0.5">${E(panLabel)}${sigNotesDisplay ? ` — ${E(sigNotesDisplay)}` : ''}</div>
                         </div>
                     </div>
                     ${horairesParts.length ? `<div class="px-2.5 py-1.5 rounded-xl bg-[#f4f0e6]/80 border border-[#d9d1c1] text-[11px] text-[#13251e]">
@@ -19446,7 +19556,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v189 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v190 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
