@@ -966,7 +966,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.192';
+        const APP_BUILD_VERSION = '2026.12.16.194';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -14868,7 +14868,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     presentByDate: { [D]: true }
                 });
                 closeModal();
-                saveState();
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['hunters']);
+                saveState({ immediate: true });
+                renderAll();
                 render();
             }
 
@@ -14947,116 +14950,90 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
 
             function togglePresence(hid) {
-                const key = String(hid);
-                const idx = (s.hunters || []).findIndex(h => String(h.id) === key);
-                if (idx === -1) return;
-                const cur = isHunterPresentForDate(s.hunters[idx], D, SESS);
-                const nextPres = !cur;
-                const prev = (s.hunters[idx].presentByDate && typeof s.hunters[idx].presentByDate === 'object') ? s.hunters[idx].presentByDate : {};
-                const prevSess = (s.hunters[idx].presentBySession && typeof s.hunters[idx].presentBySession === 'object') ? s.hunters[idx].presentBySession : {};
-                const prevAbs = (s.hunters[idx].absentByDate && typeof s.hunters[idx].absentByDate === 'object') ? s.hunters[idx].absentByDate : {};
-                const nextPresentByDate = { ...prev, [D]: nextPres };
-                const nextPresentBySession = { ...prevSess, [`${D}_${SESS}`]: nextPres };
-                const nextAbsentByDate = { ...prevAbs };
-                if (!nextPres) {
-                    nextAbsentByDate[D] = true;
-                } else {
-                    delete nextAbsentByDate[D];
-                }
-                s.hunters[idx] = {
-                    ...s.hunters[idx],
-                    present: nextPres,
-                    presentByDate: nextPresentByDate,
-                    presentBySession: nextPresentBySession,
-                    absentByDate: nextAbsentByDate,
-                    _presenceUpdatedAt: Date.now()
-                };
                 const obj = sess();
-                if (!obj.consignesAck || typeof obj.consignesAck !== 'object') obj.consignesAck = {};
-                if (!obj.consignesSent || typeof obj.consignesSent !== 'object') obj.consignesSent = {};
+                const key = String(hid);
+                const nextPres = !isHunterPresentForDate({ id: key }, D, SESS);
+                const h = (s.hunters || []).find(x => String(x.id) === key);
+                const nowP = Date.now();
+                if (h) {
+                    if (!h.presentByDate || typeof h.presentByDate !== 'object') h.presentByDate = {};
+                    h.presentByDate[D] = nextPres;
+                    if (!h.presentBySession || typeof h.presentBySession !== 'object') h.presentBySession = {};
+                    h.presentBySession[`${D}_${SESS}`] = nextPres;
+                    if (D === toIsoLocal(new Date())) h.present = nextPres;
+                    h._presenceUpdatedAt = nowP;
+                }
                 if (!nextPres) {
-                    for (const k in obj.as) if (String(obj.as[k]) === key) delete obj.as[k];
+                    for (const pid in obj.as) {
+                        if (String(obj.as[pid]) === key) delete obj.as[pid];
+                    }
+                    obj.trackers = (obj.trackers || []).filter(tr => String(tr.hunterId) !== key);
                     delete obj.consignesAck[key];
                     delete obj.consignesSent[key];
                 } else {
                     const at = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
                     obj.consignesSent[key] = obj.consignesSent[key] || at;
                 }
-                updatePresenceDomFast(key, nextPres);
-                pushSharedChiefSliceNow(['hunters', 'battues']);
-                saveState({ immediate: true });
+                bannerMsg = 'Présence mise à jour en brouillon (cliquez sur « 💾 Enregistrer » pour diffuser).';
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 render();
             }
 
             function setHunterAbsent(hid) {
                 const key = String(hid);
-                const idx = (s.hunters || []).findIndex(h => String(h.id) === key);
-                if (idx === -1) return;
-                const prev = (s.hunters[idx].presentByDate && typeof s.hunters[idx].presentByDate === 'object') ? s.hunters[idx].presentByDate : {};
-                const prevSess = (s.hunters[idx].presentBySession && typeof s.hunters[idx].presentBySession === 'object') ? s.hunters[idx].presentBySession : {};
-                const prevAbs = (s.hunters[idx].absentByDate && typeof s.hunters[idx].absentByDate === 'object') ? s.hunters[idx].absentByDate : {};
-                s.hunters[idx] = {
-                    ...s.hunters[idx],
-                    present: false,
-                    presentByDate: { ...prev, [D]: false },
-                    presentBySession: { ...prevSess, [`${D}_${SESS}`]: false },
-                    absentByDate: { ...prevAbs, [D]: true },
-                    _presenceUpdatedAt: Date.now()
-                };
                 const obj = sess();
-                if (!obj.consignesAck || typeof obj.consignesAck !== 'object') obj.consignesAck = {};
-                if (!obj.consignesSent || typeof obj.consignesSent !== 'object') obj.consignesSent = {};
-                if (!Array.isArray(obj.trackers)) obj.trackers = [];
-                for (const k in obj.as) if (String(obj.as[k]) === key) delete obj.as[k];
-                obj.trackers = obj.trackers.filter(tr => String(tr.hunterId) !== key);
+                const h = (s.hunters || []).find(x => String(x.id) === key);
+                const nowA = Date.now();
+                if (h) {
+                    if (!h.presentByDate || typeof h.presentByDate !== 'object') h.presentByDate = {};
+                    h.presentByDate[D] = false;
+                    if (!h.presentBySession || typeof h.presentBySession !== 'object') h.presentBySession = {};
+                    h.presentBySession[`${D}_${SESS}`] = false;
+                    if (D === toIsoLocal(new Date())) h.present = false;
+                    h._presenceUpdatedAt = nowA;
+                }
+                for (const pid in obj.as) {
+                    if (String(obj.as[pid]) === key) delete obj.as[pid];
+                }
+                obj.trackers = (obj.trackers || []).filter(tr => String(tr.hunterId) !== key);
                 delete obj.consignesAck[key];
                 delete obj.consignesSent[key];
-                updatePresenceDomFast(key, false);
-                pushSharedChiefSliceNow(['hunters', 'battues']);
-                saveState({ immediate: true });
+                bannerMsg = 'Absent noté en brouillon (cliquez sur « 💾 Enregistrer » pour diffuser).';
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 render();
             }
 
             function setAllPresence(val) {
                 const obj = sess();
-                if (!obj.consignesAck || typeof obj.consignesAck !== 'object') obj.consignesAck = {};
-                if (!obj.consignesSent || typeof obj.consignesSent !== 'object') obj.consignesSent = {};
                 const at = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-                const boolVal = Boolean(val);
+                const nowAll = Date.now();
                 (s.hunters || []).forEach(h => {
-                    const prev = (h.presentByDate && typeof h.presentByDate === 'object') ? h.presentByDate : {};
-                    const prevSess = (h.presentBySession && typeof h.presentBySession === 'object') ? h.presentBySession : {};
-                    const prevAbs = (h.absentByDate && typeof h.absentByDate === 'object') ? h.absentByDate : {};
-                    const nextAbs = { ...prevAbs };
-                    if (!boolVal) nextAbs[D] = true;
-                    else delete nextAbs[D];
-                    h.present = boolVal;
-                    h.presentByDate = { ...prev, [D]: boolVal };
-                    h.presentBySession = { ...prevSess, [`${D}_${SESS}`]: boolVal };
-                    h.absentByDate = nextAbs;
-                    h._presenceUpdatedAt = Date.now();
-                    if (!boolVal) {
-                        for (const k in obj.as) if (String(obj.as[k]) === String(h.id)) delete obj.as[k];
-                        delete obj.consignesAck[h.id];
-                        delete obj.consignesSent[h.id];
+                    if (!h || !h.id) return;
+                    const key = String(h.id);
+                    if (!h.presentByDate || typeof h.presentByDate !== 'object') h.presentByDate = {};
+                    h.presentByDate[D] = Boolean(val);
+                    if (!h.presentBySession || typeof h.presentBySession !== 'object') h.presentBySession = {};
+                    h.presentBySession[`${D}_${SESS}`] = Boolean(val);
+                    if (D === toIsoLocal(new Date())) h.present = Boolean(val);
+                    h._presenceUpdatedAt = nowAll;
+                    if (!val) {
+                        for (const pid in obj.as) {
+                            if (String(obj.as[pid]) === key) delete obj.as[pid];
+                        }
+                        delete obj.consignesAck[key];
+                        delete obj.consignesSent[key];
                     } else {
-                        obj.consignesSent[h.id] = obj.consignesSent[h.id] || at;
+                        obj.consignesSent[key] = obj.consignesSent[key] || at;
                     }
                 });
-                document.querySelectorAll('[data-pres-btn]').forEach(btnEl => {
-                    btnEl.classList.toggle('btn-soft', !boolVal);
-                    btnEl.textContent = boolVal ? '✓ Présent' : 'Absent';
-                });
-                const cntEl = $('c-team-pres-count');
-                if (cntEl) {
-                    const totalPres = (s.hunters || []).filter(h => isHunterPresentForDate(h, D, SESS)).length;
-                    cntEl.textContent = `${totalPres} / ${(s.hunters || []).length} présent(s)`;
-                }
-                pushSharedChiefSliceNow(['hunters', 'battues']);
-                saveState({ immediate: true });
+                if (!val) obj.trackers = [];
+                bannerMsg = 'Présences groupées mises à jour en brouillon (cliquez sur « 💾 Enregistrer » pour diffuser).';
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 render();
             }
-
 
             function sessionHasRealActivity(d, sn) {
                 const sd = getSessionData(d, sn);
@@ -15464,13 +15441,25 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 </div>` : `<div class="text-xs text-slate-500 py-2">${carnetOnlyFreePosts ? 'Tous les postes sont affectés.' : 'Aucun poste rattaché à cette zone.'}</div>`}
                             `}
 
-                            <div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2">
+                            <div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2.5">
                                 <div class="flex items-center justify-between gap-2 flex-wrap">
                                     <div>
-                                        <div class="text-xs font-extrabold text-[#1e40af]">🐕 Traqueurs sur la carte (${activeTrackers.length})</div>
-                                        <div class="text-[11px] text-slate-600">Placement manuel directement sur la carte.</div>
+                                        <div class="text-xs font-extrabold text-[#1e40af]">🐕 Trackers du brouillon (${activeTrackers.length})</div>
+                                        <div class="text-[11px] text-slate-600">Ajoutez un 1er ou 2e tracker avec un nom distinct, puis cliquez sur « 💾 Enregistrer ».</div>
                                     </div>
-                                    <button type="button" onclick="ChiefConsole.syncCarnetDraftInputsToSession();subTabs.territoire='map';go('territoire');setTimeout(()=>{if(typeof toggleMapToolsBar==='function')toggleMapToolsBar(true);if(typeof activateMapTool==='function')activateMapTool('tracker');if(typeof focusActiveBattueOnMap==='function')focusActiveBattueOnMap();},120)" class="btn !py-2 !px-3 text-xs shrink-0">🗺️ Placer un traqueur</button>
+                                    <button type="button" onclick="ChiefConsole.syncCarnetDraftInputsToSession();subTabs.territoire='map';go('territoire');setTimeout(()=>{if(typeof toggleMapToolsBar==='function')toggleMapToolsBar(true);if(typeof activateMapTool==='function')activateMapTool('tracker');if(typeof focusActiveBattueOnMap==='function')focusActiveBattueOnMap();},120)" class="btn btn-soft !py-1.5 !px-2.5 text-[11px] shrink-0">🗺️ Carte</button>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <select id="c-zone-tracker-sel" class="in !py-1.5 !px-2 text-xs font-bold bg-white">
+                                        <option value="">— Chasseur / Traqueur —</option>
+                                        ${presentList.map(h => `<option value="${E(h.id)}">${E(hn(h))}${h.role ? ' (' + E(h.role) + ')' : ''}</option>`).join('')}
+                                    </select>
+                                    <input id="c-zone-tracker-lbl" class="in !py-1.5 !px-2 text-xs font-bold bg-white" placeholder="Nom du tracker (ex. Chien 2 / Nord)">
+                                    <input id="c-zone-tracker-rad" type="number" min="20" max="2000" step="10" class="in !py-1.5 !px-2 text-xs font-bold bg-white" value="150" placeholder="Rayon (m)">
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button type="button" onclick="ChiefConsole.addZoneTrackerFromPresent()" class="btn text-xs py-1.5 px-3">+ Ajouter au brouillon</button>
+                                    <button type="button" onclick="ChiefConsole.addSecondNamedTrackerInDraft()" class="btn btn-soft text-xs py-1.5 px-3">+ Second tracker nommé</button>
                                 </div>
                                 ${activeTrackers.length ? `<div class="flex flex-wrap gap-1.5 pt-1">
                                     ${activeTrackers.map(tr => {
@@ -15479,11 +15468,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                         const subTag = tr.label ? ` · ${E(tr.label)}` : (sameH.length > 1 ? ` #${sameH.findIndex(x => String(x.id) === String(tr.id)) + 1}` : '');
                                         return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-blue-300 text-blue-900 text-[11px] font-extrabold">
                                             🐕 ${E(trH ? hn(trH) : 'Traqueur')}${subTag} · ${E(tr.radius || 150)} m
+                                            <button type="button" onclick="ChiefConsole.renameTrackerInDraft('${E(tr.id)}')" class="text-indigo-700 hover:text-indigo-900 font-extrabold cursor-pointer" title="Renommer le tracker">✏️</button>
                                             <button type="button" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>{if(map)map.setView([${Number(tr.lat)},${Number(tr.lng)}],16);},120)" class="text-sky-700 hover:text-sky-900 font-extrabold cursor-pointer" title="Voir sur la carte">📍</button>
                                             <button type="button" onclick="ChiefConsole.removeTrackerFromSession('${E(tr.id)}')" class="text-red-600 hover:text-red-800 font-extrabold cursor-pointer" title="Retirer">✕</button>
                                         </span>`;
                                     }).join('')}
-                                </div>` : '<div class="text-[11px] text-slate-500">Aucun traqueur placé.</div>'}
+                                </div>` : '<div class="text-[11px] text-slate-500">Aucun tracker dans le brouillon.</div>'}
                             </div>
 
                             <div class="flex items-center justify-between gap-2 pt-1">
@@ -16754,7 +16744,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v192 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v194 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -16964,7 +16954,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 obj._zoneUpdatedAt = Math.max(Number(obj._zoneUpdatedAt) || 0, Date.now());
             }
 
-            function addZoneTrackerFromPresent() {
+            function addZoneTrackerFromPresent(customLabel = '') {
                 const obj = sess();
                 syncCarnetDraftInputsToSession(obj);
                 const hid = ($('c-zone-tracker-sel')?.value || '').trim();
@@ -16982,11 +16972,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (!Array.isArray(obj.trackers)) obj.trackers = [];
                 const sameCount = obj.trackers.filter(t => t && String(t.hunterId) === String(hid)).length;
                 const offset = sameCount * 0.00025;
+                const cleanCustomLabel = String(customLabel || ($('c-zone-tracker-lbl')?.value || '') || '').trim();
+                const trLabel = cleanCustomLabel || (sameCount > 0 ? ('Tracker #' + (sameCount + 1)) : 'Tracker principal');
                 obj.trackers.push({
                     id: 'tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                     hunterId: String(hid),
                     zoneId: String(obj.zoneId || ''),
-                    label: sameCount > 0 ? ('Tracker #' + (sameCount + 1)) : '',
+                    label: trLabel,
                     lat: +(Number(centerPt[0]) + offset).toFixed(6),
                     lng: +(Number(centerPt[1]) + offset).toFixed(6),
                     radius: radVal
@@ -17001,16 +16993,79 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     s.battues[D].activeSession = SESS;
                     s.battues[D]._activeSessionUpdatedAt = nowTr;
                 }
+                bannerMsg = `Tracker « ${trLabel} » ajouté dans le brouillon (cliquez sur « 💾 Enregistrer » pour publier).`;
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 render();
-                if (typeof renderAll === 'function') renderAll();
                 if (typeof syncMapLayers === 'function') syncMapLayers();
-                if (typeof pushSharedChiefSliceNow === 'function') {
-                    pushSharedChiefSliceNow(['battues']);
-                }
-                saveState({ immediate: true });
             }
+
+            window.addSecondNamedTrackerInDraft = function(hid, defaultName = '') {
+                const obj = sess();
+                syncCarnetDraftInputsToSession(obj);
+                const cleanHid = String(hid || ($('c-zone-tracker-sel')?.value || '') || '').trim();
+                if (!cleanHid) {
+                    alert('Sélectionnez d’abord un traqueur/chasseur présent.');
+                    return;
+                }
+                if (!Array.isArray(obj.trackers)) obj.trackers = [];
+                const existingSame = obj.trackers.filter(t => t && String(t.hunterId) === cleanHid);
+                const suggested = String(defaultName || '').trim() || `Chien / Tracker ${existingSame.length + 1}`;
+                const nextName = prompt('Nom ou repère de ce second tracker (ex. Chien 2 / Nord) :', suggested);
+                if (nextName === null) return;
+                const finalName = String(nextName || '').trim() || suggested;
+                const radVal = Math.max(20, Math.min(2000, parseInt($('c-zone-tracker-rad')?.value || (existingSame[0] && existingSame[0].radius) || '150', 10) || 150));
+                const zObj = (s.zones || []).find(z => String(z.id) === String(obj.zoneId || ''));
+                const basePt = existingSame.length
+                    ? [Number(existingSame[existingSame.length - 1].lat) || 42.675, Number(existingSame[existingSame.length - 1].lng) || 2.31]
+                    : ((zObj && Array.isArray(zObj.pts) && zObj.pts.length >= 3 && typeof getPolygonCenter === 'function')
+                        ? getPolygonCenter(zObj.pts)
+                        : (Array.isArray(s.mossetPts) && s.mossetPts.length && typeof getPolygonCenter === 'function'
+                            ? getPolygonCenter(s.mossetPts)
+                            : [42.675, 2.31]));
+                const shift = (existingSame.length + 1) * 0.00025;
+                obj.trackers.push({
+                    id: 'tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    hunterId: cleanHid,
+                    zoneId: String(obj.zoneId || ''),
+                    label: finalName,
+                    lat: +(Number(basePt[0]) + shift).toFixed(6),
+                    lng: +(Number(basePt[1]) + shift).toFixed(6),
+                    radius: radVal
+                });
+                const nowTr = Date.now();
+                obj._trackersUpdatedAt = nowTr;
+                obj._zoneUpdatedAt = Math.max(Number(obj._zoneUpdatedAt) || 0, nowTr);
+                if (s.battues && s.battues[D]) {
+                    s.battues[D].activeSession = SESS;
+                    s.battues[D]._activeSessionUpdatedAt = nowTr;
+                }
+                bannerMsg = `Second tracker « ${finalName} » ajouté dans le brouillon (cliquez sur « 💾 Enregistrer » pour publier).`;
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                render();
+                if (typeof syncMapLayers === 'function') syncMapLayers();
+            };
+
+            window.renameTrackerInDraft = function(trId) {
+                const obj = sess();
+                syncCarnetDraftInputsToSession(obj);
+                if (!Array.isArray(obj.trackers)) return;
+                const idx = obj.trackers.findIndex(t => t && String(t.id) === String(trId));
+                if (idx === -1) return;
+                const cur = obj.trackers[idx];
+                const nextName = prompt('Nouveau nom du tracker :', cur.label || '');
+                if (nextName === null) return;
+                const cleanName = String(nextName || '').trim();
+                obj.trackers[idx] = { ...cur, label: cleanName };
+                const nowTr = Date.now();
+                obj._trackersUpdatedAt = nowTr;
+                bannerMsg = `Tracker renommé en « ${cleanName || 'Sans nom'} » dans le brouillon.`;
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                render();
+                if (typeof syncMapLayers === 'function') syncMapLayers();
+            };
 
             function removeTrackerFromSession(trId) {
                 const obj = sess();
@@ -17026,127 +17081,71 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     s.battues[D].activeSession = SESS;
                     s.battues[D]._activeSessionUpdatedAt = nowTr;
                 }
+                bannerMsg = 'Tracker retiré du brouillon (cliquez sur « 💾 Enregistrer » pour publier).';
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 render();
-                if (typeof renderAll === 'function') renderAll();
                 if (typeof syncMapLayers === 'function') syncMapLayers();
-                if (typeof pushSharedChiefSliceNow === 'function') {
-                    pushSharedChiefSliceNow(['battues']);
-                }
-                saveState({ immediate: true });
             }
 
             window.openMapTrackerActionsModal = function(trId) {
-                const obj = (typeof sess === 'function') ? sess() : getSessionData(D, SESS);
-                const list = Array.isArray(obj.trackers) ? obj.trackers : [];
-                const tr = list.find(t => t && String(t.id) === String(trId));
+                const obj = (typeof sess === 'function') ? sess() : null;
+                const trList = Array.isArray(obj && obj.trackers) ? obj.trackers : [];
+                const tr = trList.find(t => t && String(t.id) === String(trId));
                 if (!tr) return;
-                const h = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
-                const trName = h ? hn(h) : 'Traqueur';
-                const hidVal = tr.hunterId ? String(tr.hunterId) : '';
-                const radVal = Math.max(20, Math.min(2000, parseInt(tr.radius, 10) || 150));
-                const hunterOptions = (s.hunters || []).filter(x => x && x.id).map(x => {
-                    const sel = String(x.id) === hidVal ? 'selected' : '';
-                    return `<option value="${E(x.id)}" ${sel}>${E(hn(x))} · ${E(x.role || 'Chasseur')}</option>`;
-                }).join('');
-                const canManage = (typeof isChiefAuthenticated === 'function' && isChiefAuthenticated());
-
-                const mcEl = $('mc');
-                const modalEl = $('modal');
-                if (!mcEl || !modalEl) return;
-
-                mcEl.innerHTML = `
-                    <div class="flex items-start justify-between gap-2 pb-2 border-b border-[#e5dec9]">
-                        <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#1e40af]">🐕 Tracker sur la carte · ${fd(D)} (${E(sessLabel(SESS))})</div>
-                            <h3 class="font-display font-extrabold text-base text-[#13251e] mt-0.5">${E(trName)} · ${radVal} m</h3>
-                        </div>
-                        <button type="button" onclick="$('modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-[#f4f0e6] text-[#13251e] font-bold cursor-pointer">✕</button>
+                const trH = (s.hunters || []).find(h => String(h.id) === String(tr.hunterId));
+                const hName = trH ? hn(trH) : 'Traqueur';
+                $('mc').innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div class="font-display font-extrabold text-base text-[#13251e]">🐕 ${E(hName)}${tr.label ? ' · ' + E(tr.label) : ''}</div>
+                        <button type="button" onclick="closeModal()" class="btn btn-soft text-xs py-1 px-2.5">✕</button>
                     </div>
-                    <div class="space-y-3 pt-3">
-                        <button type="button" onclick="$('modal').classList.add('hidden');if(typeof openKillModal==='function')openKillModal('','${E(hidVal)}',false,false)" class="btn btn-accent w-full py-2.5 text-xs font-extrabold">
-                            🎯 Mettre / déclarer un prélèvement (${E(trName)})
-                        </button>
-                        ${canManage ? `
-                        <form onsubmit="window.submitMapTrackerEdit(event,'${E(trId)}')" class="p-3 rounded-2xl bg-[#f9f6ef] border border-[#d9d1c1] space-y-2.5">
-                            <div class="text-xs font-extrabold text-[#153b2e]">✏️ Modifier le tracker</div>
-                            <div class="space-y-1">
-                                <label class="block text-[11px] font-bold text-[#57675f]">Chasseur / traqueur</label>
-                                <select id="mtr-edit-h" class="in !py-1.5 !px-2 text-xs font-bold">${hunterOptions}</select>
-                            </div>
-                            <div class="space-y-1">
-                                <label class="block text-[11px] font-bold text-[#57675f]">Rayon de traque (mètres)</label>
-                                <input id="mtr-edit-r" type="number" min="20" max="2000" step="10" value="${radVal}" class="in !py-1.5 !px-2 text-xs font-bold">
-                            </div>
-                            <div class="flex gap-2 pt-1">
-                                <button type="submit" class="btn flex-1 !py-1.5 text-xs">Enregistrer les modifications</button>
-                                <button type="button" onclick="window.startMoveMapTracker('${E(trId)}')" class="btn btn-soft !py-1.5 !px-2.5 text-xs">📍 Déplacer</button>
-                            </div>
-                        </form>
-                        <button type="button" onclick="window.deleteMapTrackerFromModal('${E(trId)}')" class="btn btn-soft w-full !py-2 text-xs font-extrabold !text-red-700 !border-red-200 hover:!bg-red-50">
-                            🗑️ Supprimer le tracker de la carte
-                        </button>
-                        ` : `<div class="text-[11px] text-slate-500">Position du tracker définie par le Chef de battue (lecture seule dans l’espace chasseur).</div>`}
+                    <div class="space-y-2 text-xs">
+                        <div>
+                            <label class="!mt-0">Nom / repère du tracker</label>
+                            <input id="mtr-edit-lbl" class="in font-bold" value="${E(tr.label || '')}" placeholder="Ex. Chien 2 / Nord">
+                        </div>
+                        <div>
+                            <label class="!mt-0">Rayon (mètres)</label>
+                            <input id="mtr-edit-rad" type="number" min="20" max="2000" step="10" class="in font-bold" value="${E(tr.radius || 150)}">
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-2">
+                            <button type="button" onclick="saveMapTrackerModal('${E(tr.id)}')" class="btn text-xs py-2 px-3">✓ Valider en brouillon</button>
+                            <button type="button" onclick="closeModal();if(typeof ChiefConsole!=='undefined'&&ChiefConsole.addSecondNamedTrackerInDraft)ChiefConsole.addSecondNamedTrackerInDraft('${E(tr.hunterId)}')" class="btn btn-soft text-xs py-2 px-3">+ Second tracker nommé</button>
+                            <button type="button" onclick="deleteMapTrackerModal('${E(tr.id)}')" class="btn btn-danger text-xs py-2 px-3">Supprimer</button>
+                        </div>
                     </div>
                 `;
-                modalEl.classList.remove('hidden');
+                $('modal').classList.remove('hidden');
             };
 
-            window.submitMapTrackerEdit = function(ev, trId) {
-                if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
-                const obj = (typeof sess === 'function') ? sess() : getSessionData(D, SESS);
-                if (!Array.isArray(obj.trackers)) return;
+            window.saveMapTrackerModal = function(trId) {
+                const obj = (typeof sess === 'function') ? sess() : null;
+                if (!obj || !Array.isArray(obj.trackers)) return;
                 const idx = obj.trackers.findIndex(t => t && String(t.id) === String(trId));
                 if (idx === -1) return;
-                const nextHid = ($('mtr-edit-h')?.value || obj.trackers[idx].hunterId || '').trim();
-                const nextRad = Math.max(20, Math.min(2000, parseInt($('mtr-edit-r')?.value || '150', 10) || 150));
-                obj.trackers[idx] = {
-                    ...obj.trackers[idx],
-                    hunterId: nextHid,
-                    radius: nextRad
-                };
+                const nextLbl = ($('mtr-edit-lbl')?.value || '').trim();
+                const nextRad = Math.max(20, Math.min(2000, parseInt($('mtr-edit-rad')?.value || '150', 10) || 150));
+                obj.trackers[idx] = { ...obj.trackers[idx], label: nextLbl, radius: nextRad };
                 obj._trackersUpdatedAt = Date.now();
                 if ($('modal')) $('modal').classList.add('hidden');
-                if (typeof pushSharedChiefSliceNow === 'function') {
-                    pushSharedChiefSliceNow(['battues', 'hunters']);
-                }
-                saveState({ immediate: true });
-                syncMapLayers();
-                render();
-                if (typeof renderAll === 'function') renderAll();
-            };
-
-            window.deleteMapTrackerFromModal = function(trId) {
-                const obj = (typeof sess === 'function') ? sess() : getSessionData(D, SESS);
-                const list = Array.isArray(obj.trackers) ? obj.trackers : [];
-                const tr = list.find(t => t && String(t.id) === String(trId));
-                const h = tr ? (s.hunters || []).find(x => String(x.id) === String(tr.hunterId)) : null;
-                const label = h ? hn(h) : 'ce tracker';
-                if (!confirm(`Supprimer le tracker « ${label} » de la carte ?`)) return;
-                obj.trackers = list.filter(t => t && String(t.id) !== String(trId));
-                obj._trackersUpdatedAt = Date.now();
-                if ($('modal')) $('modal').classList.add('hidden');
-                if (typeof pushSharedChiefSliceNow === 'function') {
-                    pushSharedChiefSliceNow(['battues', 'hunters']);
-                }
-                saveState({ immediate: true });
-                syncMapLayers();
-                render();
-                if (typeof renderAll === 'function') renderAll();
-            };
-
-            window.startMoveMapTracker = function(trId) {
-                if ($('modal')) $('modal').classList.add('hidden');
-                if (typeof subTabs !== 'undefined') subTabs.territoire = 'map';
-                if (typeof go === 'function') go('territoire');
-                window._selectedMovableTrackerId = String(trId);
-                if (typeof activateMapTool === 'function') {
-                    activateMapTool('move-tracker');
-                }
-                const selEl = $('mt-move-tr-sel');
-                if (selEl) selEl.value = String(trId);
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 if (typeof syncMapLayers === 'function') syncMapLayers();
+                if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') ChiefConsole.render();
+            };
+
+            window.deleteMapTrackerModal = function(trId) {
+                if (!confirm('Retirer ce tracker du brouillon ?')) return;
+                const obj = (typeof sess === 'function') ? sess() : null;
+                if (!obj || !Array.isArray(obj.trackers)) return;
+                obj.trackers = obj.trackers.filter(t => t && String(t.id) !== String(trId));
+                obj._trackersUpdatedAt = Date.now();
+                if ($('modal')) $('modal').classList.add('hidden');
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                if (typeof syncMapLayers === 'function') syncMapLayers();
+                if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') ChiefConsole.render();
             };
 
             function closeBattueSessionNow() {
@@ -17420,7 +17419,7 @@ return {
                 addIncident, delIncident, exportCsv, addZone, renameZone, delZone, editZoneColor, recenterZoneOnMap, openZonePointsModal, addZonePointRow, saveZonePointsModal,
                 startEditChiefAccount, saveChiefAccountEdit, toggleChiefRoleOnCommune, createChiefAccountOnCommune,
                 addPost, setPostZone, assignPost, delPost, openGuestModal, saveGuest,
-                addHunter, toggleAddHunterPanel, togglePresence, setAllPresence, delHunter, adjustBoar, setBoarSeasonManual,
+                addHunter, toggleAddHunterPanel, togglePresence, setAllPresence, delHunter, adjustBoar, setBoarSeasonManual, addZoneTrackerFromPresent, addSecondNamedTrackerInDraft, renameTrackerInDraft, removeTrackerFromSession, syncCarnetDraftInputsToSession, setCarnetSection, startNewFreshBattueSession, setCarnetTimeNow, saveCarnet,
                 setQuota, addAdmin, delAdmin, deleteBattueHistory, sess,
                 setPostFilter: v => { postFilter = v; render(); },
                 setEqQ: v => { eqQ = v; render(); },
@@ -19617,7 +19616,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v192 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v194 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
