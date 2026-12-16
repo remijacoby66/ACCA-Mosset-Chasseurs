@@ -15302,13 +15302,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                             <div class="text-xs font-extrabold text-[#1e40af]">🐕 Trackers présents de la zone « ${E(zoneLabel)} » (${activeTrackers.length})</div>
                                             <span class="text-[11px] font-bold text-slate-600">${partList.length} présent(s) / émargement</span>
                                         </div>
-                                        <div class="flex gap-1.5 flex-wrap items-center">
-                                            <select id="c-zone-tracker-sel" class="in !py-1.5 !px-2 text-xs font-bold flex-1 min-w-[160px]">
-                                                <option value="">— Choisir un tracker présent —</option>
-                                                ${partList.filter(h => h && h.id).map(h => `<option value="${E(h.id)}">${E(hn(h))} (${E(h.role || 'Traqueur')})</option>`).join('')}
-                                            </select>
-                                            <input id="c-zone-tracker-rad" type="number" min="20" max="2000" step="10" value="150" class="in !py-1.5 !px-2 text-xs font-bold w-24" title="Rayon en mètres">
-                                            <button type="button" onclick="ChiefConsole.addZoneTrackerFromPresent()" class="btn !py-1.5 !px-3 text-xs shrink-0">+ Tracker</button>
+                                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                                            <span class="text-[11px] text-slate-600">Placez et gérez les traqueurs directement sur la carte du territoire.</span>
+                                            <button type="button" onclick="ChiefConsole.syncCarnetDraftInputsToSession();subTabs.territoire='map';go('territoire');setTimeout(()=>{if(typeof toggleMapToolsBar==='function')toggleMapToolsBar(true);if(typeof activateMapTool==='function')activateMapTool('tracker');if(typeof focusActiveBattueOnMap==='function')focusActiveBattueOnMap();},120)" class="btn !py-1.5 !px-3 text-xs shrink-0">🗺️ Ajouter un traqueur sur la carte</button>
                                         </div>
                                         ${activeTrackers.length ? `<div class="flex flex-wrap gap-1.5 pt-0.5">
                                             ${activeTrackers.map((tr, tIdx) => {
@@ -17248,7 +17244,7 @@ return {
                 toggleExpandTeamHunter,
                 duplicatePreviousBattue,
                 closeBattueSessionNow,
-                addZoneTrackerFromPresent, removeTrackerFromSession,
+                syncCarnetDraftInputsToSession, addZoneTrackerFromPresent, removeTrackerFromSession,
                 toggleEditTeamHunter, saveTeamHunterEdit,
                 toggleHistoSummary, deleteHistoSession, toggleCarnetOnlyFreePosts, toggleCarnetEmargement,
                 setTab, setTabSilent, changeZoneColor: chiefChangeZoneColor, setHunterAbsent, addSpeciesQuota, delSpeciesQuota,
