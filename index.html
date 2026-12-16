@@ -135,12 +135,12 @@
         }
         .sheet {
             background: var(--surface);
-            border: 2px solid var(--border);
-            outline: 1px solid rgba(255, 255, 255, 0.65);
-            border-radius: 20px;
-            padding: 15px;
-            box-shadow: 0 6px 18px rgba(19, 37, 30, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-            transition: border-color .16s ease, box-shadow .16s ease;
+            border: 1.5px solid var(--border);
+            outline: 1px solid rgba(255, 255, 255, 0.72);
+            border-radius: 18px;
+            padding: 14px 15px;
+            box-shadow: 0 4px 16px rgba(19, 37, 30, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+            transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
         }
         .sheet:hover {
             border-color: color-mix(in srgb, var(--forest-mid) 45%, var(--border));
@@ -298,20 +298,20 @@
             align-items: center;
             justify-content: center;
             gap: 4px;
-            min-height: 76px;
-            padding: 12px 10px;
-            border-radius: 20px;
-            background: var(--surface-alt);
-            border: 2px solid var(--border);
+            min-height: 82px;
+            padding: 11px 10px;
+            border-radius: 18px;
+            background: var(--surface);
+            border: 1.5px solid var(--border);
             color: var(--ink);
             font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
             font-weight: 800;
             font-size: 13.5px;
-            line-height: 1.2;
+            line-height: 1.22;
             text-align: center;
             cursor: pointer;
-            box-shadow: 0 3px 0 rgba(19, 37, 30, 0.08);
-            transition: transform .14s ease, box-shadow .14s ease, background .14s ease, border-color .14s ease, color .14s ease;
+            box-shadow: 0 3px 10px rgba(19, 37, 30, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+            transition: transform 0.13s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
         }
         .home-mega-tab:hover {
             transform: translateY(-2px);
@@ -952,7 +952,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.177';
+        const APP_BUILD_VERSION = '2026.12.16.178';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
