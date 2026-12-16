@@ -11020,12 +11020,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 try {
-                    if (typeof dbRef !== 'undefined' && dbRef && typeof idx === 'number' && idx >= 0 && s.hunters[idx]) {
-                        dbRef.child('hunters/' + idx).update({
-                            pin: newCode,
-                            password: newCode,
-                            _lastResetAt: s.hunters[idx]._lastResetAt
-                        }).catch(() => {});
+                    if (false && typeof idx === 'number' && idx >= 0 && s.hunters[idx]) {
+                        
                     }
                 } catch (err) {}
             }, 0);
@@ -12080,13 +12076,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         _presenceUpdatedAt: nowPresTs
                     };
                     _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, nowPresTs + 5000);
-                    fbRef.child('hunters').transaction(curList => {
-                        if (!Array.isArray(curList)) return curList;
-                        return curList.map(item => {
-                            if (!item || String(item.id) !== String(me.id)) return item;
-                            return { ...item, ...updatedMePatch };
-                        });
-                    }).catch(() => {});
+                    syncNow();
                 }
             } catch (e) {}
             s.updatedAt = nowPresTs;
@@ -12136,7 +12126,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             try {
                 if (typeof navigator === 'undefined' || navigator.onLine !== false) {
                     if (fbRef && typeof fbRef.child === 'function') {
-                        fbRef.child('battues').child(String(D)).child('sessions').child(String(SESS)).child('consignesAck').child(String(me.id)).set(ackPayload).catch(() => {});
+                        syncNow();
                     }
                 }
             } catch (e) {}
@@ -12163,19 +12153,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 try {
                     if ((typeof navigator === 'undefined' || navigator.onLine !== false) && fbRef && typeof fbRef.child === 'function') {
                         _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, nowAckTs + 5000);
-                        fbRef.child('hunters').transaction(curList => {
-                            if (!Array.isArray(curList)) return curList;
-                            return curList.map(item => {
-                                if (!item || String(item.id) !== String(me.id)) return item;
-                                return {
-                                    ...item,
-                                    present: true,
-                                    presentByDate: nextDates,
-                                    presentBySession: nextSess,
-                                    _presenceUpdatedAt: nowAckTs
-                                };
-                            });
-                        }).catch(() => {});
+                        syncNow();
                     }
                 } catch (e) {}
             }
@@ -14470,8 +14448,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 render();
                 try {
                     if ((typeof navigator === 'undefined' || navigator.onLine !== false) && fbRef && typeof fbRef.child === 'function') {
-                        fbRef.child('battues').child(String(D)).child('sessions').child(String(SESS)).child('consignesAck').set(obj.consignesAck).catch(() => {});
-                        fbRef.child('hunters').set(s.hunters).catch(() => {});
+                        syncNow();
+                        syncNow();
                     }
                 } catch (e) {}
                 if (typeof pushSharedChiefSliceNow === 'function') {
@@ -14979,7 +14957,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 try {
                     s.updatedAt = Date.now();
                     persistLocalStateNow();
-                    fbRef.child('hunters').set(s.hunters).catch(() => {});
+                    syncNow();
                 } catch (err) {}
                 saveState({ immediate: true });
                 alert(`Chasseur ajouté : ${prenom} ${nom} (identifiant : ${baseLog} · PIN : ${pin.slice(0, 6)}).`);
@@ -19752,6 +19730,97 @@ return {
             setTimeout(() => focusMyPost(), 350);
         }
         // Minuterie auto-bascule séance supprimée pour préserver la stabilité du carnet
-    </script>
+    
+// === SYNCHRO CORRIGÉE : seules les modifications locales sont envoyées ===
+const SY = (() => {
+  const obj = v => v && typeof v === 'object';
+  const idOf = x => obj(x) ? (x.id || x.seasonLabel) : null;
+  // listes avec identifiant -> dictionnaires ; les vides sont ignorés (comme Firebase)
+  const pack = v => {
+    if (Array.isArray(v)) {
+      const l = v.filter(x => x != null);
+      if (l.length && l.every(idOf)) return { __l: 1, ...Object.fromEntries(l.map(x => ['_' + idOf(x), pack(x)])) };
+      return l.length ? l.map(pack) : undefined;
+    }
+    if (!obj(v)) return v === null ? undefined : v;
+    const o = {};
+    for (const k in v) { const p = pack(v[k]); if (p !== undefined) o[k] = p; }
+    return Object.keys(o).length ? o : undefined;
+  };
+  const unpack = v => {
+    if (!obj(v)) return v;
+    if (Array.isArray(v)) return v.map(unpack);
+    if (v.__l) return Object.keys(v).filter(k => k !== '__l').map(k => unpack(v[k]));
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, unpack(x)]));
+  };
+  const same = (a, b) => a === b || (obj(a) && obj(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => same(a[k], b[k])));
+  // rejoue sur "remote" ce qui a changé entre "base" et "local"
+  const merge = (base, local, remote) => {
+    if (same(base, local)) return remote;
+    if (same(base, remote)) return local;
+    if (obj(local) && obj(remote) && !Array.isArray(local) && !Array.isArray(remote)) {
+      const o = {};
+      for (const k of new Set([...Object.keys(remote), ...Object.keys(local)])) {
+        const m = merge(obj(base) ? base[k] : undefined, local[k], remote[k]);
+        if (m !== undefined) o[k] = m;
+      }
+      return o;
+    }
+    return local;
+  };
+  return { pack, unpack, merge };
+})();
+const SY_DB = new Promise(res => { try { const r = indexedDB.open('acca_sync_base', 1); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } });
+let syBase, syReady = false, syBusy = false, syAgain = false;
+const syPick = o => { const r = {}; ALL_SHARED_FB_KEYS.forEach(k => { const p = SY.pack(o ? o[k] : undefined); if (p !== undefined) r[k] = p; }); return r; };
+const syKeep = b => { syBase = b; SY_DB.then(d => { if (d) d.transaction('b', 'readwrite').objectStore('b').put(JSON.stringify(b), 'base'); }); };
+function syApply(state) {
+  ALL_SHARED_FB_KEYS.forEach(k => {
+    if (state[k] !== undefined) s[k] = SY.unpack(state[k]);
+    else if (Array.isArray(s[k])) s[k] = [];
+    else if (s[k] && typeof s[k] === 'object') s[k] = {};
+  });
+}
+function syStatus(t) { window._lastSyncStatus = `${t} (${new Date().toTimeString().slice(0, 5)})`; }
+function syncNow() {
+  persistLocalStateNow();
+  if (!syReady || navigator.onLine === false) { syStatus('Local, en attente réseau'); return Promise.resolve(false); }
+  if (syBusy) { syAgain = true; return Promise.resolve(true); }
+  const base = syBase, sent = syPick(s);
+  if (JSON.stringify(base) === JSON.stringify(sent)) return Promise.resolve(true);
+  syBusy = true;
+  return fbRef.transaction(cur => {
+    const next = SY.merge(base, sent, syPick(cur)) || {};
+    const out = { ...(cur || {}), updatedAt: Date.now() };
+    ALL_SHARED_FB_KEYS.forEach(k => { out[k] = next[k] === undefined ? null : SY.unpack(next[k]); });
+    return out;
+  }, undefined, false).then(res => {
+    const remote = syPick(res.snapshot.val());
+    syApply(SY.merge(sent, syPick(s), remote) || {});
+    syKeep(remote); persistLocalStateNow(); syStatus('Synchronisé');
+    return true;
+  }).catch(() => { syStatus('Échec d’envoi, nouvel essai'); return false; })
+    .finally(() => { syBusy = false; if (syAgain) { syAgain = false; syncNow(); } });
+}
+saveState = () => { s.updatedAt = Date.now(); return syncNow(); };
+pushAllSharedStateToFirebase = pushHunterKillsSliceNow = () => { syncNow(); };
+flushOfflineQueueNow = manual => syncNow().then(ok => { if (manual) alert(ok ? '✓ Synchronisé.' : 'Pas encore envoyé : données gardées sur le téléphone.'); return ok; });
+[...ALL_SHARED_FB_KEYS].forEach(k => fbRef.child(k).off());
+SY_DB.then(d => new Promise(res => { if (!d) return res(); const q = d.transaction('b').objectStore('b').get('base'); q.onsuccess = () => res(q.result); q.onerror = () => res(); })).then(saved => {
+  if (saved) syBase = JSON.parse(saved);
+  fbRef.on('value', snap => {
+    const val = snap.val(), remote = syPick(val);
+    // premier lancement : le serveur fait foi ; s'il est vide, on l'alimente
+    const base = syBase || (val ? syPick(s) : {});
+    syApply(SY.merge(base, syPick(s), remote) || {});
+    syReady = true; syKeep(remote); persistLocalStateNow();
+    renderLoginSelect(); syncMapLayers();
+    const a = document.activeElement;
+    if (!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) { renderAll(); if (tab === 'chef' && typeof ChiefConsole !== 'undefined' && ChiefConsole.render) ChiefConsole.render(); }
+    syncNow();
+  });
+});
+setInterval(() => { if (syReady) syncNow(); }, 15000);
+</script>
 </body>
 </html>
