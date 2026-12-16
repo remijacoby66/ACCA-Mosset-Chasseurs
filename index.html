@@ -975,7 +975,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.208';
+        const APP_BUILD_VERSION = '2026.12.16.209';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -8729,6 +8729,11 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
         }
 
         function syncSessionForDate(dateIso) {
+            // chef : aujourd'hui, on ouvre la bonne demi-journée selon l'heure (sauf choix manuel)
+            if (typeof isChiefAuthenticated === 'function' && isChiefAuthenticated() && !window._manualSessionOverride && dateIso === toIsoLocal(new Date())) {
+                SESS = getTimeBasedSession(new Date());
+                return;
+            }
             const rec = s.battues && s.battues[dateIso];
             if (rec && (rec.activeSession === '1' || rec.activeSession === '2')) {
                 SESS = rec.activeSession;
@@ -12634,6 +12639,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
         function syncMapLayers(opts = {}) {
             if (!map || !ZL || !TL || !ML || !mosPoly) return;
+            // la carte suit la date et la demi-journée : si elles changent, on revient à la zone de cette séance
+            const mapCtxKey = `${D}_${SESS}`;
+            if (window._mapCtxKey !== mapCtxKey) { window._mapCtxKey = mapCtxKey; selectedZoneFilter = ''; }
             const terSec = $('v-territoire');
             const mapPanel = $('ter-panel-map');
             const isMapHidden = Boolean((terSec && terSec.classList.contains('hidden')) || (mapPanel && mapPanel.classList.contains('hidden')));
@@ -12690,9 +12698,25 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 }).addTo(ZL);
             });
 
+            // étiquette toujours visible : quelle date, quelle demi-journée, quelle zone
+            const viewingOwnZone = !activeZ || String(activeZ) === String(sd.zoneId || '');
+            try {
+                let badge = document.getElementById('map-ctx-badge');
+                const cont = map.getContainer && map.getContainer();
+                if (!badge && cont) {
+                    badge = document.createElement('div');
+                    badge.id = 'map-ctx-badge';
+                    badge.style.cssText = 'position:absolute;left:8px;bottom:24px;z-index:900;background:rgba(15,46,36,.92);color:#f3ead8;font:800 11px "Plus Jakarta Sans",sans-serif;padding:5px 9px;border-radius:10px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+                    cont.appendChild(badge);
+                }
+                if (badge) {
+                    const zShown = (s.zones || []).find(x => String(x.id) === String(activeZ || sd.zoneId));
+                    badge.textContent = `📅 ${fd(D)} · ${SESS === '2' ? 'Après-midi' : 'Matin'}${zShown ? ' · ' + zShown.nom : ''}`;
+                }
+            } catch (e) {}
             if (!window._selectedMovableTrackerId) window._selectedMovableTrackerId = '';
             (sd.trackers || []).forEach((tr, trIdx) => {
-                // les traqueurs de la battue sont toujours affichés, même si le filtre de zone est sur une autre zone
+                if (!viewingOwnZone && tr.zoneId && String(tr.zoneId) !== String(activeZ)) return;
                 const h = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
                 const rad = Math.max(20, Math.min(2000, +tr.radius || 150));
                 const trId = String(tr.id || '');
@@ -12780,7 +12804,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             {
                 const shownPostIds = new Set(postsToShow.map(p => String(p.id)));
                 (s.postes || []).forEach(p => {
-                    if (p && (sd.as || {})[p.id] && !shownPostIds.has(String(p.id)) && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng))) {
+                    if (viewingOwnZone && p && (sd.as || {})[p.id] && !shownPostIds.has(String(p.id)) && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng))) {
                         shownPostIds.add(String(p.id));
                         postsToShow.push(p);
                     }
@@ -16910,7 +16934,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v208 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v209 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19798,7 +19822,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v208 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v209 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
