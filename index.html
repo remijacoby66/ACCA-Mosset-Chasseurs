@@ -966,7 +966,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.200';
+        const APP_BUILD_VERSION = '2026.12.16.201';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -16742,7 +16742,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v200 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v201 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19619,7 +19619,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v200 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v201 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19801,6 +19801,14 @@ function syRender() {
   if (tab === 'chef' && typeof ChiefConsole !== 'undefined' && ChiefConsole.render) ChiefConsole.render();
 }
 setInterval(() => { if (syDirty) syRender(); }, 2000);
+// Firebase refuse . # $ / [ ] dans les noms de clés : on les code à l'envoi, on les décode à la réception
+function syKeys(v, fn) {
+  if (Array.isArray(v)) return v.map(x => syKeys(x, fn));
+  if (!v || typeof v !== 'object') return v;
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [fn(k), syKeys(x, fn)]));
+}
+const syEnc = k => k.replace(/[.#$\/\[\]~\x00-\x1f\x7f]/g, c => '~' + c.charCodeAt(0) + '~');
+const syDec = k => k.replace(/~(\d+)~/g, (m, n) => String.fromCharCode(Number(n)));
 function syStatus(t) { window._lastSyncStatus = `${t} (${new Date().toTimeString().slice(0, 5)})`; }
 function syncNow() {
   persistLocalStateNow();
@@ -19809,17 +19817,17 @@ function syncNow() {
   const base = syBase, sent = syPick(s);
   if (JSON.stringify(base) === JSON.stringify(sent)) return Promise.resolve(true);
   syBusy = true;
-  return fbRef.transaction(cur => {
-    const next = SY.merge(base, sent, syPick(cur)) || {};
+  return new Promise(ok => ok(fbRef.transaction(cur => {
+    const next = SY.merge(base, sent, syPick(syKeys(cur, syDec))) || {};
     const out = { ...(cur || {}), updatedAt: Date.now() };
-    ALL_SHARED_FB_KEYS.forEach(k => { out[k] = next[k] === undefined ? null : SY.unpack(next[k]); });
+    ALL_SHARED_FB_KEYS.forEach(k => { out[k] = next[k] === undefined ? null : syKeys(SY.unpack(next[k]), syEnc); });
     return out;
-  }, undefined, false).then(res => {
-    const remote = syPick(res.snapshot.val());
+  }, undefined, false))).then(res => {
+    const remote = syPick(syKeys(res.snapshot.val(), syDec));
     syApply(SY.merge(sent, syPick(s), remote) || {});
     syKeep(remote); persistLocalStateNow(); syStatus('Synchronisé'); syRender();
     return true;
-  }).catch(() => { syStatus('Échec d’envoi, nouvel essai'); return false; })
+  }).catch(e => { console.error('Synchro', e); syStatus('Échec d’envoi : ' + String(e && e.message || e).slice(0, 80)); return false; })
     .finally(() => { syBusy = false; if (syAgain) { syAgain = false; syncNow(); } });
 }
 saveState = () => { s.updatedAt = Date.now(); return syncNow(); };
@@ -19829,7 +19837,7 @@ flushOfflineQueueNow = manual => syncNow().then(ok => { if (manual) alert(ok ? '
 SY_DB.then(d => new Promise(res => { if (!d) return res(); const q = d.transaction('b').objectStore('b').get('base'); q.onsuccess = () => res(q.result); q.onerror = () => res(); })).then(saved => {
   if (saved) syBase = JSON.parse(saved);
   fbRef.on('value', snap => {
-    const val = snap.val(), remote = syPick(val);
+    const val = syKeys(snap.val(), syDec), remote = syPick(val);
     // premier lancement : le serveur fait foi ; s'il est vide, on l'alimente
     const base = syBase || (val ? syPick(s) : {});
     syApply(SY.merge(base, syPick(s), remote) || {});
