@@ -952,7 +952,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.176';
+        const APP_BUILD_VERSION = '2026.12.16.177';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17941,7 +17941,6 @@ return {
                                 </div>
                             </div>
                             <div class="flex items-center justify-end gap-1.5 flex-wrap shrink-0">
-                                <button type="button" onclick="subTabs.action='sec';go('action')" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold text-white border cursor-pointer transition shadow-sm ${ack ? 'bg-[#16a34a] border-[#15803d] hover:bg-[#15803d]' : 'bg-[#dc2626] border-[#b91c1c] hover:bg-[#b91c1c]'}">${ack ? '✓ Émargement consigne' : 'Émargement consigne'}</button>
                                 ${me ? `<div class="inline-flex items-center p-0.5 rounded-xl bg-[#f4f0e6] border border-[#d9d1c1] gap-1">
                                     <button type="button" onclick="declarePresenceFromHunterApp(true)" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer transition ${isMePresent ? 'bg-[#153b2e] text-white shadow ring-2 ring-emerald-300' : 'bg-transparent text-[#57675f] hover:bg-white/70'}">Présent</button>
                                     <button type="button" onclick="declarePresenceFromHunterApp(false)" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer transition ${!isMePresent ? 'bg-[#b85d19] text-white shadow ring-2 ring-amber-200' : 'bg-transparent text-[#57675f] hover:bg-white/70'}">Absent</button>
@@ -18016,10 +18015,6 @@ return {
                                 <button type="button" onclick="subTabs.action='sec';go('action')" class="btn w-full py-2.5 px-3 text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md" style="background:${ack ? 'linear-gradient(135deg,#153b2e,#235946)' : 'linear-gradient(135deg,#991b1b,#dc2626)'}">
                                     <span>✍️</span>
                                     <span>${ack ? 'Émargement validé ✓' : 'Émarger les consignes'}</span>
-                                </button>
-                                <button type="button" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>focusMyPost(),180)" class="btn btn-soft w-full py-2 px-3 text-xs font-extrabold flex items-center justify-center gap-1.5">
-                                    <span>📍</span>
-                                    <span>Mon poste &amp; GPS sur la carte</span>
                                 </button>
                             </div>
                         ` : ''}
@@ -18181,14 +18176,6 @@ return {
                         </div>
                     </div>
 
-                    <!-- Historique interactif de chaque battue (partage de données en direct) -->
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between gap-2 px-1">
-                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#4c1d95]">🔄 Partage de données · Historique des battues</span>
-                            <button type="button" onclick="if(typeof pushSharedChiefSliceNow==='function'){pushSharedChiefSliceNow(['battues','kills','boarSeasonTotal']);}if(typeof saveState==='function'){saveState({immediate:true});}renderAll();" class="btn btn-soft !py-1 !px-2.5 text-[11px] font-extrabold">↻ Synchroniser</button>
-                        </div>
-                        ${renderInteractiveBattueHistoryCard('overview')}
-                    </div>
 
                     <!-- Prélèvements du jour sur l'accueil Chasseur (Modifier / Supprimer) -->
                     ${(() => {
