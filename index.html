@@ -824,7 +824,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.163';
+        const APP_BUILD_VERSION = '2026.12.16.164';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -9387,7 +9387,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const hhmm = new Date().toTimeString().slice(0, 5);
             const nowTs = Date.now();
             s.updatedAt = nowTs;
-            _suppressRemoteEchoUntil = nowTs + 40;
+            _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, nowTs + 12000);
             window._lastSyncStatus = `Enregistré localement à ${hhmm}`;
 
             if (_localSaveTimer) { clearTimeout(_localSaveTimer); _localSaveTimer = null; }
@@ -9408,51 +9408,21 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
             const pushFb = () => {
                 persistLocalStateNow();
-                const payloadNow = { ...s, updatedAt: Date.now() };
-                const writeDirect = () => {
-                    pushAllSharedStateToFirebase(ALL_SHARED_FB_KEYS);
-                    return fbRef.transaction(remoteCurrent => {
-                        if (!remoteCurrent || typeof remoteCurrent !== 'object') {
-                            return payloadNow;
-                        }
-                        const merged = buildMergedStatePayload(s, remoteCurrent);
-                        merged.updatedAt = Date.now();
-                        return merged;
-                    }).then(res => {
-                        if (res && res.committed && res.snapshot) {
-                            const val = res.snapshot.val();
-                            if (val && typeof val === 'object') {
-                                s = buildMergedStatePayload(s, val);
-                                persistLocalStateNow();
-                                if (typeof syncMapLayers === 'function') syncMapLayers();
-                                if (tab === 'chef' && typeof ChiefConsole !== 'undefined' && ChiefConsole.render) {
-                                    ChiefConsole.render();
-                                } else {
-                                    renderAll();
-                                }
-                            }
-                        }
-                        window._offlineQueue = [];
-                        persistOfflineQueue();
-                        window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
-                        return true;
-                    });
-                };
-                if (immediate) {
-                    return writeDirect().catch(() => {
-                        enqueueOfflineAction('En attente réseau');
-                        window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
-                        return false;
-                    });
-                }
-                return fbRef.transaction(remoteCurrent => {
+                const localSnapshotAtPush = JSON.parse(JSON.stringify(s));
+                const pushTs = Date.now();
+                localSnapshotAtPush.updatedAt = pushTs;
+                _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, pushTs + 12000);
+
+                const runTx = () => fbRef.transaction(remoteCurrent => {
                     if (!remoteCurrent || typeof remoteCurrent !== 'object') {
-                        return payloadNow;
+                        return localSnapshotAtPush;
                     }
-                    const merged = buildMergedStatePayload(s, remoteCurrent);
+                    const merged = buildMergedStatePayload(localSnapshotAtPush, remoteCurrent);
                     merged.updatedAt = Date.now();
                     return merged;
-                }).then(res => {
+                }, undefined, false).then(res => {
+                    const doneTs = Date.now();
+                    _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, doneTs + 12000);
                     if (res && res.committed && res.snapshot) {
                         const val = res.snapshot.val();
                         if (val && typeof val === 'object') {
@@ -9464,11 +9434,21 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     persistOfflineQueue();
                     window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
                     return true;
-                }).catch(() => writeDirect().catch(() => {
-                    enqueueOfflineAction('En attente réseau');
-                    window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
-                    return false;
-                }));
+                });
+
+                return runTx().catch(() => {
+                    pushAllSharedStateToFirebase(ALL_SHARED_FB_KEYS);
+                    return fbRef.update({ ...localSnapshotAtPush, updatedAt: Date.now() }).then(() => {
+                        window._offlineQueue = [];
+                        persistOfflineQueue();
+                        window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
+                        return true;
+                    }).catch(() => {
+                        enqueueOfflineAction('En attente réseau');
+                        window._lastSyncStatus = `Local · En attente réseau (${new Date().toTimeString().slice(0, 5)})`;
+                        return false;
+                    });
+                });
             };
             if (immediate) {
                 if (_fbSyncTimer) { clearTimeout(_fbSyncTimer); _fbSyncTimer = null; }
@@ -9479,7 +9459,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     _fbSyncTimer = setTimeout(() => {
                         _fbSyncTimer = null;
                         pushFb().then(resolve);
-                    }, 60);
+                    }, 80);
                 });
             }
         }
@@ -9521,10 +9501,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         }
 
         fbRef.child('hunters').on('value', snap => {
+            if (Date.now() < _suppressRemoteEchoUntil) return;
             const remoteHunters = snap.val();
             if (Array.isArray(remoteHunters)) {
                 const delH = s.deletedHunterIds || {};
-                s.hunters = mergeHuntersLists(remoteHunters, s.hunters, s.deletedChiefAccounts || {}, delH)
+                s.hunters = mergeHuntersLists(s.hunters, remoteHunters, s.deletedChiefAccounts || {}, delH)
                     .filter(h => h && h.id && !delH[String(h.id)]);
                 persistLocalStateNow();
                 renderLoginSelect();
@@ -9539,7 +9520,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (Date.now() < _suppressRemoteEchoUntil) return;
             const remoteBattues = snap.val();
             if (remoteBattues && typeof remoteBattues === 'object') {
-                s.battues = mergeBattuesObjects(remoteBattues, s.battues, s.deletedBattues || {}, s.deletedBattueSessions || {});
+                s.battues = mergeBattuesObjects(s.battues, remoteBattues, s.deletedBattues || {}, s.deletedBattueSessions || {});
                 if (s.deletedBattues && typeof s.deletedBattues === 'object') {
                     Object.keys(s.deletedBattues).forEach(delD => {
                         if (s.deletedBattues[delD] && s.battues && delD in s.battues) delete s.battues[delD];
@@ -9637,8 +9618,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         fbRef.transaction(cur => buildMergedStatePayload(s, cur));
                     } catch (e) {}
                 } else {
-                    // Merge incoming server state while preserving local-only kills/acks/presences
-                    s = buildMergedStatePayload(remote, s);
+                    // Merge incoming server state while preserving local edits/acks/presences
+                    s = buildMergedStatePayload(s, remote);
                     s.hunters = mergeHuntersLists(s.hunters, remote.hunters, s.deletedChiefAccounts || {}, s.deletedHunterIds || {});
                     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
                 }
