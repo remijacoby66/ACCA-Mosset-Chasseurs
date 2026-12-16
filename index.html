@@ -861,6 +861,7 @@
                         <span class="px-3 py-1.5 rounded-xl bg-[#0f2e24]/90 text-white text-xs font-extrabold shadow-md">🗺️ Carte</span>
                     </div>
                     <div class="flex items-center gap-1.5">
+                        <button type="button" class="btn btn-soft !py-1.5 !px-2.5 !text-[11px] shadow-md" onclick="focusActiveBattueOnMap()" title="Centrer la carte sur la zone, les postés et les trackers de la battue">🧭 Battue</button>
                         <button type="button" class="btn btn-accent !py-1.5 !px-2.5 !text-[11px] shadow-md" onclick="isChiefAuthenticated() ? openKillModal() : openHunterKillDeclaration()">🎯 Prélèvement</button>
                         <button type="button" class="btn btn-soft !py-1.5 !px-2.5 !text-[11px] shadow-md" onclick="locateMe()">📡 GPS</button>
                     </div>
@@ -872,10 +873,11 @@
                             <button type="button" onclick="toggleMapToolsBar(false)" class="px-2 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">✕</button>
                         </div>
                     </div>
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" onclick="activateMapTool('post')" class="py-1.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">+ Posté</button>
-                        <button type="button" onclick="activateMapTool('tracker')" class="py-1.5 px-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold cursor-pointer">+ Tracker</button>
-                        <button type="button" onclick="activateMapTool('zone')" class="py-1.5 px-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold cursor-pointer">+ Zone</button>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button type="button" onclick="activateMapTool('post')" class="py-1.5 px-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold cursor-pointer">+ Posté</button>
+                        <button type="button" onclick="activateMapTool('tracker')" class="py-1.5 px-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-extrabold cursor-pointer">+ Tracker</button>
+                        <button type="button" id="btn-map-tool-move-tracker" onclick="activateMapTool('move-tracker')" class="py-1.5 px-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-extrabold cursor-pointer">📍 Déplacer</button>
+                        <button type="button" onclick="activateMapTool('zone')" class="py-1.5 px-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-extrabold cursor-pointer">+ Zone</button>
                     </div>
                     <div class="grid grid-cols-2 gap-1.5">
                         <select id="map-layer-sel" onchange="setBaseLayer(this.value)" class="in !py-1.5 !px-2 !text-xs text-[#13251e] font-bold">
@@ -9415,17 +9417,18 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         };
                     }
                     const trMap = new Map();
+                    const trKeyOf = (tr, idx) => String((tr && tr.id) ? tr.id : ((tr && tr.hunterId) ? (tr.hunterId + '_' + idx) : ('tr_' + idx)));
                     if (lTrTs > 0 && lTrTs >= rTrTs) {
-                        (Array.isArray(lS && lS.trackers) ? lS.trackers : []).forEach(tr => {
-                            if (tr && tr.hunterId) trMap.set(String(tr.hunterId), tr);
+                        (Array.isArray(lS && lS.trackers) ? lS.trackers : []).forEach((tr, idx) => {
+                            if (tr && (tr.id || tr.hunterId)) trMap.set(trKeyOf(tr, idx), tr);
                         });
                     } else if (rTrTs > lTrTs) {
-                        (Array.isArray(rS && rS.trackers) ? rS.trackers : []).forEach(tr => {
-                            if (tr && tr.hunterId) trMap.set(String(tr.hunterId), tr);
+                        (Array.isArray(rS && rS.trackers) ? rS.trackers : []).forEach((tr, idx) => {
+                            if (tr && (tr.id || tr.hunterId)) trMap.set(trKeyOf(tr, idx), tr);
                         });
                     } else {
-                        [...(Array.isArray(rS && rS.trackers) ? rS.trackers : []), ...(Array.isArray(lS && lS.trackers) ? lS.trackers : [])].forEach(tr => {
-                            if (tr && tr.hunterId) trMap.set(String(tr.hunterId), tr);
+                        [...(Array.isArray(rS && rS.trackers) ? rS.trackers : []), ...(Array.isArray(lS && lS.trackers) ? lS.trackers : [])].forEach((tr, idx) => {
+                            if (tr && (tr.id || tr.hunterId)) trMap.set(trKeyOf(tr, idx), tr);
                         });
                     }
                     const incMap = new Map();
@@ -9565,8 +9568,32 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 deletedBattues: delDates,
                 deletedBattueSessions: delSess,
                 deletedKillIds: delKillIds,
-                postes: Array.isArray(localObj.postes) && localObj.postes.length ? localObj.postes.filter(Boolean) : (Array.isArray(remoteObj.postes) ? remoteObj.postes.filter(Boolean) : []),
-                zones: Array.isArray(localObj.zones) && localObj.zones.length ? localObj.zones.filter(Boolean) : (Array.isArray(remoteObj.zones) ? remoteObj.zones.filter(Boolean) : []),
+                postes: (() => {
+                    const pMap = new Map();
+                    const rPosts = Array.isArray(remoteObj.postes) ? remoteObj.postes.filter(Boolean) : [];
+                    const lPosts = Array.isArray(localObj.postes) ? localObj.postes.filter(Boolean) : [];
+                    if (lTs > 0 && lTs >= rTs) {
+                        rPosts.forEach(p => { if (p && p.id) pMap.set(String(p.id), p); });
+                        lPosts.forEach(p => { if (p && p.id) pMap.set(String(p.id), p); });
+                    } else {
+                        lPosts.forEach(p => { if (p && p.id) pMap.set(String(p.id), p); });
+                        rPosts.forEach(p => { if (p && p.id) pMap.set(String(p.id), p); });
+                    }
+                    return Array.from(pMap.values());
+                })(),
+                zones: (() => {
+                    const zMap = new Map();
+                    const rZones = Array.isArray(remoteObj.zones) ? remoteObj.zones.filter(Boolean) : [];
+                    const lZones = Array.isArray(localObj.zones) ? localObj.zones.filter(Boolean) : [];
+                    if (lTs > 0 && lTs >= rTs) {
+                        rZones.forEach(z => { if (z && z.id) zMap.set(String(z.id), z); });
+                        lZones.forEach(z => { if (z && z.id) zMap.set(String(z.id), z); });
+                    } else {
+                        lZones.forEach(z => { if (z && z.id) zMap.set(String(z.id), z); });
+                        rZones.forEach(z => { if (z && z.id) zMap.set(String(z.id), z); });
+                    }
+                    return Array.from(zMap.values());
+                })(),
                 tags: Array.isArray(localObj.tags) && localObj.tags.length ? localObj.tags.filter(Boolean) : (Array.isArray(remoteObj.tags) ? remoteObj.tags.filter(Boolean) : []),
                 deletedHunterIds: delHunterIds,
                 hunters: mergeHuntersLists(localObj.hunters, remoteObj.hunters, delChiefs, delHunterIds),
@@ -9610,7 +9637,20 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (!targetKeys.length) return;
                 const nowPush = Date.now();
                 s.updatedAt = nowPush;
-                _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, nowPush + 10000);
+                _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, nowPush + 12000);
+                if (canWriteChiefState && typeof fbRef.transaction === 'function') {
+                    const snapLocal = JSON.parse(JSON.stringify(s));
+                    snapLocal.updatedAt = nowPush;
+                    fbRef.transaction(remoteCurrent => {
+                        if (!remoteCurrent || typeof remoteCurrent !== 'object') {
+                            return snapLocal;
+                        }
+                        const merged = buildMergedStatePayload(snapLocal, remoteCurrent);
+                        merged.updatedAt = Date.now();
+                        return merged;
+                    }, undefined, false).catch(() => {});
+                    return;
+                }
                 const updates = { updatedAt: s.updatedAt };
                 targetKeys.forEach(k => {
                     if (k && k in s && s[k] !== undefined) {
@@ -12190,6 +12230,60 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             curBase = BL[k].addTo(map);
         }
 
+        function focusActiveBattueOnMap() {
+            const sd = getSessionData(D, SESS);
+            const chiefNow = isChiefAuthenticated();
+            const activeZ = chiefNow ? (selectedZoneFilter || sd.zoneId || '') : (sd.zoneId || '');
+            const zObj = (s.zones || []).find(z => z && String(z.id) === String(activeZ));
+            const pts = [];
+
+            if (zObj && Array.isArray(zObj.pts) && zObj.pts.length >= 3) {
+                zObj.pts.forEach(pt => {
+                    if (Array.isArray(pt) && Number.isFinite(+pt[0]) && Number.isFinite(+pt[1])) {
+                        pts.push([+pt[0], +pt[1]]);
+                    }
+                });
+            }
+
+            if (canShowPostsOnMap(sd)) {
+                (sd.trackers || []).forEach(tr => {
+                    if (activeZ && tr.zoneId && String(tr.zoneId) !== String(activeZ)) return;
+                    if (Number.isFinite(+tr.lat) && Number.isFinite(+tr.lng)) {
+                        pts.push([+tr.lat, +tr.lng]);
+                    }
+                });
+                (s.postes || []).forEach(p => {
+                    if (!p || !Number.isFinite(+p.lat) || !Number.isFinite(+p.lng)) return;
+                    if (zObj && !doesPostBelongToZone(p, zObj)) return;
+                    if (!zObj && activeZ && String(p.zoneId || '') !== String(activeZ)) return;
+                    pts.push([+p.lat, +p.lng]);
+                });
+            }
+
+            if (!pts.length && Array.isArray(s.mossetPts) && s.mossetPts.length >= 3) {
+                s.mossetPts.forEach(pt => {
+                    if (Array.isArray(pt) && Number.isFinite(+pt[0]) && Number.isFinite(+pt[1])) {
+                        pts.push([+pt[0], +pt[1]]);
+                    }
+                });
+            }
+
+            if (map && pts.length) {
+                subTabs.territoire = 'map';
+                go('territoire');
+                setTimeout(() => {
+                    map.invalidateSize();
+                    if (pts.length === 1) {
+                        map.setView(pts[0], 16);
+                    } else {
+                        map.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 16 });
+                    }
+                }, 120);
+                return;
+            }
+            alert('Aucune zone ou position de battue définie pour cette séance.');
+        }
+
         function focusMyPost() {
             const h = getCurrentHunter();
             const sd = getSessionData(D, SESS);
@@ -12459,19 +12553,72 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 }).addTo(ZL);
             });
 
-            (sd.trackers || []).forEach(tr => {
+            if (!window._selectedMovableTrackerId) window._selectedMovableTrackerId = '';
+            (sd.trackers || []).forEach((tr, trIdx) => {
                 if (activeZ && tr.zoneId && String(tr.zoneId) !== String(activeZ)) return;
                 const h = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
                 const rad = Math.max(20, Math.min(2000, +tr.radius || 150));
                 const trId = String(tr.id || '');
-                const trLabel = E(hn(h) || 'Traqueur');
-                L.circle([tr.lat, tr.lng], { radius: rad, color: trackerCol, weight: 2, dashArray: '5 4', fillColor: trackerCol, fillOpacity: 0.14, interactive: false }).addTo(TL);
+                const sameHunterTrackers = (sd.trackers || []).filter(x => String(x.hunterId) === String(tr.hunterId));
+                const multiIdx = sameHunterTrackers.length > 1 ? (sameHunterTrackers.findIndex(x => String(x.id) === trId) + 1) : 0;
+                const trTag = tr.label ? ` · ${E(tr.label)}` : (multiIdx > 0 ? ` #${multiIdx}` : '');
+                const trLabel = `${E(hn(h) || 'Traqueur')}${trTag}`;
+                const isMoveAllMode = chiefNow && activeMapToolMode === 'move-tracker';
+                const isSelectedTrackerToMove = chiefNow && (isMoveAllMode || String(window._selectedMovableTrackerId) === trId);
+                const radCircle = L.circle([tr.lat, tr.lng], {
+                    radius: rad,
+                    color: isSelectedTrackerToMove ? '#f59e0b' : trackerCol,
+                    weight: isSelectedTrackerToMove ? 3 : 2,
+                    dashArray: '5 4',
+                    fillColor: isSelectedTrackerToMove ? '#f59e0b' : trackerCol,
+                    fillOpacity: 0.14,
+                    interactive: false
+                }).addTo(TL);
                 const trMarker = L.marker([tr.lat, tr.lng], {
                     interactive: true,
-                    icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="pm" style="cursor:pointer" title="Cliquer : prélèvement, modifier ou supprimer"><b style="background:${trackerCol}">🐕 ${trLabel}</b><i>${rad} m</i></div>` })
+                    draggable: isSelectedTrackerToMove,
+                    icon: L.divIcon({
+                        className: 'lf',
+                        iconSize: [0, 0],
+                        html: `<div class="pm" style="cursor:${isSelectedTrackerToMove ? 'grab' : 'pointer'};${isSelectedTrackerToMove ? 'outline:3px solid #facc15;border-radius:999px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : ''}" title="${isSelectedTrackerToMove ? 'Glisser-déposer pour déplacer ce tracker' : 'Cliquer : déplacer, prélèvement, modifier ou supprimer'}"><b style="background:${trackerCol}">🐕 ${trLabel}${isSelectedTrackerToMove ? ' · 📍' : ''}</b><i>${rad} m</i></div>`
+                    })
                 }).addTo(TL);
+                if (chiefNow) {
+                    trMarker.on('drag', (ev) => {
+                        const pos = ev.target.getLatLng();
+                        radCircle.setLatLng(pos);
+                    });
+                    trMarker.on('dragend', (ev) => {
+                        const pos = ev.target.getLatLng();
+                        tr.lat = +pos.lat.toFixed(6);
+                        tr.lng = +pos.lng.toFixed(6);
+                        sd._trackersUpdatedAt = Date.now();
+                        if (!isMoveAllMode) window._selectedMovableTrackerId = '';
+                        const panel = $('map-tool-active-panel');
+                        if (panel && isMoveAllMode) {
+                            panel.innerHTML = `✓ <b>${trLabel}</b> déplacé. Vous pouvez déplacer un autre tracker ou toucher la carte pour placer celui sélectionné.`;
+                        }
+                        if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                        if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
+                        if (typeof pushSharedChiefSliceNow === 'function') {
+                            pushSharedChiefSliceNow(['battues', 'hunters']);
+                        }
+                        saveState({ immediate: true });
+                        syncMapLayers();
+                        renderAll();
+                    });
+                }
                 trMarker.on('click', (ev) => {
                     try { if (ev && ev.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent); } catch (e) {}
+                    if (chiefNow && activeMapToolMode === 'move-tracker') {
+                        window._selectedMovableTrackerId = trId;
+                        const panel = $('map-tool-active-panel');
+                        if (panel) {
+                            panel.innerHTML = `<div class="font-bold text-white">📍 Tracker <b>${trLabel}</b> sélectionné : glissez-le directement au doigt ou touchez sa nouvelle position sur la carte.</div>`;
+                        }
+                        syncMapLayers();
+                        return;
+                    }
                     if (typeof openMapTrackerActionsModal === 'function') {
                         openMapTrackerActionsModal(trId);
                     }
@@ -13051,7 +13198,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         let chiefOpenRegSection = 'apparence'; // 'apparence' | 'saison' | 'securite' | 'meteo' | 'donnees'
 
         let mapToolsOpen = false;
-        let activeMapToolMode = null; // null | 'post' | 'tracker' | 'zone'
+        let activeMapToolMode = null; // null | 'post' | 'tracker' | 'move-tracker' | 'zone'
         let mapToolDraftPts = [];
         let mapToolListener = null;
 
@@ -13074,13 +13221,18 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         function cancelActiveMapTool() {
             activeMapToolMode = null;
             mapToolDraftPts = [];
+            window._selectedMovableTrackerId = '';
+            const moveBtn = $('btn-map-tool-move-tracker');
+            if (moveBtn) moveBtn.classList.remove('ring-2', 'ring-yellow-300');
             if (map && mapToolListener) {
                 map.off('click', mapToolListener);
                 mapToolListener = null;
             }
+            if (typeof syncMapLayers === 'function') syncMapLayers();
             const panel = $('map-tool-active-panel');
-            if (panel) panel.innerHTML = 'Choisissez <b>+ Posté</b>, <b>+ Tracker</b> ou <b>+ Zone</b> puis touchez la carte.';
+            if (panel) panel.innerHTML = 'Choisissez <b>+ Posté</b>, <b>+ Tracker</b>, <b>📍 Déplacer</b> ou <b>+ Zone</b> puis touchez la carte.';
         }
+        window.cancelMapToolMode = cancelActiveMapTool;
 
         function activateMapTool(kind) {
             if (!isChiefAuthenticated()) return;
@@ -13140,18 +13292,22 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 };
                 map.on('click', mapToolListener);
             } else if (kind === 'tracker') {
-                const presentTrackers = (s.hunters || []).filter(h => {
-                    if (!h || !h.id) return false;
-                    if (!isHunterPresentForDate(h, D, SESS)) return false;
-                    return stripAccents(h.role || '').includes('traqueur');
-                });
+                const allPresent = (s.hunters || []).filter(h => h && h.id && isHunterPresentForDate(h, D, SESS));
+                const presentTrackers = allPresent.filter(h => stripAccents(h.role || '').includes('traqueur'));
+                const selectableTrackers = presentTrackers.length ? presentTrackers : allPresent;
+                const sessNow = chiefEnsureSessionObj();
+                const currentCount = Array.isArray(sessNow.trackers) ? sessNow.trackers.length : 0;
                 if (panel) {
                     panel.innerHTML = `<div class="space-y-1.5">
-                        <div class="font-bold text-white">Touchez la carte pour placer le tracker (traqueurs présents uniquement) :</div>
-                        <div class="grid grid-cols-2 gap-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-white">Touchez la carte pour ajouter un ou plusieurs trackers (${currentCount} actif(s)) :</span>
+                            <button type="button" onclick="activateMapTool('move-tracker')" class="px-2 py-0.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-extrabold cursor-pointer">📍 Déplacer</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5">
                             <select id="mt-tr-h" class="in !py-1.5 !px-2 !text-xs text-slate-900">
-                                ${presentTrackers.length ? presentTrackers.map(h => `<option value="${E(h.id)}">${E(hn(h))} · ${E(h.role || 'Traqueur')}</option>`).join('') : '<option value="" disabled selected>Aucun tracker présent</option>'}
+                                ${selectableTrackers.length ? selectableTrackers.map(h => `<option value="${E(h.id)}">${E(hn(h))}</option>`).join('') : '<option value="" disabled selected>Aucun présent</option>'}
                             </select>
+                            <input id="mt-tr-lbl" type="text" maxlength="24" class="in !py-1.5 !px-2 !text-xs text-slate-900" placeholder="Repère (ex: Chien 1)">
                             <input id="mt-tr-r" type="number" min="20" max="2000" step="10" class="in !py-1.5 !px-2 !text-xs text-slate-900" value="150" placeholder="Rayon (m)">
                         </div>
                     </div>`;
@@ -13159,29 +13315,88 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 mapToolListener = ev => {
                     const hid = ($('mt-tr-h')?.value || '').trim();
                     if (!hid) {
-                        if (panel) panel.innerHTML = '⚠️ Sélectionnez un tracker présent (rôle Traqueur ou Traqueur et posté).';
+                        if (panel) panel.innerHTML = '⚠️ Sélectionnez un chasseur présent dans la liste.';
                         return;
                     }
                     const lat = +ev.latlng.lat.toFixed(6);
                     const lng = +ev.latlng.lng.toFixed(6);
                     const radius = Math.max(20, Math.min(2000, parseInt($('mt-tr-r')?.value, 10) || 150));
+                    const label = ($('mt-tr-lbl')?.value || '').trim();
                     const sess = chiefEnsureSessionObj();
-                    sess.trackers = (sess.trackers || []).filter(t => String(t.hunterId) !== String(hid));
+                    if (!Array.isArray(sess.trackers)) sess.trackers = [];
+                    const activeZoneId = selectedZoneFilter || sess.zoneId || '';
                     sess.trackers.push({
-                        id: 'tr_' + Date.now(),
+                        id: 'tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                         hunterId: hid,
-                        zoneId: sess.zoneId || '',
+                        zoneId: activeZoneId,
+                        label,
                         lat,
                         lng,
                         radius
                     });
+                    sess._trackersUpdatedAt = Date.now();
+                    if ($('mt-tr-lbl')) $('mt-tr-lbl').value = '';
+                    if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                    if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
                     if (typeof pushSharedChiefSliceNow === 'function') {
                         pushSharedChiefSliceNow(['battues', 'hunters']);
                     }
                     saveState({ immediate: true });
                     syncMapLayers();
                     renderAll();
-                    if (panel) panel.innerHTML = `✓ Tracker placé (${radius} m).`;
+                    const hObj = (s.hunters || []).find(x => String(x.id) === String(hid));
+                    const countEl = $('map-tool-active-panel');
+                    if (countEl) {
+                        const hdr = countEl.querySelector('span.font-bold');
+                        if (hdr) hdr.textContent = `✓ ${hObj ? hn(hObj) : 'Tracker'} ajouté (${sess.trackers.length} tracker(s) sur la zone) — touchez encore pour en ajouter un autre :`;
+                    }
+                };
+                map.on('click', mapToolListener);
+            } else if (kind === 'move-tracker') {
+                const moveBtn = $('btn-map-tool-move-tracker');
+                if (moveBtn) moveBtn.classList.add('ring-2', 'ring-yellow-300');
+                const sess = chiefEnsureSessionObj();
+                const trList = Array.isArray(sess.trackers) ? sess.trackers : [];
+                if (!window._selectedMovableTrackerId && trList.length) {
+                    window._selectedMovableTrackerId = String(trList[0].id || '');
+                }
+                if (panel) {
+                    panel.innerHTML = `<div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-white">📍 Mode déplacement : glissez un tracker au doigt ou touchez sa nouvelle position :</span>
+                            <button type="button" onclick="cancelActiveMapTool()" class="px-2 py-0.5 rounded-lg bg-white/20 text-white text-[11px] font-extrabold cursor-pointer">Terminer</button>
+                        </div>
+                        ${trList.length ? `<select id="mt-move-tr-sel" onchange="window._selectedMovableTrackerId=this.value;syncMapLayers()" class="in !py-1.5 !px-2 !text-xs text-slate-900 font-bold">
+                            ${trList.map((tr, i) => {
+                                const hObj = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
+                                const lbl = `${hObj ? hn(hObj) : 'Traqueur'}${tr.label ? ' · ' + tr.label : ' #' + (i + 1)} (${tr.radius || 150} m)`;
+                                const sel = String(tr.id) === String(window._selectedMovableTrackerId) ? 'selected' : '';
+                                return `<option value="${E(tr.id)}" ${sel}>${E(lbl)}</option>`;
+                            }).join('')}
+                        </select>` : '<div class="text-amber-200 text-[11px] font-bold">Aucun tracker sur cette zone. Utilisez « + Tracker » pour en placer.</div>'}
+                    </div>`;
+                }
+                syncMapLayers();
+                mapToolListener = ev => {
+                    const targetId = String(($('mt-move-tr-sel')?.value || window._selectedMovableTrackerId || '')).trim();
+                    if (!targetId || !ev || !ev.latlng) return;
+                    const sessCur = chiefEnsureSessionObj();
+                    const idx = (sessCur.trackers || []).findIndex(t => t && String(t.id) === targetId);
+                    if (idx === -1) return;
+                    sessCur.trackers[idx] = {
+                        ...sessCur.trackers[idx],
+                        lat: +ev.latlng.lat.toFixed(6),
+                        lng: +ev.latlng.lng.toFixed(6)
+                    };
+                    sessCur._trackersUpdatedAt = Date.now();
+                    if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                    if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
+                    if (typeof pushSharedChiefSliceNow === 'function') {
+                        pushSharedChiefSliceNow(['battues', 'hunters']);
+                    }
+                    saveState({ immediate: true });
+                    syncMapLayers();
+                    renderAll();
                 };
                 map.on('click', mapToolListener);
             } else if (kind === 'zone') {
@@ -14281,9 +14496,15 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
 
             let carnetOnlyFreePosts = false;
+            let carnetEmargementCollapsed = false;
 
             function toggleCarnetOnlyFreePosts() {
                 carnetOnlyFreePosts = !carnetOnlyFreePosts;
+                render();
+            }
+
+            function toggleCarnetEmargement() {
+                carnetEmargementCollapsed = !carnetEmargementCollapsed;
                 render();
             }
 
@@ -14950,10 +15171,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                             <button type="button" onclick="ChiefConsole.addZoneTrackerFromPresent()" class="btn !py-1.5 !px-3 text-xs shrink-0">+ Tracker</button>
                                         </div>
                                         ${activeTrackers.length ? `<div class="flex flex-wrap gap-1.5 pt-0.5">
-                                            ${activeTrackers.map(tr => {
+                                            ${activeTrackers.map((tr, tIdx) => {
                                                 const trH = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
+                                                const sameH = activeTrackers.filter(x => String(x.hunterId) === String(tr.hunterId));
+                                                const subTag = tr.label ? ` · ${E(tr.label)}` : (sameH.length > 1 ? ` #${sameH.findIndex(x => String(x.id) === String(tr.id)) + 1}` : '');
                                                 return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-extrabold">
-                                                    🐕 ${E(trH ? hn(trH) : 'Traqueur')} · ${E(tr.radius || 150)} m
+                                                    🐕 ${E(trH ? hn(trH) : 'Traqueur')}${subTag} · ${E(tr.radius || 150)} m
+                                                    <button type="button" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>{if(map)map.setView([${Number(tr.lat)},${Number(tr.lng)}],16);},120)" class="text-sky-700 hover:text-sky-900 font-extrabold cursor-pointer" title="Voir sur la carte">📍</button>
                                                     <button type="button" onclick="ChiefConsole.removeTrackerFromSession('${E(tr.id)}')" class="text-red-600 hover:text-red-800 font-extrabold cursor-pointer" title="Retirer">✕</button>
                                                 </span>`;
                                             }).join('')}
@@ -14983,13 +15207,20 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
                         <div class="sheet space-y-2" style="border-top:4px solid #e11d48;border-color:#fda4af;background:linear-gradient(180deg,#ffffff 0%,#fff1f2 100%)">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <div class="font-display font-extrabold text-sm text-[#b91c1c]">✍️ Émargement &amp; Listing de la journée (${ackCount} / ${partList.length})</div>
-                                <div class="flex gap-1.5 flex-wrap">
+                                <button type="button" onclick="ChiefConsole.toggleCarnetEmargement()" class="flex items-center gap-1.5 text-left font-display font-extrabold text-sm text-[#b91c1c] cursor-pointer">
+                                    <span>${carnetEmargementCollapsed ? '▸' : '▾'} ✍️ Émargement &amp; Listing de la journée (${ackCount} / ${partList.length})</span>
+                                </button>
+                                <div class="flex gap-1.5 flex-wrap items-center">
+                                    <button type="button" onclick="ChiefConsole.toggleCarnetEmargement()" class="btn btn-soft text-[11px] py-1 px-2.5 font-extrabold">${carnetEmargementCollapsed ? `Ouvrir (${partList.length})` : 'Réduire'}</button>
                                     <button type="button" onclick="activateMapTool('tracker');subTabs.territoire='map';go('territoire')" class="btn btn-soft text-[11px] py-1 px-2">+ Tracker</button>
                                     <button type="button" onclick="ChiefConsole.sendAckRequest()" class="btn btn-accent text-[11px] py-1 px-2">Envoyer aux présents (${presCount})</button>
                                     <button type="button" onclick="ChiefConsole.ackAllPresent()" class="btn text-[11px] py-1 px-2">Valider tous</button>
                                 </div>
                             </div>
+                            ${carnetEmargementCollapsed ? `<div class="text-[11px] font-bold text-[#57675f] flex items-center justify-between gap-2 pt-0.5">
+                                <span>Rubrique réduite · ${ackCount} émargé(s) sur ${partList.length} participant(s)</span>
+                                <button type="button" onclick="ChiefConsole.toggleCarnetEmargement()" class="text-[#b91c1c] underline font-extrabold cursor-pointer">Afficher la liste</button>
+                            </div>` : `
                             <details class="sheet-alt !bg-white/80 text-xs">
                                 <summary class="font-extrabold text-[#13251e] cursor-pointer">Règles de sécurité FDC 66 / SDGC (${RULES_66.length} points)</summary>
                                 <ul class="list-disc pl-5 space-y-1 text-xs text-[#13251e] mt-1.5">
@@ -15001,10 +15232,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     const ack = obj.consignesAck[h.id];
                                     const sentAt = obj.consignesSent[h.id];
                                     const postObj = getMyTodayPost(h.id, obj);
-                                    const trObj = (activeTrackers || []).find(t => String(t.hunterId) === String(h.id));
-                                    const isTracker = Boolean(trObj || stripAccents(h.role || '').includes('traqueur'));
+                                    const hunterTrs = (activeTrackers || []).filter(t => String(t.hunterId) === String(h.id));
+                                    const trObj = hunterTrs[0] || null;
+                                    const isTracker = Boolean(hunterTrs.length || stripAccents(h.role || '').includes('traqueur'));
                                     const badgeHtml = isTracker
-                                        ? `<span class="px-2 py-0.5 rounded-lg bg-blue-100 text-blue-800 text-[10px] font-extrabold">🐕 Tracker${trObj && trObj.radius ? ` · ${E(trObj.radius)} m` : ''}</span>`
+                                        ? `<span class="px-2 py-0.5 rounded-lg bg-blue-100 text-blue-800 text-[10px] font-extrabold">🐕 Tracker${hunterTrs.length > 1 ? ` ×${hunterTrs.length}` : (trObj && trObj.radius ? ` · ${E(trObj.radius)} m` : '')}</span>`
                                         : `<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-[#153b2e] text-[10px] font-extrabold">🎯 Posté${postObj ? ` · ${E(postObj.numero)}${postObj.nom ? ' (' + E(postObj.nom) + ')' : ''}` : ''}</span>`;
                                     return `<div class="sheet-alt !bg-white flex items-center justify-between gap-2 text-xs">
                                         <div class="min-w-0">
@@ -15021,7 +15253,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                         </div>
                                     </div>`;
                                 }).join('') : '<div class="text-xs text-slate-400">Aucun participant présent ou posté sur cette séance.</div>'}
-                            </div>
+                            </div>`}
                         </div>
 
                         <div class="sheet space-y-2" style="border-top:4px solid #2563eb;border-color:#93c5fd;background:linear-gradient(180deg,#ffffff 0%,#eff6ff 100%)">
@@ -16404,14 +16636,15 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         ? getPolygonCenter(s.mossetPts)
                         : [42.675, 2.31]);
                 if (!Array.isArray(obj.trackers)) obj.trackers = [];
-                const existing = obj.trackers.find(t => t && String(t.hunterId) === String(hid));
-                obj.trackers = obj.trackers.filter(t => String(t && t.hunterId) !== String(hid));
+                const sameCount = obj.trackers.filter(t => t && String(t.hunterId) === String(hid)).length;
+                const offset = sameCount * 0.00025;
                 obj.trackers.push({
-                    id: (existing && existing.id) ? existing.id : ('tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                    id: 'tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                     hunterId: String(hid),
                     zoneId: String(obj.zoneId || ''),
-                    lat: Number(centerPt[0]),
-                    lng: Number(centerPt[1]),
+                    label: sameCount > 0 ? ('Tracker #' + (sameCount + 1)) : '',
+                    lat: +(Number(centerPt[0]) + offset).toFixed(6),
+                    lng: +(Number(centerPt[1]) + offset).toFixed(6),
                     radius: radVal
                 });
                 obj._trackersUpdatedAt = Date.now();
@@ -16453,8 +16686,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     const sel = String(x.id) === hidVal ? 'selected' : '';
                     return `<option value="${E(x.id)}" ${sel}>${E(hn(x))} · ${E(x.role || 'Chasseur')}</option>`;
                 }).join('');
-                const canManage = (typeof isChiefAuthenticated === 'function' && isChiefAuthenticated())
-                    || (typeof getCurrentHunter === 'function' && getCurrentHunter() && String(getCurrentHunter().id) === hidVal);
+                const canManage = (typeof isChiefAuthenticated === 'function' && isChiefAuthenticated());
 
                 const mcEl = $('mc');
                 const modalEl = $('modal');
@@ -16491,7 +16723,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         <button type="button" onclick="window.deleteMapTrackerFromModal('${E(trId)}')" class="btn btn-soft w-full !py-2 text-xs font-extrabold !text-red-700 !border-red-200 hover:!bg-red-50">
                             🗑️ Supprimer le tracker de la carte
                         </button>
-                        ` : `<div class="text-[11px] text-slate-500">Connectez-vous en Chef de battue (ou sur votre propre compte tracker) pour modifier ou supprimer ce tracker.</div>`}
+                        ` : `<div class="text-[11px] text-slate-500">Position du tracker définie par le Chef de battue (lecture seule dans l’espace chasseur).</div>`}
                     </div>
                 `;
                 modalEl.classList.remove('hidden');
@@ -16544,39 +16776,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if ($('modal')) $('modal').classList.add('hidden');
                 if (typeof subTabs !== 'undefined') subTabs.territoire = 'map';
                 if (typeof go === 'function') go('territoire');
-                const panel = $('map-tool-panel');
-                const bar = $('map-tools-bar');
-                if (bar) bar.classList.remove('hidden');
-                if (typeof map !== 'undefined' && map && typeof mapToolListener === 'function' && mapToolListener) {
-                    map.off('click', mapToolListener);
-                    mapToolListener = null;
+                window._selectedMovableTrackerId = String(trId);
+                if (typeof activateMapTool === 'function') {
+                    activateMapTool('move-tracker');
                 }
-                if (panel) {
-                    panel.innerHTML = `<div class="font-bold text-white">📍 Touchez le nouvel emplacement sur la carte pour déplacer le tracker (ou <button type="button" onclick="cancelMapToolMode()" class="underline font-extrabold cursor-pointer">annuler</button>).</div>`;
-                }
-                if (typeof map !== 'undefined' && map) {
-                    window.mapToolListener = function(ev) {
-                        const obj = (typeof sess === 'function') ? sess() : getSessionData(D, SESS);
-                        const idx = (obj.trackers || []).findIndex(t => t && String(t.id) === String(trId));
-                        if (idx !== -1 && ev && ev.latlng) {
-                            obj.trackers[idx] = {
-                                ...obj.trackers[idx],
-                                lat: +ev.latlng.lat.toFixed(6),
-                                lng: +ev.latlng.lng.toFixed(6)
-                            };
-                            obj._trackersUpdatedAt = Date.now();
-                        }
-                        if (typeof cancelMapToolMode === 'function') cancelMapToolMode();
-                        if (typeof pushSharedChiefSliceNow === 'function') {
-                            pushSharedChiefSliceNow(['battues', 'hunters']);
-                        }
-                        saveState({ immediate: true });
-                        syncMapLayers();
-                        render();
-                        if (typeof renderAll === 'function') renderAll();
-                    };
-                    map.on('click', window.mapToolListener);
-                }
+                const selEl = $('mt-move-tr-sel');
+                if (selEl) selEl.value = String(trId);
+                if (typeof syncMapLayers === 'function') syncMapLayers();
             };
 
             function closeBattueSessionNow() {
@@ -16836,7 +17042,7 @@ return {
                 closeBattueSessionNow,
                 addZoneTrackerFromPresent, removeTrackerFromSession,
                 toggleEditTeamHunter, saveTeamHunterEdit,
-                toggleHistoSummary, deleteHistoSession, toggleCarnetOnlyFreePosts,
+                toggleHistoSummary, deleteHistoSession, toggleCarnetOnlyFreePosts, toggleCarnetEmargement,
                 setTab, setTabSilent, changeZoneColor: chiefChangeZoneColor, setHunterAbsent, addSpeciesQuota, delSpeciesQuota,
                      getTab: () => (cTab === 'territoire' ? terrSub : cTab), setTerrSub, setRegSec,
                 setSess, setZone, saveCarnet, toggleAck, ackAllPresent, sendAckRequest,
