@@ -824,7 +824,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.15.157';
+        const APP_BUILD_VERSION = '2026.12.16.161';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -7934,12 +7934,10 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             fbRef.once('value').then(snap => {
                 const remote = snap.val();
                 if (remote && typeof remote === 'object') {
+                    const mergedFromServer = buildMergedStatePayload(s, remote);
                     s = {
                         ...s,
-                        ...remote,
-                        postes: Array.isArray(remote.postes) ? remote.postes.filter(Boolean) : [],
-                        zones: Array.isArray(remote.zones) ? remote.zones.filter(Boolean) : [],
-                        hunters: Array.isArray(remote.hunters) ? remote.hunters.filter(Boolean) : [],
+                        ...mergedFromServer,
                         kills: (() => {
                         const rawK = Array.isArray(remote && remote.kills) ? remote.kills.filter(Boolean) : [];
                         const delDates = {
@@ -9145,8 +9143,18 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         });
                     }
                     const baseS = { ...(rS || {}), ...safeLocalPatch };
+                    const rAsTs = Number(rS && rS._asUpdatedAt) || 0;
+                    const lAsTs = Number(lS && lS._asUpdatedAt) || 0;
+                    const rAckTs = Number(rS && rS._ackUpdatedAt) || 0;
+                    const lAckTs = Number(lS && lS._ackUpdatedAt) || 0;
+                    const rTrTs = Number(rS && rS._trackersUpdatedAt) || 0;
+                    const lTrTs = Number(lS && lS._trackersUpdatedAt) || 0;
+
                     const mergedAck = {};
-                    [rS && rS.consignesAck, lS && lS.consignesAck].forEach(ackObj => {
+                    const ackSources = (rAckTs > lAckTs)
+                        ? [lS && lS.consignesAck, rS && rS.consignesAck]
+                        : [rS && rS.consignesAck, lS && lS.consignesAck];
+                    ackSources.forEach(ackObj => {
                         if (!ackObj || typeof ackObj !== 'object') return;
                         Object.entries(ackObj).forEach(([k, v]) => {
                             if (!k || !v || v.signed === false) return;
@@ -9157,14 +9165,31 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         ...((rS && rS.consignesSent && typeof rS.consignesSent === 'object') ? rS.consignesSent : {}),
                         ...((lS && lS.consignesSent && typeof lS.consignesSent === 'object') ? lS.consignesSent : {})
                     };
-                    const mergedAs = {
-                        ...((rS && rS.as && typeof rS.as === 'object') ? rS.as : {}),
-                        ...((lS && lS.as && typeof lS.as === 'object') ? lS.as : {})
-                    };
+                    let mergedAs = {};
+                    if (lAsTs > 0 && lAsTs >= rAsTs && lS && lS.as && typeof lS.as === 'object') {
+                        mergedAs = { ...lS.as };
+                    } else if (rAsTs > lAsTs && rS && rS.as && typeof rS.as === 'object') {
+                        mergedAs = { ...rS.as };
+                    } else {
+                        mergedAs = {
+                            ...((rS && rS.as && typeof rS.as === 'object') ? rS.as : {}),
+                            ...((lS && lS.as && typeof lS.as === 'object') ? lS.as : {})
+                        };
+                    }
                     const trMap = new Map();
-                    [...(Array.isArray(rS && rS.trackers) ? rS.trackers : []), ...(Array.isArray(lS && lS.trackers) ? lS.trackers : [])].forEach(tr => {
-                        if (tr && tr.hunterId) trMap.set(String(tr.hunterId), tr);
-                    });
+                    if (lTrTs > 0 && lTrTs >= rTrTs) {
+                        (Array.isArray(lS && lS.trackers) ? lS.trackers : []).forEach(tr => {
+                            if (tr && tr.hunterId) trMap.set(String(tr.hunterId), tr);
+                        });
+                    } else if (rTrTs > lTrTs) {
+                        (Array.isArray(rS && rS.trackers) ? rS.trackers : []).forEach(tr => {
+                            if (tr && tr.hunterId) trMap.set(String(tr.hunterId), tr);
+                        });
+                    } else {
+                        [...(Array.isArray(rS && rS.trackers) ? rS.trackers : []), ...(Array.isArray(lS && lS.trackers) ? lS.trackers : [])].forEach(tr => {
+                            if (tr && tr.hunterId) trMap.set(String(tr.hunterId), tr);
+                        });
+                    }
                     const incMap = new Map();
                     [...(Array.isArray(rS && rS.incidents) ? rS.incidents : []), ...(Array.isArray(lS && lS.incidents) ? lS.incidents : [])].forEach(inc => {
                         if (inc && inc.id) incMap.set(String(inc.id), inc);
@@ -9190,6 +9215,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         zoneId: chosenZoneId,
                         secteur: chosenSecteur,
                         _zoneUpdatedAt: Math.max(rTs, lTs),
+                        _asUpdatedAt: Math.max(rAsTs, lAsTs),
+                        _ackUpdatedAt: Math.max(rAckTs, lAckTs),
+                        _trackersUpdatedAt: Math.max(rTrTs, lTrTs),
                         as: mergedAs,
                         consignesAck: mergedAck,
                         consignesSent: mergedSent,
@@ -9321,27 +9349,32 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             'chiefPresetOverrides'
         ];
 
+        const HUNTER_SAFE_FB_KEYS = ['hunterNotifications'];
+
         function pushAllSharedStateToFirebase(keys = ALL_SHARED_FB_KEYS) {
             try {
-                if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-                if (!fbRef || typeof fbRef.update !== 'function') return;
-                const nowPush = Date.now();
-                s.updatedAt = nowPush;
-                _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, nowPush + 650);
                 persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') {
                     snapshotCurrentCommuneToVault(true);
                 }
-                const targetKeys = Array.isArray(keys) && keys.length ? keys : ALL_SHARED_FB_KEYS;
+                if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+                if (!fbRef || typeof fbRef.update !== 'function') return;
+                const canWriteChiefState = (typeof isChiefAuthenticated === 'function') ? isChiefAuthenticated() : false;
+                const requestedKeys = Array.isArray(keys) && keys.length ? keys : ALL_SHARED_FB_KEYS;
+                const targetKeys = canWriteChiefState
+                    ? requestedKeys
+                    : requestedKeys.filter(k => HUNTER_SAFE_FB_KEYS.includes(k));
+                if (!targetKeys.length) return;
+                const nowPush = Date.now();
+                s.updatedAt = nowPush;
+                _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, nowPush + 10000);
                 const updates = { updatedAt: s.updatedAt };
                 targetKeys.forEach(k => {
                     if (k && k in s && s[k] !== undefined) {
                         updates[k] = s[k];
                     }
                 });
-                fbRef.update(updates).catch(() => {
-                    fbRef.set({ ...s, updatedAt: s.updatedAt }).catch(() => {});
-                });
+                fbRef.update(updates).catch(() => {});
             } catch (e) {}
         }
 
@@ -9367,6 +9400,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 enqueueOfflineAction('Modification terrain');
                 window._lastSyncStatus = `Zone blanche · Hors-ligne (${hhmm})`;
                 return Promise.resolve(false);
+            }
+            const canWriteChiefState = (typeof isChiefAuthenticated === 'function') ? isChiefAuthenticated() : false;
+            if (!canWriteChiefState) {
+                window._lastSyncStatus = `Enregistré localement à ${hhmm}`;
+                return Promise.resolve(true);
             }
             const pushFb = () => {
                 persistLocalStateNow();
@@ -9613,6 +9651,55 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         });
 
         const sessLabel = (sn = SESS) => sn == '2' ? 'Après-midi' : 'Matin';
+        function parseTimeToMinutes(tStr) {
+            const m = String(tStr || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+            if (!m) return null;
+            const hh = parseInt(m[1], 10);
+            const mm = parseInt(m[2], 10);
+            if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+            return hh * 60 + mm;
+        }
+
+        function getTraqueLiveStatus(sd, dateIso = D, refDate = new Date()) {
+            const hDeb = String((sd && sd.heureDebutTraque) || '').trim();
+            const hFin = String((sd && sd.heureFinTraque) || '').trim();
+            const hClot = String((sd && sd.heureCloture) || '').trim();
+            const todayIso = toIsoLocal(refDate);
+            const nowMin = refDate.getHours() * 60 + refDate.getMinutes();
+            const debMin = parseTimeToMinutes(hDeb);
+            const finMin = parseTimeToMinutes(hFin);
+
+            if (dateIso === todayIso && !hClot && debMin !== null) {
+                const withinWindow = (finMin !== null)
+                    ? (finMin >= debMin ? (nowMin >= debMin && nowMin <= finMin) : (nowMin >= debMin || nowMin <= finMin))
+                    : (nowMin >= debMin);
+                if (withinWindow) {
+                    const rangeTxt = hFin ? `${hDeb} → ${hFin}` : `depuis ${hDeb}`;
+                    return {
+                        isLive: true,
+                        label: '🔴 EN DIRECT · CHASSE EN COURS',
+                        detail: `Traque en cours (${rangeTxt})`,
+                        badgeClass: 'bg-red-600 text-white border border-red-200 shadow-sm'
+                    };
+                }
+            }
+            if (dateIso === todayIso && !hClot && debMin !== null && nowMin < debMin) {
+                return {
+                    isLive: false,
+                    label: `⏳ Traque prévue à ${hDeb}`,
+                    detail: hFin ? `Horaires prévus : ${hDeb} → ${hFin}` : `Début prévu à ${hDeb}`,
+                    badgeClass: 'bg-amber-100 text-[#9a470e] border border-amber-300'
+                };
+            }
+            const rangeLabel = (hDeb && hFin) ? `${hDeb} → ${hFin}` : (hDeb ? `Début ${hDeb}` : '');
+            return {
+                isLive: false,
+                label: hClot ? '✓ Séance clôturée' : (rangeLabel ? `Horaires : ${rangeLabel}` : 'Séance en préparation'),
+                detail: rangeLabel || 'Horaires de traque non renseignés',
+                badgeClass: 'bg-slate-100 text-slate-700 border border-slate-300'
+            };
+        }
+
         const fd = iso => iso ? iso.split('-').reverse().join('/') : '';
         const hn = h => h ? `${h.prenom || ''} ${(h.nom || '').toUpperCase()}`.trim() : '';
 
@@ -11459,23 +11546,31 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 absentByDate: nextAbs
             };
 
-            if (!nextPresent) {
-                const rec = s.battues && s.battues[D];
-                const sessObj = rec && rec.sessions && rec.sessions[SESS];
-                if (sessObj && sessObj.as && typeof sessObj.as === 'object') {
-                    for (const k in sessObj.as) {
-                        if (String(sessObj.as[k]) === String(me.id)) delete sessObj.as[k];
-                    }
+            const nowPresTs = Date.now();
+            s.hunters[hIdx]._presenceUpdatedAt = nowPresTs;
+            try {
+                if ((typeof navigator === 'undefined' || navigator.onLine !== false) && fbRef && typeof fbRef.child === 'function') {
+                    const updatedMePatch = {
+                        present: nextPresent,
+                        presentByDate: s.hunters[hIdx].presentByDate,
+                        presentBySession: s.hunters[hIdx].presentBySession,
+                        absentByDate: s.hunters[hIdx].absentByDate,
+                        _presenceUpdatedAt: nowPresTs
+                    };
+                    _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, nowPresTs + 5000);
+                    fbRef.child('hunters').transaction(curList => {
+                        if (!Array.isArray(curList)) return curList;
+                        return curList.map(item => {
+                            if (!item || String(item.id) !== String(me.id)) return item;
+                            return { ...item, ...updatedMePatch };
+                        });
+                    }).catch(() => {});
                 }
-            }
-
+            } catch (e) {}
+            if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
             if (typeof snapshotCurrentCommuneToVault === 'function') {
                 snapshotCurrentCommuneToVault(false);
             }
-            if (typeof pushSharedChiefSliceNow === 'function') {
-                pushSharedChiefSliceNow(['hunters', 'battues']);
-            }
-            saveState({ immediate: true });
             renderAll();
         }
 
@@ -11523,22 +11618,48 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 }
             } catch (e) {}
 
+            const nowAckTs = Date.now();
+            sess._ackUpdatedAt = nowAckTs;
             const hIdx = (s.hunters || []).findIndex(h => String(h.id) === String(me.id));
             if (hIdx !== -1) {
                 const prevDates = (s.hunters[hIdx].presentByDate && typeof s.hunters[hIdx].presentByDate === 'object')
                     ? s.hunters[hIdx].presentByDate
                     : {};
+                const prevSess = (s.hunters[hIdx].presentBySession && typeof s.hunters[hIdx].presentBySession === 'object')
+                    ? s.hunters[hIdx].presentBySession
+                    : {};
+                const nextDates = { ...prevDates, [D]: true };
+                const nextSess = { ...prevSess, [`${D}_${SESS}`]: true };
                 s.hunters[hIdx] = {
                     ...s.hunters[hIdx],
                     present: true,
-                    presentByDate: { ...prevDates, [D]: true }
+                    presentByDate: nextDates,
+                    presentBySession: nextSess,
+                    _presenceUpdatedAt: nowAckTs
                 };
+                try {
+                    if ((typeof navigator === 'undefined' || navigator.onLine !== false) && fbRef && typeof fbRef.child === 'function') {
+                        _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, nowAckTs + 5000);
+                        fbRef.child('hunters').transaction(curList => {
+                            if (!Array.isArray(curList)) return curList;
+                            return curList.map(item => {
+                                if (!item || String(item.id) !== String(me.id)) return item;
+                                return {
+                                    ...item,
+                                    present: true,
+                                    presentByDate: nextDates,
+                                    presentBySession: nextSess,
+                                    _presenceUpdatedAt: nowAckTs
+                                };
+                            });
+                        }).catch(() => {});
+                    }
+                } catch (e) {}
             }
-
-            if (typeof pushSharedChiefSliceNow === 'function') {
-                pushSharedChiefSliceNow(['battues', 'hunters']);
+            if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+            if (typeof snapshotCurrentCommuneToVault === 'function') {
+                snapshotCurrentCommuneToVault(false);
             }
-            saveState({ immediate: true });
             renderAll();
         }
 
@@ -16560,7 +16681,15 @@ return {
                 <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e;background:linear-gradient(180deg,#ffffff 0%,#f5faf7 100%)">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
                         <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Fiche terrain · ${fd(D)} (${sessLabel(SESS)})</div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Fiche terrain · ${fd(D)} (${sessLabel(SESS)})</span>
+                                ${(() => {
+                                    const st = getTraqueLiveStatus(sd, D, new Date());
+                                    return st.isLive
+                                        ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold animate-pulse ${st.badgeClass}">${E(st.label)}</span>`
+                                        : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${st.badgeClass}">${E(st.label)}</span>`;
+                                })()}
+                            </div>
                             <h3 class="font-display font-extrabold text-base text-[#13251e]">🎯 Mon jour de chasse</h3>
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">
@@ -16568,6 +16697,15 @@ return {
                             <button type="button" onclick="flushOfflineQueueNow(true)" class="px-2 py-1 rounded-xl bg-[#f4f0e6] hover:bg-emerald-50 border border-[#d9d1c1] text-[10.5px] font-extrabold text-[#153b2e] cursor-pointer" title="Forcer la synchronisation hors-ligne / réseau">🔄</button>
                         </div>
                     </div>
+                    ${(() => {
+                        const st = getTraqueLiveStatus(sd, D, new Date());
+                        return st.isLive
+                            ? `<div class="px-3 py-2 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs font-extrabold flex items-center justify-between gap-2">
+                                <span>🔴 Chasse en cours sur le terrain — ${E(st.detail)}</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-red-600 text-white shrink-0">LIVE</span>
+                               </div>`
+                            : '';
+                    })()}
                     <div class="text-[11px] text-slate-600 leading-snug">
                         Retrouvez ici le résumé clair de votre journée : votre affectation, le secteur de battue, votre émargement, les horaires et l’équipe présente.
                     </div>
