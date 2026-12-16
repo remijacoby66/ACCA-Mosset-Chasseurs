@@ -855,7 +855,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.170';
+        const APP_BUILD_VERSION = '2026.12.16.173';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -9311,6 +9311,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 ...(remoteObj.deletedKillIds && typeof remoteObj.deletedKillIds === 'object' ? remoteObj.deletedKillIds : {}),
                 ...(localObj.deletedKillIds && typeof localObj.deletedKillIds === 'object' ? localObj.deletedKillIds : {})
             };
+            const delHunterIds = {
+                ...(remoteObj.deletedHunterIds && typeof remoteObj.deletedHunterIds === 'object' ? remoteObj.deletedHunterIds : {}),
+                ...(localObj.deletedHunterIds && typeof localObj.deletedHunterIds === 'object' ? localObj.deletedHunterIds : {})
+            };
 
             const alertMap = new Map();
             [...(Array.isArray(remoteObj.hunterAlerts) ? remoteObj.hunterAlerts : []), ...(Array.isArray(localObj.hunterAlerts) ? localObj.hunterAlerts : [])].forEach(a => {
@@ -9351,7 +9355,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 postes: Array.isArray(localObj.postes) && localObj.postes.length ? localObj.postes.filter(Boolean) : (Array.isArray(remoteObj.postes) ? remoteObj.postes.filter(Boolean) : []),
                 zones: Array.isArray(localObj.zones) && localObj.zones.length ? localObj.zones.filter(Boolean) : (Array.isArray(remoteObj.zones) ? remoteObj.zones.filter(Boolean) : []),
                 tags: Array.isArray(localObj.tags) && localObj.tags.length ? localObj.tags.filter(Boolean) : (Array.isArray(remoteObj.tags) ? remoteObj.tags.filter(Boolean) : []),
-                hunters: mergeHuntersLists(localObj.hunters, remoteObj.hunters, delChiefs),
+                deletedHunterIds: delHunterIds,
+                hunters: mergeHuntersLists(localObj.hunters, remoteObj.hunters, delChiefs, delHunterIds),
                 kills: mergedKills,
                 boarSeasonTotal: mergedBoarSeasonTotal,
                 battues: mergeBattuesObjects(localObj.battues, remoteObj.battues, delDates, delSess),
@@ -9525,17 +9530,25 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     flushPendingSyncOnLeave();
                 } else if (document.visibilityState === 'visible') {
                     try {
-                        fbRef.child('hunters').once('value').then(snap => {
-                            const remH = snap.val();
+                        Promise.all([
+                            fbRef.child('hunters').once('value'),
+                            fbRef.child('battues').once('value')
+                        ]).then(([hSnap, bSnap]) => {
+                            const remH = hSnap.val();
+                            const remB = bSnap.val();
                             if (Array.isArray(remH)) {
                                 const delH = s.deletedHunterIds || {};
                                 s.hunters = mergeHuntersLists(s.hunters, remH, s.deletedChiefAccounts || {}, delH)
                                     .filter(h => h && h.id && !delH[String(h.id)]);
-                                persistLocalStateNow();
-                                renderAll();
-                                if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
-                                    ChiefConsole.render();
-                                }
+                            }
+                            if (remB && typeof remB === 'object') {
+                                s.battues = mergeBattuesObjects(s.battues, remB, s.deletedBattues || {}, s.deletedBattueSessions || {});
+                            }
+                            persistLocalStateNow();
+                            syncMapLayers();
+                            renderAll();
+                            if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
+                                ChiefConsole.render();
                             }
                         }).catch(() => {});
                     } catch (e) {}
@@ -9544,7 +9557,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         }
 
         fbRef.child('hunters').on('value', snap => {
-            if (Date.now() < _suppressRemoteEchoUntil) return;
             const remoteHunters = snap.val();
             if (Array.isArray(remoteHunters)) {
                 const delH = s.deletedHunterIds || {};
@@ -10983,7 +10995,73 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         }
                     });
 
-                    (sd.trackers || []).forEach(tr => {
+                    if (window._editingZoneContourId && Array.isArray(window._editingZoneDraftPts) && window._editingZoneDraftPts.length >= 3) {
+                const ez = (s.zones || []).find(x => String(x.id) === String(window._editingZoneContourId));
+                const dPts = window._editingZoneDraftPts;
+                const dCol = (ez && ez.col) || '#16a34a';
+                L.polygon(dPts, { color: dCol, weight: 3, dashArray: '6 4', fillColor: dCol, fillOpacity: 0.22, interactive: false }).addTo(ZL);
+
+                dPts.forEach((pt, idx) => {
+                    if (!Array.isArray(pt) || pt.length < 2) return;
+                    const vMarker = L.marker([pt[0], pt[1]], {
+                        draggable: true,
+                        interactive: true,
+                        zIndexOffset: 900,
+                        icon: L.divIcon({
+                            className: 'lf',
+                            iconSize: [22, 22],
+                            iconAnchor: [11, 11],
+                            html: `<div style="width:20px;height:20px;border-radius:9999px;background:#ffffff;border:3px solid ${E(dCol)};box-shadow:0 2px 6px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#13251e;cursor:grab">${idx + 1}</div>`
+                        })
+                    }).addTo(ZL);
+
+                    vMarker.on('drag', (ev) => {
+                        const ll = ev.target.getLatLng();
+                        if (!ll) return;
+                        window._editingZoneDraftPts[idx] = [+ll.lat.toFixed(6), +ll.lng.toFixed(6)];
+                    });
+                    vMarker.on('dragend', (ev) => {
+                        const ll = ev.target.getLatLng();
+                        if (!ll) return;
+                        window._editingZoneDraftPts[idx] = [+ll.lat.toFixed(6), +ll.lng.toFixed(6)];
+                        syncMapLayers({ force: true });
+                    });
+                    vMarker.on('contextmenu', (ev) => {
+                        try { if (ev && ev.originalEvent) L.DomEvent.preventDefault(ev.originalEvent); } catch (e) {}
+                        if (window._editingZoneDraftPts.length <= 3) {
+                            alert('Une zone doit garder au moins 3 sommets.');
+                            return;
+                        }
+                        window._editingZoneDraftPts.splice(idx, 1);
+                        syncMapLayers({ force: true });
+                    });
+
+                    // Midpoint handle to insert a new vertex by hand
+                    const nxtIdx = (idx + 1) % dPts.length;
+                    const nxtPt = dPts[nxtIdx];
+                    if (Array.isArray(nxtPt) && nxtPt.length >= 2) {
+                        const midLat = +(((Number(pt[0]) + Number(nxtPt[0])) / 2)).toFixed(6);
+                        const midLng = +(((Number(pt[1]) + Number(nxtPt[1])) / 2)).toFixed(6);
+                        const midMarker = L.marker([midLat, midLng], {
+                            interactive: true,
+                            zIndexOffset: 800,
+                            icon: L.divIcon({
+                                className: 'lf',
+                                iconSize: [16, 16],
+                                iconAnchor: [8, 8],
+                                html: `<div title="Ajouter un sommet ici" style="width:16px;height:16px;border-radius:9999px;background:#153b2e;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;line-height:1;cursor:pointer">+</div>`
+                            })
+                        }).addTo(ZL);
+                        midMarker.on('click', (ev) => {
+                            try { if (ev && ev.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent); } catch (e) {}
+                            window._editingZoneDraftPts.splice(idx + 1, 0, [midLat, midLng]);
+                            syncMapLayers({ force: true });
+                        });
+                    }
+                });
+            }
+
+            (sd.trackers || []).forEach(tr => {
                         const h = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
                         const name = h ? hn(h) : 'Traqueur';
                         if (h && seenIds.has(String(h.id))) {
@@ -12175,11 +12253,19 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (activeZ && tr.zoneId && String(tr.zoneId) !== String(activeZ)) return;
                 const h = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
                 const rad = Math.max(20, Math.min(2000, +tr.radius || 150));
+                const trId = String(tr.id || '');
+                const trLabel = E(hn(h) || 'Traqueur');
                 L.circle([tr.lat, tr.lng], { radius: rad, color: trackerCol, weight: 2, dashArray: '5 4', fillColor: trackerCol, fillOpacity: 0.14, interactive: false }).addTo(TL);
-                L.marker([tr.lat, tr.lng], {
-                    interactive: false,
-                    icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="pm"><b style="background:${trackerCol}">${E(hn(h) || 'Traqueur')}</b><i>${rad} m</i></div>` })
+                const trMarker = L.marker([tr.lat, tr.lng], {
+                    interactive: true,
+                    icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="pm" style="cursor:pointer" title="Cliquer : prélèvement, modifier ou supprimer"><b style="background:${trackerCol}">🐕 ${trLabel}</b><i>${rad} m</i></div>` })
                 }).addTo(TL);
+                trMarker.on('click', (ev) => {
+                    try { if (ev && ev.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent); } catch (e) {}
+                    if (typeof openMapTrackerActionsModal === 'function') {
+                        openMapTrackerActionsModal(trId);
+                    }
+                });
             });
 
             let postsToShow = [];
@@ -13878,6 +13964,77 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 closeModal();
             }
 
+            window.startInteractiveZoneContourEdit = function(zid) {
+                const z = (s.zones || []).find(x => String(x.id) === String(zid));
+                if (!z || !Array.isArray(z.pts) || z.pts.length < 3) return;
+                window._editingZoneContourId = String(z.id);
+                window._editingZoneDraftPts = z.pts.map(p => [+Number(p[0]).toFixed(6), +Number(p[1]).toFixed(6)]);
+                if (typeof subTabs !== 'undefined') subTabs.territoire = 'map';
+                if (typeof go === 'function') go('territoire');
+                if (typeof cancelMapToolMode === 'function') cancelMapToolMode();
+
+                const bar = $('map-tools-bar');
+                const panel = $('map-tool-panel');
+                if (bar) bar.classList.remove('hidden');
+                if (panel) {
+                    panel.innerHTML = `
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-xs text-white leading-snug">
+                                <b>✏️ Édition à la main · ${E(z.nom || 'Zone')}</b> : glissez les points numérotés, touchez <b>+</b> pour ajouter un sommet, clic droit/appui long pour retirer un point.
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="window.saveInteractiveZoneContourEdit('${E(z.id)}')" class="btn btn-accent !py-1.5 !px-3 text-xs font-extrabold">✓ Valider le contour</button>
+                                <button type="button" onclick="window.cancelInteractiveZoneContourEdit()" class="btn btn-soft !py-1.5 !px-2.5 text-xs">Annuler</button>
+                            </div>
+                        </div>
+                    `;
+                }
+                if (typeof map !== 'undefined' && map && typeof getPolygonCenter === 'function') {
+                    const ctr = getPolygonCenter(window._editingZoneDraftPts);
+                    try { map.setView(ctr, Math.max(map.getZoom() || 14, 14), { animate: true }); } catch (e) {}
+                }
+                syncMapLayers({ force: true });
+            };
+
+            window.cancelInteractiveZoneContourEdit = function() {
+                window._editingZoneContourId = null;
+                window._editingZoneDraftPts = null;
+                if (typeof cancelMapToolMode === 'function') {
+                    cancelMapToolMode();
+                } else {
+                    const bar = $('map-tools-bar');
+                    if (bar) bar.classList.add('hidden');
+                }
+                syncMapLayers({ force: true });
+            };
+
+            window.saveInteractiveZoneContourEdit = function(zid) {
+                const z = (s.zones || []).find(x => String(x.id) === String(zid));
+                const pts = Array.isArray(window._editingZoneDraftPts) ? window._editingZoneDraftPts : [];
+                if (!z || pts.length < 3) {
+                    alert('Une zone doit comporter au moins 3 sommets.');
+                    return;
+                }
+                z.pts = pts.map(p => [+Number(p[0]).toFixed(6), +Number(p[1]).toFixed(6)]);
+                const obj = (typeof sess === 'function') ? sess() : getSessionData(D, SESS);
+                if (obj && String(obj.zoneId) === String(zid)) obj.secteur = z.nom;
+                window._editingZoneContourId = null;
+                window._editingZoneDraftPts = null;
+                if (typeof cancelMapToolMode === 'function') {
+                    cancelMapToolMode();
+                } else {
+                    const bar = $('map-tools-bar');
+                    if (bar) bar.classList.add('hidden');
+                }
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow(['zones', 'battues']);
+                }
+                saveState({ immediate: true });
+                syncMapLayers({ force: true });
+                if (typeof render === 'function') render();
+                if (typeof renderAll === 'function') renderAll();
+            };
+
 
             function addPost(e) {
                 e.preventDefault();
@@ -14867,7 +15024,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                         <div class="flex items-center justify-between gap-1.5 flex-wrap pt-0.5">
                                             <span class="text-[10.5px] font-bold text-slate-500">${Array.isArray(z.pts) ? z.pts.length : 0} point(s) · ${(s.postes || []).filter(p => posteZones(p).map(String).includes(String(z.id))).length} poste(s)</span>
                                             <div class="flex items-center gap-1">
-                                                <button type="button" onclick="ChiefConsole.openZonePointsModal('${E(z.id)}')" class="btn btn-soft text-[11px] py-1 px-2">✏️ Contour</button>
+                                                <button type="button" onclick="startInteractiveZoneContourEdit('${E(z.id)}')" class="btn btn-soft text-[11px] py-1 px-2">✏️ Contour</button>
                                                 <button type="button" onclick="ChiefConsole.recenterZoneOnMap('${E(z.id)}')" class="btn btn-soft text-[11px] py-1 px-2">🎯 Centrer</button>
                                                 <button type="button" onclick="goToZoneOnMap('${E(z.id)}')" class="btn btn-soft text-[11px] py-1 px-2">Carte</button>
                                             </div>
@@ -16042,6 +16199,145 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 syncMapLayers();
                 render();
             }
+
+            window.openMapTrackerActionsModal = function(trId) {
+                const obj = (typeof sess === 'function') ? sess() : getSessionData(D, SESS);
+                const list = Array.isArray(obj.trackers) ? obj.trackers : [];
+                const tr = list.find(t => t && String(t.id) === String(trId));
+                if (!tr) return;
+                const h = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
+                const trName = h ? hn(h) : 'Traqueur';
+                const hidVal = tr.hunterId ? String(tr.hunterId) : '';
+                const radVal = Math.max(20, Math.min(2000, parseInt(tr.radius, 10) || 150));
+                const hunterOptions = (s.hunters || []).filter(x => x && x.id).map(x => {
+                    const sel = String(x.id) === hidVal ? 'selected' : '';
+                    return `<option value="${E(x.id)}" ${sel}>${E(hn(x))} · ${E(x.role || 'Chasseur')}</option>`;
+                }).join('');
+                const canManage = (typeof isChiefAuthenticated === 'function' && isChiefAuthenticated())
+                    || (typeof getCurrentHunter === 'function' && getCurrentHunter() && String(getCurrentHunter().id) === hidVal);
+
+                const mcEl = $('mc');
+                const modalEl = $('modal');
+                if (!mcEl || !modalEl) return;
+
+                mcEl.innerHTML = `
+                    <div class="flex items-start justify-between gap-2 pb-2 border-b border-[#e5dec9]">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#1e40af]">🐕 Tracker sur la carte · ${fd(D)} (${E(sessLabel(SESS))})</div>
+                            <h3 class="font-display font-extrabold text-base text-[#13251e] mt-0.5">${E(trName)} · ${radVal} m</h3>
+                        </div>
+                        <button type="button" onclick="$('modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-[#f4f0e6] text-[#13251e] font-bold cursor-pointer">✕</button>
+                    </div>
+                    <div class="space-y-3 pt-3">
+                        <button type="button" onclick="$('modal').classList.add('hidden');if(typeof openKillModal==='function')openKillModal('','${E(hidVal)}',false,false)" class="btn btn-accent w-full py-2.5 text-xs font-extrabold">
+                            🎯 Mettre / déclarer un prélèvement (${E(trName)})
+                        </button>
+                        ${canManage ? `
+                        <form onsubmit="window.submitMapTrackerEdit(event,'${E(trId)}')" class="p-3 rounded-2xl bg-[#f9f6ef] border border-[#d9d1c1] space-y-2.5">
+                            <div class="text-xs font-extrabold text-[#153b2e]">✏️ Modifier le tracker</div>
+                            <div class="space-y-1">
+                                <label class="block text-[11px] font-bold text-[#57675f]">Chasseur / traqueur</label>
+                                <select id="mtr-edit-h" class="in !py-1.5 !px-2 text-xs font-bold">${hunterOptions}</select>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="block text-[11px] font-bold text-[#57675f]">Rayon de traque (mètres)</label>
+                                <input id="mtr-edit-r" type="number" min="20" max="2000" step="10" value="${radVal}" class="in !py-1.5 !px-2 text-xs font-bold">
+                            </div>
+                            <div class="flex gap-2 pt-1">
+                                <button type="submit" class="btn flex-1 !py-1.5 text-xs">Enregistrer les modifications</button>
+                                <button type="button" onclick="window.startMoveMapTracker('${E(trId)}')" class="btn btn-soft !py-1.5 !px-2.5 text-xs">📍 Déplacer</button>
+                            </div>
+                        </form>
+                        <button type="button" onclick="window.deleteMapTrackerFromModal('${E(trId)}')" class="btn btn-soft w-full !py-2 text-xs font-extrabold !text-red-700 !border-red-200 hover:!bg-red-50">
+                            🗑️ Supprimer le tracker de la carte
+                        </button>
+                        ` : `<div class="text-[11px] text-slate-500">Connectez-vous en Chef de battue (ou sur votre propre compte tracker) pour modifier ou supprimer ce tracker.</div>`}
+                    </div>
+                `;
+                modalEl.classList.remove('hidden');
+            };
+
+            window.submitMapTrackerEdit = function(ev, trId) {
+                if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+                const obj = (typeof sess === 'function') ? sess() : getSessionData(D, SESS);
+                if (!Array.isArray(obj.trackers)) return;
+                const idx = obj.trackers.findIndex(t => t && String(t.id) === String(trId));
+                if (idx === -1) return;
+                const nextHid = ($('mtr-edit-h')?.value || obj.trackers[idx].hunterId || '').trim();
+                const nextRad = Math.max(20, Math.min(2000, parseInt($('mtr-edit-r')?.value || '150', 10) || 150));
+                obj.trackers[idx] = {
+                    ...obj.trackers[idx],
+                    hunterId: nextHid,
+                    radius: nextRad
+                };
+                obj._trackersUpdatedAt = Date.now();
+                if ($('modal')) $('modal').classList.add('hidden');
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow(['battues', 'hunters']);
+                }
+                saveState({ immediate: true });
+                syncMapLayers();
+                render();
+                if (typeof renderAll === 'function') renderAll();
+            };
+
+            window.deleteMapTrackerFromModal = function(trId) {
+                const obj = (typeof sess === 'function') ? sess() : getSessionData(D, SESS);
+                const list = Array.isArray(obj.trackers) ? obj.trackers : [];
+                const tr = list.find(t => t && String(t.id) === String(trId));
+                const h = tr ? (s.hunters || []).find(x => String(x.id) === String(tr.hunterId)) : null;
+                const label = h ? hn(h) : 'ce tracker';
+                if (!confirm(`Supprimer le tracker « ${label} » de la carte ?`)) return;
+                obj.trackers = list.filter(t => t && String(t.id) !== String(trId));
+                obj._trackersUpdatedAt = Date.now();
+                if ($('modal')) $('modal').classList.add('hidden');
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow(['battues', 'hunters']);
+                }
+                saveState({ immediate: true });
+                syncMapLayers();
+                render();
+                if (typeof renderAll === 'function') renderAll();
+            };
+
+            window.startMoveMapTracker = function(trId) {
+                if ($('modal')) $('modal').classList.add('hidden');
+                if (typeof subTabs !== 'undefined') subTabs.territoire = 'map';
+                if (typeof go === 'function') go('territoire');
+                const panel = $('map-tool-panel');
+                const bar = $('map-tools-bar');
+                if (bar) bar.classList.remove('hidden');
+                if (typeof map !== 'undefined' && map && typeof mapToolListener === 'function' && mapToolListener) {
+                    map.off('click', mapToolListener);
+                    mapToolListener = null;
+                }
+                if (panel) {
+                    panel.innerHTML = `<div class="font-bold text-white">📍 Touchez le nouvel emplacement sur la carte pour déplacer le tracker (ou <button type="button" onclick="cancelMapToolMode()" class="underline font-extrabold cursor-pointer">annuler</button>).</div>`;
+                }
+                if (typeof map !== 'undefined' && map) {
+                    window.mapToolListener = function(ev) {
+                        const obj = (typeof sess === 'function') ? sess() : getSessionData(D, SESS);
+                        const idx = (obj.trackers || []).findIndex(t => t && String(t.id) === String(trId));
+                        if (idx !== -1 && ev && ev.latlng) {
+                            obj.trackers[idx] = {
+                                ...obj.trackers[idx],
+                                lat: +ev.latlng.lat.toFixed(6),
+                                lng: +ev.latlng.lng.toFixed(6)
+                            };
+                            obj._trackersUpdatedAt = Date.now();
+                        }
+                        if (typeof cancelMapToolMode === 'function') cancelMapToolMode();
+                        if (typeof pushSharedChiefSliceNow === 'function') {
+                            pushSharedChiefSliceNow(['battues', 'hunters']);
+                        }
+                        saveState({ immediate: true });
+                        syncMapLayers();
+                        render();
+                        if (typeof renderAll === 'function') renderAll();
+                    };
+                    map.on('click', window.mapToolListener);
+                }
+            };
 
             function closeBattueSessionNow() {
                 const obj = sess();
