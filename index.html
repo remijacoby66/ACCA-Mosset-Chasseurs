@@ -966,7 +966,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.198';
+        const APP_BUILD_VERSION = '2026.12.16.199';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -14352,10 +14352,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
             function saveCarnet() {
                 const obj = sess();
-                syncCarnetDraftInputsToSession(obj);
                 const nowSave = Date.now();
+                syncCarnetDraftInputsToSession(obj, nowSave);
                 obj._carnetSavedAt = nowSave;
+                obj._carnetDraftUpdatedAt = Math.max(Number(obj._carnetDraftUpdatedAt) || 0, nowSave);
                 obj._zoneUpdatedAt = Math.max(Number(obj._zoneUpdatedAt) || 0, nowSave);
+                obj._asUpdatedAt = Math.max(Number(obj._asUpdatedAt) || 0, nowSave);
+                obj._trackersUpdatedAt = Math.max(Number(obj._trackersUpdatedAt) || 0, nowSave);
                 obj.published = true;
                 if (s.deletedBattues && s.deletedBattues[D]) delete s.deletedBattues[D];
                 if (s.deletedBattueSessions) {
@@ -14364,10 +14367,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 }
                 const tStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
                 obj.savedAt = `${fd(D)} à ${tStr}`;
-                if (s.battues && s.battues[D]) {
-                    s.battues[D].activeSession = SESS;
-                    s.battues[D]._activeSessionUpdatedAt = nowSave;
-                }
+                if (!s.battues || typeof s.battues !== 'object') s.battues = {};
+                if (!s.battues[D]) s.battues[D] = { activeSession: SESS, sessions: {} };
+                if (!s.battues[D].sessions || typeof s.battues[D].sessions !== 'object') s.battues[D].sessions = {};
+                s.battues[D].sessions[SESS] = obj;
+                s.battues[D].activeSession = SESS;
+                s.battues[D]._activeSessionUpdatedAt = nowSave;
+                s.updatedAt = nowSave;
+                _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, nowSave + 15000);
                 bannerMsg = `Carnet enregistré et publié le ${obj.savedAt} (${sessLabel(SESS)}).`;
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
@@ -16757,7 +16764,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v198 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v199 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -16929,9 +16936,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 renderAll();
             }
 
-            function syncCarnetDraftInputsToSession(targetObj = null) {
+            function syncCarnetDraftInputsToSession(targetObj = null, stampTs = null) {
                 const obj = targetObj || (typeof sess === 'function' ? sess() : null);
                 if (!obj) return;
+                const ts = Number(stampTs) || Date.now();
                 if (!obj.zoneId && typeof selectedZoneFilter !== 'undefined' && selectedZoneFilter) {
                     obj.zoneId = String(selectedZoneFilter).trim();
                 }
@@ -16943,7 +16951,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     const sv = secteurInpEl.value.trim();
                     if (sv !== '' || !obj.zoneId) {
                         obj.secteur = sv;
-                        obj._secteurUpdatedAt = Date.now();
+                        obj._secteurUpdatedAt = Math.max(Number(obj._secteurUpdatedAt) || 0, ts);
                     }
                 }
                 const chefEl = $('c-chef');
@@ -16964,7 +16972,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (sretEl) obj.signalRetire = !!sretEl.checked;
                 if (snotesEl && snotesEl.value.trim() !== '') obj.signalNotes = snotesEl.value.trim();
                 if (consEl && consEl.value.trim() !== '') obj.consignes = consEl.value.trim();
-                obj._zoneUpdatedAt = Math.max(Number(obj._zoneUpdatedAt) || 0, Date.now());
+                obj._zoneUpdatedAt = Math.max(Number(obj._zoneUpdatedAt) || 0, ts);
+                obj._carnetDraftUpdatedAt = Math.max(Number(obj._carnetDraftUpdatedAt) || 0, ts);
             }
 
             function addZoneTrackerFromPresent(customLabel = '') {
@@ -19632,7 +19641,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v198 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v199 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
