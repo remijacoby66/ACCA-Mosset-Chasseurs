@@ -346,6 +346,103 @@
             border-color: #9a470e;
             box-shadow: 0 7px 18px rgba(154, 71, 14, 0.28), 0 0 0 3px rgba(201, 102, 30, 0.18);
         }
+        .home-mega-tab.hmt-emerald {
+            background: linear-gradient(160deg, #dcfce7 0%, #bbf7d0 100%);
+            border-color: #16a34a;
+            color: #14532d;
+        }
+        .home-mega-tab.hmt-emerald .mega-sub { color: #15803d; opacity: 1; }
+        .home-mega-tab.hmt-emerald.is-active {
+            background: linear-gradient(145deg, #15803d 0%, #166534 100%);
+            border-color: #14532d;
+            color: #ffffff;
+            box-shadow: 0 7px 18px rgba(21, 128, 61, 0.32), 0 0 0 3px rgba(34, 197, 94, 0.25);
+        }
+        .home-mega-tab.hmt-emerald.is-active .mega-sub { color: #dcfce7; }
+
+        .home-mega-tab.hmt-sky {
+            background: linear-gradient(160deg, #e0f2fe 0%, #bae6fd 100%);
+            border-color: #0284c7;
+            color: #0c4a6e;
+        }
+        .home-mega-tab.hmt-sky .mega-sub { color: #0369a1; opacity: 1; }
+        .home-mega-tab.hmt-sky.is-active {
+            background: linear-gradient(145deg, #0284c7 0%, #0369a1 100%);
+            border-color: #0c4a6e;
+            color: #ffffff;
+            box-shadow: 0 7px 18px rgba(2, 132, 199, 0.32), 0 0 0 3px rgba(56, 189, 248, 0.25);
+        }
+        .home-mega-tab.hmt-sky.is-active .mega-sub { color: #e0f2fe; }
+
+        .home-mega-tab.hmt-amber {
+            background: linear-gradient(160deg, #fef3c7 0%, #fde68a 100%);
+            border-color: #d97706;
+            color: #78350f;
+        }
+        .home-mega-tab.hmt-amber .mega-sub { color: #b45309; opacity: 1; }
+        .home-mega-tab.hmt-amber.is-active {
+            background: linear-gradient(145deg, #d97706 0%, #b45309 100%);
+            border-color: #78350f;
+            color: #ffffff;
+            box-shadow: 0 7px 18px rgba(217, 119, 6, 0.32), 0 0 0 3px rgba(251, 191, 36, 0.28);
+        }
+        .home-mega-tab.hmt-amber.is-active .mega-sub { color: #fef3c7; }
+
+        .home-mega-tab.hmt-violet {
+            background: linear-gradient(160deg, #ede9fe 0%, #ddd6fe 100%);
+            border-color: #7c3aed;
+            color: #4c1d95;
+        }
+        .home-mega-tab.hmt-violet .mega-sub { color: #6d28d9; opacity: 1; }
+        .home-mega-tab.hmt-violet.is-active {
+            background: linear-gradient(145deg, #7c3aed 0%, #5b21b6 100%);
+            border-color: #4c1d95;
+            color: #ffffff;
+            box-shadow: 0 7px 18px rgba(124, 58, 237, 0.32), 0 0 0 3px rgba(167, 139, 250, 0.25);
+        }
+        .home-mega-tab.hmt-violet.is-active .mega-sub { color: #ede9fe; }
+
+        .home-mega-tab.hmt-rose {
+            background: linear-gradient(160deg, #ffe4e6 0%, #fecdd3 100%);
+            border-color: #e11d48;
+            color: #881337;
+        }
+        .home-mega-tab.hmt-rose .mega-sub { color: #be123c; opacity: 1; }
+        .home-mega-tab.hmt-rose.is-active {
+            background: linear-gradient(145deg, #e11d48 0%, #be123c 100%);
+            border-color: #881337;
+            color: #ffffff;
+            box-shadow: 0 7px 18px rgba(225, 29, 72, 0.32), 0 0 0 3px rgba(251, 113, 133, 0.25);
+        }
+        .home-mega-tab.hmt-rose.is-active .mega-sub { color: #ffe4e6; }
+
+        .home-mega-tab.hmt-indigo {
+            background: linear-gradient(160deg, #e0e7ff 0%, #c7d2fe 100%);
+            border-color: #4f46e5;
+            color: #312e81;
+        }
+        .home-mega-tab.hmt-indigo .mega-sub { color: #4338ca; opacity: 1; }
+        .home-mega-tab.hmt-indigo.is-active {
+            background: linear-gradient(145deg, #4f46e5 0%, #3730a3 100%);
+            border-color: #312e81;
+            color: #ffffff;
+            box-shadow: 0 7px 18px rgba(79, 70, 229, 0.32), 0 0 0 3px rgba(129, 140, 248, 0.25);
+        }
+        .home-mega-tab.hmt-indigo.is-active .mega-sub { color: #e0e7ff; }
+
+        .home-mega-tab.hmt-teal {
+            background: linear-gradient(160deg, #ccfbf1 0%, #99f6e4 100%);
+            border-color: #0d9488;
+            color: #134e4a;
+        }
+        .home-mega-tab.hmt-teal .mega-sub { color: #0f766e; opacity: 1; }
+        .home-mega-tab.hmt-teal.is-active {
+            background: linear-gradient(145deg, #0d9488 0%, #0f766e 100%);
+            border-color: #134e4a;
+            color: #ffffff;
+            box-shadow: 0 7px 18px rgba(13, 148, 136, 0.32), 0 0 0 3px rgba(45, 212, 191, 0.25);
+        }
+        .home-mega-tab.hmt-teal.is-active .mega-sub { color: #ccfbf1; }
         .in {
             width: 100%;
             border: 1.5px solid var(--border);
@@ -855,7 +952,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.174';
+        const APP_BUILD_VERSION = '2026.12.16.175';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17594,27 +17691,27 @@ return {
                     </div>
 
                     <div class="home-mega-grid">
-                        <button type="button" onclick="selectHomeRubrique('overview')" class="home-mega-tab ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
+                        <button type="button" onclick="selectHomeRubrique('overview')" class="home-mega-tab hmt-emerald ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
                             <span class="mega-ico">⚡</span>
                             <span>Essentiel</span>
                             <span class="mega-sub">Jour &amp; postes</span>
                         </button>
-                        <button type="button" onclick="selectHomeRubrique('meteo')" class="home-mega-tab tab-amber ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
+                        <button type="button" onclick="selectHomeRubrique('meteo')" class="home-mega-tab hmt-sky ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
                             <span class="mega-ico">🌤️</span>
                             <span>Météo</span>
                             <span class="mega-sub">Vent &amp; prévisions</span>
                         </button>
-                        <button type="button" onclick="selectHomeRubrique('battue')" class="home-mega-tab ${homeInteractiveMode==='battue' ? 'is-active' : ''}">
+                        <button type="button" onclick="selectHomeRubrique('battue')" class="home-mega-tab hmt-amber ${homeInteractiveMode==='battue' ? 'is-active' : ''}">
                             <span class="mega-ico">🐗</span>
                             <span>Battue &amp; Bagues</span>
                             <span class="mega-sub">ACCA &amp; ONF</span>
                         </button>
-                        <button type="button" onclick="selectHomeRubrique('historique')" class="home-mega-tab tab-amber ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
+                        <button type="button" onclick="selectHomeRubrique('historique')" class="home-mega-tab hmt-violet ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
                             <span class="mega-ico">📚</span>
                             <span>Historique</span>
                             <span class="mega-sub">Toutes les battues</span>
                         </button>
-                        <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab tab-amber col-span-2 sm:col-span-4 !min-h-[66px] ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
+                        <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab hmt-rose col-span-2 sm:col-span-4 !min-h-[66px] ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
                             <span class="mega-ico">🏆</span>
                             <span>Tableau de chasse</span>
                             <span class="mega-sub">Sangliers, cervidés &amp; classement des chasseurs</span>
@@ -17854,37 +17951,37 @@ return {
 
                         <!-- Gros boutons d'accès rapide au-dessus -->
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            <button type="button" onclick="selectHomeRubrique('overview')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique('overview')" class="home-mega-tab hmt-emerald !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">📋</span>
                                 <span class="text-sm font-extrabold">Battues</span>
                                 <span class="mega-sub">Infos du jour</span>
                             </button>
-                            <button type="button" onclick="selectHomeRubrique('meteo')" class="home-mega-tab tab-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique('meteo')" class="home-mega-tab hmt-sky !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">🌤️</span>
                                 <span class="text-sm font-extrabold">Météo</span>
                                 <span class="mega-sub">Prévisions terrain</span>
                             </button>
-                            <button type="button" onclick="selectHomeRubrique('securite')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='securite' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique('securite')" class="home-mega-tab hmt-rose !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='securite' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">🛡️</span>
                                 <span class="text-sm font-extrabold">Consignes</span>
                                 <span class="mega-sub">Sécurité &amp; ACCA</span>
                             </button>
-                            <button type="button" onclick="window._hunterBaguesTab=window._hunterBaguesTab||'ACCA';selectHomeRubrique('bagues')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${(homeInteractiveMode==='bagues' || homeInteractiveMode==='bagues_acca' || homeInteractiveMode==='bagues_onf') ? 'is-active' : ''}">
+                            <button type="button" onclick="window._hunterBaguesTab=window._hunterBaguesTab||'ACCA';selectHomeRubrique('bagues')" class="home-mega-tab hmt-indigo !min-h-[82px] !py-2.5 !px-2 ${(homeInteractiveMode==='bagues' || homeInteractiveMode==='bagues_acca' || homeInteractiveMode==='bagues_onf') ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">🏷️</span>
                                 <span class="text-sm font-extrabold">Bagues ACCA / ONF</span>
                                 <span class="mega-sub">Tableaux restants</span>
                             </button>
-                            <button type="button" onclick="selectHomeRubrique('historique')" class="home-mega-tab !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique('historique')" class="home-mega-tab hmt-violet !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">📚</span>
                                 <span class="text-sm font-extrabold">Historique</span>
                                 <span class="mega-sub">Battues passées</span>
                             </button>
-                            <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab tab-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab hmt-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">🏆</span>
                                 <span class="text-sm font-extrabold">Tableau de chasse</span>
                                 <span class="mega-sub">Sangliers &amp; classement</span>
                             </button>
-                            <button type="button" onclick="selectHomeRubrique('equipe')" class="home-mega-tab col-span-2 sm:col-span-3 !min-h-[66px] !py-2 !px-3 ${homeInteractiveMode==='equipe' ? 'is-active' : ''}">
+                            <button type="button" onclick="selectHomeRubrique('equipe')" class="home-mega-tab hmt-teal col-span-2 sm:col-span-3 !min-h-[66px] !py-2 !px-3 ${homeInteractiveMode==='equipe' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl">👥</span>
                                 <span class="text-sm font-extrabold">Équipe (${commTeamList.length})</span>
                                 <span class="mega-sub">Chasseurs &amp; téléphones de la commune</span>
