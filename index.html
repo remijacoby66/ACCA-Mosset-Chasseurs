@@ -966,7 +966,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.185';
+        const APP_BUILD_VERSION = '2026.12.16.186';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -8103,6 +8103,16 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
         }
 
         function forceSyncFromServer() {
+            try {
+                if (typeof flushOfflineQueueNow === 'function' && Array.isArray(window._offlineQueue) && window._offlineQueue.length > 0) {
+                    flushOfflineQueueNow(false);
+                }
+            } catch (e) {}
+            if (!fbRef || typeof fbRef.once !== 'function') {
+                syncMapLayers();
+                renderAll();
+                return;
+            }
             fbRef.once('value').then(snap => {
                 const remote = snap.val();
                 if (remote && typeof remote === 'object') {
@@ -8121,8 +8131,12 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                             : mergeBattuesObjects(remote.battues, s.battues, s.deletedBattues || {}, s.deletedBattueSessions || {})
                     };
                     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
+                    window._lastSyncStatus = 'Synchronisé à ' + new Date().toTimeString().slice(0, 5);
                     syncMapLayers();
                     renderAll();
+                    if (typeof ChiefConsole !== 'undefined' && isChiefNow && typeof ChiefConsole.render === 'function') {
+                        ChiefConsole.render();
+                    }
                 }
             }).catch(() => alert('Impossible de joindre le serveur (mode hors ligne).'));
         }
@@ -12886,8 +12900,21 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
 
             photoData = '';
+            if (!s.battues || typeof s.battues !== 'object') s.battues = {};
+            if (!s.battues[D]) {
+                s.battues[D] = {
+                    activeSession: SESS,
+                    sessions: {
+                        '1': { zoneId: sd.zoneId || '', secteur: sd.secteur || '', consignes: sd.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: sd.as || {}, trackers: sd.trackers || [], incidents: sd.incidents || [], consignesAck: sd.consignesAck || {} },
+                        '2': { zoneId: '', secteur: '', consignes: 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {} }
+                    }
+                };
+            } else if (!s.battues[D].sessions || !s.battues[D].sessions[SESS]) {
+                if (!s.battues[D].sessions) s.battues[D].sessions = {};
+                s.battues[D].sessions[SESS] = { zoneId: sd.zoneId || '', secteur: sd.secteur || '', consignes: sd.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: sd.as || {}, trackers: sd.trackers || [], incidents: sd.incidents || [], consignesAck: sd.consignesAck || {} };
+            }
             if (isChiefAuthenticated() && typeof pushSharedChiefSliceNow === 'function') {
-                pushSharedChiefSliceNow(['kills', 'boarSeasonTotal']);
+                pushSharedChiefSliceNow(['battues', 'kills', 'boarSeasonTotal']);
             } else {
                 pushHunterKillsSliceNow();
             }
@@ -14018,8 +14045,23 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 window._manualSessionOverride = true;
                 SESS = sn === '2' ? '2' : '1';
                 if (!s.battues || typeof s.battues !== 'object') s.battues = {};
-                if (!s.battues[D]) s.battues[D] = { activeSession: SESS, sessions: {} };
-                s.battues[D].activeSession = SESS;
+                if (!s.battues[D]) {
+                    s.battues[D] = {
+                        activeSession: SESS,
+                        sessions: {
+                            '1': { zoneId: '', secteur: '', consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {}, consignesSent: {} },
+                            '2': { zoneId: '', secteur: '', consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {}, consignesSent: {} }
+                        }
+                    };
+                } else {
+                    s.battues[D].activeSession = SESS;
+                    if (!s.battues[D].sessions || typeof s.battues[D].sessions !== 'object') s.battues[D].sessions = {};
+                    if (!s.battues[D].sessions[SESS]) {
+                        s.battues[D].sessions[SESS] = { zoneId: '', secteur: '', consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {}, consignesSent: {} };
+                    }
+                }
+                hunterHistDate = D;
+                hunterHistSess = SESS;
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof pushSharedChiefSliceNow === 'function') {
                     pushSharedChiefSliceNow(['battues']);
@@ -16498,7 +16540,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v185 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v186 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -17701,7 +17743,7 @@ return {
                         <div class="flex gap-1.5 overflow-x-auto pb-1">
                             ${datesList.map(dGrp => {
                                 const isSelD = dGrp.dateIso === activeDate;
-                                return `<button type="button" onclick="hunterHistDate='${E(dGrp.dateIso)}';hunterHistSess='';renderAll()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer border ${isSelD ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-white text-[#13251e] border-[#d9d1c1]'}">${E(dGrp.dateFr)}</button>`;
+                                const firstSn = dGrp.sessions['1'] ? '1' : (dGrp.sessions['2'] ? '2' : ''); return `<button type="button" onclick="hunterHistDate='${E(dGrp.dateIso)}';hunterHistSess='${firstSn}';renderAll()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer border ${isSelD ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-white text-[#13251e] border-[#d9d1c1]'}">${E(dGrp.dateFr)}</button>`;
                             }).join('')}
                         </div>
                     </div>
@@ -17757,14 +17799,18 @@ return {
             const rows = [];
             const delDatesMap = (s.deletedBattues && typeof s.deletedBattues === 'object') ? s.deletedBattues : {};
             const delSessMap = (s.deletedBattueSessions && typeof s.deletedBattueSessions === 'object') ? s.deletedBattueSessions : {};
-            Object.keys(battuesObj).sort().reverse().forEach(dateIso => {
+            const allDateKeys = new Set([
+                ...Object.keys(battuesObj),
+                ...killsAll.filter(k => k && k.date).map(k => String(k.date))
+            ]);
+            Array.from(allDateKeys).sort().reverse().forEach(dateIso => {
                 if (delDatesMap[dateIso]) return;
-                const dayRec = battuesObj[dateIso];
-                if (!dayRec || !dayRec.sessions || typeof dayRec.sessions !== 'object') return;
+                const dayRec = battuesObj[dateIso] || {};
+                const sessionsMap = (dayRec && dayRec.sessions && typeof dayRec.sessions === 'object') ? dayRec.sessions : {};
                 ['2', '1'].forEach(sn => {
                     if (delSessMap[`${dateIso}_${sn}`]) return;
-                    const sessObj = dayRec.sessions[sn];
-                    if (!sessObj) return;
+                    const sessObj = sessionsMap[sn] || {};
+                    const sessKillsCheck = killsAll.filter(k => k && String(k.date) === dateIso && ((k.session || '1') === sn || (!k.session && sn === '1')));
                     const hasContent = Boolean(
                         sessObj.zoneId ||
                         (sessObj.secteur && String(sessObj.secteur).trim()) ||
@@ -17777,7 +17823,7 @@ return {
                         sessObj.heureDebutTraque ||
                         sessObj.heureFinTraque ||
                         sessObj.heureCloture ||
-                        killsAll.some(k => k && k.date === dateIso && (k.session || '1') === sn) ||
+                        sessKillsCheck.length > 0 ||
                         (s.hunters || []).some(h => h && isHunterPresentForDate(h, dateIso, sn))
                     );
                     if (!hasContent) return;
@@ -18319,7 +18365,7 @@ return {
                         `;
                     })() : ''}
 
-                    ${homeInteractiveMode === 'historique' ? renderInteractiveBattueHistoryCard('overview') : ''}
+                    ${homeInteractiveMode === 'historique' ? (() => { if (!hunterHistDate && getHunterBattueHistoryRows().some(r => r.dateIso === D)) { hunterHistDate = D; hunterHistSess = SESS; } return renderInteractiveBattueHistoryCard('overview'); })() : ''}
 
                     ${homeInteractiveMode === 'tableau' ? renderTableauDeChasseHtml() : ''}
                 </div>
@@ -18498,7 +18544,7 @@ return {
                             </div>`;
                         })() : ''}
 
-                        ${homeInteractiveMode === 'historique' ? renderInteractiveBattueHistoryCard('overview') : ''}
+                        ${homeInteractiveMode === 'historique' ? (() => { if (!hunterHistDate && getHunterBattueHistoryRows().some(r => r.dateIso === D)) { hunterHistDate = D; hunterHistSess = SESS; } return renderInteractiveBattueHistoryCard('overview'); })() : ''}
 
                         ${homeInteractiveMode === 'meteo' ? `
                             <div class="sheet space-y-2" style="border-top:4px solid #0284c7;border-color:#7dd3fc;background:linear-gradient(180deg,#ffffff 0%,#f0f9ff 100%)">
@@ -19311,7 +19357,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v185 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v186 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
