@@ -966,7 +966,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.199';
+        const APP_BUILD_VERSION = '2026.12.16.200';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -16742,7 +16742,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v199 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v200 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19619,7 +19619,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v199 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v200 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19774,13 +19774,33 @@ const SY_DB = new Promise(res => { try { const r = indexedDB.open('acca_sync_bas
 let syBase, syReady = false, syBusy = false, syAgain = false;
 const syPick = o => { const r = {}; ALL_SHARED_FB_KEYS.forEach(k => { const p = SY.pack(o ? o[k] : undefined); if (p !== undefined) r[k] = p; }); return r; };
 const syKeep = b => { syBase = b; SY_DB.then(d => { if (d) d.transaction('b', 'readwrite').objectStore('b').put(JSON.stringify(b), 'base'); }); };
+function syKeepRefs(old, neu) {
+  if (!old || !neu || typeof old !== 'object' || typeof neu !== 'object' || Array.isArray(old) !== Array.isArray(neu)) return neu;
+  if (Array.isArray(neu)) {
+    const byId = new Map(old.filter(x => x && (x.id || x.seasonLabel)).map(x => [x.id || x.seasonLabel, x]));
+    const out = neu.map((x, i) => syKeepRefs(x && (x.id || x.seasonLabel) ? byId.get(x.id || x.seasonLabel) : old[i], x));
+    old.length = 0; old.push(...out);
+  } else {
+    Object.keys(old).forEach(k => { if (!(k in neu)) { if (Array.isArray(old[k])) old[k].length = 0; else if (!old[k] || typeof old[k] !== 'object') delete old[k]; } });
+    Object.keys(neu).forEach(k => { old[k] = syKeepRefs(old[k], neu[k]); });
+  }
+  return old;
+}
 function syApply(state) {
   ALL_SHARED_FB_KEYS.forEach(k => {
-    if (state[k] !== undefined) s[k] = SY.unpack(state[k]);
-    else if (Array.isArray(s[k])) s[k] = [];
-    else if (s[k] && typeof s[k] === 'object') s[k] = {};
+    if (state[k] !== undefined) s[k] = syKeepRefs(s[k], SY.unpack(state[k]));
+    else if (Array.isArray(s[k])) s[k].length = 0;
   });
 }
+let syDirty = false;
+function syRender() {
+  const a = document.activeElement;
+  syDirty = Boolean((a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || !$('modal').classList.contains('hidden') || chiefMapPickMode || mapToolListener);
+  if (syDirty) return;
+  renderLoginSelect(); syncMapLayers(); renderAll();
+  if (tab === 'chef' && typeof ChiefConsole !== 'undefined' && ChiefConsole.render) ChiefConsole.render();
+}
+setInterval(() => { if (syDirty) syRender(); }, 2000);
 function syStatus(t) { window._lastSyncStatus = `${t} (${new Date().toTimeString().slice(0, 5)})`; }
 function syncNow() {
   persistLocalStateNow();
@@ -19797,7 +19817,7 @@ function syncNow() {
   }, undefined, false).then(res => {
     const remote = syPick(res.snapshot.val());
     syApply(SY.merge(sent, syPick(s), remote) || {});
-    syKeep(remote); persistLocalStateNow(); syStatus('Synchronisé');
+    syKeep(remote); persistLocalStateNow(); syStatus('Synchronisé'); syRender();
     return true;
   }).catch(() => { syStatus('Échec d’envoi, nouvel essai'); return false; })
     .finally(() => { syBusy = false; if (syAgain) { syAgain = false; syncNow(); } });
@@ -19814,9 +19834,7 @@ SY_DB.then(d => new Promise(res => { if (!d) return res(); const q = d.transacti
     const base = syBase || (val ? syPick(s) : {});
     syApply(SY.merge(base, syPick(s), remote) || {});
     syReady = true; syKeep(remote); persistLocalStateNow();
-    renderLoginSelect(); syncMapLayers();
-    const a = document.activeElement;
-    if (!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) { renderAll(); if (tab === 'chef' && typeof ChiefConsole !== 'undefined' && ChiefConsole.render) ChiefConsole.render(); }
+    syRender();
     syncNow();
   });
 });
