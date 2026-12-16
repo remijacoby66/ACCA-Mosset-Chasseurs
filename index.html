@@ -824,7 +824,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.16.165';
+        const APP_BUILD_VERSION = '2026.12.16.167';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -8379,6 +8379,18 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             } catch (e) {}
         }
 
+        function setActiveSessionChoice(sn) {
+            window._manualSessionOverride = true;
+            SESS = (sn === '2') ? '2' : '1';
+            if (isChiefAuthenticated() && typeof ChiefConsole !== 'undefined' && ChiefConsole.setSess) {
+                ChiefConsole.setSess(SESS);
+                return;
+            }
+            if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+            if (typeof syncMapLayers === 'function') syncMapLayers();
+            renderAll();
+        }
+
         function syncSessionForDate(dateIso) {
             const rec = s.battues && s.battues[dateIso];
             if (rec && (rec.activeSession === '1' || rec.activeSession === '2')) {
@@ -13343,10 +13355,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             function setRegSec(sec) { regSec = sec; render(); }
 
             function setSess(sn) {
+                window._manualSessionOverride = true;
                 SESS = sn === '2' ? '2' : '1';
                 if (!s.battues || typeof s.battues !== 'object') s.battues = {};
                 if (!s.battues[D]) s.battues[D] = { activeSession: SESS, sessions: {} };
                 s.battues[D].activeSession = SESS;
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof pushSharedChiefSliceNow === 'function') {
                     pushSharedChiefSliceNow(['battues']);
                 }
@@ -14651,7 +14665,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </div>
                                     <div class="text-[10px] font-bold text-[#235946] mt-0.5">${isExpanded ? '▲ Masquer le résumé' : '▼ Aperçu &amp; résumé'}</div>
                                 </button>
-                                <button type="button" onclick="ChiefConsole.deleteHistoSession('${E(d)}','${E(sn)}',event)" class="btn btn-danger text-[10px] py-1 px-2 shrink-0">🗑️ Suppr.</button>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" onclick="event.stopPropagation();openEditHistoSessionModal('${E(d)}','${E(sn)}')" class="btn btn-soft text-[10px] py-1 px-2">✏️ Modif.</button>
+                                    <button type="button" onclick="ChiefConsole.deleteHistoSession('${E(d)}','${E(sn)}',event)" class="btn btn-danger text-[10px] py-1 px-2">🗑️ Suppr.</button>
+                                </div>
                             </div>
 
                             ${isExpanded ? `
@@ -15172,7 +15189,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </div>
                                     <div class="text-[10px] font-bold text-[#235946] mt-0.5">${isExpanded ? '▲ Masquer le résumé' : '▼ Appuyer pour le résumé'}</div>
                                 </button>
-                                <button type="button" onclick="ChiefConsole.deleteHistoSession('${E(d)}','${E(sn)}',event)" class="btn btn-danger text-[10px] py-1 px-2 shrink-0">🗑️ Suppr.</button>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" onclick="event.stopPropagation();openEditHistoSessionModal('${E(d)}','${E(sn)}')" class="btn btn-soft text-[10px] py-1 px-2">✏️ Modif.</button>
+                                    <button type="button" onclick="ChiefConsole.deleteHistoSession('${E(d)}','${E(sn)}',event)" class="btn btn-danger text-[10px] py-1 px-2">🗑️ Suppr.</button>
+                                </div>
                             </div>
 
                             ${isExpanded ? `
@@ -16138,6 +16158,7 @@ return {
                      getTab: () => (cTab === 'territoire' ? terrSub : cTab), setTerrSub, setRegSec,
                 setSess, setZone, saveCarnet, toggleAck, ackAllPresent, sendAckRequest,
                 addIncident, delIncident, exportCsv, addZone, renameZone, delZone, editZoneColor, recenterZoneOnMap, openZonePointsModal, addZonePointRow, saveZonePointsModal,
+                startEditChiefAccount, saveChiefAccountEdit, toggleChiefRoleOnCommune, createChiefAccountOnCommune,
                 addPost, setPostZone, assignPost, delPost, openGuestModal, saveGuest,
                 addHunter, toggleAddHunterPanel, togglePresence, setAllPresence, delHunter, adjustBoar, setBoarSeasonManual,
                 setQuota, addAdmin, delAdmin, deleteBattueHistory, sess,
@@ -16457,6 +16478,228 @@ return {
             renderAll();
         }
 
+        function openEditHistoSessionModal(dKey, sn = '1') {
+            if (!isChiefAuthenticated()) {
+                alert('Seul le Chef de battue peut modifier l’historique.');
+                return;
+            }
+            const dateIso = String(dKey || D);
+            const sessCode = (String(sn) === '2') ? '2' : '1';
+            const sessLbl = sessCode === '2' ? 'Après-midi' : 'Matin';
+            const dayRec = (s.battues && s.battues[dateIso]) || {};
+            const sd = (dayRec.sessions && dayRec.sessions[sessCode]) || {
+                zoneId: '',
+                secteur: '',
+                chefBattue: '',
+                secretaireBattue: '',
+                heureDebutTraque: '',
+                heureFinTraque: '',
+                heureCloture: '',
+                consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste',
+                as: {},
+                trackers: [],
+                consignesAck: {}
+            };
+            const zones = Array.isArray(s.zones) ? s.zones.filter(Boolean) : [];
+            const hunters = Array.isArray(s.hunters) ? s.hunters.filter(Boolean) : [];
+            const postes = Array.isArray(s.postes) ? s.postes.filter(Boolean) : [];
+            const sessKills = (Array.isArray(s.kills) ? s.kills : []).filter(k =>
+                k && String(k.date) === dateIso && ((k.session || '1') === sessCode || (!k.session && sessCode === '1'))
+            );
+
+            const killsRowsHtml = sessKills.map(k => `
+                <div class="p-2 rounded-xl bg-[#fffaf3] border border-[#e6cfb3] flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                        <b>${E(k.sp || 'Sanglier')}</b>${k.code ? ` (${E(k.code)})` : ''}${k.br ? ` · Bague ${E(k.br)}` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}
+                        <div class="text-[11px] text-slate-600 truncate">${E(k.tireur || 'Tireur non précisé')}${k.poste ? ' · ' + E(k.poste) : ''}</div>
+                    </div>
+                    <button type="button" onclick="deleteKillFromHistoModal('${E(k.id)}', '${E(dateIso)}', '${E(sessCode)}')" class="btn btn-danger !py-1 !px-2 text-[10px] shrink-0">✕</button>
+                </div>
+            `).join('');
+
+            $('mc').innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h3 class="font-display font-extrabold text-base text-[#13251e]">✏️ Modifier l’historique · ${fd(dateIso)}</h3>
+                        <div class="text-[11px] font-bold text-[#235946]">Séance : ${E(sessLbl)} · Les modifications mettent à jour l’espace Chef &amp; Chasseur</div>
+                    </div>
+                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">✕</button>
+                </div>
+                <form onsubmit="saveEditHistoSessionModal(event, '${E(dateIso)}', '${E(sessCode)}')" class="space-y-2.5 pt-1 text-xs">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label>Zone de chasse</label>
+                            <select id="he-zone" class="in text-xs font-bold">
+                                <option value="">— Aucune / Libre —</option>
+                                ${zones.map(z => `<option value="${E(z.id)}" ${String(z.id) === String(sd.zoneId || '') ? 'selected' : ''}>${E(z.nom)}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label>Secteur / Lieu-dit</label>
+                            <input id="he-secteur" class="in text-xs" value="${E(sd.secteur || '')}" placeholder="Nom du secteur">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label>Chef de battue</label>
+                            <input id="he-chef" class="in text-xs" value="${E(sd.chefBattue || '')}" placeholder="Chef de battue">
+                        </div>
+                        <div>
+                            <label>Secrétaire</label>
+                            <input id="he-sec" class="in text-xs" value="${E(sd.secretaireBattue || '')}" placeholder="Secrétaire">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label>Début traque</label>
+                            <input id="he-hdeb" type="time" class="in text-xs" value="${E(sd.heureDebutTraque || '')}">
+                        </div>
+                        <div>
+                            <label>Fin traque</label>
+                            <input id="he-hfin" type="time" class="in text-xs" value="${E(sd.heureFinTraque || '')}">
+                        </div>
+                        <div>
+                            <label>Clôture</label>
+                            <input id="he-hclot" type="time" class="in text-xs" value="${E(sd.heureCloture || '')}">
+                        </div>
+                    </div>
+                    <div>
+                        <label>Consignes de sécurité</label>
+                        <textarea id="he-cons" rows="2" class="in text-xs">${E(sd.consignes || '')}</textarea>
+                    </div>
+
+                    <div class="sheet-alt space-y-2">
+                        <div class="font-extrabold text-[#9a470e]">🎯 Prélèvements de cette séance (${sessKills.length})</div>
+                        <div class="space-y-1 max-h-32 overflow-y-auto">${killsRowsHtml || '<div class="text-[11px] text-slate-400">Aucun prélèvement sur cette séance.</div>'}</div>
+                        <div class="pt-1.5 border-t border-dashed border-[#d9d1c1] grid grid-cols-2 gap-1.5">
+                            <select id="he-new-sp" class="in !py-1 !px-2 text-xs font-bold">
+                                ${ANI.map(([sp, code]) => `<option value="${E(sp)}|${E(code)}">${E(sp)}${code ? ' (' + E(code) + ')' : ''}</option>`).join('')}
+                            </select>
+                            <select id="he-new-tireur" class="in !py-1 !px-2 text-xs">
+                                <option value="">— Tireur —</option>
+                                ${hunters.map(h => `<option value="${E(h.id)}">${E(hn(h))}</option>`).join('')}
+                            </select>
+                            <select id="he-new-poste" class="in !py-1 !px-2 text-xs">
+                                <option value="">— Poste —</option>
+                                ${postes.map(p => `<option value="${E(p.id)}">${E(p.numero)}${p.nom ? ' (' + E(p.nom) + ')' : ''}</option>`).join('')}
+                            </select>
+                            <div class="flex gap-1">
+                                <input id="he-new-w" type="number" step="0.1" class="in !py-1 !px-2 text-xs w-1/2" placeholder="Poids kg">
+                                <input id="he-new-br" class="in !py-1 !px-2 text-xs w-1/2" placeholder="Bague">
+                            </div>
+                            <button type="button" onclick="addKillFromHistoModal('${E(dateIso)}', '${E(sessCode)}')" class="btn btn-soft col-span-2 !py-1.5 text-[11px]">+ Ajouter ce prélèvement à la séance</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="button" onclick="D='${E(dateIso)}';window._manualSessionOverride=true;SESS='${E(sessCode)}';if(typeof ChiefConsole!=='undefined')ChiefConsole.setTab('carnet');closeModal();" class="btn btn-soft text-xs py-2">📋 Ouvrir le carnet complet</button>
+                        <button type="submit" class="btn btn-accent text-xs py-2">✓ Enregistrer l’historique</button>
+                    </div>
+                </form>
+            `;
+            $('modal').classList.remove('hidden');
+        }
+
+        function addKillFromHistoModal(dateIso, sessCode) {
+            const rawSp = ($('he-new-sp')?.value || 'Sanglier|').split('|');
+            const sp = rawSp[0] || 'Sanglier';
+            const code = rawSp[1] || '';
+            const hid = ($('he-new-tireur')?.value || '').trim();
+            const pid = ($('he-new-poste')?.value || '').trim();
+            const w = ($('he-new-w')?.value || '').trim();
+            const br = ($('he-new-br')?.value || '').trim();
+            const hObj = (s.hunters || []).find(h => String(h.id) === hid);
+            const pObj = (s.postes || []).find(p => String(p.id) === pid);
+            if (!Array.isArray(s.kills)) s.kills = [];
+            s.kills.push({
+                id: 'k_hist_' + Date.now(),
+                date: dateIso,
+                session: sessCode,
+                sp,
+                code,
+                src: sp === 'Sanglier' ? 'B' : 'A',
+                hunterId: hid,
+                tireur: hObj ? hn(hObj) : '',
+                posteId: pid,
+                poste: pObj ? `${pObj.numero}${pObj.nom ? ' (' + pObj.nom + ')' : ''}` : '',
+                w,
+                br,
+                validated: true
+            });
+            if (sp === 'Sanglier') {
+                const declaredBoars = s.kills.filter(k => k && stripAccents(k.sp || '').includes('sanglier')).length;
+                s.boarSeasonTotal = Math.max(Number(s.boarSeasonTotal) || 0, declaredBoars);
+            }
+            if (typeof pushSharedChiefSliceNow === 'function') {
+                pushSharedChiefSliceNow(['kills', 'boarSeasonTotal']);
+            }
+            saveState({ immediate: true });
+            renderAll();
+            openEditHistoSessionModal(dateIso, sessCode);
+        }
+
+        function deleteKillFromHistoModal(killId, dateIso, sessCode) {
+            if (!confirm('Supprimer ce prélèvement de l’historique ?')) return;
+            if (!s.deletedKillIds || typeof s.deletedKillIds !== 'object') s.deletedKillIds = {};
+            s.deletedKillIds[String(killId)] = true;
+            s.kills = (Array.isArray(s.kills) ? s.kills : []).filter(k => String(k.id) !== String(killId));
+            const declaredBoars = s.kills.filter(k => k && stripAccents(k.sp || '').includes('sanglier')).length;
+            if ((Number(s.boarSeasonTotal) || 0) > declaredBoars) {
+                s.boarSeasonTotal = Math.max(0, (Number(s.boarSeasonTotal) || 0) - 1);
+            }
+            if (typeof pushSharedChiefSliceNow === 'function') {
+                pushSharedChiefSliceNow(['kills', 'deletedKillIds', 'boarSeasonTotal']);
+            }
+            saveState({ immediate: true });
+            renderAll();
+            openEditHistoSessionModal(dateIso, sessCode);
+        }
+
+        function saveEditHistoSessionModal(e, dateIso, sessCode) {
+            if (e && e.preventDefault) e.preventDefault();
+            if (!s.battues || typeof s.battues !== 'object') s.battues = {};
+            if (!s.battues[dateIso]) s.battues[dateIso] = { activeSession: sessCode, sessions: {} };
+            if (!s.battues[dateIso].sessions || typeof s.battues[dateIso].sessions !== 'object') s.battues[dateIso].sessions = {};
+            const prevObj = s.battues[dateIso].sessions[sessCode] || {
+                zoneId: '',
+                secteur: '',
+                consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste',
+                as: {},
+                trackers: [],
+                incidents: [],
+                consignesAck: {}
+            };
+            const nextZoneId = ($('he-zone')?.value || '').trim();
+            const zObj = (s.zones || []).find(z => String(z.id) === nextZoneId);
+            const nextSecteur = ($('he-secteur')?.value || '').trim() || (zObj ? zObj.nom : '');
+            const nowTs = Date.now();
+            s.battues[dateIso].sessions[sessCode] = {
+                ...prevObj,
+                zoneId: nextZoneId,
+                secteur: nextSecteur,
+                chefBattue: ($('he-chef')?.value || '').trim(),
+                secretaireBattue: ($('he-sec')?.value || '').trim(),
+                heureDebutTraque: ($('he-hdeb')?.value || '').trim(),
+                heureFinTraque: ($('he-hfin')?.value || '').trim(),
+                heureCloture: ($('he-hclot')?.value || '').trim(),
+                consignes: ($('he-cons')?.value || '').trim(),
+                _zoneUpdatedAt: nowTs,
+                savedAt: `${fd(dateIso)} à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+            };
+            if (s.deletedBattues && s.deletedBattues[dateIso]) delete s.deletedBattues[dateIso];
+            if (s.deletedBattueSessions && s.deletedBattueSessions[`${dateIso}_${sessCode}`]) delete s.deletedBattueSessions[`${dateIso}_${sessCode}`];
+            _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, nowTs + 12000);
+            if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
+            if (typeof pushSharedChiefSliceNow === 'function') {
+                pushSharedChiefSliceNow(['battues', 'deletedBattues', 'deletedBattueSessions', 'kills', 'boarSeasonTotal']);
+            }
+            saveState({ immediate: true });
+            syncMapLayers();
+            renderAll();
+            closeModal();
+        }
+
         function renderInteractiveBattueHistoryCard(backToMode = 'overview') {
             const histRows = getHunterBattueHistoryRows();
             const byDate = {};
@@ -16482,7 +16725,8 @@ return {
                         <div class="font-display font-extrabold text-base text-[#13251e] leading-snug">📚 Historique des battues (${datesList.length} jour(s))</div>
                     </div>
                     <div class="flex items-center gap-1.5 flex-wrap">
-                        ${activeDate ? `<button type="button" onclick="deleteHunterBattueHistory('${E(activeDate)}')" class="btn btn-danger !text-[11px] !py-1.5 !px-2.5 shrink-0">🗑️ Supprimer</button>` : ''}
+                        ${chiefMode && activeDate ? `<button type="button" onclick="openEditHistoSessionModal('${E(activeDate)}','${E(activeSn || '1')}')" class="btn btn-soft !text-[11px] !py-1.5 !px-2.5 shrink-0">✏️ Modifier cette séance</button>` : ''}
+                        ${chiefMode && activeDate ? `<button type="button" onclick="deleteHunterBattueHistory('${E(activeDate)}')" class="btn btn-danger !text-[11px] !py-1.5 !px-2.5 shrink-0">🗑️ Supprimer</button>` : ''}
                         ${chiefMode ? `<button type="button" onclick="ChiefConsole.setTab('histo')" class="btn btn-accent !text-[11px] !py-1.5 !px-2.5 shrink-0">Archives &amp; Édition →</button>` : ''}
                     </div>
                 </div>
@@ -16836,6 +17080,10 @@ return {
                                </div>`
                             : '';
                     })()}
+                    <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+                        <button type="button" onclick="setActiveSessionChoice('1')" class="py-1.5 px-2 rounded-xl text-xs font-extrabold cursor-pointer border ${SESS === '1' ? 'bg-[#153b2e] text-white border-[#153b2e] shadow-sm' : 'bg-white text-[#13251e] border-[#d9d1c1]'}">🌄 Séance Matin</button>
+                        <button type="button" onclick="setActiveSessionChoice('2')" class="py-1.5 px-2 rounded-xl text-xs font-extrabold cursor-pointer border ${SESS === '2' ? 'bg-[#153b2e] text-white border-[#153b2e] shadow-sm' : 'bg-white text-[#13251e] border-[#d9d1c1]'}">🌅 Séance Après-midi</button>
+                    </div>
                     <div class="text-[11px] text-slate-600 leading-snug">
                         Retrouvez ici le résumé clair de votre journée : votre affectation, le secteur de battue, votre émargement, les horaires et l’équipe présente.
                     </div>
