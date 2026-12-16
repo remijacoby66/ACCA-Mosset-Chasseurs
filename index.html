@@ -9462,11 +9462,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     }
                     const trMap = new Map();
                     const trKeyOf = (tr, idx) => String((tr && tr.id) ? tr.id : ((tr && tr.hunterId) ? (tr.hunterId + '_' + idx) : ('tr_' + idx)));
-                    if (lTrTs > 0 && lTrTs >= rTrTs) {
+                    if (lTrTs > 0 && lTrTs > rTrTs) {
                         (Array.isArray(lS && lS.trackers) ? lS.trackers : []).forEach((tr, idx) => {
                             if (tr && (tr.id || tr.hunterId)) trMap.set(trKeyOf(tr, idx), tr);
                         });
-                    } else if (rTrTs > lTrTs) {
+                    } else if (rTrTs > 0 && rTrTs > lTrTs) {
                         (Array.isArray(rS && rS.trackers) ? rS.trackers : []).forEach((tr, idx) => {
                             if (tr && (tr.id || tr.hunterId)) trMap.set(trKeyOf(tr, idx), tr);
                         });
@@ -16734,6 +16734,20 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             function syncCarnetDraftInputsToSession(targetObj = null) {
                 const obj = targetObj || (typeof sess === 'function' ? sess() : null);
                 if (!obj) return;
+                if (!obj.zoneId && typeof selectedZoneFilter !== 'undefined' && selectedZoneFilter) {
+                    obj.zoneId = String(selectedZoneFilter).trim();
+                }
+                if (obj.zoneId && (!selectedZoneFilter || String(selectedZoneFilter) !== String(obj.zoneId))) {
+                    selectedZoneFilter = String(obj.zoneId).trim();
+                }
+                const secteurInpEl = $('c-secteur');
+                if (secteurInpEl && typeof secteurInpEl.value === 'string') {
+                    const sv = secteurInpEl.value.trim();
+                    if (sv !== '' || !obj.zoneId) {
+                        obj.secteur = sv;
+                        obj._secteurUpdatedAt = Date.now();
+                    }
+                }
                 const chefEl = $('c-chef');
                 const secEl = $('c-sec');
                 const hdebEl = $('c-hdeb');
@@ -16752,6 +16766,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (sretEl) obj.signalRetire = !!sretEl.checked;
                 if (snotesEl && snotesEl.value.trim() !== '') obj.signalNotes = snotesEl.value.trim();
                 if (consEl && consEl.value.trim() !== '') obj.consignes = consEl.value.trim();
+                obj._zoneUpdatedAt = Math.max(Number(obj._zoneUpdatedAt) || 0, Date.now());
             }
 
             function addZoneTrackerFromPresent() {
@@ -16781,7 +16796,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     lng: +(Number(centerPt[1]) + offset).toFixed(6),
                     radius: radVal
                 });
-                obj._trackersUpdatedAt = Date.now();
+                const nowTr = Date.now();
+                obj._trackersUpdatedAt = nowTr;
+                obj._zoneUpdatedAt = Math.max(Number(obj._zoneUpdatedAt) || 0, nowTr);
+                if (obj.as && typeof obj.as === 'object') {
+                    obj._asUpdatedAt = Math.max(Number(obj._asUpdatedAt) || 0, nowTr);
+                }
+                if (s.battues && s.battues[D]) s.battues[D].activeSession = SESS;
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
                 render();
@@ -16796,7 +16817,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const obj = sess();
                 syncCarnetDraftInputsToSession(obj);
                 obj.trackers = (obj.trackers || []).filter(t => String(t.id) !== String(trId));
-                obj._trackersUpdatedAt = Date.now();
+                const nowTr = Date.now();
+                obj._trackersUpdatedAt = nowTr;
+                obj._zoneUpdatedAt = Math.max(Number(obj._zoneUpdatedAt) || 0, nowTr);
+                if (obj.as && typeof obj.as === 'object') {
+                    obj._asUpdatedAt = Math.max(Number(obj._asUpdatedAt) || 0, nowTr);
+                }
+                if (s.battues && s.battues[D]) s.battues[D].activeSession = SESS;
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
                 render();
