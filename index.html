@@ -1084,7 +1084,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.247';
+        const APP_BUILD_VERSION = '2026.12.17.248';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17287,7 +17287,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v247 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v248 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20243,7 +20243,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v247 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v248 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -21352,7 +21352,7 @@ V2.pushScanKills = async () => {
 };
 setInterval(V2.pushScanKills, 4000);
 // l'abonné met à jour son identité (changement de compte) et le service worker est enregistré au démarrage
-V2.pushBoot = async () => { try { if (V2.pushSupported() && Notification.permission === 'granted') { const reg = await V2.pushReg(); const sub = await reg.pushManager.getSubscription(); if (sub) V2.pushSave(sub); } } catch (e) {} };
+V2.pushBoot = async () => { try { if (V2.pushSupported() && Notification.permission === 'granted') { const reg = await V2.pushReg(); const sub = await reg.pushManager.getSubscription(); if (sub) { const me = (typeof getCurrentHunter === 'function') ? getCurrentHunter() : null; const sig = String(sub.endpoint || '').slice(-40) + '|' + (me ? me.id : '') + '|' + (isChiefAuthenticated() ? 'c' : 'h'); let old = {}; try { old = JSON.parse(localStorage.getItem('acca_push_saved_v1') || '{}'); } catch (e) {} if (old.sig !== sig || Date.now() - (old.t || 0) > 7 * 864e5) { await V2.pushSave(sub); try { localStorage.setItem('acca_push_saved_v1', JSON.stringify({ sig, t: Date.now() })); } catch (e) {} } } } } catch (e) {} };
 setTimeout(V2.pushBoot, 5000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(V2.pushBoot, 1500); });
 
