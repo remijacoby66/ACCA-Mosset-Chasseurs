@@ -717,6 +717,52 @@
 .td-tile span{display:block;font-size:10px;font-weight:700;color:#57675f;margin-top:2px}
 .td-tile.ok{background:#dcfce7}.td-tile.ok b{color:#15803d}
 .td-tile.warn{background:#fef3c7}.td-tile.warn b{color:#b45309}
+/* ===== v227 : refonte design ===== */
+:root{--c-forest:#153B2E;--c-ok:#15803D;--c-act:#C2410C;--c-alert:#B91C1C;--c-cream:#F6F2E8}
+.btn-accent{background:#C2410C!important;box-shadow:0 4px 12px rgba(194,65,12,.28)}
+.home-mega-tab,.home-mega-tab[class*="hmt-"]{background:#fff!important;border:1px solid #E3DCC8!important;color:#13251e!important;box-shadow:0 2px 8px rgba(19,37,30,.06)!important;align-items:flex-start!important;text-align:left!important;gap:6px!important;padding:14px!important;min-height:92px!important}
+.home-mega-tab .mega-sub,.home-mega-tab[class*="hmt-"] .mega-sub{color:#4B5B54!important;font-size:12px!important;opacity:1!important}
+.home-mega-tab .mega-ico{color:#153B2E;font-size:0!important;line-height:0}
+.home-mega-tab .mega-ico svg{width:30px;height:30px}
+.home-mega-tab.is-active,.home-mega-tab[class*="hmt-"].is-active{background:#153B2E!important;border-color:#153B2E!important;color:#fff!important;transform:none!important}
+.home-mega-tab.is-active .mega-ico,.home-mega-tab.is-active .mega-sub{color:#fff!important}
+.ac-wrap{display:flex;flex-direction:column;gap:10px}
+.ac-prog{display:flex;align-items:center;gap:10px}
+.ac-bar{flex:1;height:8px;border-radius:4px;background:#E3DCC8;overflow:hidden}.ac-bar i{display:block;height:100%;background:#15803D}
+.ac-prog span{font-size:13px;font-weight:800;color:#14532D}
+.ac-head{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#235946}
+.ac-row{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E3DCC8;border-radius:16px;padding:12px 14px}
+.ac-later{opacity:.6}
+.ac-dot{width:32px;height:32px;border-radius:50%;background:#E3DCC8;color:#4B5B54;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.ac-ok{background:#15803D;color:#fff}.ac-now{background:#C2410C;color:#fff}
+.ac-txt{flex:1;min-width:0;display:flex;flex-direction:column}.ac-txt b{font-size:15px;font-weight:800;color:#13251e}.ac-txt span{font-size:13px;font-weight:700;color:#4B5B54}
+.ac-mini{border:2px solid #153B2E;background:#fff;color:#153B2E;border-radius:12px;padding:8px 12px;font-weight:800;font-size:13px;min-height:40px}
+.ac-big{background:#fff;border:2px solid #C2410C;border-radius:22px;padding:18px;box-shadow:0 8px 22px rgba(194,65,12,.18)}
+.ac-big-h{display:flex;align-items:center;gap:10px}.ac-lab{font-size:12px;font-weight:800;letter-spacing:.1em;color:#9A3412;text-transform:uppercase}
+.ac-big-t{font-size:24px;font-weight:800;line-height:1.15;margin-top:10px;color:#13251e}
+.ac-big-p{font-size:15px;font-weight:500;color:#4B5B54;margin-top:6px;line-height:1.4}
+.ac-cta{width:100%;min-height:58px;border-radius:16px;border:0;background:#C2410C;color:#fff;font-weight:800;font-size:17px;margin-top:14px}
+.ac-det{margin-top:10px;font-size:13px;color:#334155}.ac-det summary{font-weight:800;cursor:pointer;color:#153B2E}.ac-det div{padding-top:6px;line-height:1.4}
+.ac-tir{width:100%;min-height:58px;border-radius:16px;border:0;background:#153B2E;color:#fff;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px}
+/* formulaire de tir */
+.kf-lab{font-size:12px;font-weight:800;letter-spacing:.1em;color:#235946;text-transform:uppercase;margin:14px 0 8px}
+.kf-sp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kf-sp button{min-height:60px;border-radius:14px;border:2px solid #E3DCC8;background:#fff;color:#13251e;font-weight:800;font-size:14px;line-height:1.15;padding:6px}
+.kf-sp button small{display:block;font-size:11px;font-weight:700;color:#4B5B54;margin-top:2px}
+.kf-sp button.on{background:#153B2E;border-color:#153B2E;color:#fff}.kf-sp button.on small{color:#BFD8CC}
+.kf-ring{background:#FFF7ED;border:2px solid #FDBA74;border-radius:16px;padding:12px;margin-top:12px}
+.kf-ring .kf-lab{margin-top:0;color:#9A3412}
+.kf-src{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kf-src button{min-height:48px;border-radius:12px;border:2px solid #E3DCC8;background:#fff;font-weight:800;font-size:15px}.kf-src button.on{background:#C2410C;border-color:#C2410C;color:#fff}
+.kf-br{width:100%;min-height:56px;border-radius:14px;border:2px solid #C2410C;background:#fff;font-size:24px;font-weight:800;text-align:center;margin-top:10px;letter-spacing:.05em}
+.kf-w{display:flex;gap:8px;align-items:center}
+.kf-w button{width:60px;height:60px;border-radius:16px;font-size:28px;font-weight:800;border:2px solid #153B2E;background:#fff;color:#153B2E;flex:none}.kf-w button.plus{background:#153B2E;color:#fff}
+.kf-w input{flex:1;min-width:0;height:60px;border-radius:16px;border:2px solid #E3DCC8;text-align:center;font-size:26px;font-weight:800;background:#fff}
+.kf-send{width:100%;min-height:58px;border-radius:16px;border:0;background:#C2410C;color:#fff;font-weight:800;font-size:17px;margin-top:16px}
+/* barre de progression du carnet */
+.cb-prog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:#fff;border:1px solid #E3DCC8;border-radius:16px;padding:10px 12px}
+.cb-prog a{text-align:center;text-decoration:none}.cb-prog i{display:block;height:6px;border-radius:3px;background:#E3DCC8}.cb-prog span{display:block;font-size:12px;font-weight:800;margin-top:5px;color:#4B5B54}
+.cb-prog .ok i{background:#15803D}.cb-prog .ok span{color:#14532D}.cb-prog .todo i{background:#C2410C}.cb-prog .todo span{color:#9A3412}
 #sync-dot{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);width:12px;height:12px;border-radius:50%;z-index:3000;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);background:#9ca3af}
 #sync-dot.ok{background:#16a34a}#sync-dot.wait{background:#f59e0b}#sync-dot.err{background:#dc2626}
 .pm-compact b{padding:3px 7px}
@@ -1018,7 +1064,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.226';
+        const APP_BUILD_VERSION = '2026.12.17.227';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12983,24 +13029,40 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 hunterOptsHtml += allHunters.map(optHtml).join('');
             }
             return `<form onsubmit="submitKillForm(event,'${prefix}')" class="space-y-2">
-                <label>Espèce</label>
-                <select id="${prefix}sp" class="in" onchange="const isBoar=this.value=='Sanglier';$('${prefix}ring').classList.toggle('hidden',isBoar)">
+                <div class="kf-lab" style="margin-top:2px">1 · Espèce</div>
+                <select id="${prefix}sp" class="in hidden" onchange="kfSync('${prefix}')">
                     ${ANI.map(([n, c]) => `<option value="${E(n)}" data-code="${E(c)}">${E(n)}${c ? ' (' + E(c) + ')' : ' (sans bague · hors ACCA / ONF)'}</option>`).join('')}
                 </select>
-                <div id="${prefix}ring" class="hidden grid grid-cols-2 gap-2">
-                    <div><label>Plan de chasse</label><select id="${prefix}src" class="in"><option value="A">ACCA</option><option value="O">ONF</option></select></div>
-                    <div><label>N° de bague</label><input id="${prefix}br" class="in" placeholder="Ex. 1042"></div>
+                <div class="kf-sp" id="${prefix}spb">
+                    ${ANI.map(([n, c], i) => `<button type="button" data-v="${E(n)}" class="${i === 0 ? 'on' : ''}" onclick="kfPick('${prefix}',this)">${E(n)}<small>${c ? 'bague ' + E(c) : 'sans bague'}</small></button>`).join('')}
+                </div>
+                <div id="${prefix}ring" class="hidden kf-ring">
+                    <div class="kf-lab">Bague · plan de chasse</div>
+                    <select id="${prefix}src" class="in hidden"><option value="A">ACCA</option><option value="O">ONF</option></select>
+                    <div class="kf-src" id="${prefix}srcb"><button type="button" class="on" data-v="A" onclick="kfSrc('${prefix}',this)">ACCA</button><button type="button" data-v="O" onclick="kfSrc('${prefix}',this)">ONF</button></div>
+                    <input id="${prefix}br" class="kf-br" placeholder="N° de bague" autocomplete="off" autocapitalize="characters" enterkeyhint="done">
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div><label>Tireur</label><select id="${prefix}h" class="in" ${effLockHunter ? 'disabled' : ''} onchange="const pid=Object.keys((getSessionData(D,SESS).as||{})).find(k=>String(getSessionData(D,SESS).as[k])===String(this.value));if(pid&&$('${prefix}p')&&!${effLockPost})$('${prefix}p').value=pid">${hunterOptsHtml}</select></div>
                     <div><label>Poste</label><select id="${prefix}p" class="in" ${effLockPost ? 'disabled' : ''}><option value="">— Aucun poste —</option>${(s.postes || []).map(p => `<option value="${E(p.id)}" ${String(p.id) === String(prePid) ? 'selected' : ''}>${E(p.numero)} ${E(p.nom || '')}</option>`).join('')}</select></div>
                 </div>
-                <div><label>Poids (kg, facultatif)</label><input id="${prefix}w" type="number" min="0" step="0.5" class="in" placeholder="Ex. 65"></div>
+                <div class="kf-lab">3 · Poids approximatif (facultatif)</div>
+                <div class="kf-w"><button type="button" aria-label="Moins 5 kilos" onclick="kfW('${prefix}',-5)">−</button><input id="${prefix}w" type="number" inputmode="decimal" min="0" step="0.5" placeholder="kg"><button type="button" class="plus" aria-label="Plus 5 kilos" onclick="kfW('${prefix}',5)">+</button></div>
                 <div><label>Photo (facultatif)</label><input type="file" accept="image/*" class="text-xs" onchange="loadKillPhoto(this,'${prefix}img')"><img id="${prefix}img" onclick="openLb(this.src)" class="hidden w-full h-36 object-cover rounded-xl mt-1.5 border"></div>
-                <button type="submit" class="btn btn-accent w-full mt-2">Enregistrer le prélèvement</button>
+                <button type="submit" class="kf-send">${chiefMode ? 'Enregistrer le prélèvement' : 'Envoyer au chef'}</button>
                 <div id="${prefix}msg" class="text-xs font-extrabold text-[#153b2e]"></div>
             </form>`;
         }
+
+        function kfSync(prefix) {
+            const sp = $(prefix + 'sp'); if (!sp) return;
+            const boar = sp.value === 'Sanglier';
+            if ($(prefix + 'ring')) $(prefix + 'ring').classList.toggle('hidden', boar);
+            document.querySelectorAll('#' + prefix + 'spb button').forEach(b => b.classList.toggle('on', b.dataset.v === sp.value));
+        }
+        function kfPick(prefix, btn) { const sp = $(prefix + 'sp'); if (!sp) return; sp.value = btn.dataset.v; kfSync(prefix); if (sp.value !== 'Sanglier') { const i = $(prefix + 'br'); if (i) setTimeout(() => i.focus(), 50); } }
+        function kfSrc(prefix, btn) { const el = $(prefix + 'src'); if (el) el.value = btn.dataset.v; document.querySelectorAll('#' + prefix + 'srcb button').forEach(b => b.classList.toggle('on', b === btn)); }
+        function kfW(prefix, d) { const i = $(prefix + 'w'); if (!i) return; const v = parseFloat(i.value); i.value = Math.max(0, (isNaN(v) ? 50 : v) + d); }
 
         function loadKillPhoto(inp, imgId) {
             const f = inp.files && inp.files[0];
@@ -15996,7 +16058,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 <button type="button" onclick="ChiefConsole.closeBattueSessionNow()" class="btn btn-soft text-xs py-2 px-3">🔒 Clôturer la battue</button>
                                 <button type="button" onclick="ChiefConsole.startNewFreshBattueSession()" class="btn btn-soft text-xs py-2 px-3">🆕 Nouvelle chasse</button>
                             </div>`;
-                        return `<div class="space-y-3 pb-2">${head}${lieu}${qui}${heures}${postes}${traqueurs}${secu}${prelev}${incidents}${recap}${bar}</div>`;
+                        const cbStep = (ok, lbl, id) => `<a href="#" onclick="event.preventDefault();var e=document.getElementById('${id}');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})" class="${ok ? 'ok' : 'todo'}"><i></i><span>${lbl}</span></a>`;
+                        const cbProg = `<div class="cb-prog">${cbStep(Boolean(obj.zoneId), 'Zone', 'cv-lieu')}${cbStep(Boolean(obj.chefBattue || loggedHunterName), 'Chef', 'cv-qui')}${cbStep(Boolean(obj.heureDebutTraque && obj.heureFinTraque), 'Horaires', 'cv-heures')}${cbStep(nbPostes > 0, 'Postes', 'cv-postes')}</div>`;
+                        return `<div class="space-y-3 pb-2">${head}${cbProg}${lieu}${qui}${heures}${postes}${traqueurs}${secu}${prelev}${incidents}${recap}${bar}</div>`;
                     };
 
                     const activeCarnetStepHtml = carnetSection === 'terrain'
@@ -17107,7 +17171,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v226 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v227 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -18827,27 +18891,27 @@ return {
 
                     <div class="home-mega-grid">
                         <button type="button" onclick="selectHomeRubrique('overview')" class="home-mega-tab hmt-emerald ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
-                            <span class="mega-ico">⚡</span>
+                            <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
                             <span>Essentiel</span>
                             <span class="mega-sub">Jour &amp; postes</span>
                         </button>
                         <button type="button" onclick="selectHomeRubrique('meteo')" class="home-mega-tab hmt-sky ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
-                            <span class="mega-ico">🌤️</span>
+                            <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M9 2.5v1.5M2.5 9H4M4.4 4.4l1 1M13.6 4.4l-1 1"/><path d="M8 20h9a4 4 0 0 0 .4-8 5 5 0 0 0-9.6 1.6A3.3 3.3 0 0 0 8 20z"/></svg></span>
                             <span>Météo</span>
                             <span class="mega-sub">Vent &amp; prévisions</span>
                         </button>
                         <button type="button" onclick="selectHomeRubrique('battue')" class="home-mega-tab hmt-amber ${homeInteractiveMode==='battue' ? 'is-active' : ''}">
-                            <span class="mega-ico">🐗</span>
+                            <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
                             <span>Battue &amp; Bagues</span>
                             <span class="mega-sub">ACCA &amp; ONF</span>
                         </button>
                         <button type="button" onclick="selectHomeRubrique('historique')" class="home-mega-tab hmt-violet ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
-                            <span class="mega-ico">📚</span>
+                            <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h6"/></svg></span>
                             <span>Historique</span>
                             <span class="mega-sub">Toutes les battues</span>
                         </button>
                         <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab hmt-rose col-span-2 sm:col-span-4 !min-h-[66px] ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
-                            <span class="mega-ico">🏆</span>
+                            <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 21h8M10 17h4"/></svg></span>
                             <span>Tableau de chasse</span>
                             <span class="mega-sub">Sangliers, cervidés &amp; classement des chasseurs</span>
                         </button>
@@ -19038,24 +19102,30 @@ return {
                 </div>
             ` : `
                 <div class="space-y-3">
-                    <!-- Avant la battue : 3 étapes + gros bouton de tir -->
+                    <!-- Avant la battue : étape à faire en grand (v227) -->
                     ${(() => {
                         const pl = (typeof V2 !== 'undefined' && V2.myPlace) ? V2.myPlace() : null;
                         const on = Boolean(pl && pl.on);
-                        const done = (isMePresent ? 1 : 0) + (ack ? 1 : 0) + (on ? 1 : 0);
-                        const col = done === 3 ? '#15803d' : '#b45309';
-                        const nextN = !isMePresent ? 1 : (!ack ? 2 : (!on ? 3 : 0));
-                        const step = (ok, n, title, sub, btn) => `<div class="flex items-center gap-2 py-1.5 border-b border-[#eee] last:border-0" style="${n === nextN ? 'background:#fffbeb;border-radius:12px;padding:8px 6px;box-shadow:inset 0 0 0 2px #f59e0b' : ''}">
-                            <span class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0" style="background:${ok ? '#15803d' : (n === nextN ? '#f59e0b' : '#e5e7eb')};color:${ok ? '#fff' : (n === nextN ? '#fff' : '#6b7280')}">${ok ? '✓' : n}</span>
-                            <div class="min-w-0 flex-1"><div class="text-[13px] font-extrabold text-[#13251e] leading-tight">${title}</div><div class="text-[11px] text-slate-500 leading-tight">${sub}</div></div>${btn}</div>`;
-                        return `<div class="sheet space-y-1" style="border-top:4px solid ${col}">
-                            <div class="flex items-center justify-between gap-2"><div class="text-[10px] font-extrabold uppercase tracking-wider" style="color:${col}">✅ Avant la battue · ${fd(D)} (${E(sessLabel(SESS))})</div><span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold" style="background:${done === 3 ? '#dcfce7' : '#fef3c7'};color:${col}">${done}/3</span></div>
-                            ${step(isMePresent, 1, 'Je suis présent', isMePresent ? 'Le chef te voit présent' : 'Dis au chef que tu es là', me ? `<div class="inline-flex p-0.5 rounded-xl bg-[#f4f0e6] border border-[#d9d1c1] gap-0.5 shrink-0"><button type="button" onclick="declarePresenceFromHunterApp(true)" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${isMePresent ? 'bg-[#153b2e] text-white' : 'text-[#57675f]'}">Présent</button><button type="button" onclick="declarePresenceFromHunterApp(false)" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${!isMePresent ? 'bg-[#b85d19] text-white' : 'text-[#57675f]'}">Absent</button></div>` : '<span class="text-[11px] font-bold text-amber-700">Connexion requise</span>')}
-                            ${step(Boolean(ack), 2, 'J’émarge les consignes', ack ? 'Signé' + (ack.at ? ' à ' + E(ack.at) : '') : 'Lecture et signature', me ? `<button type="button" onclick="signSafetyFromHunterApp()" class="btn ${ack ? 'btn-soft' : 'btn-accent'} !py-1.5 !px-3 !text-[11px] shrink-0">${ack ? 'Revoir' : '✍️ Émarger'}</button>` : '')}
-                            ${step(on, 3, 'Je suis à mon poste', on ? 'En place depuis ' + E(pl.at || '') : 'Appuie une fois arrivé', me ? `<button type="button" onclick="V2.setPlace(${on ? 'false' : 'true'})" class="btn !py-1.5 !px-3 !text-[11px] shrink-0" style="background:${on ? '#6b7280' : '#153b2e'}">${on ? '🚶 Je quitte' : '📍 En place'}</button>` : '')}
-                            <details class="text-[11px] text-[#334155] pt-1"><summary class="cursor-pointer font-bold">🛡️ Consignes du jour</summary><div class="pt-1 leading-snug">${E(safetyText)}</div></details>
-                        </div>
-                        <button type="button" onclick="openHunterKillDeclaration()" class="btn btn-accent w-full py-3.5 text-base flex items-center justify-center gap-2 shadow-lg">🎯 Déclarer un tir</button>`;
+                        const okArr = [Boolean(isMePresent), Boolean(ack), on];
+                        const done = okArr.filter(Boolean).length;
+                        const nextI = okArr.findIndex(x => !x);
+                        const chk = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
+                        const T = [
+                            { t: 'Je suis présent', big: 'Dis au chef que tu es là pour cette séance.', cta: 'Je suis présent', on: 'declarePresenceFromHunterApp(true)', sub: 'Le chef te voit présent', undo: 'Absent', undoOn: 'declarePresenceFromHunterApp(false)' },
+                            { t: 'J’émarge les consignes', big: 'Lis les consignes de sécurité puis signe.', cta: 'Lire et signer', on: 'signSafetyFromHunterApp()', sub: ack ? 'Signé' + (ack.at ? ' à ' + E(ack.at) : '') : '', undo: 'Revoir', undoOn: 'signSafetyFromHunterApp()' },
+                            { t: 'Je suis à mon poste', big: 'Appuie une fois arrivé à ton poste. Le chef le verra tout de suite.', cta: 'Je suis en place', on: 'V2.setPlace(true)', sub: on ? 'En place depuis ' + E(pl.at || '') : '', undo: 'Quitter', undoOn: 'V2.setPlace(false)' }
+                        ];
+                        const rows = T.map((x, i) => {
+                            if (okArr[i]) return `<div class="ac-row"><span class="ac-dot ac-ok">${chk}</span><div class="ac-txt"><b>${x.t}</b><span>${x.sub}</span></div>${me ? `<button type="button" onclick="${x.undoOn}" class="ac-mini">${x.undo}</button>` : ''}</div>`;
+                            if (i === nextI) return `<div class="ac-big"><div class="ac-big-h"><span class="ac-dot ac-now">${i + 1}</span><span class="ac-lab">À faire maintenant</span></div><div class="ac-big-t">${x.t}</div><div class="ac-big-p">${x.big}</div>${me ? `<button type="button" onclick="${x.on}" class="ac-cta">${x.cta}</button>` : ''}${i === 1 ? `<details class="ac-det"><summary>Voir les consignes du jour</summary><div>${E(safetyText)}</div></details>` : ''}</div>`;
+                            return `<div class="ac-row ac-later"><span class="ac-dot">${i + 1}</span><div class="ac-txt"><b>${x.t}</b></div></div>`;
+                        }).join('');
+                        return `<div class="ac-wrap">
+                            <div class="ac-prog"><div class="ac-bar"><i style="width:${Math.round(done / 3 * 100)}%"></i></div><span>${done === 3 ? 'Tout est prêt' : done + ' sur 3 faits'}</span></div>
+                            <div class="ac-head">${fd(D)} · ${E(sessLabel(SESS))}</div>
+                            ${rows}
+                            <button type="button" onclick="openHunterKillDeclaration()" class="ac-tir"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Déclarer un tir</button>
+                        </div>`;
                     })()}
                     <!-- En-tête Chasseur + Gros boutons principaux en haut -->
                     <div class="sheet space-y-3" style="border-top:4px solid #d97706;border-color:#fcd34d;background:linear-gradient(180deg,#ffffff 0%,#fffbeb 100%)">
@@ -19082,37 +19152,37 @@ return {
                         <!-- Gros boutons d'accès rapide au-dessus -->
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                             <button type="button" onclick="selectHomeRubrique('overview')" class="home-mega-tab hmt-emerald !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
-                                <span class="mega-ico !text-2xl">📋</span>
+                                <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span>
                                 <span class="text-sm font-extrabold">Battues</span>
                                 <span class="mega-sub">Infos du jour</span>
                             </button>
                             <button type="button" onclick="selectHomeRubrique('meteo')" class="home-mega-tab hmt-sky !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
-                                <span class="mega-ico !text-2xl">🌤️</span>
+                                <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M9 2.5v1.5M2.5 9H4M4.4 4.4l1 1M13.6 4.4l-1 1"/><path d="M8 20h9a4 4 0 0 0 .4-8 5 5 0 0 0-9.6 1.6A3.3 3.3 0 0 0 8 20z"/></svg></span>
                                 <span class="text-sm font-extrabold">Météo</span>
                                 <span class="mega-sub">Prévisions terrain</span>
                             </button>
                             <button type="button" onclick="selectHomeRubrique('securite')" class="home-mega-tab hmt-rose !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='securite' ? 'is-active' : ''}">
-                                <span class="mega-ico !text-2xl">🛡️</span>
+                                <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.4 3.2 7.6 8 9 4.8-1.4 8-4.6 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
                                 <span class="text-sm font-extrabold">Consignes</span>
                                 <span class="mega-sub">Sécurité &amp; ACCA</span>
                             </button>
                             <button type="button" onclick="window._hunterBaguesTab=window._hunterBaguesTab||'ACCA';selectHomeRubrique('bagues')" class="home-mega-tab hmt-indigo !min-h-[82px] !py-2.5 !px-2 ${(homeInteractiveMode==='bagues' || homeInteractiveMode==='bagues_acca' || homeInteractiveMode==='bagues_onf') ? 'is-active' : ''}">
-                                <span class="mega-ico !text-2xl">🏷️</span>
+                                <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg></span>
                                 <span class="text-sm font-extrabold">Bagues ACCA / ONF</span>
                                 <span class="mega-sub">Tableaux restants</span>
                             </button>
                             <button type="button" onclick="selectHomeRubrique('historique')" class="home-mega-tab hmt-violet !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
-                                <span class="mega-ico !text-2xl">📚</span>
+                                <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h6"/></svg></span>
                                 <span class="text-sm font-extrabold">Historique</span>
                                 <span class="mega-sub">Battues passées</span>
                             </button>
                             <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab hmt-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
-                                <span class="mega-ico !text-2xl">🏆</span>
+                                <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 21h8M10 17h4"/></svg></span>
                                 <span class="text-sm font-extrabold">Tableau de chasse</span>
                                 <span class="mega-sub">Sangliers &amp; classement</span>
                             </button>
                             <button type="button" onclick="selectHomeRubrique('equipe')" class="home-mega-tab hmt-teal col-span-2 sm:col-span-3 !min-h-[66px] !py-2 !px-3 ${homeInteractiveMode==='equipe' ? 'is-active' : ''}">
-                                <span class="mega-ico !text-2xl">🤝</span>
+                                <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.4 0 4 1.8 4 4.5"/></svg></span>
                                 <span class="text-sm font-extrabold">Équipe &amp; Contacts (${commTeamList.length})</span>
                                 <span class="mega-sub">Chasseurs &amp; téléphones partagés</span>
                             </button>
@@ -20020,7 +20090,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v226 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v227 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
