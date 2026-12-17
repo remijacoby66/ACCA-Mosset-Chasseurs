@@ -1096,7 +1096,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.252';
+        const APP_BUILD_VERSION = '2026.12.17.253';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12566,7 +12566,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         function setBaseLayer(k) {
             if (!map || !BL || !BL[k]) return;
             map.removeLayer(curBase);
-            curBase = BL[k].addTo(map);
+            curBase = (typeof V2 !== 'undefined' && V2.e3 && V2.e3.on) ? BL[k] : BL[k].addTo(map);
             try { V2.e3layer(); } catch (e) {}
         }
 
@@ -17305,7 +17305,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v252 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v253 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20249,7 +20249,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v252 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v253 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20975,10 +20975,11 @@ V2.e3collect = () => {
   });
   return { fills, lines, mk, pts };
 };
+V2.e3dotCol = html => { const m = /<b[^>]*style="[^"]*background:\s*([^;"]+)/.exec(html || ''); return m ? m[1].trim() : ''; };
 V2.e3draw = force => {
-  const E3 = V2.e3; if (!E3.on || !E3.m || !E3.m.isStyleLoaded()) return;
+  const E3 = V2.e3; if (!E3.on || !E3.m || !E3.m.isStyleLoaded() || E3.drag) return;
+  if (!force && E3.m.isMoving && E3.m.isMoving()) return;
   const c = V2.e3collect();
-  if (E3.drag) return;
   const sig = JSON.stringify([c.fills, c.lines, c.pts]) + c.mk.map(x => x.ll.lat + ',' + x.ll.lng + (x.drag ? 'D' : '') + x.html).join('|');
   const bd = document.getElementById('map-ctx-badge'); const bh = bd ? bd.innerHTML : '';
   if (E3.badge) { if (E3.badge.innerHTML !== bh) E3.badge.innerHTML = bh; E3.badge.style.display = bh ? '' : 'none'; }
@@ -20986,22 +20987,41 @@ V2.e3draw = force => {
   E3.m.getSource('o-fill').setData({ type: 'FeatureCollection', features: c.fills });
   E3.m.getSource('o-line').setData({ type: 'FeatureCollection', features: c.lines });
   E3.m.getSource('o-pt').setData({ type: 'FeatureCollection', features: c.pts });
-  E3.markers.forEach(x => x.remove()); E3.markers = [];
-  c.mk.forEach(x => {
+  // v253 : de loin, les postes sont de simples points dessinés par la carte (fluide) ; les étiquettes détaillées n'apparaissent qu'en zoomant, et seulement dans l'écran
+  c.mk.forEach(x => { x.dot = V2.e3dotCol(x.html); });
+  E3.m.getSource('o-dot').setData({ type: 'FeatureCollection', features: c.mk.filter(x => x.dot).map(x => ({ type: 'Feature', properties: { c: x.dot }, geometry: { type: 'Point', coordinates: [x.ll.lng, x.ll.lat] } })) });
+  E3.mk = c.mk; V2.e3dom();
+};
+V2.e3dom = () => {
+  const E3 = V2.e3; if (!E3.on || !E3.m || !E3.mk) return;
+  const z = E3.m.getZoom(), bnd = E3.m.getBounds(), pad = 0.15;
+  const w = bnd.getWest() - (bnd.getEast() - bnd.getWest()) * pad, e = bnd.getEast() + (bnd.getEast() - bnd.getWest()) * pad, so = bnd.getSouth() - (bnd.getNorth() - bnd.getSouth()) * pad, n = bnd.getNorth() + (bnd.getNorth() - bnd.getSouth()) * pad;
+  const want = new Map();
+  E3.mk.forEach(x => {
+    const inView = x.ll.lng >= w && x.ll.lng <= e && x.ll.lat >= so && x.ll.lat <= n;
+    if (!(x.drag || (inView && (!x.dot || z >= 14.3)))) return;
+    want.set(x.ll.lat + ',' + x.ll.lng + (x.drag ? 'D' : '') + '|' + x.html, x);
+  });
+  const have = E3.dom || (E3.dom = new Map());
+  have.forEach((mm, k) => { if (!want.has(k)) { mm.remove(); have.delete(k); } });
+  want.forEach((x, k) => {
+    if (have.has(k)) { have.get(k)._x = x; return; }
     const el = document.createElement('div'); el.style.cssText = 'width:' + x.w + 'px;height:' + x.h + 'px;cursor:pointer';
     if (x.img) { const im = document.createElement('img'); im.src = x.img; el.appendChild(im); } else el.innerHTML = x.html;
-    el.addEventListener('click', ev => { ev.stopPropagation(); try { x.l.fire('click', { originalEvent: ev, latlng: x.l.getLatLng(), target: x.l }); } catch (e) {} });
-    el.addEventListener('contextmenu', ev => { ev.preventDefault(); try { x.l.fire('contextmenu', { originalEvent: ev, latlng: x.l.getLatLng(), target: x.l }); } catch (e) {} });
-    ['mousedown', 'touchstart'].forEach(n => el.addEventListener(n, ev => { try { x.l.fire(n, { originalEvent: ev }); } catch (e) {} }, { passive: true }));
-    ['mouseup', 'touchend', 'touchcancel'].forEach(n => el.addEventListener(n, ev => { try { x.l.fire(n === 'touchcancel' ? 'touchend' : n, { originalEvent: ev }); } catch (e) {} }, { passive: true }));
     const off = x.an ? [x.w / 2 - x.an[0], x.h / 2 - x.an[1]] : [0, 0];
-    const mm = new maplibregl.Marker({ element: el, offset: off, draggable: !!x.drag }).setLngLat([x.ll.lng, x.ll.lat]).addTo(E3.m);
+    const mm = new maplibregl.Marker({ element: el, offset: off, draggable: !!x.drag }).setLngLat([x.ll.lng, x.ll.lat]);
+    mm._x = x;
+    const L1 = () => mm._x.l;
+    el.addEventListener('click', ev => { ev.stopPropagation(); try { L1().fire('click', { originalEvent: ev, latlng: L1().getLatLng(), target: L1() }); } catch (e) {} });
+    el.addEventListener('contextmenu', ev => { ev.preventDefault(); try { L1().fire('contextmenu', { originalEvent: ev, latlng: L1().getLatLng(), target: L1() }); } catch (e) {} });
+    ['mousedown', 'touchstart'].forEach(nm => el.addEventListener(nm, ev => { try { L1().fire(nm, { originalEvent: ev }); } catch (e) {} }, { passive: true }));
+    ['mouseup', 'touchend', 'touchcancel'].forEach(nm => el.addEventListener(nm, ev => { try { L1().fire(nm === 'touchcancel' ? 'touchend' : nm, { originalEvent: ev }); } catch (e) {} }, { passive: true }));
     if (x.drag) {
       mm.on('dragstart', () => { E3.drag = true; });
-      mm.on('drag', () => { const p = mm.getLngLat(); try { x.l.setLatLng([p.lat, p.lng]); x.l.fire('drag', { target: x.l, latlng: x.l.getLatLng() }); } catch (e) {} });
-      mm.on('dragend', () => { const p = mm.getLngLat(); try { x.l.setLatLng([p.lat, p.lng]); } catch (e) {} E3.drag = false; try { x.l.fire('dragend', { target: x.l }); } catch (e) {} setTimeout(() => V2.e3draw(true), 120); });
+      mm.on('drag', () => { const p = mm.getLngLat(); try { L1().setLatLng([p.lat, p.lng]); L1().fire('drag', { target: L1(), latlng: L1().getLatLng() }); } catch (e) {} });
+      mm.on('dragend', () => { const p = mm.getLngLat(); try { L1().setLatLng([p.lat, p.lng]); } catch (e) {} E3.drag = false; try { L1().fire('dragend', { target: L1() }); } catch (e) {} setTimeout(() => V2.e3draw(true), 120); });
     }
-    E3.markers.push(mm);
+    mm.addTo(E3.m); have.set(k, mm);
   });
 };
 V2.e3style = () => ({ version: 8, sources: {
@@ -21010,15 +21030,16 @@ V2.e3style = () => ({ version: 8, sources: {
   dem: { type: 'raster-dem', tiles: [V2.DEM_URL], tileSize: 256, maxzoom: 14, encoding: 'terrarium', attribution: 'Relief : Mapzen/AWS' },
   'o-fill': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   'o-line': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
-  'o-pt': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
+  'o-pt': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+  'o-dot': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
 }, layers: [
   { id: 'plan', type: 'raster', source: 'plan', layout: { visibility: 'none' } },
   { id: 'ortho', type: 'raster', source: 'ortho' },
-  { id: 'hill', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.35 } },
   { id: 'o-f', type: 'fill', source: 'o-fill', paint: { 'fill-color': ['get', 'fc'], 'fill-opacity': ['get', 'fo'] } },
   { id: 'o-l', type: 'line', source: 'o-line', filter: ['==', ['get', 'd'], 0], paint: { 'line-color': ['get', 'c'], 'line-width': ['get', 'w'] } },
   { id: 'o-ld', type: 'line', source: 'o-line', filter: ['==', ['get', 'd'], 1], paint: { 'line-color': ['get', 'c'], 'line-width': ['get', 'w'], 'line-dasharray': [2, 2] } },
-  { id: 'o-p', type: 'circle', source: 'o-pt', paint: { 'circle-radius': ['get', 'r'], 'circle-color': ['get', 'fc'], 'circle-stroke-color': ['get', 'c'], 'circle-stroke-width': 2, 'circle-pitch-alignment': 'map' } }
+  { id: 'o-p', type: 'circle', source: 'o-pt', paint: { 'circle-radius': ['get', 'r'], 'circle-color': ['get', 'fc'], 'circle-stroke-color': ['get', 'c'], 'circle-stroke-width': 2, 'circle-pitch-alignment': 'map' } },
+  { id: 'o-d', type: 'circle', source: 'o-dot', maxzoom: 14.3, paint: { 'circle-radius': 6, 'circle-color': ['get', 'c'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 } }
 ], terrain: { source: 'dem', exaggeration: 1.4 } });
 V2.e3on = async () => {
   const E3 = V2.e3; if (E3.on || E3.fail || !V2.e3visible() || !V2.e3webgl()) return;
@@ -21030,23 +21051,24 @@ V2.e3on = async () => {
     const bd = document.createElement('div'); bd.style.cssText = 'position:absolute;left:8px;bottom:24px;z-index:6;background:rgba(15,46,36,.92);color:#f3ead8;font:800 11px "Plus Jakarta Sans",sans-serif;padding:5px 9px;border-radius:10px;pointer-events:none;max-width:70%'; el.appendChild(bd); E3.badge = bd;
     const c = map.getCenter();
     try {
-      E3.m = new maplibregl.Map({ container: el, style: V2.e3style(), center: [c.lng, c.lat], zoom: Math.max(1, map.getZoom() - 1), pitch: 60, bearing: 0, maxPitch: 80, attributionControl: { compact: true } });
+      E3.m = new maplibregl.Map({ container: el, style: V2.e3style(), center: [c.lng, c.lat], zoom: Math.max(1, map.getZoom() - 1), pitch: 60, bearing: 0, maxPitch: 80, attributionControl: { compact: true }, pixelRatio: Math.min(window.devicePixelRatio || 1, 2), fadeDuration: 0, maxTileCacheSize: 150, refreshExpiredTiles: false });
     } catch (e) { E3.fail = true; el.remove(); E3.m = null; return; }
     E3.m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
     // les outils de tracé (poste, traqueur, zone) fonctionnent aussi en 3D : on transmet le toucher à la carte plate, qui garde toute la logique
     E3.m.on('click', ev => { try { if (!(activeMapToolMode || window._editingZoneContourId)) return; map.fire('click', { latlng: L.latLng(+ev.lngLat.lat.toFixed(6), +ev.lngLat.lng.toFixed(6)), originalEvent: ev.originalEvent }); setTimeout(() => V2.e3draw(true), 80); } catch (e) {} });
+    E3.m.on('moveend', () => { try { V2.e3dom(); } catch (e) {} });
     E3.m.on('moveend', ev => { if (E3.busy || !E3.on || !ev.originalEvent) return; E3.busy = true; try { const ce = E3.m.getCenter(); map.setView([ce.lat, ce.lng], Math.round((E3.m.getZoom() + 1) * 10) / 10, { animate: false }); } catch (e) {} setTimeout(() => { E3.busy = false; }, 50); });
     map.on('moveend', () => { if (!E3.on || E3.busy || !E3.m) return; E3.busy = true; try { const ce = map.getCenter(); E3.m.jumpTo({ center: [ce.lng, ce.lat], zoom: Math.max(1, map.getZoom() - 1) }); } catch (e) {} setTimeout(() => { E3.busy = false; }, 50); });
     await new Promise(r => E3.m.once('load', r));
   }
   E3.on = true; E3.sig = '';
-  document.getElementById('map').style.visibility = 'hidden'; E3.el.style.display = '';
+  document.getElementById('map').style.visibility = 'hidden'; E3.el.style.display = ''; try { map.removeLayer(curBase); } catch (e) {}
   E3.m.resize(); const ce = map.getCenter(); E3.busy = true; E3.m.jumpTo({ center: [ce.lng, ce.lat], zoom: Math.max(1, map.getZoom() - 1) }); setTimeout(() => { E3.busy = false; }, 80);
   V2.e3layer(); V2.e3draw(true); V2.e3btn();
 };
 V2.e3off = () => {
   const E3 = V2.e3; if (!E3.on) return; E3.on = false;
-  document.getElementById('map').style.visibility = ''; if (E3.el) E3.el.style.display = 'none';
+  document.getElementById('map').style.visibility = ''; if (E3.el) E3.el.style.display = 'none'; try { curBase.addTo(map); } catch (e) {}
   try { map.invalidateSize(); } catch (e) {} V2.e3btn();
 };
 V2.e3layer = () => { const E3 = V2.e3; if (!E3.m) return; const sel = document.getElementById('map-layer-sel'); const plan = sel && sel.value === 'ign'; try { E3.m.setLayoutProperty('ortho', 'visibility', plan ? 'none' : 'visible'); E3.m.setLayoutProperty('plan', 'visibility', plan ? 'visible' : 'none'); } catch (e) {} };
@@ -21060,7 +21082,7 @@ setInterval(() => {
     else if (E3.on) { V2.e3draw(false); if (E3.m) E3.m.resize(); }
     V2.e3btn();
   } catch (e) {}
-}, 1200);
+}, 2000);
 // ===== v251 : aperçu de zone du chasseur en 3D =====
 V2.pv = { lmap: null, m: null, el: null, btn: null, on: false, sig: '', markers: [], busy: false, fail: false };
 V2.pvdraw = force => {
@@ -21099,7 +21121,7 @@ V2.pvon = async () => {
     P.lmap = lm;
     const el = document.createElement('div'); el.style.cssText = 'position:absolute;inset:0;z-index:1000;display:none'; host.appendChild(el); P.el = el;
     const c = lm.getCenter();
-    try { P.m = new maplibregl.Map({ container: el, style: V2.e3style(), center: [c.lng, c.lat], zoom: Math.max(1, lm.getZoom() - 1), pitch: 55, bearing: 0, maxPitch: 80, attributionControl: false }); }
+    try { P.m = new maplibregl.Map({ container: el, style: V2.e3style(), center: [c.lng, c.lat], zoom: Math.max(1, lm.getZoom() - 1), pitch: 55, bearing: 0, maxPitch: 80, attributionControl: false, pixelRatio: Math.min(window.devicePixelRatio || 1, 2), fadeDuration: 0, maxTileCacheSize: 80, refreshExpiredTiles: false }); }
     catch (e) { P.fail = true; el.remove(); P.m = null; return; }
     lm.on('moveend', () => { if (!P.on || P.busy || !P.m) return; P.busy = true; try { const ce = lm.getCenter(); P.m.jumpTo({ center: [ce.lng, ce.lat], zoom: Math.max(1, lm.getZoom() - 1) }); } catch (e) {} setTimeout(() => { P.busy = false; }, 50); });
     P.m.on('moveend', ev => { if (P.busy || !P.on || !ev.originalEvent) return; P.busy = true; try { const ce = P.m.getCenter(); lm.setView([ce.lat, ce.lng], Math.round((P.m.getZoom() + 1) * 10) / 10, { animate: false }); } catch (e) {} setTimeout(() => { P.busy = false; }, 50); });
