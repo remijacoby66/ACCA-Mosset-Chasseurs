@@ -1100,7 +1100,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.264';
+        const APP_BUILD_VERSION = '2026.12.17.266';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12166,7 +12166,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v264 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v266 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -13917,6 +13917,7 @@ return {
             $('v-accueil').innerHTML = isChefNow ? `
                 ${fieldStatusBanner}
                 ${todayCard}
+                ${(me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : ''}
                 <div class="sheet space-y-3" style="border-top:4px solid #153b2e">
                     <div class="rubrique-hdr">
                         <div class="min-w-0">
@@ -14163,6 +14164,7 @@ return {
                             </div>
                         </div>`;
                     })()}
+                    ${(me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : ''}
                     <!-- En-tête Chasseur + Gros boutons principaux en haut -->
                     <div class="sheet space-y-3" style="border-top:4px solid #d97706;border-color:#fcd34d;background:linear-gradient(180deg,#ffffff 0%,#fffbeb 100%)">
                         <div class="flex items-start justify-between gap-2 flex-wrap">
@@ -15115,7 +15117,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v264 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v266 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -16286,7 +16288,7 @@ V2.monBilan = function (hid) {
   d.style.cssText = 'position:fixed;inset:0;z-index:3400;background:rgba(15,23,20,.55);display:flex;align-items:flex-end;justify-content:center';
   d.innerHTML = `<div style="background:#fff;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px 28px"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800;font-size:18px;color:#13251e">📊 Mon bilan${nom ? ' · ' + V2.esc(nom) : ''}</div><button type="button" id="v2-mb-x" style="border:0;background:#f1f5f9;border-radius:99px;width:36px;height:36px;font-size:18px">✕</button></div>
   <div style="margin-top:12px;font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase">Cette saison · ${cur.length} prélèvement(s)</div><div style="margin-top:4px">${chips(cur)}</div>
-  <div style="margin-top:14px;font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase">Historique</div>${rows || '<div style="color:#64748b;font-size:14px;padding:12px 0">Aucun prélèvement enregistré à ton nom.</div>'}</div>`;
+  ${V2.apBilan ? V2.apBilan(hid, cur.length) : ''}<div style="margin-top:14px;font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase">Historique des battues</div>${rows || '<div style="color:#64748b;font-size:14px;padding:12px 0">Aucun prélèvement enregistré à ton nom.</div>'}</div>`;
   d.addEventListener('click', e => { if (e.target === d || e.target.id === 'v2-mb-x') d.remove(); });
   document.body.appendChild(d);
 };
@@ -16716,6 +16718,169 @@ document.addEventListener('click', e => {
 });
 try { fbRef.child('pendingSignups').on('value', sn => { V2._pend = sn.val() || {}; V2._pendRead = true; V2.pendPaint(); V2.signupPaint(); }, () => {}); } catch (e) {}
 setInterval(() => { try { V2.pendPaint(); V2.signupPaint(); } catch (e) {} }, 3000);
+// ===== v266 : « Mon Carnet d'Or », prélèvements personnels + battue dans un seul total =====
+// Reste dans la mémoire du téléphone (IndexedDB) : jamais envoyé à la base, absent de la battue, de l'équipe et du tableau de chasse.
+// grand gibier ; cerf, biche, daguet et faon sont séparés car ils ont des bagues différentes
+V2.apCat = { 'Sanglier': ['Mâle', 'Laie', 'Jeune'], 'Chevreuil': ['Brocard', 'Chevrette', 'Chevrillard'], 'Cerf': [], 'Biche': [], 'Daguet': [], 'Faon': [], 'Isard': ['Bouc', 'Chèvre', 'Jeune'], 'Chamois': ['Bouc', 'Chèvre', 'Jeune'], 'Mouflon': ['Bélier', 'Brebis', 'Agneau'], 'Daim': ['Mâle', 'Femelle', 'Faon'] };
+V2.apSp = [...Object.keys(V2.apCat), 'Autre'];
+V2.apCats = [...new Set(['Mâle', 'Femelle', 'Jeune', ...Object.values(V2.apCat).flat()])];
+// noms déclarés en battue ramenés aux mêmes noms que le carnet (« Brocard » → Chevreuil, « Laie » → Sanglier…)
+V2.apFam = sp => { const x = stripAccents(sp || ''); return /sanglier|laie|marcassin/.test(x) ? 'Sanglier' : /chevreuil|brocard|chevrette|chevrillard/.test(x) ? 'Chevreuil' : /sika/.test(x) ? 'Cerf sika' : /daim|daine/.test(x) ? 'Daim' : /indetermine/.test(x) ? 'Cerf indéterminé' : /daguet/.test(x) ? 'Daguet' : /faon|bichette/.test(x) ? 'Faon' : /biche/.test(x) ? 'Biche' : /cerf/.test(x) ? 'Cerf' : /isard/.test(x) ? 'Isard' : /chamois/.test(x) ? 'Chamois' : /mouflon/.test(x) ? 'Mouflon' : String(sp || 'Autre').trim() || 'Autre'; };
+V2.ap = { key: '', list: [], bag: [], bd: null, ready: false, err: false, view: 'bilan', draft: null };
+V2.apDb = () => V2._apDb || (V2._apDb = new Promise((ok, no) => { const r = indexedDB.open('carnet_approche', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+V2.apKeyOf = hid => ROOT_NAME + '|' + String(hid);
+V2.apRead = async key => { const d = await V2.apDb(); return new Promise((ok, no) => { const q = d.transaction('c').objectStore('c').get(key); q.onsuccess = () => ok(Array.isArray(q.result) ? q.result : []); q.onerror = () => no(q.error); }); };
+V2.apWrite = async (key, list) => { const d = await V2.apDb(); return new Promise((ok, no) => { const x = d.transaction('c', 'readwrite'); x.objectStore('c').put(list, key); x.oncomplete = () => ok(true); x.onerror = x.onabort = () => no(x.error); }); };
+V2.apLoad = async () => { // recharge quand un autre chasseur se connecte sur ce téléphone
+  const me = getCurrentHunter(), key = me ? V2.apKeyOf(me.id) : '';
+  if (key === V2.ap.key && V2.ap.ready) return;
+  V2.ap.key = key; V2.ap.bd = null; V2.ap.draft = null; V2.ap.list = []; V2.ap.bag = []; V2.ap.ready = false; V2.ap.err = false; if (!key) return;
+  try { const [l, g] = await Promise.all([V2.apRead(key), V2.apRead(key + '|bagues')]); if (V2.ap.key !== key) return; V2.ap.list = l; V2.ap.bag = g; } catch (e) { if (V2.ap.key !== key) return; V2.ap.err = true; }
+  V2.ap.ready = true; V2.apHomePaint();
+};
+V2.apSeason = iso => { const [y, m] = String(iso).split('-').map(Number); return m >= 6 ? y : y - 1; }; // l'approche commence en juin
+V2.apToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+V2.apDebut = () => V2.apSeason(V2.apToday()) + '-06-01'; // une saison à la fois : les précédentes ne sont plus affichées
+V2.apCur = () => V2.ap.list.filter(x => V2.apSeason(x.date) === V2.apSeason(V2.apToday()));
+// bagues personnelles : sans lien avec les bagues ACCA / ONF de la battue
+V2.apBagCur = () => V2.ap.bag.filter(b => b.saison === V2.apSeason(V2.apToday()));
+V2.apBagUsed = id => V2.ap.list.filter(x => x.prise && x.bague === id).length;
+V2.apBagRest = b => Math.max(0, b.nb - V2.apBagUsed(b.id));
+V2.apBagName = b => b.sp + (b.nom ? ' · ' + b.nom : '');
+V2.apBagStore = async l => { await V2.apWrite(V2.ap.key + '|bagues', l); V2.ap.bag = l; V2.apHomePaint(); };
+V2.apBagClean = b => { if (!b || typeof b !== 'object') return null; const n = Math.floor(Number(b.nb)), y = Math.floor(Number(b.saison)), sp = String(b.sp || '').trim().slice(0, 40); return sp && n >= 1 && n <= 99 && y > 2000 && y < 2100 ? { id: /^bg_\w{6,40}$/.test(b.id) ? b.id : 'bg_' + Date.now() + Math.random().toString(36).slice(2, 8), sp, nom: String(b.nom || '').trim().slice(0, 60), nb: n, saison: y, maj: Number(b.maj) || 0 } : null; };
+V2.apBagHtml = () => {
+  const e = V2.esc, l = V2.apBagCur(), d = V2.ap.bd;
+  const rows = l.map(b => { const u = V2.apBagUsed(b.id), rest = V2.apBagRest(b); return `<button type="button" data-ap="bag-voir" data-id="${e(b.id)}" style="display:flex;width:100%;text-align:left;gap:8px;align-items:center;padding:9px 0;border:0;border-top:1px solid #E3DCC8;background:none"><span style="flex:1;min-width:0"><b style="display:block;font-size:13px;color:#13251e">${e(V2.apBagName(b))}</b><span style="font-size:11px;color:#4B5B54">${u} utilisée${u > 1 ? 's' : ''} sur ${b.nb}${u > b.nb ? ' · <b style="color:#b91c1c">dépassé</b>' : ''}</span></span><span style="padding:5px 11px;border-radius:99px;font-weight:800;font-size:12px;background:${rest ? '#dcfce7' : '#fee2e2'};color:${rest ? '#14532d' : '#7f1d1d'}">Reste ${rest}</span></button>`; }).join('');
+  const form = d ? `<div style="border-top:1px solid #E3DCC8;padding-top:10px" class="space-y-2"><div class="grid grid-cols-2 gap-2"><div><label>Espèce</label><select class="in text-sm" data-bg="sp">${V2.apSp.filter(x => x !== 'Autre').concat(V2.apSp.includes(d.sp) ? [] : [d.sp]).map(v => `<option ${v === d.sp ? 'selected' : ''}>${e(v)}</option>`).join('')}</select></div><div><label>Nombre</label><input class="in text-sm" inputmode="numeric" data-bg="nb" maxlength="2" value="${e(d.nb)}"></div></div><div><label>Précision (facultatif)</label><input class="in text-sm" data-bg="nom" maxlength="60" placeholder="Ex. brocard, chasse privée…" value="${e(d.nom)}"></div><div id="bg-err" class="text-xs font-bold text-[#b91c1c]"></div><div class="flex gap-2"><button type="button" class="btn text-xs py-2.5 flex-1" data-ap="bag-ok">Enregistrer</button><button type="button" class="btn btn-soft text-xs py-2.5" data-ap="bag-non">Annuler</button>${d.id ? '<button type="button" class="btn btn-danger text-xs py-2.5" data-ap="bag-sup">Supprimer</button>' : ''}</div></div>` : `<button type="button" class="btn btn-soft w-full text-xs py-2.5" style="margin-top:6px" data-ap="bag-plus" ${V2.ap.err ? 'disabled' : ''}>＋ Ajouter mes bagues</button>`;
+  return `<div class="sheet" style="margin:10px 0"><div class="font-display font-extrabold text-sm text-[#13251e]">🏷️ Mes bagues personnelles</div><div style="font-size:11px;color:#4B5B54;margin:2px 0 6px">À part de celles de l’ACCA et de l’ONF : la battue n’est pas touchée.</div>${rows}${form}</div>`;
+};
+V2.apBattue = () => { try { const me = getCurrentHunter(), nom = stripAccents(hn(me)); return (s.kills || []).filter(k => k && (String(k.hunterId || '') === String(me.id) || (!k.hunterId && k.tireur && stripAccents(k.tireur) === nom))); } catch (e) { return []; } };
+V2.apLine = () => { if (V2.ap.err) return 'Mémoire du téléphone indisponible'; const a = V2.apBattue().length, p = V2.apCur().filter(x => x.prise).length, n = a + p; return n ? n + ' prélèvement' + (n > 1 ? 's' : '') + ' cette saison · ' + a + ' en battue, ' + p + ' perso' : 'Tes prélèvements, en battue et seul'; };
+V2.apHome = () => `<button type="button" onclick="V2.apOpen()" class="w-full text-left flex items-center gap-3 cursor-pointer" style="background:linear-gradient(135deg,#153B2E,#235946);border:2px solid #D9C9A0;border-radius:20px;padding:14px 16px;color:#fff;box-shadow:0 4px 14px rgba(19,37,30,.18)"><span style="width:46px;height:46px;border-radius:14px;background:rgba(246,213,142,.16);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none" aria-hidden="true">📖</span><span style="flex:1;min-width:0"><span class="block font-display font-extrabold text-base" style="color:#F6D58E">Mon Carnet d’Or</span><span class="block text-xs font-bold" style="color:#fff" data-ap-line>${V2.esc(V2.apLine())}</span><span class="block text-[11px]" style="color:#BFD8CC">🔒 Visible par toi seul</span></span><span style="font-size:22px;font-weight:800;color:#F6D58E">›</span></button>`;
+V2.apHomePaint = () => document.querySelectorAll('[data-ap-line]').forEach(e => { const x = V2.apLine(); if (e.textContent !== x) e.textContent = x; });
+V2.apBilan = (hid, battues) => { // dans « Mon bilan », seulement pour le chasseur connecté sur son propre téléphone
+  const me = getCurrentHunter(); if (!me || String(me.id) !== String(hid) || !V2.ap.ready || V2.ap.err || V2.ap.key !== V2.apKeyOf(hid)) return '';
+  const p = V2.apCur().filter(x => x.prise), m = {}; p.forEach(x => { m[x.sp] = (m[x.sp] || 0) + 1; });
+  return `<div style="margin-top:14px;border:1px solid #cfe3d8;background:#f4fbf7;border-radius:16px;padding:12px"><div style="font-size:12px;font-weight:800;color:#153b2e;text-transform:uppercase">📖 Prélèvements personnels · ${p.length}</div><div style="margin-top:4px">${Object.keys(m).map(n => `<span style="display:inline-block;background:#fff;color:#153b2e;border-radius:99px;padding:5px 11px;font-weight:800;font-size:13px;margin:2px">${m[n]} ${V2.esc(n)}</span>`).join('') || '<span style="color:#64748b;font-size:13px">Rien pour le moment</span>'}</div><div style="margin-top:8px;font-size:15px;font-weight:800;color:#13251e">Mon total : ${battues + p.length} <span style="font-size:12px;font-weight:700;color:#64748b">(${battues} en battue + ${p.length} perso)</span></div><div style="font-size:11px;color:#64748b;margin-top:2px">🔒 Visible par toi seul. Ne compte pas dans le tableau de chasse.</div></div>`;
+};
+V2.apClose = () => { const d = document.getElementById('v2-ap'); if (d) d.remove(); V2.apHomePaint(); };
+V2.apOpen = async () => {
+  if (!getCurrentHunter()) return; await V2.apLoad(); V2.ap.view = 'bilan'; V2.ap.bd = null;
+  let d = document.getElementById('v2-ap'); if (!d) { d = document.createElement('div'); d.id = 'v2-ap'; d.style.cssText = 'position:fixed;inset:0;z-index:2450;background:rgba(15,23,20,.55);display:flex;align-items:flex-end;justify-content:center'; document.body.appendChild(d); }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+  V2.apDraw();
+};
+V2.apShell = (titre, corps, retour) => `<div id="ap-box" style="background:#F6F2E8;width:100%;max-width:560px;height:94dvh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 14px calc(28px + env(safe-area-inset-bottom,0px))"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">${retour ? '<button type="button" class="btn btn-soft text-xs py-2 px-3" data-ap="liste">← Retour</button>' : ''}<div class="font-display font-extrabold text-lg text-[#13251e]" style="flex:1">${titre}</div><button type="button" data-ap="fermer" aria-label="Fermer" style="border:0;background:#fff;border-radius:99px;width:40px;height:40px;font-size:18px">✕</button></div>${corps}</div>`;
+V2.apDraw = () => {
+  const d = document.getElementById('v2-ap'); if (!d) return; const A = V2.ap, e = V2.esc;
+  if (A.view === 'form') return V2.apForm(d);
+  const cur = V2.apCur(), pr = cur.filter(x => x.prise), bt = V2.apBattue(), tot = pr.length + bt.length, y = V2.apSeason(V2.apToday());
+  const tab = (k, n) => `<button type="button" data-ap="${k}" aria-pressed="${A.view === k}" style="flex:1;min-height:42px;border:0;border-radius:12px;font-weight:800;font-size:13px;background:${A.view === k ? '#153b2e' : 'transparent'};color:${A.view === k ? '#fff' : '#4B5B54'}">${n}</button>`;
+  const pct = tot ? Math.round(bt.length / tot * 100) : 0;
+  const hero = `<div style="background:linear-gradient(135deg,#153B2E,#235946);color:#fff;border-radius:20px;padding:16px;border:2px solid #D9C9A0"><div style="display:flex;align-items:center;gap:14px"><div style="font-size:46px;font-weight:800;line-height:1;color:#F6D58E">${tot}</div><div style="flex:1"><div style="font-size:15px;font-weight:800">Prélèvement${tot > 1 ? 's' : ''} au total</div><div style="font-size:12px;color:#BFD8CC">Saison ${y}-${y + 1}</div></div></div>${tot ? `<div style="display:flex;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.18);margin:12px 0 8px"><span style="width:${pct}%;background:#E8A04C"></span><span style="flex:1;background:#7CC7A0"></span></div>` : '<div style="height:10px"></div>'}<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800"><span><span style="color:#E8A04C">●</span> ${bt.length} en battue</span><span><span style="color:#7CC7A0">●</span> ${pr.length} personnel${pr.length > 1 ? 's' : ''}</span></div></div>`;
+  let corps = '';
+  if (A.view === 'bagues') corps = V2.apBagHtml();
+  else if (A.view === 'liste') {
+    const l = cur.slice().sort((a, b) => (b.date + b.heure).localeCompare(a.date + a.heure));
+    corps = (l.map(x => `<button type="button" data-ap="voir" data-id="${e(x.id)}" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid #E3DCC8;border-radius:16px;padding:10px;margin-bottom:8px">${x.photo ? `<img src="${e(x.photo)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:12px;flex:none">` : `<span style="width:56px;height:56px;border-radius:12px;background:${x.prise ? '#dcfce7' : '#EDE9DD'};display:flex;align-items:center;justify-content:center;font-size:24px;flex:none">${x.prise ? '🎯' : '👣'}</span>`}<span style="flex:1;min-width:0"><b style="display:block;font-size:14px;color:#13251e">${x.prise ? e(x.sp) + (x.sexe ? ' · ' + e(x.sexe) : '') + (x.poids ? ' · ' + e(x.poids) + ' kg' : '') : 'Sortie sans prise'}${x.bague || x.bracelet ? ' 🏷️' : ''}</b><span style="display:block;font-size:12px;color:#4B5B54">${e(fd(x.date))}${x.heure ? ' à ' + e(x.heure) : ''} · ${e(x.mode)}${x.lieu ? ' · 📍 ' + e(x.lieu) : ''}</span></span><span style="color:#153b2e;font-weight:800">›</span></button>`).join('') || '<div class="sheet text-sm text-slate-600 text-center">Aucune sortie notée pour le moment.</div>');;
+  } else {
+    const m = {}; bt.forEach(k => { const f = V2.apFam(k.sp); (m[f] = m[f] || [0, 0])[0]++; }); pr.forEach(x => { const f = V2.apFam(x.sp); (m[f] = m[f] || [0, 0])[1]++; });
+    const ks = Object.keys(m).sort((a, b) => m[b][0] + m[b][1] - m[a][0] - m[a][1] || a.localeCompare(b)), td = (v, c = '') => `<td style="text-align:center;padding:10px 4px;font-size:15px;font-weight:800;color:${v ? '#13251e' : '#9aa59f'};${c}">${v}</td>`, th = (x, al) => `<th scope="col" style="text-align:${al};padding:6px 4px;font-size:11px;font-weight:800;color:#4B5B54">${x}</th>`, g = 'background:#FBF3DF;';
+    corps = `<div class="sheet"><div class="font-display font-extrabold text-sm text-[#13251e]" style="margin-bottom:4px">Par espèce</div>${ks.length ? `<table style="width:100%;border-collapse:collapse"><thead><tr>${th('Espèce', 'left')}${th('Battue', 'center')}${th('Perso', 'center')}${th('Total', 'center')}</tr></thead><tbody>${ks.map(k => `<tr style="border-top:1px solid #E3DCC8"><td style="padding:10px 4px;font-size:14px;font-weight:800;color:#13251e">${e(k)}</td>${td(m[k][0])}${td(m[k][1])}${td(m[k][0] + m[k][1], g)}</tr>`).join('')}<tr style="border-top:2px solid #153b2e"><td style="padding:10px 4px;font-size:14px;font-weight:800;color:#153b2e">Total</td>${td(bt.length)}${td(pr.length)}${td(tot, g + 'font-size:17px;color:#153b2e')}</tr></tbody></table>` : '<div class="text-sm text-slate-600">Rien pour le moment. Tes tirs déclarés en battue s’ajouteront ici tout seuls.</div>'}</div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0">${[[cur.length, 'Sorties perso'], [cur.filter(x => x.mode === 'Approche').length, 'Approche'], [cur.filter(x => x.mode === 'Affût').length, 'Affût']].map(([n, x]) => `<div style="background:#fff;border:1px solid #E3DCC8;border-radius:14px;padding:10px 4px;text-align:center"><div style="font-size:20px;font-weight:800;color:#13251e;line-height:1">${n}</div><div style="font-size:11px;font-weight:800;color:#4B5B54;margin-top:4px">${x}</div></div>`).join('')}</div>
+    <button type="button" class="btn btn-soft w-full text-xs py-2.5" data-ap="detail">Voir le détail de mes battues</button>
+    <div class="sheet text-[11px] text-slate-600 space-y-2" style="margin-top:12px"><div>🔒 Tes prélèvements personnels et tes bagues restent dans <b>ce téléphone</b>. Ils ne touchent ni la battue, ni le tableau de chasse. Si tu changes de téléphone ou effaces l’application, ils sont perdus : fais une sauvegarde de temps en temps.</div>
+    <div class="flex gap-2"><button type="button" class="btn btn-soft text-xs py-2 flex-1" data-ap="sauver" ${A.list.length || A.bag.length ? '' : 'disabled'}>💾 Sauvegarder</button><label class="btn btn-soft text-xs py-2 flex-1 text-center cursor-pointer !m-0 !normal-case">📂 Restaurer<input type="file" accept=".json,application/json" class="hidden" id="ap-rest"></label></div>
+    <div><b>Rappel :</b> ce carnet ne remplace pas les déclarations obligatoires (plan de chasse, bracelet, demandes de ta société ou de la fédération).</div></div>`;
+  }
+  d.innerHTML = V2.apShell('📖 Mon Carnet d’Or', `${A.err ? '<div class="sheet text-xs font-bold text-[#b91c1c]">La mémoire de ce téléphone n’est pas accessible (navigation privée ?). Rien ne peut être enregistré.</div>' : ''}${hero}
+    <button type="button" class="btn btn-accent w-full py-3" style="margin:12px 0" data-ap="nouveau" ${A.err ? 'disabled' : ''}>＋ Ajouter un prélèvement ou une sortie</button>
+    <div style="display:flex;gap:4px;background:#EDE9DD;border-radius:15px;padding:4px;margin-bottom:10px">${tab('bilan', 'Bilan')}${tab('liste', 'Sorties (' + cur.length + ')')}${tab('bagues', 'Mes bagues')}</div>${corps}`);
+};
+V2.apRedraw = () => { const b = document.getElementById('ap-box'), y = b ? b.scrollTop : 0; V2.apDraw(); const c = document.getElementById('ap-box'); if (c) c.scrollTop = y; };
+V2.apDraftKey = () => 'acca_ap_draft|' + V2.ap.key;
+V2.apNew = () => { const n = new Date(); return { id: '', date: V2.apToday(), heure: String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'), mode: 'Approche', prise: true, sp: 'Sanglier', sexe: '', poids: '', bague: '', bracelet: '', lieu: '', note: '', photo: '' }; };
+V2.apForm = d => {
+  const x = V2.ap.draft, e = V2.esc, seg = (k, opts) => `<div style="display:flex;gap:6px">${opts.map(([v, n]) => `<button type="button" data-ap-set="${k}" data-v="${e(v)}" style="flex:1;min-height:44px;border-radius:12px;font-weight:800;font-size:13px;border:2px solid ${String(x[k]) === v ? '#153b2e' : '#d9d1c1'};background:${String(x[k]) === v ? '#153b2e' : '#fff'};color:${String(x[k]) === v ? '#fff' : '#13251e'}">${n}</button>`).join('')}</div>`;
+  const top = document.getElementById('ap-box') ? document.getElementById('ap-box').scrollTop : 0, spx = V2.apSp.includes(x.sp) ? x.sp : 'Autre';
+  d.innerHTML = V2.apShell(x.id ? 'Modifier' : 'Nouvelle sortie', `<div class="sheet space-y-3">
+    ${seg('prise', [['true', '🎯 Prélèvement'], ['false', '👣 Sortie sans prise']])}
+    ${seg('mode', [['Approche', 'Approche'], ['Affût', 'Affût'], ['Autre chasse', 'Autre']])}
+    <div class="grid grid-cols-2 gap-2"><div><label>Date</label><input type="date" class="in text-sm" data-ap-f="date" min="${V2.apDebut()}" max="${V2.apToday()}" value="${e(x.date)}"></div><div><label>Heure</label><input type="time" class="in text-sm" data-ap-f="heure" value="${e(x.heure)}"></div></div>
+    <div style="font-size:11px;color:#4B5B54;margin-top:-6px">Tu peux choisir une date passée, à partir du ${fd(V2.apDebut())}.</div>
+    <div><label>Lieu</label><input class="in text-sm" data-ap-f="lieu" maxlength="80" placeholder="Ex. Col de Jau, lisière nord" value="${e(x.lieu)}"></div>
+    ${x.prise ? `<div><label>Espèce</label><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${V2.apSp.map(v => `<button type="button" data-ap-sp="${e(v)}" aria-pressed="${v === spx}" style="min-height:44px;border-radius:12px;padding:4px;font-weight:800;font-size:13px;border:2px solid ${v === spx ? '#C2410C' : '#d9d1c1'};background:${v === spx ? '#FFF1E6' : '#fff'};color:${v === spx ? '#9A3412' : '#13251e'}">${e(v)}</button>`).join('')}</div>${spx === 'Autre' ? `<input class="in text-sm mt-2" data-ap-f="sp" maxlength="40" placeholder="Quelle espèce ?" value="${e(x.sp === 'Autre' ? '' : x.sp)}">` : ''}</div>
+    ${(V2.apCat[spx] || ['Mâle', 'Femelle', 'Jeune']).length ? `<div><label>Animal</label>${seg('sexe', (V2.apCat[spx] || ['Mâle', 'Femelle', 'Jeune']).map(v => [v, v]))}</div>` : ''}
+    ${(() => { const bs = V2.ap.bag.filter(b => b.id === x.bague || (b.saison === V2.apSeason(x.date) && V2.apBagRest(b) > 0)); return bs.length ? `<div><label>Ma bague utilisée</label><select class="in text-sm" data-ap-f="bague"><option value="">Aucune</option>${bs.map(b => `<option value="${e(b.id)}" ${b.id === x.bague ? 'selected' : ''}>${e(V2.apBagName(b))} (reste ${V2.apBagRest(b)})</option>`).join('')}</select></div>` : ''; })()}
+    <div class="grid grid-cols-2 gap-2"><div><label>Poids (kg)</label><input class="in text-sm" inputmode="decimal" data-ap-f="poids" maxlength="6" value="${e(x.poids)}"></div><div><label>N° de bague</label><input class="in text-sm" data-ap-f="bracelet" maxlength="30" value="${e(x.bracelet)}"></div></div>` : ''}
+    <div><label>Note</label><textarea class="in text-sm" rows="3" data-ap-f="note" maxlength="600" placeholder="Vent, distance, ce que tu as vu…">${e(x.note)}</textarea></div>
+    ${x.photo ? `<img src="${e(x.photo)}" alt="Photo" style="width:100%;border-radius:14px">` : ''}
+    <div class="flex gap-2"><label class="btn btn-soft text-xs py-2.5 flex-1 text-center cursor-pointer !m-0 !normal-case">📷 ${x.photo ? 'Changer la photo' : 'Ajouter une photo'}<input type="file" accept="image/*" class="hidden" id="ap-photo"></label>${x.photo ? '<button type="button" class="btn btn-soft text-xs py-2.5" data-ap="sansphoto">Retirer</button>' : ''}</div>
+    <div id="ap-err" class="text-xs font-bold text-[#b91c1c]"></div>
+    <button type="button" class="btn btn-accent w-full py-3" data-ap="enregistrer">Enregistrer</button>
+    ${x.id ? '<button type="button" class="btn btn-danger w-full text-xs py-2.5" data-ap="supprimer">Supprimer cette sortie</button>' : ''}</div>`, true);
+  document.getElementById('ap-box').scrollTop = top;
+};
+V2.apKeep = () => { try { const x = V2.ap.draft; if (x && !x.id) localStorage.setItem(V2.apDraftKey(), JSON.stringify({ ...x, photo: '' })); } catch (e) {} };
+V2.apDropDraft = () => { try { localStorage.removeItem(V2.apDraftKey()); } catch (e) {} };
+V2.apImg = f => new Promise((ok, no) => { const u = URL.createObjectURL(f), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); const k = Math.min(1, 1100 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(i.width * k)); c.height = Math.max(1, Math.round(i.height * k)); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.72)); }; i.onerror = () => { URL.revokeObjectURL(u); no(); }; i.src = u; });
+V2.apClean = x => { // données d'une sauvegarde : on ne garde que des champs connus
+  if (!x || typeof x !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return null; const t = (v, n) => String(v == null ? '' : v).slice(0, n), pr = Boolean(x.prise);
+  return { id: /^ap_[\w]{6,40}$/.test(x.id) ? x.id : 'ap_' + Date.now() + Math.random().toString(36).slice(2, 8), date: x.date, heure: /^\d{2}:\d{2}$/.test(x.heure) ? x.heure : '', mode: ['Affût', 'Autre chasse'].includes(x.mode) ? x.mode : 'Approche', prise: pr, sp: pr ? t(x.sp, 40) || 'Autre' : '', sexe: pr && V2.apCats.includes(x.sexe) ? x.sexe : '', poids: pr ? t(x.poids, 6) : '', bague: pr && /^bg_\w{6,40}$/.test(x.bague || '') ? x.bague : '', bracelet: pr ? t(x.bracelet, 30) : '', lieu: t(x.lieu, 80), note: t(x.note, 600), photo: /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.photo || '') ? x.photo : '', maj: Number(x.maj) || 0 };
+};
+V2.apStore = async list => { await V2.apWrite(V2.ap.key, list); V2.ap.list = list; V2.apHomePaint(); };
+V2.apSave = async () => {
+  const x = V2.ap.draft, say = m => { const b = document.getElementById('ap-err'); if (b) b.textContent = m; };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return say('Choisis une date.'); if (x.date > V2.apToday()) return say('La date est dans le futur.'); if (x.date < V2.apDebut()) return say('Cette date est dans une saison passée. Choisis une date à partir du ' + fd(V2.apDebut()) + '.');
+  if (x.prise && (!x.sp.trim() || x.sp === 'Autre')) return say('Précise l’espèce.');
+  const p = String(x.poids).trim().replace(',', '.'); if (x.prise && p && !(Number(p) > 0 && Number(p) < 500)) return say('Vérifie le poids.');
+  const c = V2.apClean({ ...x, sp: x.sp.trim(), poids: p.replace('.', ','), maj: Date.now() });
+  try { await V2.apStore(V2.ap.list.filter(y => y.id !== c.id).concat(c)); } catch (e) { return say('Enregistrement impossible : mémoire du téléphone pleine ou bloquée.'); }
+  if (!x.id) V2.apDropDraft(); V2.ap.draft = null; V2.ap.view = 'liste'; V2.apDraw(); V2.toast('✓ Enregistré dans ton carnet');
+};
+V2.apExport = async () => {
+  const me = getCurrentHunter(), nom = 'mon-carnet-dor-' + V2.apToday() + '.json', f = new File([JSON.stringify({ type: 'carnet-approche', version: 1, chasseur: me ? hn(me) : '', fait: new Date().toISOString(), sorties: V2.ap.list, bagues: V2.ap.bag })], nom, { type: 'application/json' });
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nom }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+V2.apImport = async f => {
+  let j; try { j = JSON.parse(await f.text()); if (j.type !== 'carnet-approche' || !Array.isArray(j.sorties)) throw 0; } catch (e) { return alert('Ce fichier n’est pas une sauvegarde de Mon Carnet d’Or.'); }
+  const l = j.sorties.map(V2.apClean).filter(Boolean), m = new Map(V2.ap.list.map(x => [x.id, x])); let n = 0;
+  l.forEach(x => { const o = m.get(x.id); if (!o || (o.maj || 0) < x.maj) { m.set(x.id, x); n++; } });
+  const bm = new Map(V2.ap.bag.map(x => [x.id, x])), bl = (Array.isArray(j.bagues) ? j.bagues : []).map(V2.apBagClean).filter(Boolean); let nb = 0;
+  bl.forEach(x => { const o = bm.get(x.id); if (!o || (o.maj || 0) < x.maj) { bm.set(x.id, x); nb++; } });
+  if (!l.length && !bl.length) return alert('Cette sauvegarde est vide.');
+  if (!confirm((j.chasseur ? 'Sauvegarde de ' + String(j.chasseur).slice(0, 60) + '. ' : '') + n + ' sortie(s) et ' + nb + ' ligne(s) de bagues à ajouter ou mettre à jour dans ton carnet. Continuer ?')) return;
+  try { await V2.apStore([...m.values()]); await V2.apBagStore([...bm.values()]); V2.apDraw(); V2.toast('✓ ' + n + ' sortie(s) restaurée(s)'); } catch (e) { alert('Restauration impossible : mémoire du téléphone pleine ou bloquée.'); }
+};
+document.addEventListener('click', async ev => {
+  const d = document.getElementById('v2-ap'); if (!d || !d.contains(ev.target)) return; const A = V2.ap;
+  const st = ev.target.closest('[data-ap-set]'); if (st) { const k = st.getAttribute('data-ap-set'), v = st.getAttribute('data-v'); A.draft[k] = k === 'prise' ? v === 'true' : (k === 'sexe' && A.draft.sexe === v ? '' : v); if (k === 'prise' && A.draft.prise && !A.draft.sp) A.draft.sp = 'Sanglier'; V2.apKeep(); return V2.apDraw(); }
+  const sb = ev.target.closest('[data-ap-sp]'); if (sb) { const v = sb.getAttribute('data-ap-sp'); if (A.draft.sp !== v) { A.draft.sp = v; A.draft.sexe = ''; } V2.apKeep(); return V2.apDraw(); }
+  const b = ev.target.closest('[data-ap]'), a = b ? b.getAttribute('data-ap') : ''; if (!a) return;
+  if (a === 'fermer') V2.apClose();
+  else if (a === 'bilan' || a === 'liste' || a === 'bagues') { A.view = a; A.bd = null; V2.apRedraw(); }
+  else if (a === 'detail') V2.monBilan(String(getCurrentHunter().id));
+  else if (a === 'nouveau') { let x = null; try { x = JSON.parse(localStorage.getItem(V2.apDraftKey()) || 'null'); } catch (e) {} A.draft = x && typeof x === 'object' && x.date ? { ...V2.apNew(), ...x, id: '' } : V2.apNew(); A.view = 'form'; V2.apDraw(); document.getElementById('ap-box').scrollTop = 0; }
+  else if (a === 'voir') { const x = A.list.find(y => y.id === b.getAttribute('data-id')); if (x) { A.draft = { ...x }; A.view = 'form'; V2.apDraw(); document.getElementById('ap-box').scrollTop = 0; } }
+  else if (a === 'sansphoto') { A.draft.photo = ''; V2.apDraw(); }
+  else if (a === 'enregistrer') { b.disabled = true; await V2.apSave(); b.disabled = false; }
+  else if (a === 'supprimer') { if (!confirm('Supprimer cette sortie de ton carnet ?')) return; try { await V2.apStore(A.list.filter(y => y.id !== A.draft.id)); A.view = 'liste'; A.draft = null; V2.apDraw(); } catch (e) { alert('Suppression impossible.'); } }
+  else if (a === 'sauver') V2.apExport();
+  else if (a === 'bag-plus') { A.bd = { id: '', sp: 'Chevreuil', nb: '1', nom: '', saison: V2.apSeason(V2.apToday()) }; V2.apRedraw(); }
+  else if (a === 'bag-voir') { const g = A.bag.find(y => y.id === b.getAttribute('data-id')); if (g) { A.bd = { ...g }; V2.apRedraw(); } }
+  else if (a === 'bag-non') { A.bd = null; V2.apRedraw(); }
+  else if (a === 'bag-ok') { const g = V2.apBagClean({ ...A.bd, maj: Date.now() }), er = document.getElementById('bg-err'); if (!g) { er.textContent = 'Indique un nombre entre 1 et 99.'; return; } try { await V2.apBagStore(A.bag.filter(y => y.id !== g.id).concat(g)); A.bd = null; V2.apRedraw(); } catch (x) { er.textContent = 'Enregistrement impossible : mémoire du téléphone pleine ou bloquée.'; } }
+  else if (a === 'bag-sup') { if (!confirm('Supprimer ces bagues de ton carnet ? Les prises notées restent.')) return; try { await V2.apBagStore(A.bag.filter(y => y.id !== A.bd.id)); A.bd = null; V2.apRedraw(); } catch (x) { alert('Suppression impossible.'); } }
+});
+document.addEventListener('input', ev => { const g = ev.target.getAttribute && ev.target.getAttribute('data-bg'); if (g && V2.ap.bd) { V2.ap.bd[g] = ev.target.value; return; } const k = ev.target.getAttribute && ev.target.getAttribute('data-ap-f'); if (!k || !V2.ap.draft) return; V2.ap.draft[k] = ev.target.value; V2.apKeep(); });
+document.addEventListener('change', async ev => {
+  const x = ev.target; if (!x.closest || !x.closest('#v2-ap')) return;
+  if (x.id === 'ap-rest' && x.files[0]) { const f = x.files[0]; x.value = ''; return V2.apImport(f); }
+  if (x.id === 'ap-photo' && x.files[0]) { const dr = V2.ap.draft; try { const p = await V2.apImg(x.files[0]); if (V2.ap.draft === dr) { dr.photo = p; V2.apDraw(); } } catch (e) { const b = document.getElementById('ap-err'); if (b) b.textContent = 'Photo illisible.'; } }
+});
+setTimeout(V2.apLoad, 300); setInterval(() => { try { const me = getCurrentHunter(), k = me ? V2.apKeyOf(me.id) : ''; if (k !== V2.ap.key) { V2.apClose(); V2.apLoad(); } } catch (e) {} }, 2000);
 document.addEventListener('visibilitychange', V2.seenPing);
 setInterval(() => { V2.seenPing(); V2.seenPaint(); }, 10000);
 
