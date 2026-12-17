@@ -12550,6 +12550,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (!map || !BL || !BL[k]) return;
             map.removeLayer(curBase);
             curBase = BL[k].addTo(map);
+            try { V2.e3layer(); } catch (e) {}
         }
 
         function focusActiveBattueOnMap() {
@@ -20264,8 +20265,8 @@ return {
             const mapTopLeftSlot = $('map-top-left-slot');
             if (mapTopLeftSlot) {
                 mapTopLeftSlot.innerHTML = isChiefAuthenticated()
-                    ? `<button type="button" id="btn-map-tools-toggle" onclick="toggleMapToolsBar()" class="btn !py-2 !px-3 !text-xs shadow-md">🛠️ Outils carte</button>${(typeof V2 !== 'undefined' && V2.liveChiefBtn) ? V2.liveChiefBtn() : ''}<button type="button" onclick="V2.open3d()" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap">🏔️ 3D</button>`
-                    : `<span class="px-3 py-1.5 rounded-xl bg-[#0f2e24]/90 text-white text-xs font-extrabold shadow-md">🗺️ Carte</span><button type="button" onclick="V2.open3d()" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap">🏔️ 3D</button>`;
+                    ? `<button type="button" id="btn-map-tools-toggle" onclick="toggleMapToolsBar()" class="btn !py-2 !px-3 !text-xs shadow-md">🛠️ Outils carte</button>${(typeof V2 !== 'undefined' && V2.liveChiefBtn) ? V2.liveChiefBtn() : ''}<button type="button" id="btn-3d" onclick="V2.e3toggle()" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap">${(typeof V2 !== 'undefined' && V2.e3 && V2.e3.on) ? '🗺️ 2D' : '🏔️ 3D'}</button>`
+                    : `<span class="px-3 py-1.5 rounded-xl bg-[#0f2e24]/90 text-white text-xs font-extrabold shadow-md">🗺️ Carte</span><button type="button" id="btn-3d" onclick="V2.e3toggle()" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap">${(typeof V2 !== 'undefined' && V2.e3 && V2.e3.on) ? '🗺️ 2D' : '🏔️ 3D'}</button>`;
             }
             if (tab === 'chef') {
                 updateChefBottomNav();
@@ -20948,6 +20949,97 @@ V2.open3d = async () => {
   document.getElementById('v2-3d-t').onclick = () => { photo = !photo; m.setLayoutProperty('ortho', 'visibility', photo ? 'visible' : 'none'); m.setLayoutProperty('plan', 'visibility', photo ? 'none' : 'visible'); };
   document.getElementById('v2-3d-r').onclick = () => { if (spin) { clearInterval(spin); spin = null; return; } spin = setInterval(() => m.setBearing(m.getBearing() + 0.6), 40); };
 };
+// ===== v249 : carte interactive en 3D (reprend ce que la carte plate affiche) =====
+V2.e3 = { m: null, el: null, sig: '', markers: [], on: false, busy: false, fail: false, badge: null };
+V2.e3pref = () => { try { return localStorage.getItem('acca_map3d_v1') !== '0'; } catch (e) { return true; } };
+V2.e3webgl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
+V2.e3visible = () => { const p = document.getElementById('ter-panel-map'), v = document.getElementById('v-territoire'); return !!(p && v && !v.classList.contains('hidden') && !p.classList.contains('hidden') && p.clientWidth > 50 && p.clientHeight > 50); };
+V2.e3tools = () => { try { const bar = document.getElementById('map-tools-bar'); return !!(activeMapToolMode || window._editingZoneContourId || (bar && !bar.classList.contains('hidden'))); } catch (e) { return false; } };
+V2.e3circle = (c, r) => { const out = [], k = 48, dLat = r / 111320, dLng = r / (111320 * Math.cos(c.lat * Math.PI / 180)); for (let i = 0; i <= k; i++) { const a = i / k * 2 * Math.PI; out.push([c.lng + dLng * Math.cos(a), c.lat + dLat * Math.sin(a)]); } return [out]; };
+V2.e3collect = () => {
+  const fills = [], lines = [], mk = [];
+  const ring = a => { const r = a.map(p => [p.lng, p.lat]); if (r.length && (r[0][0] !== r[r.length - 1][0] || r[0][1] !== r[r.length - 1][1])) r.push(r[0]); return r; };
+  map.eachLayer(l => {
+    try {
+      if (l instanceof L.Circle) { const o = l.options || {}, c = l.getLatLng(); const rg = V2.e3circle(c, l.getRadius()); fills.push({ type: 'Feature', properties: { fc: o.fillColor || o.color || '#3388ff', fo: o.fillOpacity == null ? 0.2 : o.fillOpacity }, geometry: { type: 'Polygon', coordinates: rg } }); lines.push({ type: 'Feature', properties: { c: o.color || '#3388ff', w: o.weight || 3, d: o.dashArray ? 1 : 0 }, geometry: { type: 'LineString', coordinates: rg[0] } }); }
+      else if (l instanceof L.CircleMarker) { return; }
+      else if (l instanceof L.Polygon) { const o = l.options || {}; let ll = l.getLatLngs(); if (ll.length && !Array.isArray(ll[0])) ll = [ll]; const rings = (Array.isArray(ll[0][0]) ? ll.reduce((a, b) => a.concat(b), []) : ll).filter(r => r.length >= 3).map(ring); if (!rings.length) return; fills.push({ type: 'Feature', properties: { fc: o.fillColor || o.color || '#3388ff', fo: o.fill === false ? 0 : (o.fillOpacity == null ? 0.2 : o.fillOpacity) }, geometry: { type: 'Polygon', coordinates: [rings[0]] } }); lines.push({ type: 'Feature', properties: { c: o.color || '#3388ff', w: o.weight || 3, d: o.dashArray ? 1 : 0 }, geometry: { type: 'LineString', coordinates: rings[0] } }); }
+      else if (l instanceof L.Polyline) { const o = l.options || {}; let ll = l.getLatLngs(); if (ll.length && Array.isArray(ll[0])) ll = ll[0]; if (ll.length < 2) return; lines.push({ type: 'Feature', properties: { c: o.color || '#3388ff', w: o.weight || 3, d: o.dashArray ? 1 : 0 }, geometry: { type: 'LineString', coordinates: ll.map(p => [p.lng, p.lat]) } }); }
+      else if (l instanceof L.Marker) { const ic = l._icon; if (!ic || !l.getLatLng) return; const ll = l.getLatLng(); mk.push({ l, ll, html: ic.innerHTML, w: (l.options.icon.options.iconSize || [0, 0])[0], h: (l.options.icon.options.iconSize || [0, 0])[1], an: l.options.icon.options.iconAnchor || null, img: ic.tagName === 'IMG' ? ic.src : '' }); }
+    } catch (e) {}
+  });
+  return { fills, lines, mk };
+};
+V2.e3draw = force => {
+  const E3 = V2.e3; if (!E3.on || !E3.m || !E3.m.isStyleLoaded()) return;
+  const c = V2.e3collect();
+  const sig = JSON.stringify([c.fills, c.lines]) + c.mk.map(x => x.ll.lat + ',' + x.ll.lng + x.html).join('|');
+  const bd = document.getElementById('map-ctx-badge'); const bh = bd ? bd.innerHTML : '';
+  if (E3.badge) { if (E3.badge.innerHTML !== bh) E3.badge.innerHTML = bh; E3.badge.style.display = bh ? '' : 'none'; }
+  if (!force && sig === E3.sig) return; E3.sig = sig;
+  E3.m.getSource('o-fill').setData({ type: 'FeatureCollection', features: c.fills });
+  E3.m.getSource('o-line').setData({ type: 'FeatureCollection', features: c.lines });
+  E3.markers.forEach(x => x.remove()); E3.markers = [];
+  c.mk.forEach(x => {
+    const el = document.createElement('div'); el.style.cssText = 'width:' + x.w + 'px;height:' + x.h + 'px;cursor:pointer';
+    if (x.img) { const im = document.createElement('img'); im.src = x.img; el.appendChild(im); } else el.innerHTML = x.html;
+    el.addEventListener('click', ev => { ev.stopPropagation(); try { x.l.fire('click', { originalEvent: ev, latlng: x.ll, target: x.l }); } catch (e) {} });
+    const off = x.an ? [x.w / 2 - x.an[0], x.h / 2 - x.an[1]] : [0, 0];
+    E3.markers.push(new maplibregl.Marker({ element: el, offset: off }).setLngLat([x.ll.lng, x.ll.lat]).addTo(E3.m));
+  });
+};
+V2.e3style = () => ({ version: 8, sources: {
+  ortho: { type: 'raster', tiles: [IGN_ORTHO_URL], tileSize: 256, maxzoom: 18, attribution: '© IGN' },
+  plan: { type: 'raster', tiles: [IGN_PLAN_URL], tileSize: 256, maxzoom: 18, attribution: '© IGN' },
+  dem: { type: 'raster-dem', tiles: [V2.DEM_URL], tileSize: 256, maxzoom: 14, encoding: 'terrarium', attribution: 'Relief : Mapzen/AWS' },
+  'o-fill': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+  'o-line': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
+}, layers: [
+  { id: 'plan', type: 'raster', source: 'plan', layout: { visibility: 'none' } },
+  { id: 'ortho', type: 'raster', source: 'ortho' },
+  { id: 'hill', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.35 } },
+  { id: 'o-f', type: 'fill', source: 'o-fill', paint: { 'fill-color': ['get', 'fc'], 'fill-opacity': ['get', 'fo'] } },
+  { id: 'o-l', type: 'line', source: 'o-line', filter: ['==', ['get', 'd'], 0], paint: { 'line-color': ['get', 'c'], 'line-width': ['get', 'w'] } },
+  { id: 'o-ld', type: 'line', source: 'o-line', filter: ['==', ['get', 'd'], 1], paint: { 'line-color': ['get', 'c'], 'line-width': ['get', 'w'], 'line-dasharray': [2, 2] } }
+], terrain: { source: 'dem', exaggeration: 1.4 } });
+V2.e3on = async () => {
+  const E3 = V2.e3; if (E3.on || E3.fail || !V2.e3visible() || !V2.e3webgl()) return;
+  if (!E3.m) {
+    try { await V2.loadML(); } catch (e) { E3.fail = true; return; }
+    if (!V2.e3visible()) return;
+    const host = document.getElementById('ter-panel-map'), mapEl = document.getElementById('map');
+    const el = document.createElement('div'); el.id = 'map3d'; el.style.cssText = 'position:absolute;inset:0;z-index:5;display:none'; mapEl.after(el); E3.el = el;
+    const bd = document.createElement('div'); bd.style.cssText = 'position:absolute;left:8px;bottom:24px;z-index:6;background:rgba(15,46,36,.92);color:#f3ead8;font:800 11px "Plus Jakarta Sans",sans-serif;padding:5px 9px;border-radius:10px;pointer-events:none;max-width:70%'; el.appendChild(bd); E3.badge = bd;
+    const c = map.getCenter();
+    try {
+      E3.m = new maplibregl.Map({ container: el, style: V2.e3style(), center: [c.lng, c.lat], zoom: Math.max(1, map.getZoom() - 1), pitch: 60, bearing: 0, maxPitch: 80, attributionControl: { compact: true } });
+    } catch (e) { E3.fail = true; el.remove(); E3.m = null; return; }
+    E3.m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+    E3.m.on('moveend', ev => { if (E3.busy || !E3.on || !ev.originalEvent) return; E3.busy = true; try { const ce = E3.m.getCenter(); map.setView([ce.lat, ce.lng], Math.round((E3.m.getZoom() + 1) * 10) / 10, { animate: false }); } catch (e) {} setTimeout(() => { E3.busy = false; }, 50); });
+    map.on('moveend', () => { if (!E3.on || E3.busy || !E3.m) return; E3.busy = true; try { const ce = map.getCenter(); E3.m.jumpTo({ center: [ce.lng, ce.lat], zoom: Math.max(1, map.getZoom() - 1) }); } catch (e) {} setTimeout(() => { E3.busy = false; }, 50); });
+    await new Promise(r => E3.m.once('load', r));
+  }
+  E3.on = true; E3.sig = '';
+  document.getElementById('map').style.visibility = 'hidden'; E3.el.style.display = '';
+  E3.m.resize(); const ce = map.getCenter(); E3.busy = true; E3.m.jumpTo({ center: [ce.lng, ce.lat], zoom: Math.max(1, map.getZoom() - 1) }); setTimeout(() => { E3.busy = false; }, 80);
+  V2.e3layer(); V2.e3draw(true); V2.e3btn();
+};
+V2.e3off = () => {
+  const E3 = V2.e3; if (!E3.on) return; E3.on = false;
+  document.getElementById('map').style.visibility = ''; if (E3.el) E3.el.style.display = 'none';
+  try { map.invalidateSize(); } catch (e) {} V2.e3btn();
+};
+V2.e3layer = () => { const E3 = V2.e3; if (!E3.m) return; const sel = document.getElementById('map-layer-sel'); const plan = sel && sel.value === 'ign'; try { E3.m.setLayoutProperty('ortho', 'visibility', plan ? 'none' : 'visible'); E3.m.setLayoutProperty('plan', 'visibility', plan ? 'visible' : 'none'); } catch (e) {} };
+V2.e3btn = () => { const b = document.getElementById('btn-3d'); if (b) b.textContent = V2.e3.on ? '🗺️ 2D' : '🏔️ 3D'; };
+V2.e3toggle = () => { try { localStorage.setItem('acca_map3d_v1', V2.e3.on ? '0' : '1'); } catch (e) {} if (V2.e3.on) V2.e3off(); else { V2.e3.fail = false; V2.e3on().then(() => { if (!V2.e3.on) V2.toast('3D indisponible (réseau ou téléphone)'); }); } };
+setInterval(() => {
+  try {
+    const E3 = V2.e3, want = V2.e3pref() && !V2.e3tools() && V2.e3visible();
+    if (want && !E3.on) V2.e3on(); else if (!want && E3.on) { if (V2.e3tools() && V2.e3pref()) V2.toast('Carte plate pour les outils de tracé'); V2.e3off(); }
+    else if (E3.on) { V2.e3draw(false); if (E3.m) E3.m.resize(); }
+    V2.e3btn();
+  } catch (e) {}
+}, 1200);
 // ---------- Connexion : si l'identifiant est « introuvable », on interroge le serveur puis on réessaie ----------
 V2.fetchRemote = () => new Promise(res => {
   const done = ok => { clearTimeout(tm); res(ok); };
