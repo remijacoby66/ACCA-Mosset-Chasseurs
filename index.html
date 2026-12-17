@@ -1098,7 +1098,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.259';
+        const APP_BUILD_VERSION = '2026.12.17.260';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -16422,6 +16422,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                         ID : <b>${E(getHunterLoginId(h) || '—')}</b> · Permis : <b>${E(pInfo.numero || (pInfo.photo ? 'Photo jointe' : 'Manquant'))}</b> · Tél : <b>${E(h.telephone || 'Manquant')}</b>${ack ? ` · <b class="text-[#153b2e]">Émargé ${E(ack.at)}</b>` : ''}
                                     </div>
                                     ${(typeof V2 !== 'undefined' && V2 && V2.seenHtml) ? V2.seenHtml(h.id) : ''}
+                                    ${(typeof V2 !== 'undefined' && V2 && V2.notifHtml) ? V2.notifHtml(h.id) : ''}
                                 </div>
                                 <div class="flex gap-1.5">
                                     
@@ -16561,6 +16562,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <button type="button" onclick="ChiefConsole.setAllPresence(false)" class="btn btn-soft text-[11px] py-1 px-2">Tous absents</button>
                                 </div>
                             </div>
+                            ${(typeof V2 !== 'undefined' && V2 && V2.notifTotalHtml) ? V2.notifTotalHtml() : ''}
                             <input type="search" class="in text-xs" value="${E(eqQ)}" placeholder="Rechercher un chasseur, téléphone ou n° permis..." oninput="ChiefConsole.setEqQ(this.value)">
                             <div class="space-y-1.5">
                                 ${list.length ? list.map(h => renderMemberCardHtml(h, false)).join('') : '<div class="text-xs text-slate-400">Aucun chasseur trouvé avec ce filtre.</div>'}
@@ -17310,7 +17312,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v259 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v260 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20259,7 +20261,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v259 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v260 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -21729,6 +21731,24 @@ try {
     V2._seenDev = m; V2.seenPaint();
   }, () => {});
 } catch (e) {}
+// ===== v260 : qui a activé les notifications (onglet Équipe du chef) =====
+V2._subs = null; // null = pas encore lu
+V2.notifOn = id => (V2._subs || []).some(x => String(x.hunterId || '') === String(id));
+V2.notifText = id => V2._subs === null ? '…' : V2.notifOn(id) ? 'activées ✓' : 'non activées';
+V2.notifCol = id => V2._subs === null ? '#64748b' : V2.notifOn(id) ? '#15803d' : '#b45309';
+V2.notifHtml = id => `<div class="text-[11px] text-slate-600 mt-0.5">🔔 Notifications : <b data-notif="${V2.esc(id)}" style="color:${V2.notifCol(id)}">${V2.notifText(id)}</b></div>`;
+V2.notifTotal = () => {
+  if (V2._subs === null) return 'Notifications : lecture en cours…';
+  const ids = new Set((s.hunters || []).filter(Boolean).map(h => String(h.id)));
+  const on = [...ids].filter(V2.notifOn).length, other = V2._subs.filter(x => !ids.has(String(x.hunterId || ''))).length;
+  return 'Notifications activées : ' + on + ' chasseur' + (on > 1 ? 's' : '') + ' sur ' + ids.size + (other ? ' (+ ' + other + ' téléphone' + (other > 1 ? 's' : '') + ' non rattaché' + (other > 1 ? 's' : '') + ' à un chasseur)' : '');
+};
+V2.notifTotalHtml = () => `<div class="text-xs font-bold text-[#153b2e]">🔔 <span data-notif-total>${V2.notifTotal()}</span></div>`;
+V2.notifPaint = () => {
+  document.querySelectorAll('[data-notif]').forEach(e => { const x = V2.notifText(e.dataset.notif); if (e.textContent !== x) e.textContent = x; e.style.color = V2.notifCol(e.dataset.notif); });
+  document.querySelectorAll('[data-notif-total]').forEach(e => { const x = V2.notifTotal(); if (e.textContent !== x) e.textContent = x; });
+};
+try { fbRef.child('pushSubs').on('value', sn => { V2._subs = Object.values(sn.val() || {}).filter(x => x && x.sub); V2.notifPaint(); }, () => {}); } catch (e) {}
 document.addEventListener('visibilitychange', V2.seenPing);
 setInterval(() => { V2.seenPing(); V2.seenPaint(); }, 10000);
 
