@@ -816,6 +816,7 @@
                 <button type="button" id="auth-tab-signup" onclick="setAuthScreenTab('signup')" class="seg-btn !py-1.5 !text-xs">✍️ Créer un compte</button>
             </div>
 
+            <div id="signup-state" class="hidden text-xs font-bold rounded-xl p-3"></div>
             <div id="auth-panel-login">
                 <div class="mb-1.5">
                     <label class="!mt-1 !mb-0.5 !text-[10.5px]">Commune où vous chassez</label>
@@ -915,7 +916,8 @@
                     <input id="reg-tel" type="tel" class="in" placeholder="06 12 34 56 78" autocomplete="tel">
 
                     <div id="reg-err" class="text-xs font-extrabold text-[#b91c1c] min-h-[16px]"></div>
-                    <button type="submit" class="btn btn-accent w-full py-2.5">Créer mon compte et entrer</button>
+                    <button type="submit" class="btn btn-accent w-full py-2.5">Envoyer ma demande d’inscription</button>
+                    <div class="text-[11px] text-slate-600 text-center">Le chef de battue doit valider votre demande avant votre première connexion.</div>
                 </form>
             </div>
         </div>
@@ -1098,7 +1100,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.260';
+        const APP_BUILD_VERSION = '2026.12.17.261';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -9148,7 +9150,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                 const full = stripAccents(`${h.prenom || ''} ${h.nom || ''}`);
                 const rev = stripAccents(`${h.nom || ''} ${h.prenom || ''}`);
                 const slug = full.replace(/\s+/g, '.');
-                return hid === q || lid === q || full === q || rev === q || slug === q;
+                return hid === q || lid === q || full === q || rev === q || slug === q || (h.email && stripAccents(h.email) === q);
             });
         }
 
@@ -10675,7 +10677,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         }
 
         function onSelectLoginHunter() {
-            const hid = $('login-hunter-sel').value;
+            const hid = $('login-hunter-sel')?.value || '';
             const h = (s.hunters || []).find(x => String(x.id) === String(hid));
             if (h) {
                 $('login-id').value = getHunterLoginId(h) || `${(h.prenom || '').toLowerCase()}.${(h.nom || '').toLowerCase()}`.replace(/\s+/g, '');
@@ -11307,6 +11309,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     : ((hPin && pin === hPin) || (hPass && pin === hPass));
                 if (!validPinOrPass) {
                     errEl.textContent = 'Code PIN ou mot de passe incorrect pour ce compte.';
+                    return;
+                }
+                // v261 : une personne inscrite elle-même et acceptée comme chasseur ne peut pas passer par l'onglet « Chef de battue »
+                if (String(matchedHunter.id).startsWith('u_') && !stripAccents(matchedHunter.role || '').includes('chef')) {
+                    errEl.textContent = 'Ce compte est un compte chasseur. Choisissez « Chasseur » ci-dessus.';
                     return;
                 }
                 activeRoleMode = 'chief';
@@ -16484,6 +16491,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     };
 
                     body = `
+                        <div data-pend-list>${(typeof V2 !== 'undefined' && V2 && V2.pendHtml) ? V2.pendHtml() : ''}</div>
                         <div class="sheet space-y-2.5">
                             <button type="button" onclick="toggleAddHunterPanel()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer py-0.5">
                                 <span class="font-display font-extrabold text-sm text-[#13251e]">➕ Ajouter un chasseur</span>
@@ -17312,7 +17320,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v260 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v261 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20261,7 +20269,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v260 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v261 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -21749,6 +21757,111 @@ V2.notifPaint = () => {
   document.querySelectorAll('[data-notif-total]').forEach(e => { const x = V2.notifTotal(); if (e.textContent !== x) e.textContent = x; });
 };
 try { fbRef.child('pushSubs').on('value', sn => { V2._subs = Object.values(sn.val() || {}).filter(x => x && x.sub); V2.notifPaint(); }, () => {}); } catch (e) {}
+// ===== v261 : inscription validée par le chef de battue =====
+// La demande est rangée à part (pendingSignups/<id>) : tant qu'elle n'est pas acceptée, la personne n'existe pas dans l'équipe et ne peut pas entrer.
+V2._pend = {}; V2._pendHide = '';
+V2.pendKey = 'acca_pending_signup_v1';
+V2.pendMine = () => { try { const x = JSON.parse(localStorage.getItem(V2.pendKey) || 'null'); return x && x.root === ROOT_NAME ? x : null; } catch (e) { return null; } };
+V2.pendNorm = x => stripAccents(x).replace(/[^a-z]/g, '');
+V2.pendTel = x => { const d = String(x || '').replace(/\D/g, ''); return d.length >= 9 ? d.slice(-9) : ''; };
+V2.pendMatch = r => { // déjà une fiche créée par le chef pour cette personne ? (même nom et prénom)
+  const n = V2.pendNorm(r.nom), p = V2.pendNorm(r.prenom);
+  const m = (s.hunters || []).filter(h => h && V2.pendNorm(h.nom) === n && V2.pendNorm(h.prenom) === p);
+  return m.length === 1 ? m[0] : null;
+};
+V2.signupDirect = handleUserSignup; // création immédiate : seulement pour le premier chef d'une commune encore vide
+handleUserSignup = async function (e) {
+  e.preventDefault();
+  const v = i => (($(i) && $(i).value) || '').trim(), err = $('reg-err'), say = x => { if (err) err.textContent = x; };
+  const role = v('reg-role') === 'Chef de battue' ? 'Chef de battue' : 'Chasseur';
+  const q = { prenom: v('reg-pre').slice(0, 60), nom: v('reg-nom').toUpperCase().slice(0, 60), email: v('reg-email').toLowerCase().slice(0, 120), password: v('reg-pass').slice(0, 64), telephone: v('reg-tel').slice(0, 25), role };
+  if (!q.prenom || !q.nom || !q.email || q.password.length < 4) return say('Renseignez prénom, nom, adresse mail et un mot de passe (4 car. min.).');
+  const btn = e.target && e.target.querySelector && e.target.querySelector('button[type="submit"]'); if (btn && btn.disabled) return; if (btn) btn.disabled = true;
+  try {
+    say('⏳ Envoi de la demande…');
+    if (navigator.onLine === false || !(await V2.fetchRemote().then(ok => ok || (window._fbConn === true && syReady)))) return say('Pas de connexion au serveur : réessayez avec du réseau.');
+    const team = (s.hunters || []).filter(Boolean);
+    if (!team.length && role === 'Chef de battue') { say(''); return V2.signupDirect.call(this, e); }
+    if (team.some(h => h.email && stripAccents(h.email) === stripAccents(q.email))) return say('Un compte existe déjà avec cette adresse mail. Allez dans « Se connecter », ou « Mot de passe oublié ».');
+    if (Object.values(V2._pend).some(x => x && stripAccents(x.email) === stripAccents(q.email))) return say('Une demande est déjà en attente avec cette adresse mail.');
+    const id = 'u_' + Date.now() + Math.random().toString(36).slice(2, 6);
+    await Promise.race([fbRef.child('pendingSignups').child(id).set({ ...q, id, commune: s.commune || '', at: Date.now() }), new Promise((_, no) => setTimeout(() => no(new Error('t')), 9000))]);
+    try { localStorage.setItem(V2.pendKey, JSON.stringify({ id, root: ROOT_NAME, email: q.email, at: Date.now() })); } catch (x) {}
+    // le serveur d'envoi prévient le chef, même écran verrouillé (sans effet tant que /signup n'y est pas installé)
+    try { fetch(V2.WORKER_URL + '/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ root: ROOT_NAME, id }) }).catch(() => {}); } catch (x) {}
+    say(''); if (e.target && e.target.reset) ['reg-pre', 'reg-nom', 'reg-email', 'reg-pass', 'reg-tel'].forEach(i => { if ($(i)) $(i).value = ''; });
+    setAuthScreenTab('login'); if (typeof setLoginRole === 'function') setLoginRole(role === 'Chef de battue' ? 'chief' : 'hunter'); if ($('login-id')) $('login-id').value = q.email;
+    V2.signupPaint();
+  } catch (x) { say('La demande n’est pas partie. Réessayez dans un instant.'); }
+  finally { if (btn) btn.disabled = false; }
+};
+// téléphone du demandeur : où en est ma demande ?
+V2.signupPaint = () => {
+  const b = $('signup-state'); if (!b) return; const me = V2.pendMine();
+  const show = (txt, bg, col) => { if (b.textContent !== txt) b.textContent = txt; b.style.background = bg; b.style.color = col; b.classList.remove('hidden'); };
+  if (!me || !V2._pendRead) return b.classList.add('hidden');
+  if (getCurrentHunter()) { try { localStorage.removeItem(V2.pendKey); } catch (e) {} return b.classList.add('hidden'); }
+  if (V2._pend[me.id]) return show('⏳ Votre demande est envoyée. Le chef de battue doit la valider avant votre première connexion.', '#fef3c7', '#7c2d12');
+  if ((s.hunters || []).some(h => h && h.email && stripAccents(h.email) === stripAccents(me.email))) return show('✅ Votre demande est acceptée. Connectez-vous avec votre adresse mail et votre mot de passe.', '#dcfce7', '#14532d');
+  if (syReady) show('Votre demande n’a pas été acceptée. Contactez le chef de battue.', '#fee2e2', '#7f1d1d');
+};
+// côté chef
+V2.pendList = () => Object.entries(V2._pend).filter(([, x]) => x && typeof x === 'object' && x.email).map(([id, x]) => ({ ...x, id })).sort((a, b) => (a.at || 0) - (b.at || 0));
+V2.pendHtml = () => {
+  const l = V2.pendList(); if (!l.length) return '';
+  const z = { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' };
+  return `<div class="sheet space-y-2" style="border:2px solid #C2410C"><div class="font-display font-extrabold text-sm text-[#13251e]">🆕 Demandes d’inscription (${l.length})</div>
+    <div class="text-[11px] text-slate-600">Ces personnes n’ont accès à rien tant que vous n’avez pas accepté.</div>
+    ${l.map(x => { const m = V2.pendMatch(x), chef = x.role === 'Chef de battue', i = V2.esc(x.id); return `<div class="sheet-alt space-y-1.5 text-xs">
+      <div><b>${V2.esc(x.prenom)} ${V2.esc(x.nom)}</b> · demande un accès <b>${chef ? 'chef de battue' : 'chasseur'}</b></div>
+      <div class="text-[11px] text-slate-600" style="overflow-wrap:anywhere">${V2.esc(x.email)} · Tél : ${V2.esc(x.telephone || 'non donné')} · ${new Date(Number(x.at) || 0).toLocaleString('fr-FR', z)}</div>
+      ${m ? `<div class="text-[11px] font-bold text-[#9a3412]">Déjà dans l’équipe (tél. ${V2.esc(m.telephone || 'non renseigné')}) : accepter lui donne accès à cette fiche, sans doublon. Vérifiez que c’est bien cette personne.</div>` : ''}
+      <div class="flex gap-1.5"><button type="button" data-pend-ok="${i}" data-pend-role="chasseur" class="btn text-[11px] py-2 px-2 flex-1">✓ Accepter${chef ? ' comme chasseur' : ''}</button><button type="button" data-pend-no="${i}" class="btn btn-danger text-[11px] py-2 px-3">Refuser</button></div>
+      ${chef && !m ? `<button type="button" data-pend-ok="${i}" data-pend-role="chef" class="btn btn-soft w-full text-[11px] py-2">Accepter comme chef de battue (accès complet)</button>` : ''}</div>`; }).join('')}</div>`;
+};
+V2.pendPaint = () => {
+  const l = V2.pendList(); let chief = false; try { chief = isChiefAuthenticated() && !!getCurrentHunter(); } catch (e) {}
+  document.querySelectorAll('[data-pend-list]').forEach(d => { const h = chief ? V2.pendHtml() : ''; if (d.__h !== h) { d.innerHTML = h; d.__h = h; } });
+  let b = document.getElementById('pend-banner'); const sig = l.map(x => x.id).join();
+  if (!chief || !l.length || V2._pendHide === sig) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'pend-banner'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:104px;z-index:2400;background:#C2410C;color:#fff;border-radius:14px;padding:10px 12px;font:800 13px "Plus Jakarta Sans",sans-serif;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.3)'; document.body.appendChild(b); }
+  const h = `<span style="flex:1">🆕 ${l.length === 1 ? V2.esc(l[0].prenom + ' ' + l[0].nom) + ' demande à rejoindre l’équipe' : l.length + ' demandes d’inscription à valider'}</span><button type="button" data-pend-see style="background:#fff;color:#9a3412;border:0;border-radius:10px;padding:8px 12px;font-weight:800">Voir</button><button type="button" data-pend-hide aria-label="Fermer" style="background:none;border:0;color:#fff;padding:8px;font-weight:800">✕</button>`;
+  if (b.__h !== h) { b.innerHTML = h; b.__h = h; }
+};
+V2.pendAccept = async (id, asChief) => {
+  const x = V2._pend[id]; if (!x || !isChiefAuthenticated() || V2._pendBusy) return;
+  const m = V2.pendMatch(x), who = x.prenom + ' ' + x.nom;
+  if (!confirm(asChief ? 'Donner à ' + who + ' un accès CHEF DE BATTUE complet ?' : m ? 'Donner à ' + who + ' l’accès à la fiche déjà présente dans l’équipe ?' : 'Accepter ' + who + ' dans l’équipe ?')) return;
+  V2._pendBusy = true;
+  try {
+    if (m) { m.email = x.email; m.password = x.password; if (!m.telephone && x.telephone) m.telephone = x.telephone; }
+    else {
+      const base = (V2.slug(x.prenom) + '.' + V2.slug(x.nom)).replace(/^\.+|\.+$/g, '') || 'chasseur'; let login = base, n = 2;
+      while ((s.hunters || []).some(h => h && stripAccents(getHunterLoginId(h)) === login)) login = base + n++;
+      if (!Array.isArray(s.hunters)) s.hunters = [];
+      s.hunters.push({ id, prenom: x.prenom, nom: x.nom, email: x.email, telephone: x.telephone || '', identifiant: login, password: x.password, pin: String(Math.floor(1000 + Math.random() * 9000)), role: asChief ? 'Chef de battue' : 'Posté', commune: x.commune || s.commune || '', present: false });
+    }
+    const ok = await saveState({ immediate: true });
+    if (!ok) { V2.toast('Pas de réseau : la demande reste affichée, réessayez'); return; }
+    await fbRef.child('pendingSignups').child(id).remove();
+    V2.toast('✓ ' + who + ' peut maintenant se connecter');
+  } catch (e) { V2.toast('Échec : réessayez'); }
+  finally { V2._pendBusy = false; renderLoginSelect(); if (ChiefConsole.render) ChiefConsole.render(); V2.pendPaint(); }
+};
+V2.slug = x => stripAccents(x).replace(/[^a-z0-9]+/g, '.');
+V2.pendRefuse = id => {
+  const x = V2._pend[id]; if (!x || !isChiefAuthenticated() || !confirm('Refuser la demande de ' + x.prenom + ' ' + x.nom + ' ?')) return;
+  fbRef.child('pendingSignups').child(id).remove().then(() => V2.toast('Demande refusée'), () => V2.toast('Échec : réessayez'));
+};
+document.addEventListener('click', e => {
+  const c = k => e.target.closest && e.target.closest('[' + k + ']'); let b;
+  if ((b = c('data-pend-ok'))) V2.pendAccept(b.getAttribute('data-pend-ok'), b.getAttribute('data-pend-role') === 'chef');
+  else if ((b = c('data-pend-no'))) V2.pendRefuse(b.getAttribute('data-pend-no'));
+  else if (c('data-pend-see')) { V2._pendHide = V2.pendList().map(x => x.id).join(); go('chef'); ChiefConsole.setTab('equipe'); V2.pendPaint(); setTimeout(() => { const d = document.querySelector('[data-pend-list]'); if (d) d.scrollIntoView({ block: 'start' }); }, 200); }
+  else if (c('data-pend-hide')) { V2._pendHide = V2.pendList().map(x => x.id).join(); V2.pendPaint(); }
+});
+try { fbRef.child('pendingSignups').on('value', sn => { V2._pend = sn.val() || {}; V2._pendRead = true; V2.pendPaint(); V2.signupPaint(); }, () => {}); } catch (e) {}
+setInterval(() => { try { V2.pendPaint(); V2.signupPaint(); } catch (e) {} }, 3000);
 document.addEventListener('visibilitychange', V2.seenPing);
 setInterval(() => { V2.seenPing(); V2.seenPaint(); }, 10000);
 
