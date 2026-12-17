@@ -1064,7 +1064,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.231';
+        const APP_BUILD_VERSION = '2026.12.17.232';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17206,7 +17206,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v231 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v232 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20126,7 +20126,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v231 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v232 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20864,17 +20864,22 @@ V2.pushDisable = async () => {
   V2.pushPaint();
 };
 V2.pushIsOn = async () => { try { if (!V2.pushSupported() || Notification.permission !== 'granted') return false; const reg = await navigator.serviceWorker.getRegistration(); return Boolean(reg && await reg.pushManager.getSubscription()); } catch (e) { return false; } };
-V2.pushPaint = async () => {
-  const box = document.getElementById('v2-push-state'); if (!box) return;
+V2._pushHtml = '';
+V2.pushHtmlFor = async () => {
   const ios = /iPhone|iPad/.test(navigator.userAgent);
-  if (!V2.pushSupported()) { box.innerHTML = '<div class="text-xs font-bold text-amber-700">' + (ios ? 'Sur iPhone : ajoute l’app à l’écran d’accueil, puis ouvre-la depuis l’icône pour activer les notifications.' : 'Notifications non disponibles sur ce navigateur.') + '</div>'; return; }
-  if (Notification.permission === 'denied') { box.innerHTML = '<div class="text-xs font-bold text-red-700">Notifications bloquées : autorise-les dans les Réglages du téléphone (Notifications → ACCA Mosset).</div>'; return; }
+  if (!V2.pushSupported()) return '<div class="text-xs font-bold text-amber-700">' + (ios ? 'Sur iPhone : ajoute l’app à l’écran d’accueil, puis ouvre-la depuis l’icône pour activer les notifications.' : 'Notifications non disponibles sur ce navigateur.') + '</div>';
+  if (Notification.permission === 'denied') return '<div class="text-xs font-bold text-red-700">Notifications bloquées : autorise-les dans les Réglages du téléphone (Notifications → ACCA Mosset).</div>';
   const on = await V2.pushIsOn();
-  box.innerHTML = on ? '<div class="text-xs font-extrabold text-emerald-700">✓ Activées sur ce téléphone</div><button type="button" onclick="V2.pushDisable()" class="btn btn-soft w-full text-xs py-2.5">Désactiver</button>'
+  return on ? '<div class="text-xs font-extrabold text-emerald-700">✓ Activées sur ce téléphone</div><button type="button" onclick="V2.pushDisable()" class="btn btn-soft w-full text-xs py-2.5 mt-2">Désactiver</button>'
     : '<button type="button" onclick="V2.pushEnable()" class="btn btn-accent w-full text-xs py-2.5">Activer les notifications</button>';
 };
+// le contenu est mémorisé : une réaffichage de l'écran ne change plus la hauteur de la carte (plus de saut)
+V2.pushPaint = async () => {
+  const html = await V2.pushHtmlFor(); V2._pushHtml = html;
+  const box = document.getElementById('v2-push-state'); if (box && box.innerHTML !== html) box.innerHTML = html;
+};
 V2.pushCard = () => {
-  setTimeout(V2.pushPaint, 60);
+  if (!V2._pushHtml) setTimeout(V2.pushPaint, 60); else setTimeout(V2.pushPaint, 800);
   let chief = false; try { chief = isChiefAuthenticated(); } catch (e) {}
   const c = V2.pushCfg();
   const chefPart = chief ? `<details class="text-xs"><summary class="font-extrabold text-[#153b2e] cursor-pointer">Réglages d’envoi (chef)</summary>
@@ -20883,7 +20888,7 @@ V2.pushCard = () => {
       <div class="grid grid-cols-2 gap-2"><button type="button" onclick="V2.pushSaveCfg()" class="btn btn-soft text-xs py-2">Enregistrer</button><button type="button" onclick="V2.pushTest()" class="btn text-xs py-2">Envoyer un test</button></div></div></details>` : '';
   return `<div class="sheet space-y-2"><div class="text-sm font-extrabold text-[#13251e]">🔔 Notifications (téléphone verrouillé)</div>
     <div class="text-xs text-slate-600 leading-snug">${chief ? 'Les chasseurs reçoivent les alertes STOP TIR, le carnet de battue et le bilan, même téléphone verrouillé.' : 'Reçois les alertes du chef et ton poste, même téléphone verrouillé.'}</div>
-    <div id="v2-push-state"></div>${chefPart}</div>`;
+    <div id="v2-push-state" style="min-height:44px">${V2._pushHtml || ''}</div>${chefPart}</div>`;
 };
 V2.pushSaveCfg = () => {
   const url = (document.getElementById('v2-push-url') || {}).value || '', key = (document.getElementById('v2-push-key') || {}).value || '';
