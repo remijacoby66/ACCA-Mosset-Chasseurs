@@ -998,7 +998,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.219';
+        const APP_BUILD_VERSION = '2026.12.17.220';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17115,7 +17115,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v219 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v220 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19999,7 +19999,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v219 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v220 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20436,6 +20436,42 @@ async function supprimerPhotos(scope) {
 }
 // mode « sans photo » : toute photo ajoutée est retirée avant l'envoi
 (() => { const o = syncNow; syncNow = function () { try { if (s.noPhotos) V2.stripAll(); } catch (e) {} return o.apply(this, arguments); }; })();
+
+
+// ---------- Connexion : si l'identifiant est « introuvable », on interroge le serveur puis on réessaie ----------
+V2.fetchRemote = () => new Promise(res => {
+  const done = ok => { clearTimeout(tm); res(ok); };
+  const tm = setTimeout(() => res(false), 7000);
+  try {
+    const p = (typeof fbRef.once === 'function') ? fbRef.once('value').then(snap => snap.val()) : fbRef.transaction(c => undefined, undefined, false).then(r => r.snapshot.val());
+    Promise.resolve(p).then(raw => {
+      const val = syKeys(raw, syDec), remote = syPick(val);
+      if (!val) return done(false);
+      const base = syBase || syPick(s);
+      syApply(SY.merge(base, syPick(s), remote) || {});
+      syReady = true; syKeep(remote); persistLocalStateNow(); done(true);
+    }).catch(() => done(false));
+  } catch (e) { done(false); }
+});
+(() => {
+  const orig = handleLogin; let busy = false;
+  handleLogin = function (e) {
+    orig.apply(this, arguments);
+    const err = document.getElementById('login-err');
+    if (busy || !err || !/introuvable/i.test(err.textContent || '')) return;
+    busy = true; const self = this;
+    err.textContent = '⏳ Identifiant non trouvé sur ce téléphone, recherche sur le serveur…';
+    V2.fetchRemote().then(ok => {
+      busy = false;
+      orig.call(self, e);
+      if (/introuvable/i.test(err.textContent || '')) {
+        err.textContent = ok
+          ? 'Identifiant introuvable, même sur le serveur. Vérifiez l’orthographe (ex. prenom.nom) ou demandez au chef de relire votre fiche.'
+          : 'Identifiant introuvable et le serveur ne répond pas. Vérifiez votre connexion internet puis réessayez.';
+      }
+    });
+  };
+})();
 
 // ---------- 2. SÉCURITÉ : émargement, « en place », alerte plein écran ----------
 V2.me = () => { try { return getCurrentHunter(); } catch (e) { return null; } };
