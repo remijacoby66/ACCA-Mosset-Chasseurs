@@ -1,5 +1,6 @@
 // Service worker ACCA Mosset : reçoit les notifications même téléphone verrouillé / app fermée.
-// Ne met rien en cache (l'app se met à jour comme avant).
+// v247 : garde en mémoire les tuiles IGN téléchargées (carte hors réseau) et les bibliothèques de l'app.
+// La page de l'app reste toujours chargée en priorité depuis le réseau (mises à jour inchangées).
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
@@ -24,4 +25,45 @@ self.addEventListener('notificationclick', e => {
     for (const c of list) { if ('focus' in c) return c.focus(); }
     return self.clients.openWindow(url);
   }));
+});
+
+const TILES = 'acca-tiles-v1', SHELL = 'acca-shell-v1';
+const SHELL_HOSTS = ['cdn.tailwindcss.com', 'unpkg.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  let u; try { u = new URL(req.url); } catch (x) { return; }
+  if (u.hostname === 'data.geopf.fr') {
+    e.respondWith((async () => {
+      const c = await caches.open(TILES);
+      const hit = await c.match(req.url, { ignoreVary: true });
+      if (hit) return hit;
+      const r = await fetch(req.url, { mode: 'cors' }).catch(() => null);
+      if (r && r.ok) { c.put(req.url, r.clone()).catch(() => {}); return r; }
+      return r || new Response('', { status: 504 });
+    })());
+    return;
+  }
+  if (SHELL_HOSTS.includes(u.hostname)) {
+    e.respondWith((async () => {
+      const c = await caches.open(SHELL);
+      const hit = await c.match(req.url);
+      const net = fetch(req.url, { mode: 'cors' }).then(r => { if (r && r.ok) c.put(req.url, r.clone()).catch(() => {}); return r; }).catch(() => null);
+      if (hit) { e.waitUntil(net); return hit; }
+      return (await net) || fetch(req).catch(() => new Response('', { status: 504 }));
+    })());
+    return;
+  }
+  if (req.mode === 'navigate' && u.origin === self.location.origin) {
+    e.respondWith((async () => {
+      const c = await caches.open(SHELL);
+      try {
+        const r = await Promise.race([fetch(req), new Promise((_, rej) => setTimeout(() => rej(new Error('t')), 6000))]);
+        if (r && r.ok) c.put(u.pathname, r.clone()).catch(() => {});
+        return r;
+      } catch (x) {
+        return (await c.match(u.pathname, { ignoreSearch: true })) || (await c.match('/', { ignoreSearch: true })) || Response.error();
+      }
+    })());
+  }
 });
