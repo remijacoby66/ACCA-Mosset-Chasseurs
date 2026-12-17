@@ -863,6 +863,21 @@ body.theme-dark #nav .nvb:not(.on):not(.is-active-map){color:#98AFA5!important}b
 .cdo-hero .ch{position:absolute;left:14px;right:14px;bottom:14px;display:flex;gap:8px}
 .cdo-hero .ch>*{flex:1;min-width:0;background:rgba(9,28,21,.72);border:1px solid rgba(246,213,142,.45);border-radius:15px;padding:8px 11px;font-size:12px;font-weight:700;line-height:1.3;text-align:left;color:#fff}
 .cdo-hero .ch b{display:block;color:#F6D58E;font-size:14px;font-weight:800}
+/* fond vallée (thème Carnet d'Or) : image fixe, météo par-dessus, rubriques en verre */
+#cdo-fond{position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--cdo-teinte,transparent),var(--cdo-teinte,transparent)),url("paysages/vallee.webp") 25% 55%/cover no-repeat,#3a4a3a}
+#cdo-fond>.fx{position:absolute;inset:0}
+body.cdo-vallee{background:#3a4a3a!important}
+body.cdo-vallee #main-hdr{background:linear-gradient(180deg,rgba(6,18,14,.62),rgba(6,18,14,.18))!important;border-bottom:0!important;box-shadow:none!important}
+body.cdo-vallee #main-hdr #ttl,body.cdo-vallee #main-hdr #sub-info{text-shadow:0 1px 6px rgba(0,0,0,.6)}
+body.cdo-vallee #main-hdr .top-ctrl{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.34)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff!important}
+body.cdo-vallee .cdo-hero{background:transparent;box-shadow:none}
+body.cdo-vallee .cdo-hero>.bg{display:none}
+body.cdo-vallee .cdo-hero>.fx{display:none}
+body.cdo-vallee .cdo-hero .ch>*{background:rgba(8,24,18,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-color:rgba(255,255,255,.35)}
+body.cdo-vallee .sheet,body.cdo-vallee .rubrique-card,body.cdo-vallee #v-chef .sheet,body.cdo-vallee .td-card,body.cdo-vallee .home-mega-tab:not(.is-active){background:rgba(255,253,248,.56)!important;-webkit-backdrop-filter:blur(18px) saturate(1.25);backdrop-filter:blur(18px) saturate(1.25);border-color:rgba(255,255,255,.7)!important}
+body.cdo-vallee .sheet-alt{background:rgba(251,248,241,.50)!important}
+body.cdo-vallee #nav{background:rgba(255,253,248,.66)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+body.cdo-vallee .home-mega-tab .mega-sub,body.cdo-vallee .sheet .text-gray-500,body.cdo-vallee .sheet .text-gray-400{color:#3f4d46!important}
 /* prise enregistrée */
 .cdo-ok{position:fixed;inset:0;z-index:3500;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:cdoF 1.5s ease forwards}
 .cdo-ok div{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#F9E3AE,#D9A94A 60%,#B8892F);color:#153B2E;display:flex;align-items:center;justify-content:center;box-shadow:0 18px 50px rgba(0,0,0,.35),0 0 0 8px rgba(246,213,142,.35);animation:cdoP .5s cubic-bezier(.2,1.5,.5,1) both}
@@ -1174,7 +1189,7 @@ body.theme-dark #nav .nvb:not(.on):not(.is-active-map){color:#98AFA5!important}b
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.268';
+        const APP_BUILD_VERSION = '2026.12.18.269';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -3428,6 +3443,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             body.classList.toggle('ui-compact', effCompact);
             body.classList.remove('theme-forest', 'theme-slate', 'theme-autumn', 'theme-dark');
             body.classList.add('theme-' + theme);
+            if (typeof V2 !== 'undefined' && V2.paint) setTimeout(V2.paint, 0);
             if (hdr) {
                 if (theme === 'slate') hdr.style.background = 'linear-gradient(135deg,#0f172a,#334155)';
                 else if (theme === 'autumn') hdr.style.background = 'linear-gradient(135deg,#3b1f0e,#7c3f16)';
@@ -12246,7 +12262,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v268 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v269 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15169,7 +15185,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v268 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v269 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -17011,11 +17027,21 @@ V2.pays = () => { // image selon l'heure et le temps qu'il fait
   const img = neige ? (nu ? 'nuitgris' : 'neige') : (pluie || brume || couvert) ? (nu ? 'nuitgris' : 'gris') : ph;
   return { img, fx: neige ? 'neige' : pluie ? 'pluie' : brume ? 'brume' : '' };
 };
+V2.TEINTE = { aube: 'rgba(40,30,60,.18)', jour: 'rgba(0,0,0,0)', soir: 'rgba(70,30,40,.22)', nuit: 'rgba(4,12,28,.62)' };
 V2.paint = () => {
   try {
+    const b = document.body, va = b.classList.contains('theme-forest');
+    b.classList.toggle('cdo-vallee', va);
+    if (va) {
+      let fd = document.getElementById('cdo-fond'); if (!fd) { fd = document.createElement('div'); fd.id = 'cdo-fond'; fd.setAttribute('aria-hidden', 'true'); fd.innerHTML = '<div class="fx"></div>'; b.prepend(fd); }
+      const p = V2.pays(), ph = V2.phase(), gris = p.img === 'gris' || p.img === 'nuitgris' || p.img === 'neige';
+      fd.style.setProperty('--cdo-teinte', gris ? (ph === 'nuit' ? 'rgba(10,16,26,.66)' : 'rgba(120,130,135,.32)') : V2.TEINTE[ph]);
+      fd.firstChild.className = 'fx' + (p.fx ? ' fx-' + p.fx : '');
+      return;
+    }
     const p = V2.pays(), root = document.documentElement, u = 'url("paysages/' + p.img + '.webp")';
     if (root.style.getPropertyValue('--cdo-img') !== u) root.style.setProperty('--cdo-img', u);
-    const hd = document.getElementById('main-hdr'); if (!hd) return; hd.classList.add('cdo-pays');
+    const hd = document.getElementById('main-hdr'); if (!hd) return; hd.classList.add('cdo-pays'); const ofd = document.getElementById('cdo-fond'); if (ofd) ofd.remove();
     const hr = hd.getBoundingClientRect(), W = Math.round(hr.width); root.style.setProperty('--cdo-w', W + 'px');
     document.querySelectorAll('.cdo-hero').forEach(h => {
       const sc = h.closest('section'), b = h.getBoundingClientRect(), top = b.top + (sc ? sc.scrollTop : 0) - hr.top;
