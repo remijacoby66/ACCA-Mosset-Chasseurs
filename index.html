@@ -1064,7 +1064,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.234';
+        const APP_BUILD_VERSION = '2026.12.17.235';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17210,7 +17210,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v234 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v235 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20143,7 +20143,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v234 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v235 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20344,7 +20344,23 @@ function syKeys(v, fn) {
 const syEnc = k => k.replace(/[.#$\/\[\]~\x00-\x1f\x7f]/g, c => '~' + c.charCodeAt(0) + '~');
 const syDec = k => k.replace(/~(\d+)~/g, (m, n) => String.fromCharCode(Number(n)));
 function syStatus(t) { window._lastSyncStatus = `${t} (${new Date().toTimeString().slice(0, 5)})`; }
+// v235 : répare les noms de clés abîmés (ex. « damien~126~126~… » : encodés plusieurs fois par une ancienne version)
+function syHeal() {
+  let n = 0;
+  const dec = k => { let x = k, i = 0; while (/~\d+~/.test(x) && i++ < 40) x = syDec(x); return x.length > 200 ? x.slice(0, 200) : x; };
+  const walk = o => {
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o)) { o.forEach(walk); return; }
+    Object.keys(o).forEach(k => {
+      if (/~\d+~/.test(k)) { const nk = dec(k); if (nk !== k) { if (!(nk in o)) o[nk] = o[k]; delete o[k]; n++; } }
+      walk(o[k]);
+    });
+  };
+  ALL_SHARED_FB_KEYS.forEach(k => walk(s[k]));
+  window._syHealed = true; return n;
+}
 function syncNow() {
+  try { if (window._syBad || !window._syHealed) { if (syHeal()) persistLocalStateNow(); } } catch (e) {}
   persistLocalStateNow();
   if (!syReady || navigator.onLine === false) { syStatus('Local, en attente réseau'); return Promise.resolve(false); }
   if (syBusy) { syAgain = true; return Promise.resolve(true); }
@@ -20798,6 +20814,7 @@ V2.renderAppel = function () {
   <details style="font-size:12px"><summary style="font-weight:800;cursor:pointer;padding:8px 0">👥 Détail par chasseur (${nP} présents)</summary>${P.map(line).join('')}<div style="font-weight:800;padding-top:6px;color:#64748b">Non pointés (${rows.length - nP})</div>${rows.filter(r => !r.pres).map(line).join('')}</details>
   <button onclick="V2.shareBilan()" class="btn btn-accent w-full py-3 text-sm">📤 Partager le bilan de la battue</button>
   <button onclick="V2.pushBilan()" class="btn w-full py-3 text-sm">🔔 Envoyer le bilan aux chasseurs (notification)</button>
+  <button onclick="V2.pushCustom()" class="btn btn-soft w-full py-3 text-sm">✉️ Notification personnalisée…</button>
   <button onclick="closeModal()" class="btn btn-soft w-full py-2 text-xs">Fermer</button>`;
 };
 V2.openAppel = function () { const mc = document.getElementById('mc'); mc.dataset.v2 = 'appel'; document.getElementById('modal').classList.remove('hidden'); V2.renderAppel(); };
@@ -20875,6 +20892,59 @@ V2.monBilan = function (hid) {
   d.addEventListener('click', e => { if (e.target === d || e.target.id === 'v2-mb-x') d.remove(); });
   document.body.appendChild(d);
 };
+
+// ===== v235 : notification personnalisée (message libre, destinataires, modèles enregistrés) =====
+V2.pushTplKey = 'acca_push_tpl_v1';
+V2.pushTplDefault = [
+  { n: 'Rendez-vous', t: 'Rendez-vous', m: 'Rendez-vous à 7h30 au local de chasse.' },
+  { n: 'Battue demain', t: 'Battue demain', m: 'Battue demain matin. Pensez à vous déclarer présent dans l’appli.' },
+  { n: 'Battue annulée', t: 'Battue annulée', m: 'La battue est annulée. Nous vous tiendrons informés.' },
+  { n: 'Tableau de chasse', t: 'Tableau de chasse', m: 'Merci à tous. Pensez à déclarer vos prélèvements dans l’appli.' }
+];
+V2.pushTpls = () => { try { const j = JSON.parse(localStorage.getItem(V2.pushTplKey) || 'null'); return Array.isArray(j) ? j : V2.pushTplDefault.slice(); } catch (e) { return V2.pushTplDefault.slice(); } };
+V2.pushTplSet = l => { try { localStorage.setItem(V2.pushTplKey, JSON.stringify(l)); } catch (e) {} };
+V2.pushCustom = function () {
+  const old = document.getElementById('v2-pcust'); if (old) old.remove();
+  const d = document.createElement('div'); d.id = 'v2-pcust';
+  d.style.cssText = 'position:fixed;inset:0;z-index:3400;background:rgba(15,23,20,.55);display:flex;align-items:flex-end;justify-content:center';
+  const draw = () => {
+    const tpls = V2.pushTpls();
+    d.innerHTML = `<div style="background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px 28px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px;color:#13251e">✉️ Notification personnalisée</b><button type="button" id="v2-pc-x" style="border:0;background:#f1f5f9;border-radius:99px;width:36px;height:36px;font-size:18px">✕</button></div>
+      <div style="margin-top:10px;font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase">Modèles (touche pour remplir)</div>
+      <div style="margin-top:4px">${tpls.map((x, i) => `<span style="display:inline-flex;align-items:center;margin:3px;background:#e8f3ee;border-radius:99px"><button type="button" data-tpl="${i}" style="border:0;background:none;padding:7px 4px 7px 12px;font-weight:800;font-size:13px;color:#153b2e">${V2.esc(x.n)}</button><button type="button" data-del="${i}" aria-label="Supprimer le modèle" style="border:0;background:none;padding:7px 10px 7px 4px;color:#64748b;font-size:13px">✕</button></span>`).join('') || '<span style="color:#64748b;font-size:13px">Aucun modèle</span>'}</div>
+      <label style="display:block;margin-top:12px;font-size:12px;font-weight:800;color:#64748b">TITRE</label>
+      <input id="v2-pc-t" class="in" maxlength="60" placeholder="Titre de la notification" style="width:100%">
+      <label style="display:block;margin-top:10px;font-size:12px;font-weight:800;color:#64748b">MESSAGE</label>
+      <textarea id="v2-pc-m" class="in" rows="4" maxlength="300" placeholder="Ton message…" style="width:100%"></textarea>
+      <label style="display:block;margin-top:10px;font-size:12px;font-weight:800;color:#64748b">DESTINATAIRES</label>
+      <select id="v2-pc-a" class="in" style="width:100%"><option value="all">Tous les chasseurs qui ont activé les notifications</option><option value="present">Seulement les présents de la séance</option><option value="posted">Seulement les postés et traqueurs de la séance</option></select>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;font-weight:700"><input type="checkbox" id="v2-pc-u"> Urgent (reste affichée jusqu’à lecture)</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><button type="button" id="v2-pc-s" class="btn btn-soft" style="padding:12px;font-size:13px">💾 Enregistrer comme modèle</button><button type="button" id="v2-pc-go" class="btn btn-accent" style="padding:12px;font-size:14px">🔔 Envoyer</button></div></div>`;
+  };
+  draw();
+  const val = () => ({ t: (document.getElementById('v2-pc-t').value || '').trim(), m: (document.getElementById('v2-pc-m').value || '').trim() });
+  d.addEventListener('click', async e => {
+    const tg = e.target;
+    if (tg === d || tg.id === 'v2-pc-x') return d.remove();
+    if (tg.dataset && tg.dataset.tpl !== undefined) { const x = V2.pushTpls()[Number(tg.dataset.tpl)]; if (x) { document.getElementById('v2-pc-t').value = x.t; document.getElementById('v2-pc-m').value = x.m; } return; }
+    if (tg.dataset && tg.dataset.del !== undefined) { const l = V2.pushTpls(); l.splice(Number(tg.dataset.del), 1); V2.pushTplSet(l); const v = val(); const a = document.getElementById('v2-pc-a').value; draw(); document.getElementById('v2-pc-t').value = v.t; document.getElementById('v2-pc-m').value = v.m; document.getElementById('v2-pc-a').value = a; return; }
+    if (tg.id === 'v2-pc-s') { const v = val(); if (!v.m) return alert('Écris d’abord un message.'); const l = V2.pushTpls(); l.push({ n: (v.t || v.m).slice(0, 22), t: v.t || 'ACCA Mosset', m: v.m }); V2.pushTplSet(l); const a = document.getElementById('v2-pc-a').value; draw(); document.getElementById('v2-pc-t').value = v.t; document.getElementById('v2-pc-m').value = v.m; document.getElementById('v2-pc-a').value = a; V2.toast('Modèle enregistré'); return; }
+    if (tg.id === 'v2-pc-go') {
+      const v = val(); if (!v.m) return alert('Écris d’abord un message.');
+      const audience = document.getElementById('v2-pc-a').value, urgent = document.getElementById('v2-pc-u').checked;
+      const lab = { all: 'tous les chasseurs', present: 'les présents', posted: 'les postés et traqueurs' }[audience];
+      if (!confirm('Envoyer « ' + (v.t || 'ACCA Mosset') + ' » à ' + lab + ' ?')) return;
+      tg.disabled = true;
+      const r = await V2.push({ title: v.t || 'ACCA Mosset', body: v.m, tag: 'perso-' + Date.now(), urgent, audience });
+      tg.disabled = false;
+      if (r.skipped) return alert('Serveur d’envoi non réglé (Réglages → Notifications).');
+      if (r.err) return alert('Échec : ' + r.err);
+      d.remove(); V2.toast('🔔 Envoyé à ' + r.sent + ' téléphone(s)' + (r.total === 0 ? ' (aucun chasseur n’a activé les notifications)' : ''));
+    }
+  });
+  document.body.appendChild(d);
+};
 // ===== v231 : notifications sur téléphone verrouillé (Web Push) =====
 V2.PUSH_PUB = 'BAD7dlBwUSNH1UIejfst-zvVw1cKr3b7cjkJfMwEPIcaYdfPso1cdczud9QxsFLYkh78h808M6iu-FrUxJuvmlg';
 V2.pushCfgKey = 'acca_push_cfg_v1';
@@ -20947,6 +21017,7 @@ V2.push = async o => {
   try { const snap = await fbRef.child('pushSubs').once('value'); const v = snap.val() || {}; subs = Object.entries(v).map(([did, x]) => ({ did, ...(x || {}) })); } catch (e) { return { err: 'lecture des abonnés impossible' }; }
   const me = String(getOrCreateDeviceId());
   subs = subs.filter(x => x && x.sub && x.sub.endpoint && x.did !== me);
+  if (o.audience === 'posted') { const sd = getSessionData(D, SESS); const ids = new Set(Object.values(sd.as || {}).filter(Boolean).map(String).concat((sd.trackers || []).map(x => String(x.hunterId)))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
   if (o.audience === 'present') { const ids = new Set((s.hunters || []).filter(h => h && isHunterPresentForDate(h, D, SESS)).map(h => String(h.id))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
   const groups = new Map();
   subs.forEach(x => { const body = typeof o.body === 'function' ? o.body(x) : o.body; if (!groups.has(body)) groups.set(body, []); groups.get(body).push(x); });
