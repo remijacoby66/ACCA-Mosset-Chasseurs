@@ -866,6 +866,7 @@ body.theme-dark #nav .nvb:not(.on):not(.is-active-map){color:#98AFA5!important}b
 /* fond vallée (thème Carnet d'Or) : image fixe, météo par-dessus, rubriques en verre */
 #cdo-fond{position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--cdo-teinte,transparent),var(--cdo-teinte,transparent)),url("paysages/vallee.webp") 25% 55%/cover no-repeat,#3a4a3a}
 #cdo-fond>.fx{position:absolute;inset:0}
+@media (orientation:portrait){#cdo-fond{background:linear-gradient(var(--cdo-teinte,transparent),var(--cdo-teinte,transparent)),url("paysages/vallee-v.webp") 50% 40%/cover no-repeat,#3a4a3a}}
 body.cdo-vallee{background:#3a4a3a!important}
 body.cdo-vallee #main-hdr{background:linear-gradient(180deg,rgba(6,18,14,.62),rgba(6,18,14,.18))!important;border-bottom:0!important;box-shadow:none!important}
 body.cdo-vallee #main-hdr #ttl,body.cdo-vallee #main-hdr #sub-info{text-shadow:0 1px 6px rgba(0,0,0,.6)}
@@ -875,6 +876,7 @@ body.cdo-vallee .cdo-hero>.bg{display:none}
 body.cdo-vallee .cdo-hero>.fx{display:none}
 body.cdo-vallee .cdo-hero .ch>*{background:rgba(8,24,18,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-color:rgba(255,255,255,.35)}
 body.cdo-vallee .sheet,body.cdo-vallee .rubrique-card,body.cdo-vallee #v-chef .sheet,body.cdo-vallee .td-card,body.cdo-vallee .home-mega-tab:not(.is-active){background:rgba(255,253,248,.56)!important;-webkit-backdrop-filter:blur(18px) saturate(1.25);backdrop-filter:blur(18px) saturate(1.25);border-color:rgba(255,255,255,.7)!important}
+body.cdo-vallee #v-chef,body.cdo-vallee #v-carnet,body.cdo-vallee #v-accueil,body.cdo-vallee #v-saison,body.cdo-vallee #v-compte,body.cdo-vallee #v-reglages{background:transparent!important}
 body.cdo-vallee .sheet-alt{background:rgba(251,248,241,.50)!important}
 body.cdo-vallee #nav{background:rgba(255,253,248,.66)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 body.cdo-vallee .home-mega-tab .mega-sub,body.cdo-vallee .sheet .text-gray-500,body.cdo-vallee .sheet .text-gray-400{color:#3f4d46!important}
@@ -1189,7 +1191,7 @@ body.cdo-vallee .home-mega-tab .mega-sub,body.cdo-vallee .sheet .text-gray-500,b
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.269';
+        const APP_BUILD_VERSION = '2026.12.18.270';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12262,7 +12264,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v269 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v270 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15185,7 +15187,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v269 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v270 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
