@@ -998,7 +998,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.214';
+        const APP_BUILD_VERSION = '2026.12.17.215';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -16992,9 +16992,25 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 </div>
                             </details>
 
-                            <button type="button" onclick="recupererPrelevements()" class="btn btn-accent w-full py-2.5 text-xs">🔎 Récupérer des prélèvements disparus</button>
-                            <label class="btn btn-accent w-full py-2.5 text-xs text-center cursor-pointer !normal-case">🔀 Fusionner un fichier JSON (n’efface rien — recommandé)<input type="file" accept=".json,application/json" class="hidden" onchange="importFusion(this)"></label>
-                            <button type="button" onclick="alleger()" class="btn btn-soft w-full py-2.5 text-xs">🗜️ Alléger les photos (libère de la mémoire)</button>
+                            <details class="sheet" ${regSec === 'memoire' ? 'open' : ''} style="border-top:4px solid #b85d19">
+                                <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
+                                    <span>🗄️ Mémoire, photos &amp; récupération</span>
+                                </summary>
+                                <div class="pt-3 space-y-2.5">
+                                    ${typeof V2 !== 'undefined' && V2.memHtml ? V2.memHtml() : ''}
+                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b85d19] pt-1">Photos</div>
+                                    <button type="button" onclick="alleger()" class="btn btn-soft w-full py-2.5 text-xs">🗜️ Alléger les photos (les garde, en plus petit)</button>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <button type="button" onclick="supprimerPhotos('kills')" class="btn btn-danger text-xs py-2.5">🗑 Photos des prélèvements</button>
+                                        <button type="button" onclick="supprimerPhotos('permis')" class="btn btn-danger text-xs py-2.5">🗑 Photos des permis</button>
+                                    </div>
+                                    <button type="button" onclick="supprimerPhotos('all')" class="btn btn-danger w-full py-2.5 text-xs">🗑 Supprimer TOUTES les photos (libère la mémoire et Firebase)</button>
+                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b85d19] pt-1">Récupération</div>
+                                    <button type="button" onclick="recupererPrelevements()" class="btn btn-soft w-full py-2.5 text-xs">🔎 Chercher des prélèvements disparus sur ce téléphone</button>
+                                    <label class="btn btn-soft w-full py-2.5 text-xs text-center cursor-pointer !normal-case">🔀 Fusionner un fichier JSON (n’efface rien)<input type="file" accept=".json,application/json" class="hidden" onchange="importFusion(this)"></label>
+                                </div>
+                            </details>
+
 <details class="sheet" ${regSec === 'donnees' ? 'open' : ''} style="border-top:4px solid #153b2e">
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
                                     <span>☁️ Données, Exports Essentiels &amp; Sauvegarde</span>
@@ -17055,7 +17071,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v214 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v215 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19945,7 +19961,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v214 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v215 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20299,6 +20315,44 @@ function importFusion(inp) {
     inp.value = '';
   };
   r.readAsText(f);
+}
+
+
+// ---------- Mémoire & photos ----------
+V2.photoStats = () => {
+  const len = x => (typeof x === 'string' && x.startsWith('data:image')) ? x.length : 0;
+  let nk = 0, bk = 0, np = 0, bp = 0;
+  (s.kills || []).forEach(k => { if (!k) return; Object.keys(k).forEach(f => { const l = len(k[f]); if (l) { nk++; bk += l; } }); });
+  (s.hunters || []).forEach(h => { if (!h) return; Object.keys(h).forEach(f => { const l = len(h[f]); if (l) { np++; bp += l; } }); });
+  return { nk, bk, np, bp };
+};
+V2.memHtml = () => {
+  const st = V2.photoStats(), pct = Math.min(100, Math.round(V2.storage() / 5e4)), col = pct >= 80 ? '#dc2626' : pct >= 60 ? '#f59e0b' : '#16a34a';
+  const ko = n => Math.round(n / 1024) + ' Ko';
+  return `<div class="text-xs font-bold text-[#13251e]">Mémoire de ce téléphone : ${pct} % utilisée</div>
+    <div style="height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${col}"></div></div>
+    <div class="text-[11px] text-slate-600">📸 ${st.nk} photo(s) de prélèvements (${ko(st.bk)}) · 🪪 ${st.np} photo(s) de permis (${ko(st.bp)}). Ces photos sont aussi stockées sur Firebase.</div>`;
+};
+async function supprimerPhotos(scope) {
+  const st = V2.photoStats();
+  const nK = scope !== 'permis', nP = scope !== 'kills';
+  const cnt = (nK ? st.nk : 0) + (nP ? st.np : 0);
+  if (!cnt) return alert('Aucune photo à supprimer.');
+  const what = scope === 'kills' ? 'les photos des prélèvements' : scope === 'permis' ? 'les photos des permis' : 'TOUTES les photos (prélèvements et permis)';
+  if (!confirm('Supprimer ' + what + ' (' + cnt + ' photo(s)) ?\n\nElles seront aussi effacées pour tous les chasseurs et sur Firebase. Les prélèvements et les chasseurs restent, seule l’image disparaît. Impossible d’annuler (pensez à exporter une sauvegarde avant).')) return;
+  if (!confirm('Dernière confirmation : supprimer ' + cnt + ' photo(s) définitivement ?')) return;
+  const bytesBefore = JSON.stringify(s).length; let n = 0;
+  const strip = o => Object.keys(o).forEach(f => { if (typeof o[f] === 'string' && o[f].startsWith('data:image')) { delete o[f]; n++; } });
+  if (nK) (s.kills || []).forEach(k => k && strip(k));
+  if (nP) (s.hunters || []).forEach(h => h && strip(h));
+  s.updatedAt = Date.now();
+  try { localStorage.removeItem(RECOVERY_SNAPSHOTS_KEY); } catch (e) {}
+  persistLocalStateNow();
+  try { snapshotCurrentCommuneToVault(false); } catch (e) {}
+  const ok = await syncNow();
+  try { persistLocalStateNow(); } catch (e) {}
+  renderAll();
+  alert(n + ' photo(s) supprimée(s). Données : ' + (bytesBefore / 1e6).toFixed(2) + ' Mo → ' + (JSON.stringify(s).length / 1e6).toFixed(2) + ' Mo. Mémoire du téléphone : ' + Math.round(V2.storage() / 5e4) + ' %.' + (ok ? '' : '\nEnvoi à Firebase en attente du réseau.'));
 }
 
 // ---------- 2. SÉCURITÉ : émargement, « en place », alerte plein écran ----------
