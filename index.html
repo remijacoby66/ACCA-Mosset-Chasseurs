@@ -743,8 +743,11 @@
 .ac-big-p{font-size:15px;font-weight:500;color:#4B5B54;margin-top:6px;line-height:1.4}
 .ac-cta{width:100%;min-height:58px;border-radius:16px;border:0;background:#C2410C;color:#fff;font-weight:800;font-size:17px;margin-top:14px}
 .ac-det{margin-top:10px;font-size:13px;color:#334155}.ac-det summary{font-weight:800;cursor:pointer;color:#153B2E}.ac-det div{padding-top:6px;line-height:1.4}
-.ac-chips{display:flex;gap:6px}
-.ac-chip{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #E3DCC8;background:#fff;color:#4B5B54;border-radius:999px;padding:7px 6px;font-weight:800;font-size:12px;white-space:nowrap}
+.ac-chips{display:flex;gap:6px;align-items:stretch}
+.ac-seg{flex:1.5;display:flex;gap:3px;background:#E8E1CF;border-radius:13px;padding:3px}
+.ac-seg button{flex:1;border:0;background:transparent;color:#4B5B54;font-weight:800;font-size:13px;min-height:40px;border-radius:10px}
+.ac-seg button.on{background:#15803D;color:#fff}.ac-seg button.off{background:#B91C1C;color:#fff}
+.ac-chip{flex:1;min-width:0;min-height:46px;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #E3DCC8;background:#fff;color:#4B5B54;border-radius:999px;padding:7px 6px;font-weight:800;font-size:12px;white-space:nowrap}
 .ac-chip.ok{background:#E8F5EC;border-color:#86C99A;color:#14532D}.ac-chip.now{border:2px solid #C2410C;color:#9A3412}
 .ac-cd{width:18px;height:18px;border-radius:50%;background:#E3DCC8;display:flex;align-items:center;justify-content:center;font-size:11px;flex:none}
 .ac-chip.ok .ac-cd{background:#15803D;color:#fff}.ac-chip.ok .ac-cd svg{width:12px;height:12px}.ac-chip.now .ac-cd{background:#C2410C;color:#fff}
@@ -1075,7 +1078,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.243';
+        const APP_BUILD_VERSION = '2026.12.17.244';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17276,7 +17279,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v243 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v244 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19232,11 +19235,9 @@ return {
                             { t: 'Je suis présent', big: 'Dis au chef que tu es là pour cette séance.', cta: 'Je suis présent', on: 'declarePresenceFromHunterApp(true)', sub: 'Le chef te voit présent', undo: 'Absent', undoOn: 'declarePresenceFromHunterApp(false)' },
                             { t: 'J’émarge les consignes', big: 'Lis les consignes de sécurité puis signe.', cta: 'Lire et signer', on: 'signSafetyFromHunterApp()', sub: ack ? 'Signé' + (ack.at ? ' à ' + E(ack.at) : '') : '', undo: 'Revoir', undoOn: 'signSafetyFromHunterApp()' }
                         ];
-                        const short = ['Présent', 'Consignes'];
-                        const ask = ['Te mettre absent ?', 'Revoir les consignes ?'];
-                        const chips = T.map((x, i) => `<button type="button" class="ac-chip ${okArr[i] ? 'ok' : (i === nextI ? 'now' : '')}" ${okArr[i] && me ? `onclick="if(confirm('${ask[i]}')){${x.undoOn}}"` : 'disabled'}><span class="ac-cd">${okArr[i] ? chk : i + 1}</span>${short[i]}</button>`).join('');
-                        const nx = nextI >= 0 ? T[nextI] : null;
-                        const nextRow = (nx && me) ? `<div class="ac-next"><div class="ac-next-t">${nx.t}</div><button type="button" onclick="${nx.on}" class="ac-cta2">${nx.cta}</button></div>${nextI === 1 ? `<details class="ac-det"><summary>Voir les consignes du jour</summary><div>${E(safetyText)}</div></details>` : ''}` : '';
+                        const nextRow = '';
+                        const chips = me ? `<div class="ac-seg"><button type="button" class="${isMePresent ? 'on' : ''}" onclick="declarePresenceFromHunterApp(true)">Présent</button><button type="button" class="${!isMePresent ? 'off' : ''}" onclick="declarePresenceFromHunterApp(false)">Absent</button></div>` +
+                            (ack ? `<button type="button" class="ac-chip ok" onclick="signSafetyFromHunterApp()"><span class="ac-cd">${chk}</span>Consignes</button>` : `<button type="button" class="ac-chip now" onclick="signSafetyFromHunterApp()">Signer les consignes</button>`) : '';
                         return `<div class="ac-wrap">
                             <div class="ac-chips">${chips}</div>
                             ${nextRow}
@@ -20206,7 +20207,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v243 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v244 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
