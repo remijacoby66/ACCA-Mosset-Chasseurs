@@ -998,7 +998,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.215';
+        const APP_BUILD_VERSION = '2026.12.17.217';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -8622,7 +8622,8 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             const hid = String(me.id);
             const dismissed = readHunterScopedSet(DISMISSED_ALERTS_KEY, hid);
             const alerts = Array.isArray(s.hunterAlerts) ? s.hunterAlerts.filter(Boolean) : [];
-            const activeAlert = alerts.find(a => a && a.id && a.message && !dismissed.has(String(a.id))) || null;
+            const alertIsFresh = a => (a.date && a.date === D) || (a.dateFr && a.dateFr === fd(D)) || (a.ts && Date.now() - a.ts < 18 * 3600e3);
+            const activeAlert = alerts.find(a => a && a.id && a.message && !dismissed.has(String(a.id)) && alertIsFresh(a)) || null;
 
             if (hero) {
                 if (activeAlert) {
@@ -8854,7 +8855,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             const holiday = isFrenchHoliday(iso);
             const isWedSatSun = dow === 3 || dow === 6 || dow === 0;
             const reasons = [];
-            if (isWedSatSun) reasons.push(DAY_NAMES_FR[dow]);
+            if (isWedSatSun) reasons.push('jour de chasse');
             if (holiday) reasons.push('Férié');
             return {
                 isHuntDay: isWedSatSun || holiday,
@@ -12730,9 +12731,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         zIndexOffset: 900,
                         icon: L.divIcon({
                             className: 'lf',
-                            iconSize: [22, 22],
-                            iconAnchor: [11, 11],
-                            html: `<div style="width:20px;height:20px;border-radius:9999px;background:#ffffff;border:3px solid ${E(dCol)};box-shadow:0 2px 6px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#13251e;cursor:grab">${idx + 1}</div>`
+                            iconSize: [32, 32],
+                            iconAnchor: [16, 16],
+                            html: `<div style="width:30px;height:30px;border-radius:9999px;background:${idx === window._zeSel ? '#facc15' : '#ffffff'};border:3px solid ${E(dCol)};box-shadow:0 2px 6px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#13251e;cursor:grab;touch-action:none">${idx + 1}</div>`
                         })
                     }).addTo(ZL);
 
@@ -12747,7 +12748,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         window._editingZoneDraftPts[idx] = [+ll.lat.toFixed(6), +ll.lng.toFixed(6)];
                         syncMapLayers({ force: true });
                     });
-                    vMarker.on('click', () => { window._zeSel = idx; window._zeRenderPanel(ez); });
+                    vMarker.on('click', () => { window._zeSel = idx; window._zeRenderPanel(ez); syncMapLayers({ force: true }); });
                     vMarker.on('contextmenu', (ev) => {
                         try { if (ev && ev.originalEvent) L.DomEvent.preventDefault(ev.originalEvent); } catch (e) {}
                         if (window._editingZoneDraftPts.length <= 3) {
@@ -12769,9 +12770,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                             zIndexOffset: 800,
                             icon: L.divIcon({
                                 className: 'lf',
-                                iconSize: [16, 16],
-                                iconAnchor: [8, 8],
-                                html: `<div title="Ajouter un sommet ici" style="width:16px;height:16px;border-radius:9999px;background:#153b2e;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;line-height:1;cursor:pointer">+</div>`
+                                iconSize: [24, 24],
+                                iconAnchor: [12, 12],
+                                html: `<div title="Ajouter un sommet ici" style="width:22px;height:22px;border-radius:9999px;background:#153b2e;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;line-height:1;cursor:pointer">+</div>`
                             })
                         }).addTo(ZL);
                         midMarker.on('click', (ev) => {
@@ -13490,7 +13491,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
         function cancelActiveMapTool() {
             activeMapToolMode = null;
-            window._editingZoneContourId = null; window._editingZoneDraftPts = null; window._zeSel = -1; document.body.classList.remove('ze-editing');
+            window._editingZoneContourId = null; window._editingZoneDraftPts = null; window._zeSel = -1; document.body.classList.remove('ze-editing'); try { if (map && window._zeMapClick) map.off('click', window._zeMapClick); } catch (e) {}
             mapToolDraftPts = [];
             window._selectedMovableTrackerId = '';
             const moveBtn = $('btn-map-tool-move-tracker');
@@ -14847,6 +14848,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const bar = $('map-tools-bar');
                 if (bar) bar.classList.remove('hidden');
                 window._zeRenderPanel(z);
+                try { map.off('click', window._zeMapClick); map.on('click', window._zeMapClick); } catch (e) {}
                 if (typeof map !== 'undefined' && map && typeof getPolygonCenter === 'function') {
                     const ctr = getPolygonCenter(window._editingZoneDraftPts);
                     try { map.invalidateSize(); map.setView(ctr, Math.max(map.getZoom() || 14, 15), { animate: true }); } catch (e) {}
@@ -14865,11 +14867,44 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         <input id="ze-col" type="color" value="${E(z.col || '#16a34a')}" class="in !p-0.5 h-8 w-10 shrink-0" onchange="var zz=(s.zones||[]).find(x=>String(x.id)===String(window._editingZoneContourId));if(zz){zz.col=this.value;syncMapLayers({force:true});}">
                         <button type="button" onclick="window._zeDelete()" class="px-2 py-1.5 rounded-lg bg-red-600 text-white text-xs font-extrabold cursor-pointer shrink-0 ${window._zeSel >= 0 ? '' : 'opacity-40'}">🗑 ${window._zeSel >= 0 ? 'Coin ' + (window._zeSel + 1) : ''}</button>
                     </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="window._zeScale(0.9)" class="py-1.5 rounded-lg bg-sky-700 text-white text-xs font-extrabold cursor-pointer">➖ Réduire</button>
+                        <button type="button" onclick="window._zeScale(1.1)" class="py-1.5 rounded-lg bg-sky-700 text-white text-xs font-extrabold cursor-pointer">➕ Agrandir</button>
+                        <button type="button" onclick="window._zeSimplify()" class="py-1.5 rounded-lg bg-white/20 text-white text-xs font-extrabold cursor-pointer">✂️ Simplifier</button>
+                    </div>
                     <div class="flex items-center gap-1.5">
-                        <span class="text-[10.5px] font-bold text-emerald-100 flex-1 leading-tight">Glissez un rond · « + » ajoute un coin · touchez un rond puis 🗑 pour l'enlever (${n} coins)</span>
+                        <span class="text-[10.5px] font-bold text-emerald-100 flex-1 leading-tight">Glissez un rond, ou touchez un rond puis l'endroit voulu sur la carte · « + » ajoute un coin (${n} coins)</span>
                         <button type="button" onclick="window.saveInteractiveZoneContourEdit('${E(z.id)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-extrabold cursor-pointer shrink-0">✓ Enregistrer</button>
                         <button type="button" onclick="window.cancelInteractiveZoneContourEdit()" class="px-2 py-1.5 rounded-lg bg-white/20 text-white text-xs font-extrabold cursor-pointer shrink-0">✕</button>
                     </div></div>`;
+            };
+            window._zeScale = function(f) {
+                const pts = window._editingZoneDraftPts; if (!Array.isArray(pts) || pts.length < 3) return;
+                const cLat = pts.reduce((a, p) => a + p[0], 0) / pts.length, cLng = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+                window._editingZoneDraftPts = pts.map(p => [+(cLat + (p[0] - cLat) * f).toFixed(6), +(cLng + (p[1] - cLng) * f).toFixed(6)]);
+                window._zeSel = -1;
+                const z = (s.zones || []).find(x => String(x.id) === String(window._editingZoneContourId));
+                window._zeRenderPanel(z); syncMapLayers({ force: true });
+            };
+            window._zeSimplify = function() {
+                const pts = window._editingZoneDraftPts; if (!Array.isArray(pts) || pts.length <= 6) return;
+                const k = 111320, cl = Math.cos(pts[0][0] * Math.PI / 180);
+                const xy = pts.map(p => [p[1] * k * cl, p[0] * k]);
+                const dist = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy; if (!l) return Math.hypot(p[0] - a[0], p[1] - a[1]); let u = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l; u = Math.max(0, Math.min(1, u)); return Math.hypot(p[0] - (a[0] + u * dx), p[1] - (a[1] + u * dy)); };
+                const dp = (i, j, tol, keep) => { let m = 0, ix = -1; for (let q = i + 1; q < j; q++) { const d = dist(xy[q], xy[i], xy[j]); if (d > m) { m = d; ix = q; } } if (m > tol && ix > -1) { keep.add(ix); dp(i, ix, tol, keep); dp(ix, j, tol, keep); } };
+                const n = pts.length, keep = new Set([0, Math.floor(n / 2), n - 1]); dp(0, Math.floor(n / 2), 8, keep); dp(Math.floor(n / 2), n - 1, 8, keep);
+                const out = pts.filter((_, i) => keep.has(i)); if (out.length < 3) return;
+                window._editingZoneDraftPts = out; window._zeSel = -1;
+                const z = (s.zones || []).find(x => String(x.id) === String(window._editingZoneContourId));
+                window._zeRenderPanel(z); syncMapLayers({ force: true });
+            };
+            window._zeMapClick = function(ev) {
+                const i = window._zeSel, pts = window._editingZoneDraftPts;
+                if (!Array.isArray(pts) || i == null || i < 0 || !pts[i] || !ev || !ev.latlng) return;
+                pts[i] = [+ev.latlng.lat.toFixed(6), +ev.latlng.lng.toFixed(6)];
+                window._zeSel = -1;
+                const z = (s.zones || []).find(x => String(x.id) === String(window._editingZoneContourId));
+                window._zeRenderPanel(z); syncMapLayers({ force: true });
             };
             window._zeDelete = function() {
                 const pts = window._editingZoneDraftPts, i = window._zeSel;
@@ -17071,7 +17106,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v215 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v217 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19961,7 +19996,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v215 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v217 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20139,7 +20174,7 @@ function syApply(state) {
 let syDirty = false;
 function syRender() {
   const a = document.activeElement;
-  syDirty = Boolean((a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || !$('modal').classList.contains('hidden') || chiefMapPickMode || mapToolListener);
+  syDirty = Boolean((a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || !$('modal').classList.contains('hidden') || chiefMapPickMode || mapToolListener || window._editingZoneContourId);
   if (syDirty) return;
   renderLoginSelect(); syncMapLayers(); renderAll();
   if (tab === 'chef' && typeof ChiefConsole !== 'undefined' && ChiefConsole.render) ChiefConsole.render();
@@ -20396,13 +20431,11 @@ V2.setPlace = async function (on) {
 V2.inPlaceCard = function () {
   const me = V2.me(); if (!me) return '';
   const o = ((s.battues || {})[D] || {}).sessions; const ss = o && o[SESS]; const st = ss && ss.inPlace && ss.inPlace[me.id]; const on = st && st.on;
-  return `<div class="sheet space-y-2" style="border-top:4px solid ${on ? '#15803d' : '#235946'}">
-    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#235946]">📍 Mon poste · ${V2.esc(sessLabel(SESS))}</div>
-    <div class="font-display font-extrabold text-sm text-[#13251e]">${on ? '✓ En place depuis ' + V2.esc(st.at || '') : 'Pas encore en place'}</div>
-    <div class="flex gap-2">
-      <button type="button" onclick="V2.setPlace(true)" class="btn flex-1 py-3 text-sm" style="background:${on ? '#15803d' : '#153b2e'}">${on ? '✓ En place' : '📍 Je suis en place'}</button>
-      <button type="button" onclick="V2.setPlace(false)" class="btn btn-soft flex-1 py-3 text-sm" ${on ? '' : 'disabled style="opacity:.5"'}>🚶 Je quitte mon poste</button>
-    </div></div>`;
+  return `<div class="sheet !py-2.5 flex items-center gap-2" style="border-top:4px solid ${on ? '#15803d' : '#235946'}">
+    <div class="min-w-0 flex-1"><div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">📍 Mon poste</div>
+    <div class="font-display font-extrabold text-sm text-[#13251e] leading-tight">${on ? '✓ En place depuis ' + V2.esc(st.at || '') : 'Pas encore en place'}</div></div>
+    <button type="button" onclick="V2.setPlace(${on ? 'false' : 'true'})" class="btn py-2.5 px-3 text-xs shrink-0" style="background:${on ? '#6b7280' : '#153b2e'}">${on ? '🚶 Je quitte' : '📍 Je suis en place'}</button>
+  </div>`;
 };
 // Alerte plein écran (STOP TIR, traque en cours…) : s'affiche, vibre, sonne ; le chef voit qui l'a reçue
 V2.seenKey = hid => 'acca_alert_seen_' + hid;
@@ -20447,26 +20480,50 @@ V2.sendAlert = async function (level) {
 // ---------- 3. CHEF : appel des présents + bilan ----------
 V2.renderAppel = function () {
   const mc = document.getElementById('mc'); if (!mc || document.getElementById('modal').classList.contains('hidden') || mc.dataset.v2 !== 'appel') return;
+  if (mc.querySelector('input:focus,textarea:focus')) return;
   const sd = getSessionData(D, SESS); const ss = ((s.battues || {})[D] || {}).sessions; const so = (ss && ss[SESS]) || {};
   const hs = (s.hunters || []).filter(h => h && !h.deleted);
   const rows = hs.map(h => { const pres = isHunterPresentForDate(h, D, SESS); const ack = so.consignesAck && so.consignesAck[h.id]; const ip = so.inPlace && so.inPlace[h.id]; return { h, pres, ack, on: ip && ip.on, at: ip && ip.at }; });
   const P = rows.filter(r => r.pres), nP = P.length, nA = P.filter(r => r.ack).length, nI = P.filter(r => r.on).length;
-  const lastAl = (s.hunterAlerts || []).find(a => a && a.urgent);
-  const nAck = lastAl && lastAl.acks ? Object.keys(lastAl.acks).length : 0;
-  const chip = (ok, t) => `<span style="padding:2px 7px;border-radius:99px;font-size:11px;font-weight:800;background:${ok ? '#dcfce7' : '#f1f5f9'};color:${ok ? '#166534' : '#94a3b8'}">${ok ? '✓' : '○'} ${t}</span>`;
-  const line = r => `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #eee"><b style="flex:1;min-width:120px;font-size:13px">${V2.esc(hn(r.h))}</b>${chip(r.pres, 'Présent')}${chip(!!r.ack, 'Émargé' + (r.ack && r.ack.at ? ' ' + V2.esc(r.ack.at) : ''))}${chip(!!r.on, 'En place' + (r.on && r.at ? ' ' + V2.esc(r.at) : ''))}</div>`;
+  const noAck = P.filter(r => !r.ack), noPl = P.filter(r => !r.on);
+  const lastAl = (s.hunterAlerts || []).find(a => a && a.urgent); const nAck = lastAl && lastAl.acks ? Object.keys(lastAl.acks).length : 0;
   const ready = nP > 0 && nA === nP && nI === nP;
-  mc.innerHTML = `<div class="font-display font-extrabold text-lg text-[#153b2e]">📋 Appel · ${V2.esc(fd(D))} · ${V2.esc(sessLabel(SESS))}</div>
-  <div style="display:flex;gap:6px;text-align:center"><div style="flex:1;background:#f0fdf4;border-radius:12px;padding:8px"><b style="font-size:20px">${nP}</b><div style="font-size:10px;font-weight:800">PRÉSENTS</div></div><div style="flex:1;background:#f0fdf4;border-radius:12px;padding:8px"><b style="font-size:20px">${nA}/${nP}</b><div style="font-size:10px;font-weight:800">ÉMARGÉS</div></div><div style="flex:1;background:#f0fdf4;border-radius:12px;padding:8px"><b style="font-size:20px">${nI}/${nP}</b><div style="font-size:10px;font-weight:800">EN PLACE</div></div></div>
-  <div style="padding:8px;border-radius:12px;font-size:12px;font-weight:800;background:${ready ? '#dcfce7' : '#fff7ed'};color:${ready ? '#166534' : '#9a470e'}">${ready ? '✅ Tout le monde est émargé et en place : la traque peut démarrer.' : nP === 0 ? 'Aucun chasseur présent pour l’instant.' : '⏳ En attente : ' + P.filter(r => !r.ack || !r.on).map(r => V2.esc(hn(r.h)) + (r.ack ? '' : ' (émargement)') + (r.on ? '' : ' (en place)')).join(', ')}</div>
-  <div>${P.map(line).join('') || ''}</div>
-  <details style="font-size:12px"><summary style="font-weight:800;cursor:pointer;padding:6px 0">Non pointés (${rows.length - nP})</summary>${rows.filter(r => !r.pres).map(line).join('')}</details>
-  <div style="font-size:11px;font-weight:800;color:#64748b;margin-top:6px">ALERTES EN PLEIN ÉCRAN${lastAl ? ' · dernière : ' + V2.esc(lastAl.title || '') + ' (reçue par ' + nAck + ')' : ''}</div>
+  // tirs du jour
+  const ks = (s.kills || []).filter(k => k && k.date === D && String(k.session || '1') === String(SESS));
+  const by = {}; ks.forEach(k => { by[k.sp] = (by[k.sp] || 0) + 1; });
+  const lastK = ks.slice(-3).reverse();
+  // postes
+  const z = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));
+  const posts = (s.postes || []).filter(pp => pp && z && doesPostBelongToZone(pp, z));
+  const taken = posts.filter(pp => sd.as && sd.as[pp.id]);
+  const free = posts.filter(pp => !(sd.as && sd.as[pp.id]));
+  // météo
+  const wj = Object.values(typeof _weatherCache !== 'undefined' ? _weatherCache : {}).find(j => j && j.current);
+  const wc = wj ? wj.current : null;
+  const card = (c, inner) => `<div style="border-radius:14px;padding:10px 12px;background:${c}">${inner}</div>`;
+  const lab = t => `<div style="font-size:10px;font-weight:900;letter-spacing:.06em;color:#64748b;text-transform:uppercase;margin-bottom:4px">${t}</div>`;
+  const names = arr => arr.map(r => V2.esc(hn(r.h))).join(', ');
+  const chip = (ok, t) => `<span style="padding:2px 7px;border-radius:99px;font-size:11px;font-weight:800;background:${ok ? '#dcfce7' : '#f1f5f9'};color:${ok ? '#166534' : '#94a3b8'}">${ok ? '✓' : '○'} ${t}</span>`;
+  const line = r => `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid #eee"><b style="flex:1;min-width:120px;font-size:13px">${V2.esc(hn(r.h))}</b>${chip(r.pres, 'Présent')}${chip(!!r.ack, 'Émargé')}${chip(!!r.on, 'En place')}</div>`;
+  mc.innerHTML = `<div class="font-display font-extrabold text-lg text-[#153b2e]">🎖️ Poste de commandement</div>
+  <div style="font-size:12px;font-weight:700;color:#64748b;margin-top:-4px">${V2.esc(fd(D))} · ${V2.esc(sessLabel(SESS))}${z ? ' · ' + V2.esc(z.nom) : ''}</div>
+  ${lab('Alertes plein écran')}
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-    <button onclick="V2.sendAlert('stop')" class="btn py-3 text-sm" style="background:#b91c1c">🛑 STOP TIR</button>
-    <button onclick="V2.sendAlert('traque')" class="btn py-3 text-sm" style="background:#c2410c">🐕 Traque en cours</button>
-    <button onclick="V2.sendAlert('fin')" class="btn py-3 text-sm" style="background:#15803d">✅ Fin de traque</button>
-    <button onclick="V2.sendAlert('libre')" class="btn btn-soft py-3 text-sm">✉️ Message libre</button></div>
+    <button onclick="V2.sendAlert('stop')" class="btn py-3.5 text-sm" style="background:#b91c1c">🛑 STOP TIR</button>
+    <button onclick="V2.sendAlert('traque')" class="btn py-3.5 text-sm" style="background:#c2410c">🐕 Traque en cours</button>
+    <button onclick="V2.sendAlert('fin')" class="btn py-3.5 text-sm" style="background:#15803d">✅ Fin de traque</button>
+    <button onclick="V2.sendAlert('libre')" class="btn btn-soft py-3.5 text-sm">✉️ Message libre</button></div>
+  ${lastAl ? `<div style="font-size:11px;font-weight:700;color:#64748b">Dernière : ${V2.esc(lastAl.title || '')} à ${V2.esc(lastAl.sentAt || '')} · reçue par ${nAck} chasseur(s)</div>` : ''}
+  ${lab('Avant de démarrer')}
+  ${card(ready ? '#dcfce7' : '#fff7ed', `<div style="display:flex;gap:6px;text-align:center;margin-bottom:6px"><div style="flex:1"><b style="font-size:20px">${nP}</b><div style="font-size:10px;font-weight:800">PRÉSENTS</div></div><div style="flex:1"><b style="font-size:20px">${nA}/${nP}</b><div style="font-size:10px;font-weight:800">ÉMARGÉS</div></div><div style="flex:1"><b style="font-size:20px">${nI}/${nP}</b><div style="font-size:10px;font-weight:800">EN PLACE</div></div></div>
+    <div style="font-size:12px;font-weight:800;color:${ready ? '#166534' : '#9a470e'}">${ready ? '✅ Tout le monde est émargé et en place : la traque peut démarrer.' : nP === 0 ? 'Aucun chasseur présent pour l’instant.' : '⏳ ' + (noAck.length ? noAck.length + ' sans émargement' : '') + (noAck.length && noPl.length ? ' · ' : '') + (noPl.length ? noPl.length + ' pas encore en place' : '')}</div>
+    ${!ready && nP ? `<details style="font-size:11px;margin-top:4px"><summary style="font-weight:800;cursor:pointer">Voir qui</summary>${noAck.length ? '<div><b>Sans émargement :</b> ' + names(noAck) + '</div>' : ''}${noPl.length ? '<div><b>Pas en place :</b> ' + names(noPl) + '</div>' : ''}</details>` : ''}`)}
+  ${lab('Postes')}
+  ${card('#f1f5f9', posts.length ? `<div style="font-size:13px;font-weight:800">${taken.length}/${posts.length} postes pris${free.length ? ' · <span style="color:#9a470e">libres : ' + free.slice(0, 12).map(pp => V2.esc(String(pp.numero || pp.nom || '').replace(/^Poste\s*N°\s*/i, ''))).join(', ') + (free.length > 12 ? '…' : '') + '</span>' : ' ✅'}</div>` : '<div style="font-size:12px;color:#64748b">Aucun poste dans cette zone.</div>')}
+  ${lab('Tirs du jour')}
+  ${card('#fef3c7', `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:20px">${ks.length}</b><span style="font-size:12px;font-weight:700;flex:1">${Object.keys(by).map(sp => V2.esc(sp) + ' ' + by[sp]).join(' · ') || 'aucun tir'}</span><button onclick="closeModal();openKillModal('', '', false, false)" class="btn btn-accent py-1.5 px-3 text-xs">➕ Ajouter</button></div>${lastK.map(k => `<div style="font-size:11px;font-weight:700;color:#7c4a03;padding-top:3px">• ${V2.esc(k.tireur || '?')} · ${V2.esc(k.sp)}${k.w ? ' ' + V2.esc(k.w) + ' kg' : ''}${k.poste ? ' · ' + V2.esc(k.poste) : ''}</div>`).join('')}`)}
+  ${wc ? lab('Météo (mix de modèles)') + card('#e0f2fe', `<div style="font-size:13px;font-weight:800">🌡 ${Math.round(wc.temperature_2m)}° · 💨 ${Math.round(wc.wind_speed_10m)} km/h${wc.wind_gusts_10m != null ? ' (rafales ' + Math.round(wc.wind_gusts_10m) + ')' : ''}${wc.wind_direction_10m != null ? ' · ' + ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(wc.wind_direction_10m / 45) % 8] : ''}</div>`) : ''}
+  <details style="font-size:12px"><summary style="font-weight:800;cursor:pointer;padding:8px 0">👥 Détail par chasseur (${nP} présents)</summary>${P.map(line).join('')}<div style="font-weight:800;padding-top:6px;color:#64748b">Non pointés (${rows.length - nP})</div>${rows.filter(r => !r.pres).map(line).join('')}</details>
   <button onclick="V2.shareBilan()" class="btn btn-accent w-full py-3 text-sm">📤 Partager le bilan de la battue</button>
   <button onclick="closeModal()" class="btn btn-soft w-full py-2 text-xs">Fermer</button>`;
 };
@@ -20494,7 +20551,8 @@ V2.shareBilan = async function () {
 setInterval(() => {
   let b = document.getElementById('v2-appel-btn'); const chief = (function () { try { return isChiefAuthenticated(); } catch (e) { return false; } })();
   if (!chief) { if (b) b.remove(); return; }
-  if (!b) { b = document.createElement('button'); b.id = 'v2-appel-btn'; b.textContent = '📋 Appel'; b.onclick = V2.openAppel; b.style.cssText = 'position:fixed;right:10px;bottom:84px;z-index:2800;background:#153b2e;color:#fff;font:800 13px "Plus Jakarta Sans",sans-serif;border-radius:99px;padding:11px 16px;box-shadow:0 6px 18px rgba(0,0,0,.35);border:2px solid #fff'; document.body.appendChild(b); }
+  if (b) b.style.display = (typeof tab !== 'undefined' && tab === 'territoire') ? 'none' : '';
+  if (!b) { b = document.createElement('button'); b.id = 'v2-appel-btn'; b.textContent = '🎖️ Commandement'; b.onclick = V2.openAppel; b.style.cssText = 'position:fixed;right:10px;bottom:92px;z-index:2800;background:#153b2e;color:#fff;font:800 12px "Plus Jakarta Sans",sans-serif;border-radius:99px;padding:11px 16px;box-shadow:0 6px 18px rgba(0,0,0,.35);border:2px solid #fff'; document.body.appendChild(b); }
 }, 2000);
 
 </script>
