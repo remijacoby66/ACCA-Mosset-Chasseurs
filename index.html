@@ -1100,7 +1100,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.266';
+        const APP_BUILD_VERSION = '2026.12.17.267';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12166,7 +12166,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v266 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v267 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15117,7 +15117,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v266 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v267 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -16735,7 +16735,7 @@ V2.apLoad = async () => { // recharge quand un autre chasseur se connecte sur ce
   const me = getCurrentHunter(), key = me ? V2.apKeyOf(me.id) : '';
   if (key === V2.ap.key && V2.ap.ready) return;
   V2.ap.key = key; V2.ap.bd = null; V2.ap.draft = null; V2.ap.list = []; V2.ap.bag = []; V2.ap.ready = false; V2.ap.err = false; if (!key) return;
-  try { const [l, g] = await Promise.all([V2.apRead(key), V2.apRead(key + '|bagues')]); if (V2.ap.key !== key) return; V2.ap.list = l; V2.ap.bag = g; } catch (e) { if (V2.ap.key !== key) return; V2.ap.err = true; }
+  try { const [l, g] = await Promise.all([V2.apRead(key), V2.apRead(key + '|bagues')]); if (V2.ap.key !== key) return; V2.ap.list = l.map(V2.apClean).filter(Boolean); V2.ap.bag = g; } catch (e) { if (V2.ap.key !== key) return; V2.ap.err = true; }
   V2.ap.ready = true; V2.apHomePaint();
 };
 V2.apSeason = iso => { const [y, m] = String(iso).split('-').map(Number); return m >= 6 ? y : y - 1; }; // l'approche commence en juin
@@ -16744,7 +16744,8 @@ V2.apDebut = () => V2.apSeason(V2.apToday()) + '-06-01'; // une saison à la foi
 V2.apCur = () => V2.ap.list.filter(x => V2.apSeason(x.date) === V2.apSeason(V2.apToday()));
 // bagues personnelles : sans lien avec les bagues ACCA / ONF de la battue
 V2.apBagCur = () => V2.ap.bag.filter(b => b.saison === V2.apSeason(V2.apToday()));
-V2.apBagUsed = id => V2.ap.list.filter(x => x.prise && x.bague === id).length;
+V2.apPrises = () => V2.apCur().flatMap(x => x.prises);
+V2.apBagUsed = id => V2.ap.list.reduce((n, x) => n + x.prises.filter(a => a.bague === id).length, 0);
 V2.apBagRest = b => Math.max(0, b.nb - V2.apBagUsed(b.id));
 V2.apBagName = b => b.sp + (b.nom ? ' · ' + b.nom : '');
 V2.apBagStore = async l => { await V2.apWrite(V2.ap.key + '|bagues', l); V2.ap.bag = l; V2.apHomePaint(); };
@@ -16756,12 +16757,12 @@ V2.apBagHtml = () => {
   return `<div class="sheet" style="margin:10px 0"><div class="font-display font-extrabold text-sm text-[#13251e]">🏷️ Mes bagues personnelles</div><div style="font-size:11px;color:#4B5B54;margin:2px 0 6px">À part de celles de l’ACCA et de l’ONF : la battue n’est pas touchée.</div>${rows}${form}</div>`;
 };
 V2.apBattue = () => { try { const me = getCurrentHunter(), nom = stripAccents(hn(me)); return (s.kills || []).filter(k => k && (String(k.hunterId || '') === String(me.id) || (!k.hunterId && k.tireur && stripAccents(k.tireur) === nom))); } catch (e) { return []; } };
-V2.apLine = () => { if (V2.ap.err) return 'Mémoire du téléphone indisponible'; const a = V2.apBattue().length, p = V2.apCur().filter(x => x.prise).length, n = a + p; return n ? n + ' prélèvement' + (n > 1 ? 's' : '') + ' cette saison · ' + a + ' en battue, ' + p + ' perso' : 'Tes prélèvements, en battue et seul'; };
+V2.apLine = () => { if (V2.ap.err) return 'Mémoire du téléphone indisponible'; const a = V2.apBattue().length, p = V2.apPrises().length, n = a + p; return n ? n + ' prélèvement' + (n > 1 ? 's' : '') + ' cette saison · ' + a + ' en battue, ' + p + ' perso' : 'Tes prélèvements, en battue et seul'; };
 V2.apHome = () => `<button type="button" onclick="V2.apOpen()" class="w-full text-left flex items-center gap-3 cursor-pointer" style="background:linear-gradient(135deg,#153B2E,#235946);border:2px solid #D9C9A0;border-radius:20px;padding:14px 16px;color:#fff;box-shadow:0 4px 14px rgba(19,37,30,.18)"><span style="width:46px;height:46px;border-radius:14px;background:rgba(246,213,142,.16);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none" aria-hidden="true">📖</span><span style="flex:1;min-width:0"><span class="block font-display font-extrabold text-base" style="color:#F6D58E">Mon Carnet d’Or</span><span class="block text-xs font-bold" style="color:#fff" data-ap-line>${V2.esc(V2.apLine())}</span><span class="block text-[11px]" style="color:#BFD8CC">🔒 Visible par toi seul</span></span><span style="font-size:22px;font-weight:800;color:#F6D58E">›</span></button>`;
 V2.apHomePaint = () => document.querySelectorAll('[data-ap-line]').forEach(e => { const x = V2.apLine(); if (e.textContent !== x) e.textContent = x; });
 V2.apBilan = (hid, battues) => { // dans « Mon bilan », seulement pour le chasseur connecté sur son propre téléphone
   const me = getCurrentHunter(); if (!me || String(me.id) !== String(hid) || !V2.ap.ready || V2.ap.err || V2.ap.key !== V2.apKeyOf(hid)) return '';
-  const p = V2.apCur().filter(x => x.prise), m = {}; p.forEach(x => { m[x.sp] = (m[x.sp] || 0) + 1; });
+  const p = V2.apPrises(), m = {}; p.forEach(x => { m[x.sp] = (m[x.sp] || 0) + 1; });
   return `<div style="margin-top:14px;border:1px solid #cfe3d8;background:#f4fbf7;border-radius:16px;padding:12px"><div style="font-size:12px;font-weight:800;color:#153b2e;text-transform:uppercase">📖 Prélèvements personnels · ${p.length}</div><div style="margin-top:4px">${Object.keys(m).map(n => `<span style="display:inline-block;background:#fff;color:#153b2e;border-radius:99px;padding:5px 11px;font-weight:800;font-size:13px;margin:2px">${m[n]} ${V2.esc(n)}</span>`).join('') || '<span style="color:#64748b;font-size:13px">Rien pour le moment</span>'}</div><div style="margin-top:8px;font-size:15px;font-weight:800;color:#13251e">Mon total : ${battues + p.length} <span style="font-size:12px;font-weight:700;color:#64748b">(${battues} en battue + ${p.length} perso)</span></div><div style="font-size:11px;color:#64748b;margin-top:2px">🔒 Visible par toi seul. Ne compte pas dans le tableau de chasse.</div></div>`;
 };
 V2.apClose = () => { const d = document.getElementById('v2-ap'); if (d) d.remove(); V2.apHomePaint(); };
@@ -16772,10 +16773,12 @@ V2.apOpen = async () => {
   V2.apDraw();
 };
 V2.apShell = (titre, corps, retour) => `<div id="ap-box" style="background:#F6F2E8;width:100%;max-width:560px;height:94dvh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 14px calc(28px + env(safe-area-inset-bottom,0px))"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">${retour ? '<button type="button" class="btn btn-soft text-xs py-2 px-3" data-ap="liste">← Retour</button>' : ''}<div class="font-display font-extrabold text-lg text-[#13251e]" style="flex:1">${titre}</div><button type="button" data-ap="fermer" aria-label="Fermer" style="border:0;background:#fff;border-radius:99px;width:40px;height:40px;font-size:18px">✕</button></div>${corps}</div>`;
+V2.apAnTxt = a => a.sp + (a.sexe ? ' · ' + a.sexe : '') + (a.poids ? ' · ' + a.poids + ' kg' : '') + (a.dist ? ' · tir à ' + a.dist + ' m' : '');
+V2.apTitre = x => { const l = x.prises; if (!l.length) return 'Sortie sans prise'; if (l.length === 1) return V2.apAnTxt(l[0]); const m = {}; l.forEach(a => { m[a.sp] = (m[a.sp] || 0) + 1; }); return l.length + ' prises : ' + Object.keys(m).map(k => m[k] + ' ' + k).join(', '); };
 V2.apDraw = () => {
   const d = document.getElementById('v2-ap'); if (!d) return; const A = V2.ap, e = V2.esc;
   if (A.view === 'form') return V2.apForm(d);
-  const cur = V2.apCur(), pr = cur.filter(x => x.prise), bt = V2.apBattue(), tot = pr.length + bt.length, y = V2.apSeason(V2.apToday());
+  const cur = V2.apCur(), pr = V2.apPrises(), bt = V2.apBattue(), tot = pr.length + bt.length, y = V2.apSeason(V2.apToday());
   const tab = (k, n) => `<button type="button" data-ap="${k}" aria-pressed="${A.view === k}" style="flex:1;min-height:42px;border:0;border-radius:12px;font-weight:800;font-size:13px;background:${A.view === k ? '#153b2e' : 'transparent'};color:${A.view === k ? '#fff' : '#4B5B54'}">${n}</button>`;
   const pct = tot ? Math.round(bt.length / tot * 100) : 0;
   const hero = `<div style="background:linear-gradient(135deg,#153B2E,#235946);color:#fff;border-radius:20px;padding:16px;border:2px solid #D9C9A0"><div style="display:flex;align-items:center;gap:14px"><div style="font-size:46px;font-weight:800;line-height:1;color:#F6D58E">${tot}</div><div style="flex:1"><div style="font-size:15px;font-weight:800">Prélèvement${tot > 1 ? 's' : ''} au total</div><div style="font-size:12px;color:#BFD8CC">Saison ${y}-${y + 1}</div></div></div>${tot ? `<div style="display:flex;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.18);margin:12px 0 8px"><span style="width:${pct}%;background:#E8A04C"></span><span style="flex:1;background:#7CC7A0"></span></div>` : '<div style="height:10px"></div>'}<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800"><span><span style="color:#E8A04C">●</span> ${bt.length} en battue</span><span><span style="color:#7CC7A0">●</span> ${pr.length} personnel${pr.length > 1 ? 's' : ''}</span></div></div>`;
@@ -16783,12 +16786,14 @@ V2.apDraw = () => {
   if (A.view === 'bagues') corps = V2.apBagHtml();
   else if (A.view === 'liste') {
     const l = cur.slice().sort((a, b) => (b.date + b.heure).localeCompare(a.date + a.heure));
-    corps = (l.map(x => `<button type="button" data-ap="voir" data-id="${e(x.id)}" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid #E3DCC8;border-radius:16px;padding:10px;margin-bottom:8px">${x.photo ? `<img src="${e(x.photo)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:12px;flex:none">` : `<span style="width:56px;height:56px;border-radius:12px;background:${x.prise ? '#dcfce7' : '#EDE9DD'};display:flex;align-items:center;justify-content:center;font-size:24px;flex:none">${x.prise ? '🎯' : '👣'}</span>`}<span style="flex:1;min-width:0"><b style="display:block;font-size:14px;color:#13251e">${x.prise ? e(x.sp) + (x.sexe ? ' · ' + e(x.sexe) : '') + (x.poids ? ' · ' + e(x.poids) + ' kg' : '') : 'Sortie sans prise'}${x.bague || x.bracelet ? ' 🏷️' : ''}</b><span style="display:block;font-size:12px;color:#4B5B54">${e(fd(x.date))}${x.heure ? ' à ' + e(x.heure) : ''} · ${e(x.mode)}${x.lieu ? ' · 📍 ' + e(x.lieu) : ''}</span></span><span style="color:#153b2e;font-weight:800">›</span></button>`).join('') || '<div class="sheet text-sm text-slate-600 text-center">Aucune sortie notée pour le moment.</div>');;
+    corps = (l.map(x => `<button type="button" data-ap="voir" data-id="${e(x.id)}" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid #E3DCC8;border-radius:16px;padding:10px;margin-bottom:8px">${x.photo ? `<img src="${e(x.photo)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:12px;flex:none">` : `<span style="width:56px;height:56px;border-radius:12px;background:${x.prises.length ? '#dcfce7' : '#EDE9DD'};display:flex;align-items:center;justify-content:center;font-size:24px;flex:none">${x.prises.length ? '🎯' : '👣'}</span>`}<span style="flex:1;min-width:0"><b style="display:block;font-size:14px;color:#13251e">${e(V2.apTitre(x))}${x.prises.some(a => a.bague || a.bracelet) ? ' 🏷️' : ''}</b><span style="display:block;font-size:12px;color:#4B5B54">${e(fd(x.date))}${x.heure ? ' à ' + e(x.heure) : ''} · ${e(x.mode)}${x.lieu ? ' · 📍 ' + e(x.lieu) : ''}</span></span><span style="color:#153b2e;font-weight:800">›</span></button>`).join('') || '<div class="sheet text-sm text-slate-600 text-center">Aucune sortie notée pour le moment.</div>');;
   } else {
     const m = {}; bt.forEach(k => { const f = V2.apFam(k.sp); (m[f] = m[f] || [0, 0])[0]++; }); pr.forEach(x => { const f = V2.apFam(x.sp); (m[f] = m[f] || [0, 0])[1]++; });
     const ks = Object.keys(m).sort((a, b) => m[b][0] + m[b][1] - m[a][0] - m[a][1] || a.localeCompare(b)), td = (v, c = '') => `<td style="text-align:center;padding:10px 4px;font-size:15px;font-weight:800;color:${v ? '#13251e' : '#9aa59f'};${c}">${v}</td>`, th = (x, al) => `<th scope="col" style="text-align:${al};padding:6px 4px;font-size:11px;font-weight:800;color:#4B5B54">${x}</th>`, g = 'background:#FBF3DF;';
     corps = `<div class="sheet"><div class="font-display font-extrabold text-sm text-[#13251e]" style="margin-bottom:4px">Par espèce</div>${ks.length ? `<table style="width:100%;border-collapse:collapse"><thead><tr>${th('Espèce', 'left')}${th('Battue', 'center')}${th('Perso', 'center')}${th('Total', 'center')}</tr></thead><tbody>${ks.map(k => `<tr style="border-top:1px solid #E3DCC8"><td style="padding:10px 4px;font-size:14px;font-weight:800;color:#13251e">${e(k)}</td>${td(m[k][0])}${td(m[k][1])}${td(m[k][0] + m[k][1], g)}</tr>`).join('')}<tr style="border-top:2px solid #153b2e"><td style="padding:10px 4px;font-size:14px;font-weight:800;color:#153b2e">Total</td>${td(bt.length)}${td(pr.length)}${td(tot, g + 'font-size:17px;color:#153b2e')}</tr></tbody></table>` : '<div class="text-sm text-slate-600">Rien pour le moment. Tes tirs déclarés en battue s’ajouteront ici tout seuls.</div>'}</div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0">${[[cur.length, 'Sorties perso'], [cur.filter(x => x.mode === 'Approche').length, 'Approche'], [cur.filter(x => x.mode === 'Affût').length, 'Affût']].map(([n, x]) => `<div style="background:#fff;border:1px solid #E3DCC8;border-radius:14px;padding:10px 4px;text-align:center"><div style="font-size:20px;font-weight:800;color:#13251e;line-height:1">${n}</div><div style="font-size:11px;font-weight:800;color:#4B5B54;margin-top:4px">${x}</div></div>`).join('')}</div>
+    ${(() => { const ds = pr.map(a => Number(a.dist)).filter(n => n > 0); return ds.length ? `<div class="sheet" style="display:flex;justify-content:space-between;gap:8px;margin-bottom:10px"><span style="font-size:13px;font-weight:800;color:#13251e">Distance de tir moyenne</span><span style="font-size:13px;font-weight:800;color:#153b2e">${Math.round(ds.reduce((x, n) => x + n, 0) / ds.length)} m <span style="color:#4B5B54;font-weight:700">(max ${Math.max(...ds)} m)</span></span></div>` : ''; })()}
+    <div class="sheet space-y-2" style="margin-bottom:10px"><div class="font-display font-extrabold text-sm text-[#13251e]">Mon bilan de saison en PDF</div><label class="flex items-center gap-2 !m-0 !normal-case !tracking-normal" style="font-size:12px;font-weight:700;color:#4B5B54"><input type="checkbox" id="ap-lieux" ${A.lieux ? 'checked' : ''}> Afficher mes lieux de chasse</label><button type="button" class="btn w-full text-xs py-2.5" data-ap="pdf" ${tot || cur.length ? '' : 'disabled'}>📄 Créer mon bilan PDF</button></div>
     <button type="button" class="btn btn-soft w-full text-xs py-2.5" data-ap="detail">Voir le détail de mes battues</button>
     <div class="sheet text-[11px] text-slate-600 space-y-2" style="margin-top:12px"><div>🔒 Tes prélèvements personnels et tes bagues restent dans <b>ce téléphone</b>. Ils ne touchent ni la battue, ni le tableau de chasse. Si tu changes de téléphone ou effaces l’application, ils sont perdus : fais une sauvegarde de temps en temps.</div>
     <div class="flex gap-2"><button type="button" class="btn btn-soft text-xs py-2 flex-1" data-ap="sauver" ${A.list.length || A.bag.length ? '' : 'disabled'}>💾 Sauvegarder</button><label class="btn btn-soft text-xs py-2 flex-1 text-center cursor-pointer !m-0 !normal-case">📂 Restaurer<input type="file" accept=".json,application/json" class="hidden" id="ap-rest"></label></div>
@@ -16800,20 +16805,28 @@ V2.apDraw = () => {
 };
 V2.apRedraw = () => { const b = document.getElementById('ap-box'), y = b ? b.scrollTop : 0; V2.apDraw(); const c = document.getElementById('ap-box'); if (c) c.scrollTop = y; };
 V2.apDraftKey = () => 'acca_ap_draft|' + V2.ap.key;
-V2.apNew = () => { const n = new Date(); return { id: '', date: V2.apToday(), heure: String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'), mode: 'Approche', prise: true, sp: 'Sanglier', sexe: '', poids: '', bague: '', bracelet: '', lieu: '', note: '', photo: '' }; };
+V2.apNew = () => { const n = new Date(); return { id: '', date: V2.apToday(), heure: String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'), mode: 'Approche', prise: true, prises: [V2.apAnimal()], act: 0, lieu: '', note: '', photo: '' }; };
+// bagues encore libres pour cet animal, en comptant les autres animaux de la même sortie
+V2.apFree = (b, i) => { const x = V2.ap.draft; return b.nb - V2.ap.list.filter(y => y.id !== x.id).reduce((n, y) => n + y.prises.filter(a => a.bague === b.id).length, 0) - x.prises.filter((a, k) => k !== i && a.bague === b.id).length; };
+V2.apAnForm = (a, i) => {
+  const x = V2.ap.draft, e = V2.esc, spx = V2.apSp.includes(a.sp) ? a.sp : 'Autre', cats = V2.apCat[spx] || ['Mâle', 'Femelle', 'Jeune'], bs = V2.ap.bag.filter(b => b.id === a.bague || (b.saison === V2.apSeason(x.date) && V2.apFree(b, i) > 0));
+  return `<div class="space-y-3" style="border:2px solid #153b2e;border-radius:16px;padding:12px;background:#fff"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:14px;color:#153b2e">Animal ${i + 1}</b>${x.prises.length > 1 ? '<button type="button" class="btn btn-soft text-xs py-2 px-3" data-ap="an-moins">Retirer</button>' : ''}</div>
+    <div><label>Espèce</label><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${V2.apSp.map(v => `<button type="button" data-ap-sp="${e(v)}" aria-pressed="${v === spx}" style="min-height:44px;border-radius:12px;padding:4px;font-weight:800;font-size:13px;border:2px solid ${v === spx ? '#C2410C' : '#d9d1c1'};background:${v === spx ? '#FFF1E6' : '#fff'};color:${v === spx ? '#9A3412' : '#13251e'}">${e(v)}</button>`).join('')}</div>${spx === 'Autre' ? `<input class="in text-sm mt-2" data-an="sp" maxlength="40" placeholder="Quelle espèce ?" value="${e(a.sp === 'Autre' ? '' : a.sp)}">` : ''}</div>
+    ${cats.length ? `<div><label>Animal</label><div style="display:flex;gap:6px">${cats.map(v => `<button type="button" data-ap-sx="${e(v)}" aria-pressed="${a.sexe === v}" style="flex:1;min-height:44px;border-radius:12px;font-weight:800;font-size:13px;border:2px solid ${a.sexe === v ? '#153b2e' : '#d9d1c1'};background:${a.sexe === v ? '#153b2e' : '#fff'};color:${a.sexe === v ? '#fff' : '#13251e'}">${e(v)}</button>`).join('')}</div></div>` : ''}
+    ${bs.length ? `<div><label>Ma bague utilisée</label><select class="in text-sm" data-an="bague"><option value="">Aucune</option>${bs.map(b => `<option value="${e(b.id)}" ${b.id === a.bague ? 'selected' : ''}>${e(V2.apBagName(b))} (reste ${Math.max(0, V2.apFree(b, i))})</option>`).join('')}</select></div>` : ''}
+    <div class="grid grid-cols-2 gap-2"><div><label>Poids (kg)</label><input class="in text-sm" inputmode="decimal" data-an="poids" maxlength="6" value="${e(a.poids)}"></div><div><label>Distance de tir (m)</label><input class="in text-sm" inputmode="numeric" data-an="dist" maxlength="4" placeholder="Ex. 120" value="${e(a.dist || '')}"></div></div><div><label>N° de bague</label><input class="in text-sm" data-an="bracelet" maxlength="30" value="${e(a.bracelet)}"></div></div>`;
+};
 V2.apForm = d => {
   const x = V2.ap.draft, e = V2.esc, seg = (k, opts) => `<div style="display:flex;gap:6px">${opts.map(([v, n]) => `<button type="button" data-ap-set="${k}" data-v="${e(v)}" style="flex:1;min-height:44px;border-radius:12px;font-weight:800;font-size:13px;border:2px solid ${String(x[k]) === v ? '#153b2e' : '#d9d1c1'};background:${String(x[k]) === v ? '#153b2e' : '#fff'};color:${String(x[k]) === v ? '#fff' : '#13251e'}">${n}</button>`).join('')}</div>`;
-  const top = document.getElementById('ap-box') ? document.getElementById('ap-box').scrollTop : 0, spx = V2.apSp.includes(x.sp) ? x.sp : 'Autre';
+  const top = document.getElementById('ap-box') ? document.getElementById('ap-box').scrollTop : 0;
+  const an = x.prise ? x.prises.map((a, i) => i === x.act ? V2.apAnForm(a, i) : `<button type="button" data-ap-act="${i}" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid #d9d1c1;border-radius:14px;background:#F6F2E8;padding:11px 12px"><b style="flex:1;font-size:13px;color:#13251e">${i + 1}. ${e(V2.apAnTxt(a))}${a.bague || a.bracelet ? ' 🏷️' : ''}</b><span style="font-size:12px;font-weight:800;color:#153b2e">Modifier</span></button>`).join('') + `<button type="button" class="btn btn-soft w-full text-xs py-2.5" data-ap="an-plus">＋ Ajouter un autre animal</button>` : '';
   d.innerHTML = V2.apShell(x.id ? 'Modifier' : 'Nouvelle sortie', `<div class="sheet space-y-3">
     ${seg('prise', [['true', '🎯 Prélèvement'], ['false', '👣 Sortie sans prise']])}
     ${seg('mode', [['Approche', 'Approche'], ['Affût', 'Affût'], ['Autre chasse', 'Autre']])}
     <div class="grid grid-cols-2 gap-2"><div><label>Date</label><input type="date" class="in text-sm" data-ap-f="date" min="${V2.apDebut()}" max="${V2.apToday()}" value="${e(x.date)}"></div><div><label>Heure</label><input type="time" class="in text-sm" data-ap-f="heure" value="${e(x.heure)}"></div></div>
-    <div style="font-size:11px;color:#4B5B54;margin-top:-6px">Tu peux choisir une date passée, à partir du ${fd(V2.apDebut())}.</div>
+    <div style="font-size:12px;line-height:1.4;color:#4B5B54;background:#F6F2E8;border-radius:10px;padding:8px 10px;margin-top:10px">📅 Date passée possible, à partir du <b style="white-space:nowrap">${fd(V2.apDebut())}</b></div>
     <div><label>Lieu</label><input class="in text-sm" data-ap-f="lieu" maxlength="80" placeholder="Ex. Col de Jau, lisière nord" value="${e(x.lieu)}"></div>
-    ${x.prise ? `<div><label>Espèce</label><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${V2.apSp.map(v => `<button type="button" data-ap-sp="${e(v)}" aria-pressed="${v === spx}" style="min-height:44px;border-radius:12px;padding:4px;font-weight:800;font-size:13px;border:2px solid ${v === spx ? '#C2410C' : '#d9d1c1'};background:${v === spx ? '#FFF1E6' : '#fff'};color:${v === spx ? '#9A3412' : '#13251e'}">${e(v)}</button>`).join('')}</div>${spx === 'Autre' ? `<input class="in text-sm mt-2" data-ap-f="sp" maxlength="40" placeholder="Quelle espèce ?" value="${e(x.sp === 'Autre' ? '' : x.sp)}">` : ''}</div>
-    ${(V2.apCat[spx] || ['Mâle', 'Femelle', 'Jeune']).length ? `<div><label>Animal</label>${seg('sexe', (V2.apCat[spx] || ['Mâle', 'Femelle', 'Jeune']).map(v => [v, v]))}</div>` : ''}
-    ${(() => { const bs = V2.ap.bag.filter(b => b.id === x.bague || (b.saison === V2.apSeason(x.date) && V2.apBagRest(b) > 0)); return bs.length ? `<div><label>Ma bague utilisée</label><select class="in text-sm" data-ap-f="bague"><option value="">Aucune</option>${bs.map(b => `<option value="${e(b.id)}" ${b.id === x.bague ? 'selected' : ''}>${e(V2.apBagName(b))} (reste ${V2.apBagRest(b)})</option>`).join('')}</select></div>` : ''; })()}
-    <div class="grid grid-cols-2 gap-2"><div><label>Poids (kg)</label><input class="in text-sm" inputmode="decimal" data-ap-f="poids" maxlength="6" value="${e(x.poids)}"></div><div><label>N° de bague</label><input class="in text-sm" data-ap-f="bracelet" maxlength="30" value="${e(x.bracelet)}"></div></div>` : ''}
+    ${x.prise ? `<div class="font-display font-extrabold text-sm text-[#13251e]">Animaux prélevés (${x.prises.length})</div>` + an : ''}
     <div><label>Note</label><textarea class="in text-sm" rows="3" data-ap-f="note" maxlength="600" placeholder="Vent, distance, ce que tu as vu…">${e(x.note)}</textarea></div>
     ${x.photo ? `<img src="${e(x.photo)}" alt="Photo" style="width:100%;border-radius:14px">` : ''}
     <div class="flex gap-2"><label class="btn btn-soft text-xs py-2.5 flex-1 text-center cursor-pointer !m-0 !normal-case">📷 ${x.photo ? 'Changer la photo' : 'Ajouter une photo'}<input type="file" accept="image/*" class="hidden" id="ap-photo"></label>${x.photo ? '<button type="button" class="btn btn-soft text-xs py-2.5" data-ap="sansphoto">Retirer</button>' : ''}</div>
@@ -16825,24 +16838,69 @@ V2.apForm = d => {
 V2.apKeep = () => { try { const x = V2.ap.draft; if (x && !x.id) localStorage.setItem(V2.apDraftKey(), JSON.stringify({ ...x, photo: '' })); } catch (e) {} };
 V2.apDropDraft = () => { try { localStorage.removeItem(V2.apDraftKey()); } catch (e) {} };
 V2.apImg = f => new Promise((ok, no) => { const u = URL.createObjectURL(f), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); const k = Math.min(1, 1100 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(i.width * k)); c.height = Math.max(1, Math.round(i.height * k)); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.72)); }; i.onerror = () => { URL.revokeObjectURL(u); no(); }; i.src = u; });
-V2.apClean = x => { // données d'une sauvegarde : on ne garde que des champs connus
-  if (!x || typeof x !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return null; const t = (v, n) => String(v == null ? '' : v).slice(0, n), pr = Boolean(x.prise);
-  return { id: /^ap_[\w]{6,40}$/.test(x.id) ? x.id : 'ap_' + Date.now() + Math.random().toString(36).slice(2, 8), date: x.date, heure: /^\d{2}:\d{2}$/.test(x.heure) ? x.heure : '', mode: ['Affût', 'Autre chasse'].includes(x.mode) ? x.mode : 'Approche', prise: pr, sp: pr ? t(x.sp, 40) || 'Autre' : '', sexe: pr && V2.apCats.includes(x.sexe) ? x.sexe : '', poids: pr ? t(x.poids, 6) : '', bague: pr && /^bg_\w{6,40}$/.test(x.bague || '') ? x.bague : '', bracelet: pr ? t(x.bracelet, 30) : '', lieu: t(x.lieu, 80), note: t(x.note, 600), photo: /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.photo || '') ? x.photo : '', maj: Number(x.maj) || 0 };
+V2.apAnimal = () => ({ sp: 'Sanglier', sexe: '', poids: '', dist: '', bague: '', bracelet: '' });
+V2.apAnClean = a => { const c = (v, n) => String(v == null ? '' : v).slice(0, n); return { sp: c(a && a.sp, 40).trim() || 'Autre', sexe: a && V2.apCats.includes(a.sexe) ? a.sexe : '', poids: c(a && a.poids, 6), dist: /^\d{1,4}$/.test(String((a && a.dist) || '')) ? String(Number(a.dist)) : '', bague: a && /^bg_\w{6,40}$/.test(a.bague || '') ? a.bague : '', bracelet: c(a && a.bracelet, 30) }; };
+V2.apClean = x => { // sauvegarde ou ancienne version : on ne garde que des champs connus
+  if (!x || typeof x !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return null; const c = (v, n) => String(v == null ? '' : v).slice(0, n);
+  const l = Array.isArray(x.prises) ? x.prises.filter(a => a && typeof a === 'object') : x.prise ? [x] : [];
+  return { id: /^ap_[\w]{6,40}$/.test(x.id) ? x.id : 'ap_' + Date.now() + Math.random().toString(36).slice(2, 8), date: x.date, heure: /^\d{2}:\d{2}$/.test(x.heure) ? x.heure : '', mode: ['Affût', 'Autre chasse'].includes(x.mode) ? x.mode : 'Approche', prises: l.slice(0, 30).map(V2.apAnClean), lieu: c(x.lieu, 80), note: c(x.note, 600), photo: /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.photo || '') ? x.photo : '', maj: Number(x.maj) || 0 };
 };
 V2.apStore = async list => { await V2.apWrite(V2.ap.key, list); V2.ap.list = list; V2.apHomePaint(); };
 V2.apSave = async () => {
   const x = V2.ap.draft, say = m => { const b = document.getElementById('ap-err'); if (b) b.textContent = m; };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return say('Choisis une date.'); if (x.date > V2.apToday()) return say('La date est dans le futur.'); if (x.date < V2.apDebut()) return say('Cette date est dans une saison passée. Choisis une date à partir du ' + fd(V2.apDebut()) + '.');
-  if (x.prise && (!x.sp.trim() || x.sp === 'Autre')) return say('Précise l’espèce.');
-  const p = String(x.poids).trim().replace(',', '.'); if (x.prise && p && !(Number(p) > 0 && Number(p) < 500)) return say('Vérifie le poids.');
-  const c = V2.apClean({ ...x, sp: x.sp.trim(), poids: p.replace('.', ','), maj: Date.now() });
+  const l = x.prise ? x.prises.map(a => ({ ...a, sp: a.sp.trim(), poids: String(a.poids).trim().replace(',', '.'), dist: String(a.dist || '').trim().replace(/\s*m$/i, '') })) : [];
+  const stop = (i, m) => { if (x.act !== i) { x.act = i; V2.apDraw(); } say((l.length > 1 ? 'Animal ' + (i + 1) + ' : ' : '') + m); };
+  for (let i = 0; i < l.length; i++) { const a = l[i]; if (!a.sp || a.sp === 'Autre') return stop(i, 'précise l’espèce.'); if (a.poids && !(Number(a.poids) > 0 && Number(a.poids) < 500)) return stop(i, 'vérifie le poids.'); if (a.dist && !(/^\d{1,4}$/.test(a.dist) && Number(a.dist) >= 1 && Number(a.dist) <= 1500)) return stop(i, 'vérifie la distance, en mètres.'); a.poids = a.poids.replace('.', ','); }
+  const c = V2.apClean({ ...x, prises: l, maj: Date.now() });
   try { await V2.apStore(V2.ap.list.filter(y => y.id !== c.id).concat(c)); } catch (e) { return say('Enregistrement impossible : mémoire du téléphone pleine ou bloquée.'); }
   if (!x.id) V2.apDropDraft(); V2.ap.draft = null; V2.ap.view = 'liste'; V2.apDraw(); V2.toast('✓ Enregistré dans ton carnet');
 };
+V2.apShare = async f => {
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: f.name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+// PDF fabriqué sur le téléphone, sans internet : chaque page A4 est dessinée puis placée dans le fichier
+V2.apPdfFile = (pages, nom) => {
+  const en = new TextEncoder(), parts = [], pos = []; let len = 0; const add = x => { const b = typeof x === 'string' ? en.encode(x) : x; parts.push(b); len += b.length; }, obj = (n, f) => { pos[n] = len; add(n + ' 0 obj\n'); f(); add('\nendobj\n'); };
+  add('%PDF-1.4\n'); obj(1, () => add('<< /Type /Catalog /Pages 2 0 R >>')); obj(2, () => add('<< /Type /Pages /Count ' + pages.length + ' /Kids [' + pages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ') + '] >>'));
+  pages.forEach((c, i) => {
+    const n = 3 + i * 3, bin = atob(c.toDataURL('image/jpeg', 0.88).split(',')[1]), img = Uint8Array.from(bin, x => x.charCodeAt(0)), st = 'q 595 0 0 842 0 0 cm /I Do Q';
+    obj(n, () => add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /I ' + (n + 1) + ' 0 R >> >> /Contents ' + (n + 2) + ' 0 R >>'));
+    obj(n + 1, () => { add('<< /Type /XObject /Subtype /Image /Width ' + c.width + ' /Height ' + c.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + img.length + ' >>\nstream\n'); add(img); add('\nendstream'); });
+    obj(n + 2, () => add('<< /Length ' + st.length + ' >>\nstream\n' + st + '\nendstream'));
+  });
+  const x = len, tot = 3 + pages.length * 3; add('xref\n0 ' + tot + '\n0000000000 65535 f \n'); for (let n = 1; n < tot; n++) add(String(pos[n]).padStart(10, '0') + ' 00000 n \n'); add('trailer\n<< /Size ' + tot + ' /Root 1 0 R >>\nstartxref\n' + x + '\n%%EOF');
+  return new File(parts, nom, { type: 'application/pdf' });
+};
+V2.apPdf = () => {
+  const W = 1240, H = 1754, M = 80, me = getCurrentHunter(), y0 = V2.apSeason(V2.apToday()), sais = y0 + '-' + (y0 + 1), lieux = Boolean(V2.ap.lieux), cur = V2.apCur().slice().sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure)), pr = V2.apPrises(), bt = V2.apBattue().slice().sort((a, b) => String(a.date).localeCompare(String(b.date))), tot = pr.length + bt.length, pages = []; let g, y;
+  const F = (s, w = 500) => { g.font = w + ' ' + s + 'px "Plus Jakarta Sans","DM Sans",system-ui,sans-serif'; }, T = (s, x, yy, o = {}) => { F(o.s || 26, o.w || 500); g.fillStyle = o.c || '#13251e'; g.textAlign = o.a || 'left'; let v = String(s); if (o.m && g.measureText(v).width > o.m) { while (v.length > 1 && g.measureText(v + '…').width > o.m) v = v.slice(0, -1); v += '…'; } g.fillText(v, x, yy); };
+  const box = (x, yy, w, h, rad, c) => { g.fillStyle = c; g.beginPath(); if (g.roundRect) g.roundRect(x, yy, w, h, rad); else g.rect(x, yy, w, h); g.fill(); };
+  const wrap = (s, m, sz, w) => { F(sz, w); const out = []; let l = ''; String(s).split(' ').forEach(k => { const n = l ? l + ' ' + k : k; if (g.measureText(n).width > m && l) { out.push(l); l = k; } else l = n; }); if (l) out.push(l); return out; };
+  const page = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; g = c.getContext('2d'); g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); pages.push(c); y = 100; }, need = h => { if (y + h > H - 110) { page(); return true; } return false; };
+  const titre = s => { need(120); y += 34; T(s, M, y, { s: 32, w: 800, c: '#153b2e' }); y += 14; box(M, y, W - 2 * M, 4, 2, '#D9C9A0'); y += 44; };
+  page(); box(0, 0, W, 250, 0, '#153B2E'); box(0, 250, W, 8, 0, '#D9C9A0');
+  let tx = M; const logo = document.querySelector('img[alt="Logo Carnet d’Or"]'); try { if (logo && logo.complete && logo.naturalWidth) { g.save(); g.beginPath(); g.arc(M + 80, 125, 80, 0, 7); g.clip(); g.drawImage(logo, M, 45, 160, 160); g.restore(); tx = M + 200; } } catch (e) {}
+  T('Mon Carnet d’Or', tx, 100, { s: 50, w: 800, c: '#F6D58E' }); T('Bilan de chasse · Saison ' + sais, tx, 150, { s: 30, w: 700, c: '#fff' }); T((me ? hn(me) : '') + ' · ' + getHeaderCommuneName(), tx, 196, { s: 26, w: 500, c: '#BFD8CC', m: W - tx - M }); y = 310;
+  [[tot, 'Prélèvements'], [bt.length, 'En battue'], [pr.length, 'Personnels'], [cur.length, 'Sorties perso']].forEach(([n, l], i) => { const w = (W - 2 * M - 60) / 4, x = M + i * (w + 20); box(x, y, w, 150, 22, i ? '#F6F2E8' : '#FBF3DF'); T(n, x + w / 2, y + 82, { s: 60, w: 800, a: 'center', c: '#153b2e' }); T(l, x + w / 2, y + 124, { s: 23, w: 700, a: 'center', c: '#4B5B54' }); }); y += 175;
+  const m = {}; bt.forEach(k => { const f = V2.apFam(k.sp); (m[f] = m[f] || [0, 0])[0]++; }); pr.forEach(a => { const f = V2.apFam(a.sp); (m[f] = m[f] || [0, 0])[1]++; }); const ks = Object.keys(m).sort((a, b) => m[b][0] + m[b][1] - m[a][0] - m[a][1] || a.localeCompare(b));
+  const col = [760, 930, 1100], row = (a, o = {}) => { need(56); if (o.bg) box(M, y - 34, W - 2 * M, 52, 10, o.bg); T(a[0], M + 16, y, { s: 27, w: o.w || 700, m: 560 }); a.slice(1).forEach((v, i) => T(v, col[i], y, { s: 27, w: o.w || 700, a: 'center', c: o.c || (v ? '#13251e' : '#9aa59f') })); y += 56; };
+  titre('Par espèce'); row(['Espèce', 'Battue', 'Perso', 'Total'], { w: 800, c: '#4B5B54' }); ks.forEach((k, i) => row([k, m[k][0], m[k][1], m[k][0] + m[k][1]], { bg: i % 2 ? '' : '#F6F2E8' })); row(['Total', bt.length, pr.length, tot], { w: 800, bg: '#FBF3DF', c: '#153b2e' });
+  const ds = pr.map(a => Number(a.dist)).filter(n => n > 0), pw = pr.map(a => Number(String(a.poids).replace(',', '.'))).filter(n => n > 0);
+  if (ds.length || pw.length) { need(50); y += 8; T([ds.length ? 'Distance de tir moyenne : ' + Math.round(ds.reduce((x, n) => x + n, 0) / ds.length) + ' m (max ' + Math.max(...ds) + ' m)' : '', pw.length ? 'Plus lourd : ' + String(Math.max(...pw)).replace('.', ',') + ' kg' : ''].filter(Boolean).join('   ·   '), M + 16, y, { s: 25, w: 700, c: '#4B5B54' }); y += 40; }
+  if (cur.length) { titre('Mes sorties personnelles'); cur.forEach(x => {
+    const l = x.prises.length ? x.prises.map(a => V2.apAnTxt(a) + (a.bracelet ? ' · bague n° ' + a.bracelet : '')) : ['Sans prise'], ls = l.flatMap(v => wrap(v, W - 2 * M - 320, 26, 800)), ex = lieux && x.lieu ? wrap('Lieu : ' + x.lieu, W - 2 * M - 320, 23, 500) : [];
+    const h = Math.max(86, (ls.length + ex.length) * 38 + 30); need(h); T(fd(x.date) + (x.heure ? ' · ' + x.heure : ''), M, y + 6, { s: 25, w: 800, m: 280 }); T(x.mode, M, y + 40, { s: 23, c: '#4B5B54' }); let k = y + 6; ls.forEach(v => { T(v, M + 310, k, { s: 26, w: 800, c: x.prises.length ? '#13251e' : '#64748b' }); k += 38; }); ex.forEach(v => { T(v, M + 310, k, { s: 23, c: '#4B5B54' }); k += 34; });
+    y += h; box(M, y - 34, W - 2 * M, 2, 0, '#E3DCC8'); y += 8; }); }
+  if (bt.length) { titre('Mes prélèvements en battue'); bt.forEach(k => { need(52); T(fd(k.date), M, y, { s: 25, w: 800 }); T([k.sp, k.w ? k.w + ' kg' : '', k.br ? 'bague n° ' + k.br : ''].filter(Boolean).join(' · '), M + 310, y, { s: 26, w: 700, m: W - 2 * M - 320 }); box(M, y + 18, W - 2 * M, 2, 0, '#E3DCC8'); y += 54; }); }
+  const bg = V2.apBagCur(); if (bg.length) { titre('Mes bagues personnelles'); bg.forEach(b => { need(52); T(V2.apBagName(b), M, y, { s: 26, w: 700, m: 700 }); T(V2.apBagUsed(b.id) + ' utilisée(s) sur ' + b.nb + ', reste ' + V2.apBagRest(b), W - M, y, { s: 25, w: 700, a: 'right', c: '#4B5B54' }); box(M, y + 18, W - 2 * M, 2, 0, '#E3DCC8'); y += 54; }); }
+  pages.forEach((c, i) => { g = c.getContext('2d'); T('Bilan personnel créé le ' + fd(V2.apToday()) + '. Ne remplace pas les déclarations obligatoires.', M, H - 50, { s: 20, c: '#64748b' }); T((i + 1) + ' / ' + pages.length, W - M, H - 50, { s: 20, w: 700, a: 'right', c: '#64748b' }); });
+  return V2.apPdfFile(pages, 'bilan-chasse-' + sais + '.pdf');
+};
 V2.apExport = async () => {
   const me = getCurrentHunter(), nom = 'mon-carnet-dor-' + V2.apToday() + '.json', f = new File([JSON.stringify({ type: 'carnet-approche', version: 1, chasseur: me ? hn(me) : '', fait: new Date().toISOString(), sorties: V2.ap.list, bagues: V2.ap.bag })], nom, { type: 'application/json' });
-  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nom }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  await V2.apShare(f);
 };
 V2.apImport = async f => {
   let j; try { j = JSON.parse(await f.text()); if (j.type !== 'carnet-approche' || !Array.isArray(j.sorties)) throw 0; } catch (e) { return alert('Ce fichier n’est pas une sauvegarde de Mon Carnet d’Or.'); }
@@ -16856,27 +16914,33 @@ V2.apImport = async f => {
 };
 document.addEventListener('click', async ev => {
   const d = document.getElementById('v2-ap'); if (!d || !d.contains(ev.target)) return; const A = V2.ap;
-  const st = ev.target.closest('[data-ap-set]'); if (st) { const k = st.getAttribute('data-ap-set'), v = st.getAttribute('data-v'); A.draft[k] = k === 'prise' ? v === 'true' : (k === 'sexe' && A.draft.sexe === v ? '' : v); if (k === 'prise' && A.draft.prise && !A.draft.sp) A.draft.sp = 'Sanglier'; V2.apKeep(); return V2.apDraw(); }
-  const sb = ev.target.closest('[data-ap-sp]'); if (sb) { const v = sb.getAttribute('data-ap-sp'); if (A.draft.sp !== v) { A.draft.sp = v; A.draft.sexe = ''; } V2.apKeep(); return V2.apDraw(); }
+  const st = ev.target.closest('[data-ap-set]'); if (st) { const k = st.getAttribute('data-ap-set'), v = st.getAttribute('data-v'); A.draft[k] = k === 'prise' ? v === 'true' : v; if (k === 'prise' && A.draft.prise && !A.draft.prises.length) { A.draft.prises = [V2.apAnimal()]; A.draft.act = 0; } V2.apKeep(); return V2.apDraw(); }
+  const sb = ev.target.closest('[data-ap-sp]'); if (sb) { const v = sb.getAttribute('data-ap-sp'), n = A.draft.prises[A.draft.act]; if (n.sp !== v) { n.sp = v; n.sexe = ''; } V2.apKeep(); return V2.apDraw(); }
+  const sx = ev.target.closest('[data-ap-sx]'); if (sx) { const n = A.draft.prises[A.draft.act], v = sx.getAttribute('data-ap-sx'); n.sexe = n.sexe === v ? '' : v; V2.apKeep(); return V2.apDraw(); }
+  const ac = ev.target.closest('[data-ap-act]'); if (ac) { A.draft.act = Number(ac.getAttribute('data-ap-act')); return V2.apDraw(); }
   const b = ev.target.closest('[data-ap]'), a = b ? b.getAttribute('data-ap') : ''; if (!a) return;
   if (a === 'fermer') V2.apClose();
   else if (a === 'bilan' || a === 'liste' || a === 'bagues') { A.view = a; A.bd = null; V2.apRedraw(); }
   else if (a === 'detail') V2.monBilan(String(getCurrentHunter().id));
-  else if (a === 'nouveau') { let x = null; try { x = JSON.parse(localStorage.getItem(V2.apDraftKey()) || 'null'); } catch (e) {} A.draft = x && typeof x === 'object' && x.date ? { ...V2.apNew(), ...x, id: '' } : V2.apNew(); A.view = 'form'; V2.apDraw(); document.getElementById('ap-box').scrollTop = 0; }
-  else if (a === 'voir') { const x = A.list.find(y => y.id === b.getAttribute('data-id')); if (x) { A.draft = { ...x }; A.view = 'form'; V2.apDraw(); document.getElementById('ap-box').scrollTop = 0; } }
+  else if (a === 'nouveau') { let x = null; try { x = JSON.parse(localStorage.getItem(V2.apDraftKey()) || 'null'); } catch (e) {} const cl = x && V2.apClean(x); A.draft = cl ? { ...V2.apNew(), ...cl, prise: x.prise !== false, prises: cl.prises.length ? cl.prises : [V2.apAnimal()], act: 0, id: '' } : V2.apNew(); A.view = 'form'; V2.apDraw(); document.getElementById('ap-box').scrollTop = 0; }
+  else if (a === 'voir') { const x = A.list.find(y => y.id === b.getAttribute('data-id')); if (x) { A.draft = { ...x, prise: x.prises.length > 0, prises: x.prises.map(a => ({ ...a })), act: x.prises.length === 1 ? 0 : -1 }; A.view = 'form'; V2.apDraw(); document.getElementById('ap-box').scrollTop = 0; } }
+  else if (a === 'an-plus') { if (A.draft.prises.length >= 30) return; A.draft.prises.push({ ...V2.apAnimal(), sp: A.draft.prises.length ? A.draft.prises[A.draft.prises.length - 1].sp : 'Sanglier' }); A.draft.act = A.draft.prises.length - 1; V2.apKeep(); V2.apDraw(); }
+  else if (a === 'an-moins') { A.draft.prises.splice(A.draft.act, 1); A.draft.act = A.draft.prises.length === 1 ? 0 : -1; V2.apKeep(); V2.apDraw(); }
   else if (a === 'sansphoto') { A.draft.photo = ''; V2.apDraw(); }
   else if (a === 'enregistrer') { b.disabled = true; await V2.apSave(); b.disabled = false; }
   else if (a === 'supprimer') { if (!confirm('Supprimer cette sortie de ton carnet ?')) return; try { await V2.apStore(A.list.filter(y => y.id !== A.draft.id)); A.view = 'liste'; A.draft = null; V2.apDraw(); } catch (e) { alert('Suppression impossible.'); } }
   else if (a === 'sauver') V2.apExport();
+  else if (a === 'pdf') { try { await V2.apShare(V2.apPdf()); } catch (x) { alert('Le PDF n’a pas pu être créé. Réessaie.'); } }
   else if (a === 'bag-plus') { A.bd = { id: '', sp: 'Chevreuil', nb: '1', nom: '', saison: V2.apSeason(V2.apToday()) }; V2.apRedraw(); }
   else if (a === 'bag-voir') { const g = A.bag.find(y => y.id === b.getAttribute('data-id')); if (g) { A.bd = { ...g }; V2.apRedraw(); } }
   else if (a === 'bag-non') { A.bd = null; V2.apRedraw(); }
   else if (a === 'bag-ok') { const g = V2.apBagClean({ ...A.bd, maj: Date.now() }), er = document.getElementById('bg-err'); if (!g) { er.textContent = 'Indique un nombre entre 1 et 99.'; return; } try { await V2.apBagStore(A.bag.filter(y => y.id !== g.id).concat(g)); A.bd = null; V2.apRedraw(); } catch (x) { er.textContent = 'Enregistrement impossible : mémoire du téléphone pleine ou bloquée.'; } }
   else if (a === 'bag-sup') { if (!confirm('Supprimer ces bagues de ton carnet ? Les prises notées restent.')) return; try { await V2.apBagStore(A.bag.filter(y => y.id !== A.bd.id)); A.bd = null; V2.apRedraw(); } catch (x) { alert('Suppression impossible.'); } }
 });
-document.addEventListener('input', ev => { const g = ev.target.getAttribute && ev.target.getAttribute('data-bg'); if (g && V2.ap.bd) { V2.ap.bd[g] = ev.target.value; return; } const k = ev.target.getAttribute && ev.target.getAttribute('data-ap-f'); if (!k || !V2.ap.draft) return; V2.ap.draft[k] = ev.target.value; V2.apKeep(); });
+document.addEventListener('input', ev => { const g = ev.target.getAttribute && ev.target.getAttribute('data-bg'); if (g && V2.ap.bd) { V2.ap.bd[g] = ev.target.value; return; } const k = ev.target.getAttribute && ev.target.getAttribute('data-ap-f'); const an = ev.target.getAttribute && ev.target.getAttribute('data-an'); if (an && V2.ap.draft && V2.ap.draft.prises[V2.ap.draft.act]) { V2.ap.draft.prises[V2.ap.draft.act][an] = ev.target.value; V2.apKeep(); return; } if (!k || !V2.ap.draft) return; V2.ap.draft[k] = ev.target.value; V2.apKeep(); });
 document.addEventListener('change', async ev => {
   const x = ev.target; if (!x.closest || !x.closest('#v2-ap')) return;
+  if (x.id === 'ap-lieux') { V2.ap.lieux = x.checked; return; }
   if (x.id === 'ap-rest' && x.files[0]) { const f = x.files[0]; x.value = ''; return V2.apImport(f); }
   if (x.id === 'ap-photo' && x.files[0]) { const dr = V2.ap.draft; try { const p = await V2.apImg(x.files[0]); if (V2.ap.draft === dr) { dr.photo = p; V2.apDraw(); } } catch (e) { const b = document.getElementById('ap-err'); if (b) b.textContent = 'Photo illisible.'; } }
 });
