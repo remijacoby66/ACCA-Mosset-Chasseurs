@@ -1098,7 +1098,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.256';
+        const APP_BUILD_VERSION = '2026.12.17.257';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -16056,12 +16056,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                             </div>`;
 
                         const lieu = sectionCard('cv-lieu', 1, 'Lieu de la battue', 'Zone et lieu-dit', `
-                            ${(s.zones || []).length ? `<div class="flex flex-wrap gap-2 pb-1">
-                                ${(s.zones || []).map(z => {
+                            ${(s.zones || []).length ? `<details class="rounded-2xl border-2 border-[#d9d1c1] bg-white" ${window._zoneOpen ? 'open' : ''} ontoggle="window._zoneOpen=this.open"><summary class="cursor-pointer list-none flex items-center justify-between gap-2 px-3 py-2.5"><span class="text-xs font-extrabold text-[#13251e]">${(() => { const zz = (s.zones || []).find(z => String(z.id).trim() === String(obj.zoneId || '').trim()); return zz ? `<span class="w-2.5 h-2.5 rounded-full inline-block mr-1.5" style="background:${E(zz.col || '#16a34a')}"></span>${E(zz.nom)}` : '<span class="text-slate-500">Aucune zone choisie</span>'; })()}</span><span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Choisir ▾</span></summary><div class="flex flex-wrap gap-2 px-3 pb-3">${String(obj.zoneId || '').trim() ? `<button type="button" onclick="window._zoneOpen=false;ChiefConsole.setZone('')" class="px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer border-2 border-red-200 bg-red-50 text-red-700">✕ Aucune zone</button>` : ''}${(s.zones || []).map(z => {
                                     const isSel = String(z.id).trim() === String(obj.zoneId || '').trim();
-                                    return `<button type="button" onclick="ChiefConsole.setZone('${E(z.id)}')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer border-2 flex items-center gap-1.5 ${isSel ? 'bg-emerald-50 border-[#15803d] text-[#153b2e]' : 'bg-white border-[#d9d1c1] text-[#13251e]'}"><span class="w-2.5 h-2.5 rounded-full" style="background:${E(z.col || '#16a34a')}"></span>${E(z.nom)}${isSel ? ' ✓' : ''}</button>`;
+                                    return `<button type="button" onclick="window._zoneOpen=false;ChiefConsole.setZone('${E(z.id)}')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer border-2 flex items-center gap-1.5 ${isSel ? 'bg-emerald-50 border-[#15803d] text-[#153b2e]' : 'bg-white border-[#d9d1c1] text-[#13251e]'}"><span class="w-2.5 h-2.5 rounded-full" style="background:${E(z.col || '#16a34a')}"></span>${E(z.nom)}${isSel ? ' ✓' : ''}</button>`;
                                 }).join('')}
-                            </div>` : `<div class="text-xs font-bold text-[#9a470e] bg-amber-50 border border-amber-200 rounded-xl p-2.5">Aucune zone créée.</div>`}
+                            </div></details>` : `<div class="text-xs font-bold text-[#9a470e] bg-amber-50 border border-amber-200 rounded-xl p-2.5">Aucune zone créée.</div>`}
                             <div class="flex gap-1.5">
                                 <button type="button" onclick="ChiefConsole.syncCarnetDraftInputsToSession();subTabs.territoire='map';go('territoire');setTimeout(()=>{if(typeof focusActiveBattueOnMap==='function')focusActiveBattueOnMap();},250)" class="btn text-[11px] py-1 px-2.5">🗺️ Voir sur la carte</button>
                                 <button type="button" onclick="ChiefConsole.setTab('zones')" class="btn btn-soft text-[11px] py-1 px-2.5">+ Nouvelle zone</button>
@@ -17310,7 +17309,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v256 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v257 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20255,7 +20254,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v256 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v257 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
