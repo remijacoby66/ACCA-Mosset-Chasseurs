@@ -1078,7 +1078,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.245';
+        const APP_BUILD_VERSION = '2026.12.17.246';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17279,7 +17279,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v245 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v246 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -18530,16 +18530,20 @@ return {
 
         // v245 : un tireur = UNE ligne, ses prises défilent dans un bandeau (au lieu d'une ligne par animal)
         function killStripHtml(groups) {
-            return groups.map(g => `
-                <div class="px-3 py-2 rounded-2xl bg-[#f9f6ef] border border-[#e5dec9]">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="font-extrabold text-[#13251e] text-sm leading-snug break-words min-w-0">${E(g.name)}</div>
-                        <span class="shrink-0 px-2 py-0.5 rounded-full bg-[#153b2e] text-white text-[11px] font-extrabold">${g.items.length}</span>
-                    </div>
-                    <div class="flex gap-1.5 overflow-x-auto pt-1.5 pb-0.5" style="-webkit-overflow-scrolling:touch">
-                        ${g.items.map(x => `<span class="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full bg-white border border-[#e6cfb3] text-[12px] font-bold text-[#9a470e]">${E(x)}</span>`).join('')}
-                    </div>
-                </div>`).join('');
+            return groups.map(g => g.items.length < 2 ? `
+                <div class="px-3 py-2.5 rounded-2xl bg-[#f9f6ef] border border-[#e5dec9]">
+                    <div class="font-extrabold text-[#13251e] text-sm leading-snug break-words">${E(g.name)}</div>
+                    <div class="text-[13px] font-bold text-[#9a470e] leading-snug">${E(g.items[0] || '')}</div>
+                </div>` : `
+                <details class="rounded-2xl bg-[#f9f6ef] border border-[#e5dec9] overflow-hidden">
+                    <summary class="flex items-center justify-between gap-2 px-3 py-2.5 cursor-pointer" style="list-style:none">
+                        <span class="font-extrabold text-[#13251e] text-sm leading-snug break-words min-w-0">${E(g.name)}</span>
+                        <span class="shrink-0 flex items-center gap-2"><span class="px-2.5 py-0.5 rounded-full bg-[#153b2e] text-white text-[12px] font-extrabold">${g.items.length} prises</span><span class="text-[#153b2e] font-extrabold">▾</span></span>
+                    </summary>
+                    <ul class="border-t border-dashed border-[#d9d1c1] px-3 py-1.5 m-0" style="list-style:none">
+                        ${g.items.map((x, i) => `<li class="flex gap-2 py-1.5 text-[13px] font-bold text-[#9a470e] ${i ? 'border-t border-[#ece4d0]' : ''}"><span class="text-[#13251e] shrink-0">${i + 1}.</span><span class="min-w-0 break-words">${E(x)}</span></li>`).join('')}
+                    </ul>
+                </details>`).join('');
         }
         function groupKillsBy(list, nameOf, labelOf) {
             const m = new Map();
@@ -20227,7 +20231,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v245 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v246 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
