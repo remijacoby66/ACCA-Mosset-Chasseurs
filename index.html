@@ -803,11 +803,6 @@
                     <label class="!mt-1 !mb-0.5 !text-[10.5px]">Commune où vous chassez</label>
                     <select id="login-commune-sel" class="in text-xs font-bold" onchange="onLoginCommuneChange(this.value)">
                         <option value="Mosset (66500)" selected>Mosset (66500)</option>
-                        <option value="Molitg-les-Bains (66500)">Molitg-les-Bains (66500)</option>
-                        <option value="Campôme (66500)">Campôme (66500)</option>
-                        <option value="Eus (66500)">Eus (66500)</option>
-                        <option value="Prades (66500)">Prades (66500)</option>
-                        <option value="__custom__">+ Autre commune / village...</option>
                     </select>
                     <div id="login-custom-commune-wrap" class="hidden mt-1 flex gap-1.5">
                         <input id="login-custom-commune-in" type="text" class="in text-xs flex-1" placeholder="Nom de la commune ou code postal (ex. Vinça ou 66320)">
@@ -870,11 +865,6 @@
                             <label>Commune / Village</label>
                             <select id="reg-commune" class="in text-xs font-bold" onchange="onRegCommuneChange()">
                                 <option value="Mosset (66500)" selected>Mosset (66500)</option>
-                                <option value="Molitg-les-Bains (66500)">Molitg-les-Bains (66500)</option>
-                                <option value="Campôme (66500)">Campôme (66500)</option>
-                                <option value="Eus (66500)">Eus (66500)</option>
-                                <option value="Prades (66500)">Prades (66500)</option>
-                                <option value="__custom__">+ Autre commune...</option>
                             </select>
                             <input id="reg-custom-commune-in" type="text" class="in text-xs mt-1.5 hidden" placeholder="Ex. Vinça ou 66320" oninput="onRegCustomCommuneInput(this.value)">
                         </div>
@@ -1073,11 +1063,21 @@
 
         try { firebase.initializeApp(firebaseConfig); } catch (e) {}
         const db = firebase.database();
-        const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
+        // v242 : toutes les communes des Pyrénées-Orientales (code INSEE, nom, code postal)
+        const COMMUNES_66 = [["66002","Alénya","66200"],["66003","Amélie-les-Bains-Palalda","66110"],["66005","Angoustrine-Villeneuve-des-Escaldes","66760"],["66006","Ansignan","66220"],["66007","Arboussols","66320"],["66008","Argelès-sur-Mer","66700"],["66009","Arles-sur-Tech","66150"],["66010","Ayguatébia-Talau","66360"],["66011","Bages","66670"],["66012","Baho","66540"],["66013","Baillestavy","66320"],["66014","Baixas","66390"],["66015","Banyuls-dels-Aspres","66300"],["66016","Banyuls-sur-Mer","66650"],["66020","Bolquère","66210"],["66021","Bompas","66430"],["66022","Boule-d'Amont","66130"],["66023","Bouleternère","66130"],["66025","Bourg-Madame","66760"],["66026","Brouilla","66620"],["66019","Bélesta","66720"],["66028","Cabestany","66330"],["66029","Caixas","66300"],["66030","Calce","66600"],["66032","Calmeilles","66400"],["66035","Campoussy","66730"],["66034","Campôme","66500"],["66033","Camélas","66300"],["66036","Canaveilles","66360"],["66037","Canet-en-Roussillon","66140"],["66038","Canohès","66680"],["66039","Caramany","66720"],["66040","Casefabre","66130"],["66041","Cases-de-Pène","66600"],["66042","Cassagnes","66720"],["66043","Casteil","66820"],["66044","Castelnou","66300"],["66045","Catllar","66500"],["66047","Caudiès-de-Conflent","66360"],["66046","Caudiès-de-Fenouillèdes","66220"],["66048","Cerbère","66290"],["66050","Claira","66530"],["66051","Clara-Villerach","66500"],["66052","Codalet","66500"],["66053","Collioure","66190"],["66054","Conat","66500"],["66055","Corbère","66130"],["66056","Corbère-les-Cabanes","66130"],["66057","Corneilla-de-Conflent","66820"],["66059","Corneilla-del-Vercol","66200"],["66058","Corneilla-la-Rivière","66550"],["66060","Corsavy","66150"],["66061","Coustouges","66260"],["66049","Céret","66400"],["66062","Dorres","66760"],["66065","Elne","66200"],["66066","Enveitg","66760"],["66067","Err","66800"],["66068","Escaro","66360"],["66070","Espira-de-Conflent","66320"],["66069","Espira-de-l'Agly","66600"],["66071","Estagel","66310"],["66072","Estavar","66800"],["66073","Estoher","66320"],["66074","Eus","66500"],["66075","Eyne","66800"],["66076","Feilluns","66730"],["66077","Fenouillet","66220"],["66078","Fillols","66820"],["66079","Finestret","66320"],["66124","Font-Romeu-Odeillo-Via","66120"],["66080","Fontpédrouse","66360"],["66081","Fontrabiouse","66210"],["66082","Formiguères","66210"],["66083","Fosse","66220"],["66084","Fourques","66300"],["66085","Fuilla","66820"],["66086","Glorianes","66320"],["66088","Ille-sur-Têt","66130"],["66089","Joch","66320"],["66090","Jujols","66360"],["66001","L'Albère","66480"],["66018","La Bastide","66110"],["66027","La Cabanasse","66210"],["66098","La Llagonne","66210"],["66091","Lamanère","66230"],["66092","Lansac","66720"],["66093","Laroque-des-Albères","66740"],["66094","Latour-Bas-Elne","66200"],["66095","Latour-de-Carol","66760"],["66096","Latour-de-France","66720"],["66017","Le Barcarès","66420"],["66024","Le Boulou","66160"],["66137","Le Perthus","66480"],["66195","Le Soler","66270"],["66206","Le Tech","66230"],["66234","Le Vivier","66730"],["66004","Les Angles","66210"],["66063","Les Cluses","66480"],["66097","Lesquerde","66220"],["66099","Llauro","66300"],["66100","Llo","66800"],["66101","Llupia","66300"],["66104","Los Masos","66500"],["66102","Mantet","66360"],["66103","Marquixanes","66320"],["66105","Matemale","66210"],["66106","Maureillas-las-Illas","66480"],["66107","Maury","66460"],["66108","Millas","66170"],["66109","Molitg-les-Bains","66500"],["66117","Mont-Louis","66210"],["66111","Montalba-le-Château","66130"],["66112","Montauriol","66300"],["66113","Montbolo","66110"],["66114","Montescot","66200"],["66115","Montesquieu-des-Albères","66740"],["66116","Montferrer","66150"],["66118","Montner","66720"],["66119","Mosset","66500"],["66120","Nahuja","66340"],["66122","Nohèdes","66500"],["66123","Nyer","66360"],["66121","Néfiach","66170"],["66125","Olette","66360"],["66126","Oms","66400"],["66127","Opoul-Périllos","66600"],["66128","Oreilla","66360"],["66129","Ortaffa","66560"],["66130","Osséja","66340"],["66132","Palau-de-Cerdagne","66340"],["66133","Palau-del-Vidre","66690"],["66134","Passa","66300"],["66136","Perpignan","66000"],["66138","Peyrestortes","66600"],["66141","Pia","66380"],["66142","Planès","66210"],["66143","Planèzes","66720"],["66144","Pollestres","66450"],["66145","Ponteilla","66300"],["66148","Port-Vendres","66660"],["66146","Porta","66760"],["66147","Porté-Puymorens","66760"],["66149","Prades","66500"],["66150","Prats-de-Mollo-la-Preste","66230"],["66151","Prats-de-Sournia","66730"],["66152","Prugnanes","66220"],["66153","Prunet-et-Belpuig","66130"],["66154","Puyvalador","66210"],["66155","Py","66360"],["66139","Pézilla-de-Conflent","66730"],["66140","Pézilla-la-Rivière","66370"],["66156","Rabouillet","66730"],["66157","Railleu","66360"],["66158","Rasiguères","66720"],["66160","Reynès","66400"],["66161","Ria-Sirach","66500"],["66162","Rigarda","66320"],["66164","Rivesaltes","66600"],["66165","Rodès","66320"],["66159","Réal","66210"],["66166","Sahorre","66360"],["66167","Saillagouse","66800"],["66168","Saint-André","66690"],["66169","Saint-Arnac","66220"],["66171","Saint-Cyprien","66750"],["66172","Saint-Estève","66240"],["66173","Saint-Féliu-d'Amont","66170"],["66174","Saint-Féliu-d'Avall","66170"],["66175","Saint-Génis-des-Fontaines","66740"],["66176","Saint-Hippolyte","66510"],["66177","Saint-Jean-Lasseille","66300"],["66178","Saint-Jean-Pla-de-Corts","66490"],["66179","Saint-Laurent-de-Cerdans","66260"],["66180","Saint-Laurent-de-la-Salanque","66250"],["66183","Saint-Marsal","66110"],["66184","Saint-Martin-de-Fenouillet","66220"],["66185","Saint-Michel-de-Llotes","66130"],["66186","Saint-Nazaire","66570"],["66187","Saint-Paul-de-Fenouillet","66220"],["66188","Saint-Pierre-dels-Forcats","66210"],["66170","Sainte-Colombe-de-la-Commanderie","66300"],["66181","Sainte-Léocadie","66800"],["66182","Sainte-Marie-la-Mer","66470"],["66189","Saleilles","66280"],["66190","Salses-le-Château","66600"],["66191","Sansa","66360"],["66192","Sauto","66210"],["66193","Serdinya","66360"],["66194","Serralongue","66230"],["66196","Sorède","66690"],["66197","Souanyas","66360"],["66198","Sournia","66730"],["66199","Taillet","66400"],["66201","Tarerach","66320"],["66202","Targasonne","66120"],["66203","Taulis","66110"],["66204","Taurinya","66500"],["66205","Tautavel","66720"],["66207","Terrats","66300"],["66210","Thuir","66300"],["66209","Thuès-Entre-Valls","66360"],["66208","Théza","66200"],["66211","Tordères","66300"],["66212","Torreilles","66440"],["66213","Toulouges","66350"],["66214","Tresserre","66300"],["66216","Trilla","66220"],["66217","Trouillas","66300"],["66215","Trévillach","66130"],["66218","Ur","66760"],["66219","Urbanya","66500"],["66220","Valcebollère","66340"],["66221","Valmanya","66320"],["66222","Vernet-les-Bains","66820"],["66223","Villefranche-de-Conflent","66500"],["66224","Villelongue-de-la-Salanque","66410"],["66225","Villelongue-dels-Monts","66740"],["66226","Villemolaque","66300"],["66227","Villeneuve-de-la-Raho","66180"],["66228","Villeneuve-la-Rivière","66610"],["66231","Vingrau","66600"],["66230","Vinça","66320"],["66232","Vira","66220"],["66233","Vivès","66490"],["66064","Égat","66120"]];
+        const ACTIVE_COMMUNE_KEY = 'acca_active_commune_v1';
+        const MOSSET_INSEE = '66119';
+        const _communeLabel = c => c[1] + ' (' + c[2] + ')';
+        const findCommuneByLabel = lab => { const k = String(lab || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); return COMMUNES_66.find(c => _communeLabel(c).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === k) || null; };
+        const ACTIVE_INSEE = (() => { try { const v = localStorage.getItem(ACTIVE_COMMUNE_KEY); return COMMUNES_66.some(c => c[0] === v) ? v : MOSSET_INSEE; } catch (e) { return MOSSET_INSEE; } })();
+        const IS_MOSSET_ROOT = ACTIVE_INSEE === MOSSET_INSEE;
+        // Mosset garde exactement ses données actuelles ; chaque autre commune a sa propre base, vierge
+        const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
+        const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.241';
+        const APP_BUILD_VERSION = '2026.12.17.242';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
-        const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
+        const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
         const BIOMETRIC_CREDS_KEY = 'acca_mosset_biometric_v1';
         const DISMISSED_ALERTS_KEY = 'acca_mosset_hunter_dismissed_alerts_v1';
@@ -6345,6 +6345,11 @@
         try {
             const local = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
             if (local && typeof local === 'object') s = { ...s, ...local };
+            else if (!IS_MOSSET_ROOT) { // v242 : commune vierge
+                const cc = COMMUNES_66.find(c => c[0] === ACTIVE_INSEE);
+                s = { ...s, name: 'ACCA ' + cc[1].toUpperCase(), departement: 'Pyrénées-Orientales (66)', commune: _communeLabel(cc), weatherCityLabel: _communeLabel(cc), weatherLat: 42.6, weatherLng: 2.5, weatherElevation: 300, meteoFranceUrl: '',
+                    mossetPts: [], zones: [], postes: [], hunters: [], battues: {}, tags: [], kills: [], hunterAlerts: [], hunterNotifications: {}, boarSeasonTotal: 0, seasonArchives: [], chiefPresetOverrides: {}, deletedChiefAccounts: [], deletedPresetChiefs: [], deletedBattues: [], deletedBattueSessions: [], deletedKillIds: [], deletedHunterIds: [], avisAcca: '', defaultConsigneText: '' };
+            }
         } catch (e) {}
 
         // v228 : le lien d'invitation (…#login) force l'écran de connexion UNE seule fois, et jamais depuis le raccourci
@@ -10498,7 +10503,22 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             onLoginCommuneChange(raw);
         }
 
+        function populateCommuneSelects() {
+            const opts = COMMUNES_66.map(c => { const l = _communeLabel(c); return '<option value="' + E(l) + '">' + E(l) + '</option>'; }).join('');
+            ['login-commune-sel', 'reg-commune'].forEach(id => { const el = $(id); if (el) { el.innerHTML = opts; const cc = COMMUNES_66.find(c => c[0] === ACTIVE_INSEE); el.value = _communeLabel(cc); } });
+        }
+        // v242 : chaque commune a sa propre base ; changer de commune = recharger l'appli sur la bonne base
+        function switchCommuneRoot(label, tab) {
+            const cc = findCommuneByLabel(label);
+            if (!cc || cc[0] === ACTIVE_INSEE) return false;
+            try { persistLocalStateNow(); } catch (e) {}
+            try { localStorage.setItem(ACTIVE_COMMUNE_KEY, cc[0]); sessionStorage.setItem('acca_reopen_tab', tab || 'login'); } catch (e) {}
+            location.reload();
+            return true;
+        }
+
         function onLoginCommuneChange(val) {
+            if (switchCommuneRoot(val, 'login')) return;
             if (val === '__custom__') {
                 if ($('login-custom-commune-wrap')) $('login-custom-commune-wrap').classList.remove('hidden');
                 if ($('login-custom-commune-in')) setTimeout(() => $('login-custom-commune-in').focus(), 20);
@@ -10722,6 +10742,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         }
 
         function onRegCommuneChange() {
+            if (switchCommuneRoot($('reg-commune')?.value, 'signup')) return;
             const rSel = $('reg-commune');
             const rawSel = rSel ? rSel.value : 'Mosset (66500)';
             if (rawSel === '__custom__') {
@@ -10768,7 +10789,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
             const baseLogin = `${stripAccents(prenom)}.${stripAccents(nom)}`.replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '') || ('membre.' + Date.now());
             const generatedCode = String(Math.floor(1000 + Math.random() * 9000));
-            const isVirginNewChief = role === 'Chef de battue' && !isMossetLabel(commune);
+            const isVirginNewChief = role === 'Chef de battue' && !isMossetLabel(commune) && !(s.hunters || []).length; // v242 : jamais d'effacement d'une commune qui a déjà des chasseurs
 
             if (isVirginNewChief) {
                 const shortV = commune.split(' (')[0].trim() || 'Nouvelle Commune';
@@ -12406,6 +12427,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
         async function resolveCommuneBoundaryGeoJson(communeLabel) {
             const raw = String(communeLabel || MOSSET_COMMUNE_LABEL).trim();
+            const _cc = findCommuneByLabel(raw);
+            if (_cc && !isMossetLabel(raw)) {
+                const r0 = await fetch('https://geo.api.gouv.fr/communes/' + _cc[0] + '?format=geojson&geometry=contour');
+                if (!r0.ok) throw new Error('HTTP ' + r0.status);
+                return await r0.json();
+            }
             if (isMossetLabel(raw)) {
                 const r = await fetch('https://geo.api.gouv.fr/communes/66119?format=geojson&geometry=contour');
                 if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -12446,6 +12473,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         fillOpacity: 0.06,
                         interactive: false
                     });
+                    if (!IS_MOSSET_ROOT && Number(s.weatherLat) === 42.6 && Number(s.weatherLng) === 2.5) { // v242 : météo centrée sur la commune
+                        try { const cb = L.polygon(rings).getBounds().getCenter(); s.weatherLat = Math.round(cb.lat * 10000) / 10000; s.weatherLng = Math.round(cb.lng * 10000) / 10000; } catch (e) {}
+                    }
                     if (rings[0] && rings[0].length >= 3) {
                         s.mossetPts = rings[0].map(pt => [...pt]);
                         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
@@ -17246,7 +17276,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v241 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v242 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20177,7 +20207,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v241 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v242 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20266,9 +20296,8 @@ return {
                 }
             }).catch(() => {});
         }
-        if ($('login-commune-sel')) {
-            $('login-commune-sel').value = s.commune || MOSSET_COMMUNE_LABEL;
-        }
+        populateCommuneSelects();
+        try { if (sessionStorage.getItem('acca_reopen_tab') === 'signup') { sessionStorage.removeItem('acca_reopen_tab'); setAuthScreenTab('signup'); } else sessionStorage.removeItem('acca_reopen_tab'); } catch (e) {}
         const startTab = (activeRoleMode === 'chief' && (loggedHunterId || loggedHunterLogin))
             ? 'chef'
             : ((hunterPrefs.defaultStartTab === 'territoire') ? 'territoire' : 'accueil');
