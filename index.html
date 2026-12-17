@@ -1098,7 +1098,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.258';
+        const APP_BUILD_VERSION = '2026.12.17.259';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -16421,6 +16421,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[11px] ${isGuestCard ? 'text-[#9a3412] font-semibold' : (isMissing ? 'text-[#b91c1c] font-bold' : 'text-slate-600')} truncate mt-0.5">
                                         ID : <b>${E(getHunterLoginId(h) || '—')}</b> · Permis : <b>${E(pInfo.numero || (pInfo.photo ? 'Photo jointe' : 'Manquant'))}</b> · Tél : <b>${E(h.telephone || 'Manquant')}</b>${ack ? ` · <b class="text-[#153b2e]">Émargé ${E(ack.at)}</b>` : ''}
                                     </div>
+                                    ${(typeof V2 !== 'undefined' && V2 && V2.seenHtml) ? V2.seenHtml(h.id) : ''}
                                 </div>
                                 <div class="flex gap-1.5">
                                     
@@ -17309,7 +17310,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v258 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v259 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20258,7 +20259,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v258 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v259 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -21693,6 +21694,43 @@ document.addEventListener('visibilitychange', () => {
   else if (V2.lockId() && V2._hiddenAt && Date.now() - V2._hiddenAt > 15000) V2.lockShow();
 });
 if (V2.lockId()) V2.lockShow();
+
+// ===== v259 : dernière connexion de chaque chasseur (affichée dans l'équipe, côté chef) =====
+// Rangée à part (lastSeen/<id>), hors des rubriques synchronisées : n'entre jamais en conflit avec le carnet.
+V2._seen = {}; V2._seenDev = {}; V2._seenAt = 0; V2._seenId = '';
+V2.seenPing = () => {
+  try {
+    if (document.visibilityState !== 'visible' || window._fbConn !== true || !syReady) return;
+    const me = getCurrentHunter(); if (!me || me.id == null) return;
+    const id = String(me.id), now = Date.now();
+    if (V2._seenId === id && now - V2._seenAt < 5 * 60000) return; // une écriture toutes les 5 min au plus
+    V2._seenId = id; V2._seenAt = now;
+    fbRef.child('lastSeen').child(syEnc(id)).set(firebase.database.ServerValue.TIMESTAMP).catch(() => { V2._seenAt = now - 4 * 60000; });
+  } catch (e) {}
+};
+V2.seenTs = id => Math.max(Number(V2._seen[syEnc(String(id))]) || 0, V2._seenDev[String(id)] || 0);
+V2.seenText = id => {
+  const ts = V2.seenTs(id); if (!ts) return 'aucune connue';
+  const z = { timeZone: 'Europe/Paris' }, day = x => new Date(x).toLocaleDateString('fr-CA', z), now = Date.now();
+  if (now - ts < 6 * 60000) return 'à l’instant';
+  const hm = new Date(ts).toLocaleTimeString('fr-FR', { ...z, hour: '2-digit', minute: '2-digit' });
+  const n = Math.round((Date.parse(day(now)) - Date.parse(day(ts))) / 864e5);
+  if (n <= 0) return 'aujourd’hui à ' + hm;
+  if (n === 1) return 'hier à ' + hm;
+  return 'le ' + new Date(ts).toLocaleDateString('fr-FR', { ...z, day: '2-digit', month: '2-digit', year: 'numeric' }) + ' à ' + hm + ' (il y a ' + n + ' j)';
+};
+V2.seenHtml = id => `<div class="text-[11px] text-slate-600 mt-0.5">📱 Dernière connexion : <b data-seen="${V2.esc(id)}">${V2.esc(V2.seenText(id))}</b></div>`;
+V2.seenPaint = () => document.querySelectorAll('[data-seen]').forEach(e => { const x = V2.seenText(e.dataset.seen); if (e.textContent !== x) e.textContent = x; });
+try {
+  fbRef.child('lastSeen').on('value', sn => { V2._seen = sn.val() || {}; V2.seenPaint(); }, () => {});
+  // connexions d'avant la v259 : reprises des sessions déjà enregistrées par téléphone
+  fbRef.child('deviceSessions').on('value', sn => {
+    const m = {}; Object.values(sn.val() || {}).forEach(x => { if (x && x.hunterId) m[x.hunterId] = Math.max(m[x.hunterId] || 0, Math.min(Number(x.updatedAt) || 0, Date.now())); });
+    V2._seenDev = m; V2.seenPaint();
+  }, () => {});
+} catch (e) {}
+document.addEventListener('visibilitychange', V2.seenPing);
+setInterval(() => { V2.seenPing(); V2.seenPaint(); }, 10000);
 
 </script>
 <script>
