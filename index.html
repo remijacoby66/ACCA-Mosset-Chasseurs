@@ -1096,7 +1096,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.250';
+        const APP_BUILD_VERSION = '2026.12.17.251';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17305,7 +17305,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v250 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v251 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20249,7 +20249,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v250 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v251 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -21043,6 +21043,73 @@ setInterval(() => {
     if (want && !E3.on) V2.e3on(); else if (!want && E3.on) { if (V2.e3tools() && V2.e3pref()) V2.toast('Carte plate pour les outils de tracé'); V2.e3off(); }
     else if (E3.on) { V2.e3draw(false); if (E3.m) E3.m.resize(); }
     V2.e3btn();
+  } catch (e) {}
+}, 1200);
+// ===== v251 : aperçu de zone du chasseur en 3D =====
+V2.pv = { lmap: null, m: null, el: null, btn: null, on: false, sig: '', markers: [], busy: false, fail: false };
+V2.pvdraw = force => {
+  const P = V2.pv; if (!P.on || !P.m || !P.m.isStyleLoaded() || !P.lmap) return;
+  const fills = [], lines = [], mk = [];
+  const ring = a => { const r = a.map(p => [p.lng, p.lat]); if (r.length && (r[0][0] !== r[r.length - 1][0] || r[0][1] !== r[r.length - 1][1])) r.push(r[0]); return r; };
+  P.lmap.eachLayer(l => {
+    try {
+      if (l instanceof L.Circle) { const o = l.options || {}; const rg = V2.e3circle(l.getLatLng(), l.getRadius()); fills.push({ type: 'Feature', properties: { fc: o.fillColor || o.color || '#3388ff', fo: o.fillOpacity == null ? 0.2 : o.fillOpacity }, geometry: { type: 'Polygon', coordinates: rg } }); lines.push({ type: 'Feature', properties: { c: o.color || '#3388ff', w: o.weight || 3, d: o.dashArray ? 1 : 0 }, geometry: { type: 'LineString', coordinates: rg[0] } }); }
+      else if (l instanceof L.CircleMarker) { return; }
+      else if (l instanceof L.Polygon) { const o = l.options || {}; let ll = l.getLatLngs(); if (ll.length && !Array.isArray(ll[0])) ll = [ll]; const r0 = Array.isArray(ll[0][0]) ? ll[0][0] ? ll.reduce((a, b) => a.concat(b), [])[0] : null : ll[0]; if (!r0 || r0.length < 3) return; const rg = ring(r0); fills.push({ type: 'Feature', properties: { fc: o.fillColor || o.color || '#3388ff', fo: o.fill === false ? 0 : (o.fillOpacity == null ? 0.2 : o.fillOpacity) }, geometry: { type: 'Polygon', coordinates: [rg] } }); lines.push({ type: 'Feature', properties: { c: o.color || '#3388ff', w: o.weight || 3, d: o.dashArray ? 1 : 0 }, geometry: { type: 'LineString', coordinates: rg } }); }
+      else if (l instanceof L.Polyline) { const o = l.options || {}; let ll = l.getLatLngs(); if (ll.length && Array.isArray(ll[0])) ll = ll[0]; if (ll.length < 2) return; lines.push({ type: 'Feature', properties: { c: o.color || '#3388ff', w: o.weight || 3, d: o.dashArray ? 1 : 0 }, geometry: { type: 'LineString', coordinates: ll.map(p => [p.lng, p.lat]) } }); }
+      else if (l instanceof L.Marker) { const ic = l._icon; if (!ic) return; const io = l.options.icon.options, ll = l.getLatLng(); mk.push({ ll, html: ic.innerHTML, w: (io.iconSize || [0, 0])[0], h: (io.iconSize || [0, 0])[1], an: io.iconAnchor || null }); }
+    } catch (e) {}
+  });
+  const sig = JSON.stringify([fills, lines]) + mk.map(x => x.ll.lat + ',' + x.ll.lng + x.html).join('|');
+  if (!force && sig === P.sig) return; P.sig = sig;
+  P.m.getSource('o-fill').setData({ type: 'FeatureCollection', features: fills });
+  P.m.getSource('o-line').setData({ type: 'FeatureCollection', features: lines });
+  P.markers.forEach(x => x.remove()); P.markers = [];
+  mk.forEach(x => {
+    const el = document.createElement('div'); el.style.cssText = 'width:' + x.w + 'px;height:' + x.h + 'px'; el.innerHTML = x.html;
+    P.markers.push(new maplibregl.Marker({ element: el, offset: x.an ? [x.w / 2 - x.an[0], x.h / 2 - x.an[1]] : [0, 0] }).setLngLat([x.ll.lng, x.ll.lat]).addTo(P.m));
+  });
+};
+V2.pvbtn = () => { const P = V2.pv; if (P.btn) P.btn.textContent = P.on ? '🗺️ 2D' : '🏔️ 3D'; };
+V2.pvoff = () => { const P = V2.pv; P.on = false; if (P.el) P.el.style.display = 'none'; V2.pvbtn(); };
+V2.pvdestroy = () => { const P = V2.pv; try { P.markers.forEach(x => x.remove()); P.m && P.m.remove(); } catch (e) {} try { P.el && P.el.remove(); P.btn && P.btn.remove(); } catch (e) {} Object.assign(P, { lmap: null, m: null, el: null, btn: null, on: false, sig: '', markers: [] }); };
+V2.pvon = async () => {
+  const P = V2.pv, host = document.getElementById('hunter-zone-preview'), lm = (typeof hunterPreviewMap !== 'undefined') ? hunterPreviewMap : null;
+  if (!host || !lm || P.fail || !V2.e3webgl() || host.clientWidth < 50) return;
+  if (P.lmap && P.lmap !== lm) V2.pvdestroy();
+  if (!P.m) {
+    try { await V2.loadML(); } catch (e) { P.fail = true; return; }
+    if (!document.body.contains(host)) return;
+    P.lmap = lm;
+    const el = document.createElement('div'); el.style.cssText = 'position:absolute;inset:0;z-index:1000;display:none'; host.appendChild(el); P.el = el;
+    const c = lm.getCenter();
+    try { P.m = new maplibregl.Map({ container: el, style: V2.e3style(), center: [c.lng, c.lat], zoom: Math.max(1, lm.getZoom() - 1), pitch: 55, bearing: 0, maxPitch: 80, attributionControl: false }); }
+    catch (e) { P.fail = true; el.remove(); P.m = null; return; }
+    lm.on('moveend', () => { if (!P.on || P.busy || !P.m) return; P.busy = true; try { const ce = lm.getCenter(); P.m.jumpTo({ center: [ce.lng, ce.lat], zoom: Math.max(1, lm.getZoom() - 1) }); } catch (e) {} setTimeout(() => { P.busy = false; }, 50); });
+    P.m.on('moveend', ev => { if (P.busy || !P.on || !ev.originalEvent) return; P.busy = true; try { const ce = P.m.getCenter(); lm.setView([ce.lat, ce.lng], Math.round((P.m.getZoom() + 1) * 10) / 10, { animate: false }); } catch (e) {} setTimeout(() => { P.busy = false; }, 50); });
+    await new Promise(r => P.m.once('load', r));
+  }
+  P.on = true; P.sig = ''; P.el.style.display = '';
+  P.m.resize(); const ce = lm.getCenter(); P.busy = true; P.m.jumpTo({ center: [ce.lng, ce.lat], zoom: Math.max(1, lm.getZoom() - 1) }); setTimeout(() => { P.busy = false; }, 80);
+  V2.pvdraw(true); V2.pvbtn();
+};
+V2.pvtoggle = () => { const P = V2.pv; try { localStorage.setItem('acca_map3d_v1', P.on ? '0' : '1'); } catch (e) {} if (P.on) V2.pvoff(); else { P.fail = false; V2.pvon(); } };
+setInterval(() => {
+  try {
+    const P = V2.pv, host = document.getElementById('hunter-zone-preview'), lm = (typeof hunterPreviewMap !== 'undefined') ? hunterPreviewMap : null;
+    if (!host || !lm) return;
+    if (P.lmap && P.lmap !== lm) V2.pvdestroy();
+    // bouton 2D/3D dans le cadre (suit le cadre quand l'écran est redessiné)
+    if (!host.querySelector('#pv3d-btn')) {
+      const b = document.createElement('button'); b.id = 'pv3d-btn'; b.type = 'button'; b.style.cssText = 'position:absolute;top:8px;right:8px;z-index:1100;background:rgba(15,46,36,.92);color:#fff;border-radius:12px;padding:6px 11px;font:800 12px "Plus Jakarta Sans",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+      b.onclick = ev => { ev.stopPropagation(); V2.pvtoggle(); }; host.appendChild(b); V2.pv.btn = b;
+    } else V2.pv.btn = host.querySelector('#pv3d-btn');
+    if (P.el && !host.contains(P.el)) { P.el = null; try { P.m && P.m.remove(); } catch (e) {} P.m = null; P.on = false; }
+    const vis = host.clientWidth > 50 && host.clientHeight > 50;
+    if (V2.e3pref() && !P.on && vis) V2.pvon();
+    else if (!V2.e3pref() && P.on) V2.pvoff();
+    else if (P.on && vis) { P.m.resize(); V2.pvdraw(false); }
+    V2.pvbtn();
   } catch (e) {}
 }, 1200);
 // ---------- Connexion : si l'identifiant est « introuvable », on interroge le serveur puis on réessaie ----------
