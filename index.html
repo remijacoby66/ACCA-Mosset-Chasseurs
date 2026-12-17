@@ -1064,7 +1064,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.233';
+        const APP_BUILD_VERSION = '2026.12.17.234';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17210,7 +17210,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v233 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v234 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20143,7 +20143,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v233 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v234 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20281,13 +20281,21 @@ const SY = (() => {
   };
   const same = (a, b) => a === b || (obj(a) && obj(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => same(a[k], b[k])));
   // rejoue sur "remote" ce qui a changé entre "base" et "local"
+  // v234 : si les deux téléphones ont changé la même chose, c'est le changement le plus RÉCENT qui gagne
+  // (avant, c'était toujours celui du téléphone local : un « absent » resté en attente sur le téléphone du chef
+  //  écrasait le « présent » envoyé plus tard par le chasseur)
+  const PRES = ['present', 'presentByDate', 'presentBySession', 'absentByDate', '_presenceUpdatedAt'];
   const merge = (base, local, remote) => {
     if (same(base, local)) return remote;
     if (same(base, remote)) return local;
     if (obj(local) && obj(remote) && !Array.isArray(local) && !Array.isArray(remote)) {
       const o = {};
+      const tl = Number(local._presenceUpdatedAt) || 0, tr = Number(remote._presenceUpdatedAt) || 0;
+      const hasTs = ('_presenceUpdatedAt' in local) || ('_presenceUpdatedAt' in remote);
       for (const k of new Set([...Object.keys(remote), ...Object.keys(local)])) {
-        const m = merge(obj(base) ? base[k] : undefined, local[k], remote[k]);
+        let m;
+        if (hasTs && PRES.includes(k) && tl !== tr && !same(local[k], remote[k])) m = tl > tr ? local[k] : remote[k];
+        else m = merge(obj(base) ? base[k] : undefined, local[k], remote[k]);
         if (m !== undefined) o[k] = m;
       }
       return o;
