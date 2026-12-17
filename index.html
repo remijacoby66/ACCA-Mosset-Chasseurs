@@ -11996,7 +11996,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
         }
 
-        function readAttachmentFile(inp, targetKind) { return; // v240 : plus aucune photo dans l'appli
+        function readAttachmentFile(inp, targetKind) {
 
             const f = inp.files && inp.files[0];
             if (!f) return;
@@ -19883,11 +19883,41 @@ return {
                                 <div class="sheet-alt space-y-1.5">
                                     <label class="!m-0">Assurance RC Chasse (compagnie / n° police)</label>
                                     <input id="acc-assur" class="in" value="${E(me.assurance || '')}" placeholder="Ex. Groupama n° 987654">
+                                    <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
+                                        <label class="btn btn-soft text-xs py-1.5 px-2.5 cursor-pointer !m-0 !normal-case !tracking-normal">
+                                            📎 Photo / Fichier assurance
+                                            <input type="file" accept="image/*,.pdf" class="hidden" onchange="readAttachmentFile(this,'assurance')">
+                                        </label>
+                                        ${(() => {
+                                            const dAssur = assuranceDocDraft || me.assuranceDoc;
+                                            if (!dAssur || !dAssur.dataUrl) return '<span class="text-[11px] text-slate-400">Aucun fichier joint</span>';
+                                            const isImg = String(dAssur.type || '').startsWith('image/');
+                                            return `<div class="flex items-center gap-2 text-xs">
+                                                ${isImg ? `<img src="${E(dAssur.dataUrl)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg border cursor-pointer">` : `<span class="font-bold text-[#153b2e]">📄 ${E(dAssur.name || 'Attestation')}</span>`}
+                                                <button type="button" onclick="openDocAttachment(assuranceDocDraft || getCurrentHunter()?.assuranceDoc)" class="underline font-extrabold text-[#153b2e]">Voir</button>
+                                            </div>`;
+                                        })()}
+                                    </div>
                                 </div>
 
                                 <div class="sheet-alt space-y-1.5">
                                     <label class="!m-0">Validation / timbre de saison</label>
                                     <input id="acc-valid" class="in" value="${E(me.validationSaison || '')}" placeholder="Ex. Départemental + National ${E(s.seasonLabel || '')}">
+                                    <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
+                                        <label class="btn btn-soft text-xs py-1.5 px-2.5 cursor-pointer !m-0 !normal-case !tracking-normal">
+                                            📎 Photo / Fichier validation timbre
+                                            <input type="file" accept="image/*,.pdf" class="hidden" onchange="readAttachmentFile(this,'validation')">
+                                        </label>
+                                        ${(() => {
+                                            const dVal = validationDocDraft || me.validationDoc;
+                                            if (!dVal || !dVal.dataUrl) return '<span class="text-[11px] text-slate-400">Aucun fichier joint</span>';
+                                            const isImg = String(dVal.type || '').startsWith('image/');
+                                            return `<div class="flex items-center gap-2 text-xs">
+                                                ${isImg ? `<img src="${E(dVal.dataUrl)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg border cursor-pointer">` : `<span class="font-bold text-[#153b2e]">📄 ${E(dVal.name || 'Validation timbre')}</span>`}
+                                                <button type="button" onclick="openDocAttachment(validationDocDraft || getCurrentHunter()?.validationDoc)" class="underline font-extrabold text-[#153b2e]">Voir</button>
+                                            </div>`;
+                                        })()}
+                                    </div>
                                 </div>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -20556,7 +20586,7 @@ V2.deepStrip = function (o, onlyKeys) {
     if (Array.isArray(x)) { x.forEach((v, i) => { if (typeof v === 'string' && V2.IMG.test(v)) { x[i] = null; n++; } else walk(v, key); }); return; }
     if (!x || typeof x !== 'object') return;
     Object.keys(x).forEach(k => {
-      if (/logo|icon|emblem|embleme/i.test(k)) return;
+      if (/logo|icon|emblem|embleme|^(assuranceDoc|validationDoc)$/i.test(k)) return;
       const v = x[k];
       if (typeof v === 'string' && V2.IMG.test(v)) { delete x[k]; n++; } else walk(v, k);
     });
@@ -20581,7 +20611,7 @@ V2.stripAll = function (opts) {
   let n = 0;
   if (!opts.permisOnly) n += V2.deepStrip(s.kills);
   if (!opts.killsOnly) n += V2.deepStrip(s.hunters);
-  if (!opts.killsOnly && !opts.permisOnly) Object.keys(s).forEach(k => { if (k !== 'kills' && k !== 'hunters' && !/logo|icon|emblem/i.test(k)) n += V2.deepStrip(s[k]); });
+  if (!opts.killsOnly && !opts.permisOnly) Object.keys(s).forEach(k => { if (k !== 'kills' && k !== 'hunters' && !/logo|icon|emblem|assuranceDoc|validationDoc/i.test(k)) n += V2.deepStrip(s[k]); });
   return n;
 };
 
@@ -20625,6 +20655,20 @@ async function supprimerPhotos(scope) {
 }
 // mode « sans photo » : toute photo ajoutée est retirée avant l'envoi
 (() => { const o = syncNow; syncNow = function () { try { if (s.noPhotos) V2.stripAll(); } catch (e) {} return o.apply(this, arguments); }; })();
+
+// v240 : suppression unique et définitive de toutes les photos existantes (les pièces jointes assurance / timbre sont conservées)
+V2.autoPurgeOnce = function () {
+  try {
+    if (localStorage.getItem('acca_ph_purged_v240')) return;
+    if (typeof syReady !== 'undefined' && !syReady) return setTimeout(V2.autoPurgeOnce, 4000);
+    let n = V2.stripAll();
+    if (s.seasonArchives) n += V2.deepStrip(s.seasonArchives);
+    n += V2.purgeLocalCopies();
+    localStorage.setItem('acca_ph_purged_v240', String(Date.now()));
+    if (n) { s.updatedAt = Date.now(); persistLocalStateNow(); try { syncNow(); } catch (e) {} }
+  } catch (e) {}
+};
+setTimeout(V2.autoPurgeOnce, 12000);
 
 
 // ---------- Connexion : si l'identifiant est « introuvable », on interroge le serveur puis on réessaie ----------
