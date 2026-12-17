@@ -54,6 +54,17 @@ self.addEventListener('fetch', e => {
     })());
     return;
   }
+  if (u.origin === self.location.origin && (u.pathname.includes('/paysages/') || u.pathname.includes('/images/'))) { // images de fond : gardées pour le hors-ligne
+    e.respondWith((async () => {
+      const c = await caches.open(SHELL);
+      const hit = await c.match(req.url);
+      if (hit) return hit;
+      const r = await fetch(req).catch(() => null);
+      if (r && r.ok) c.put(req.url, r.clone()).catch(() => {});
+      return r || new Response('', { status: 504 });
+    })());
+    return;
+  }
   if (req.mode === 'navigate' && u.origin === self.location.origin) {
     e.respondWith((async () => {
       const c = await caches.open(SHELL);
