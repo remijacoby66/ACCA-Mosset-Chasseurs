@@ -1064,7 +1064,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.227';
+        const APP_BUILD_VERSION = '2026.12.17.228';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -6335,10 +6335,25 @@
             if (local && typeof local === 'object') s = { ...s, ...local };
         } catch (e) {}
 
-        const _forceLoginFromLink = (typeof window !== 'undefined' && window.location && (
+        // v228 : le lien d'invitation (…#login) force l'écran de connexion UNE seule fois, et jamais depuis le raccourci
+        // de l'écran d'accueil (sinon un raccourci créé depuis le lien d'invitation déconnecte à chaque ouverture).
+        const _hadLoginLink = (typeof window !== 'undefined' && window.location && (
             /(?:^|[#&?])login(?:=|&|$)/i.test(window.location.hash || '') ||
             /(?:[?&])login(?:=|&|$)/i.test(window.location.search || '')
         ));
+        const _isStandalonePwa = (typeof window !== 'undefined') && Boolean(
+            (window.navigator && window.navigator.standalone === true) ||
+            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        );
+        const _forceLoginFromLink = Boolean(_hadLoginLink && !_isStandalonePwa);
+        if (_hadLoginLink) {
+            try {
+                const u = new URL(window.location.href);
+                u.hash = '';
+                u.searchParams.delete('login');
+                window.history.replaceState(null, '', u.pathname + (u.search || ''));
+            } catch (e) {}
+        }
 
         function readCookieSessionFallback() {
             try {
@@ -17171,7 +17186,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v227 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v228 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20090,7 +20105,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v227 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v228 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20746,6 +20761,25 @@ setInterval(() => {
   b.style.display = chief ? '' : 'none';
 }, 1500);
 
+// v228 : après le remplissage automatique (Face ID / trousseau), se connecter sans appuyer sur Entrée
+(function () {
+  let busy = false;
+  const tryAuto = () => {
+    try {
+      if (busy) return;
+      const idEl = $('login-id'), pinEl = $('login-pin');
+      if (!idEl || !pinEl || !idEl.offsetParent) return;
+      const id = idEl.value.trim(), pin = pinEl.value.trim();
+      if (!id || pin.length < 4) return;
+      const ok = getHunterCandidatesForId(id).some(h => String(getHunterPin(h) || '').trim() === pin || String(h.password || '').trim() === pin);
+      if (!ok) return;
+      busy = true;
+      handleLogin({ preventDefault() {} });
+      setTimeout(() => { busy = false; }, 2500);
+    } catch (e) {}
+  };
+  ['login-id', 'login-pin'].forEach(i => { const el = document.getElementById(i); if (el) { el.addEventListener('input', () => setTimeout(tryAuto, 150)); el.addEventListener('change', () => setTimeout(tryAuto, 150)); } });
+})();
 </script>
 <script>
 (function(){try{var d=document.createElement('div');d.id='sync-dot';d.title='Synchro';document.body.appendChild(d);
