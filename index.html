@@ -1118,6 +1118,7 @@
         let homeInteractiveMode = 'overview';
         let hunterHistDate = '';
         let hunterHistSess = '';
+        let hunterHistWho = false;
         let hunterRegOpen = {
             affichage: false,
             carte: false,
@@ -18503,8 +18504,14 @@ return {
                             </div>
                             <div class="grid grid-cols-2 gap-1.5 text-[11px]">
                                 <div class="p-2 rounded-xl bg-[#f9f6ef] border border-[#e5dec9]"><b>Chef :</b> ${E(detail.chef || 'Non renseigné')}</div>
-                                <div class="p-2 rounded-xl bg-[#f9f6ef] border border-[#e5dec9]"><b>Effectif :</b> ${detail.postCount} posté(s) · ${detail.trCount} tracker(s)</div>
+                                <button type="button" onclick="hunterHistWho=!hunterHistWho;renderAll()" class="p-2 rounded-xl bg-[#f9f6ef] border border-[#e5dec9] text-left cursor-pointer"><b>Effectif :</b> ${detail.postCount} posté(s) · ${detail.trCount} traqueur(s) <span class="font-extrabold text-[#b85d1b]">${hunterHistWho ? '▲ masquer' : '▼ voir qui'}</span></button>
                             </div>
+                            ${hunterHistWho ? `
+                                <div class="p-2.5 rounded-xl bg-white border-2 border-[#e6cfb3] space-y-2 text-[12px]">
+                                    <div><div class="font-extrabold text-[#153b2e]">🎯 Postés (${detail.wPostes.length})</div>${detail.wPostes.length ? detail.wPostes.map(x => `<div class="flex justify-between gap-2 py-0.5 border-b border-dashed border-[#e5dec9]"><span class="font-bold">${E(x.nom)}</span><span class="text-slate-600">${E(x.poste)}</span></div>`).join('') : '<div class="text-slate-400">Aucun poste attribué</div>'}</div>
+                                    <div><div class="font-extrabold text-[#153b2e]">🐕 Traqueurs (${detail.wTrackers.length})</div>${detail.wTrackers.length ? detail.wTrackers.map(x => `<div class="py-0.5 border-b border-dashed border-[#e5dec9]"><span class="font-bold">${E(x.nom)}</span>${x.label && x.label !== x.nom ? ` <span class="text-slate-600">· ${E(x.label)}</span>` : ''}</div>`).join('') : '<div class="text-slate-400">Aucun traqueur</div>'}</div>
+                                    <div><div class="font-extrabold text-[#153b2e]">✅ Présents (${detail.wPres.length})</div>${detail.wPres.length ? detail.wPres.map(x => `<div class="flex justify-between gap-2 py-0.5 border-b border-dashed border-[#e5dec9]"><span class="font-bold">${E(x.nom)}</span><span class="text-slate-600">${x.ack ? '✍️ émargé' : ''}${x.actif ? '' : ' · sans poste'}</span></div>`).join('') : '<div class="text-slate-400">Aucun présent enregistré</div>'}</div>
+                                </div>` : ''}
                             <div class="p-2 rounded-xl bg-[#fffaf3] border border-[#e6cfb3] font-bold text-[#13251e]">
                                 🎯 Prélèvements : <b>${detail.totalKills}</b> (${detail.boars} sanglier(s) · ${detail.others} autre(s))
                             </div>
@@ -18586,7 +18593,14 @@ return {
                             photo: k.photo || ''
                         };
                     });
+                    const hById = id => (s.hunters || []).find(h => h && String(h.id) === String(id));
+                    const posteLbl = pid => { const pp = (s.postes || []).find(x => x && String(x.id) === String(pid)); return pp ? String(pp.numero || pp.nom || pid) : String(pid); };
+                    const wPostes = Object.keys(sessObj.as || {}).filter(pid => sessObj.as[pid]).map(pid => { const h = hById(sessObj.as[pid]); return { poste: posteLbl(pid), nom: h ? hn(h) : 'Chasseur supprimé' }; });
+                    const wTrackers = (Array.isArray(sessObj.trackers) ? sessObj.trackers : []).map(tr => { const h = tr.hunterId ? hById(tr.hunterId) : null; return { nom: h ? hn(h) : (tr.label || 'Traqueur'), label: tr.label || '' }; });
+                    const used = new Set(Object.values(sessObj.as || {}).filter(Boolean).map(String).concat((sessObj.trackers || []).map(tr => String(tr.hunterId))));
+                    const wPres = (s.hunters || []).filter(h => h && isHunterPresentForDate(h, dateIso, sn)).map(h => ({ nom: hn(h), ack: Boolean(sessObj.consignesAck && sessObj.consignesAck[String(h.id)]), actif: used.has(String(h.id)) }));
                     rows.push({
+                        wPostes, wTrackers, wPres,
                         dateIso,
                         dateFr: fd(dateIso),
                         session: sn,
