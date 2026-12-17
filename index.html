@@ -1064,7 +1064,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.238';
+        const APP_BUILD_VERSION = '2026.12.17.239';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -10970,28 +10970,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         <label>Identifiant verrouillé (votre compte uniquement)</label>
                         <input id="fp-login-locked" type="text" readonly class="in text-xs font-extrabold bg-[#f4f0e6] text-[#153b2e]" value="${E(initialLoginId)}">
                     </div>
-                    <div>
-                        <label>Recevoir le nouveau code par</label>
-                        <div class="grid grid-cols-2 gap-2 pt-0.5">
-                            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-[#f4f0e6] border border-[#d9d1c1] !m-0 !normal-case cursor-pointer">
-                                <input type="radio" name="fp-channel" value="sms" checked onchange="fpChan()">
-                                <span class="font-extrabold text-[#13251e]">📱 SMS</span>
-                            </label>
-                            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-[#f4f0e6] border border-[#d9d1c1] !m-0 !normal-case cursor-pointer">
-                                <input type="radio" name="fp-channel" value="email" onchange="fpChan()">
-                                <span class="font-extrabold text-[#13251e]">✉️ E-mail</span>
-                            </label>
-                        </div>
-                    </div>
-                    <div id="fp-phone-wrap">
-                        <label>Votre numéro de téléphone (celui enregistré par le chef)</label>
-                        <input id="fp-phone-verify" type="tel" class="in text-xs" placeholder="Ex. 06 12 34 56 78">
-                    </div>
-                    <div id="fp-email-wrap" style="display:none">
+                    <div id="fp-email-wrap">
                         <label>Votre adresse e-mail (celle enregistrée par le chef)</label>
-                        <input id="fp-email-verify" type="email" class="in text-xs" placeholder="prenom.nom@exemple.fr">
+                        <input id="fp-email-verify" type="email" required class="in text-xs" placeholder="prenom.nom@exemple.fr" autocomplete="email">
                     </div>
-                    <div class="text-[11px] text-slate-500 leading-snug">Le code est envoyé uniquement au numéro ou à l’adresse enregistrés pour ce compte. Il n’est jamais affiché ici.</div>
+                    <div class="text-[11px] text-slate-500 leading-snug">Le nouveau code est envoyé uniquement à l’adresse e-mail enregistrée pour ce compte (pensez à regarder les courriers indésirables). Il n’est jamais affiché ici. Pas d’adresse enregistrée ? Demandez au chef de battue.</div>
                     <div id="fp-err" class="text-xs font-extrabold text-[#b91c1c] min-h-[16px]"></div>
                     <button type="submit" class="btn btn-accent w-full py-2.5 text-xs">✨ Recevoir mon nouveau code</button>
                 </form>
@@ -11083,25 +11066,23 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         async function submitForgotPasswordReset(e) {
             e.preventDefault();
             const lockedId = ($('fp-login-locked')?.value || $('login-id')?.value || '').trim();
-            const phone = ($('fp-phone-verify')?.value || '').trim();
             const email = ($('fp-email-verify')?.value || '').trim();
-            const channel = document.querySelector('input[name="fp-channel"]:checked')?.value === 'email' ? 'email' : 'sms';
+            const channel = 'email';
             const errEl = $('fp-err'); if (errEl) errEl.textContent = '';
             const resLookup = resolveStrictAccountForLoginId(lockedId, activeRoleMode || 'hunter');
             if (!resLookup || !resLookup.account) { if (errEl) errEl.textContent = (resLookup && resLookup.error) || 'Identifiant introuvable.'; return; }
             const acc = resLookup.account;
-            if (channel === 'sms' && !phone) { if (errEl) errEl.textContent = 'Saisissez votre numéro de téléphone.'; return; }
             if (channel === 'email' && !email) { if (errEl) errEl.textContent = 'Saisissez votre adresse e-mail.'; return; }
             const btn = e.target && e.target.querySelector('button[type="submit"]'); if (btn) { btn.disabled = true; btn.textContent = 'Envoi en cours…'; }
             const back = () => { if (btn) { btn.disabled = false; btn.textContent = '✨ Recevoir mon nouveau code'; } };
             let r, j = {};
             try {
-                r = await fetch(V2.WORKER_URL + '/reset', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: String(acc.id), login: getHunterLoginId(acc) || lockedId, phone, email, channel }) });
+                r = await fetch(V2.WORKER_URL + '/reset', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: String(acc.id), login: getHunterLoginId(acc) || lockedId, email, channel }) });
                 j = await r.json().catch(() => ({}));
             } catch (err) { back(); if (errEl) errEl.textContent = 'Pas de réseau : réessayez dans un instant.'; return; }
             if (!r.ok || !j.ok) {
                 back();
-                const m = { 403: channel === 'email' ? 'Cette adresse e-mail ne correspond pas à ce compte.' : 'Ce numéro de téléphone ne correspond pas à ce compte.', 404: 'Compte introuvable sur le serveur. Demandez au chef de battue.', 422: channel === 'email' ? 'Aucune adresse e-mail enregistrée sur ce compte.' : 'Aucun numéro enregistré sur ce compte.', 429: j.wait ? 'Patientez ' + j.wait + ' s avant de redemander un code.' : 'Trop de demandes aujourd’hui. Demandez au chef de battue.', 502: 'L’envoi a échoué (votre ancien code reste valable). Réessayez plus tard.', 503: 'L’envoi de codes n’est pas encore activé. Demandez au chef de battue.' };
+                const m = { 403: 'Cette adresse e-mail ne correspond pas à ce compte.', 404: 'Compte introuvable sur le serveur. Demandez au chef de battue.', 422: 'Aucune adresse e-mail enregistrée sur ce compte : demandez au chef de battue de l’ajouter.', 429: j.wait ? 'Patientez ' + j.wait + ' s avant de redemander un code.' : 'Trop de demandes aujourd’hui. Demandez au chef de battue.', 502: 'L’envoi a échoué (votre ancien code reste valable). Réessayez plus tard.', 503: 'L’envoi de codes n’est pas encore activé. Demandez au chef de battue.' };
                 if (errEl) errEl.textContent = m[r.status] || 'Échec : réessayez plus tard.';
                 return;
             }
@@ -11109,12 +11090,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             $('mc').innerHTML = `
                 <div class="flex items-start justify-between gap-2 pb-2 border-b border-[#d9d1c1]">
                     <div><div class="text-[10px] font-extrabold uppercase tracking-wider text-[#153b2e]">Code envoyé</div>
-                    <h3 class="font-display font-extrabold text-base text-[#13251e]">✓ Vérifiez votre ${channel === 'email' ? 'boîte mail' : 'téléphone'}</h3></div>
+                    <h3 class="font-display font-extrabold text-base text-[#13251e]">✓ Vérifiez votre boîte mail</h3></div>
                     <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">✕</button>
                 </div>
                 <div class="space-y-2.5 pt-2 text-xs">
-                    <div class="sheet-alt space-y-1"><div>Un nouveau code vient d’être envoyé ${channel === 'email' ? 'à' : 'au'} <b>${E(j.dest || '')}</b>.</div>
-                    <div class="text-slate-600">Attendez quelques secondes qu’il arrive, puis saisissez-le sur l’écran de connexion avec votre identifiant.</div></div>
+                    <div class="sheet-alt space-y-1"><div>Un nouveau code vient d’être envoyé à <b>${E(j.dest || '')}</b>.</div>
+                    <div class="text-slate-600">Attendez quelques instants qu’il arrive (regardez aussi les courriers indésirables), puis saisissez-le sur l’écran de connexion avec votre identifiant.</div></div>
                     <button type="button" onclick="closeModal()" class="btn btn-accent w-full py-2.5 text-xs">Retour à la connexion</button>
                 </div>`;
         }
@@ -17262,7 +17243,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v238 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v239 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20195,7 +20176,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v238 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v239 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
