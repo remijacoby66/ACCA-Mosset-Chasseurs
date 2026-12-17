@@ -1064,7 +1064,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.232';
+        const APP_BUILD_VERSION = '2026.12.17.233';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -15291,6 +15291,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 bannerMsg = 'Présence mise à jour en brouillon (cliquez sur « 💾 Enregistrer » pour diffuser).';
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                try { if (typeof syncNow === 'function') syncNow(); } catch (e) {}
                 render();
             }
 
@@ -15316,6 +15317,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 bannerMsg = 'Absent noté en brouillon (cliquez sur « 💾 Enregistrer » pour diffuser).';
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                try { if (typeof syncNow === 'function') syncNow(); } catch (e) {}
                 render();
             }
 
@@ -15346,6 +15348,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 bannerMsg = 'Présences groupées mises à jour en brouillon (cliquez sur « 💾 Enregistrer » pour diffuser).';
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                try { if (typeof syncNow === 'function') syncNow(); } catch (e) {}
                 render();
             }
 
@@ -17207,7 +17210,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v232 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v233 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20140,7 +20143,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v232 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v233 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20340,27 +20343,46 @@ function syncNow() {
   const base = syBase, sent = syPick(s);
   if (JSON.stringify(base) === JSON.stringify(sent)) return Promise.resolve(true);
   syBusy = true;
-  return new Promise(ok => ok(fbRef.transaction(cur => {
-    const next = SY.merge(base, sent, syPick(syKeys(cur, syDec))) || {};
-    const out = { ...(cur || {}), updatedAt: Date.now() };
-    ALL_SHARED_FB_KEYS.forEach(k => { out[k] = next[k] === undefined ? null : syKeys(SY.unpack(next[k]), syEnc); });
-    // Firebase refuse un chemin de clés > 768 octets : on retire la branche fautive de l'envoi (jamais du téléphone) et on la note
-    window._syBad = null;
-    const clamp = (v, path) => {
-      if (!v || typeof v !== 'object') return v;
-      for (const key of Object.keys(v)) {
-        const p2 = path + '/' + key;
-        if (new TextEncoder().encode(p2).length > 600) { if (!window._syBad) window._syBad = p2.slice(0, 140) + '… (' + p2.length + ')'; delete v[key]; }
-        else clamp(v[key], p2);
-      }
-      return v;
-    };
-    ALL_SHARED_FB_KEYS.forEach(k => { if (out[k] && typeof out[k] === 'object') clamp(out[k], '/' + k); });
-    return out;
-  }, undefined, false))).then(res => {
-    const remote = syPick(syKeys(res.snapshot.val(), syDec));
+  // v233 : une transaction PAR rubrique modifiée (et plus une seule sur toute la base). Avant, le moindre changement
+  // d'un autre téléphone pendant le calcul faisait recommencer toute la base jusqu'à « maxretry ».
+  const changed = ALL_SHARED_FB_KEYS.filter(k => JSON.stringify(base ? base[k] : undefined) !== JSON.stringify(sent[k]));
+  window._syBad = null;
+  const clamp = (v, path) => {
+    if (!v || typeof v !== 'object') return v;
+    for (const key of Object.keys(v)) {
+      const p2 = path + '/' + key;
+      if (new TextEncoder().encode(p2).length > 600) { if (!window._syBad) window._syBad = p2.slice(0, 140) + '… (' + p2.length + ')'; delete v[key]; }
+      else clamp(v[key], p2);
+    }
+    return v;
+  };
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  const sendKey = async k => {
+    let last;
+    for (let i = 0; i < 4; i++) {
+      try {
+        const res = await fbRef.child(k).transaction(cur => {
+          const remoteK = SY.pack(syKeys(cur, syDec));
+          const next = SY.merge(base ? base[k] : undefined, sent[k], remoteK);
+          if (next === undefined) return null;
+          const out = syKeys(SY.unpack(next), syEnc);
+          return (out && typeof out === 'object') ? clamp(out, '/' + k) : out;
+        }, undefined, false);
+        return { k, remote: SY.pack(syKeys(res.snapshot.val(), syDec)) };
+      } catch (e) { last = e; if (!/maxretry/.test(String(e && e.message || e))) break; await pause(300 + Math.random() * 900); }
+    }
+    throw last;
+  };
+  return Promise.allSettled(changed.map(sendKey)).then(rs => {
+    const nb = { ...(base || {}) };
+    let fail = null;
+    rs.forEach((r, i) => { const k = changed[i]; if (r.status === 'fulfilled') { if (r.value.remote === undefined) delete nb[k]; else nb[k] = r.value.remote; } else fail = r.reason; });
+    const remote = nb;
     syApply(SY.merge(sent, syPick(s), remote) || {});
-    syKeep(remote); persistLocalStateNow(); syStatus('Synchronisé'); syRender();
+    syKeep(remote); persistLocalStateNow();
+    if (fail) { syStatus('Échec d’envoi : ' + String(fail && fail.message || fail).slice(0, 80)); syRender(); return false; }
+    try { fbRef.child('updatedAt').set(Date.now()); } catch (e) {}
+    syStatus('Synchronisé'); syRender();
     return true;
   }).catch(e => { console.error('Synchro', e); syStatus('Échec d’envoi : ' + String(e && e.message || e).slice(0, 80)); return false; })
     .finally(() => { syBusy = false; if (syAgain) { syAgain = false; syncNow(); } });
