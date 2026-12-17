@@ -1064,7 +1064,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.228';
+        const APP_BUILD_VERSION = '2026.12.17.229';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17186,10 +17186,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v228 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v229 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
-                                    <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
+                                    ${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
                                 </div>
                             </div>
                         </div>
@@ -20105,10 +20105,10 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v228 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v229 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
-                                <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
+                                ${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
                             </div>
                         </div>
                     ` : ''}
@@ -20780,6 +20780,62 @@ setInterval(() => {
   };
   ['login-id', 'login-pin'].forEach(i => { const el = document.getElementById(i); if (el) { el.addEventListener('input', () => setTimeout(tryAuto, 150)); el.addEventListener('change', () => setTimeout(tryAuto, 150)); } });
 })();
+// ===== v228 : verrouillage Face ID / Touch ID (par téléphone, à activer dans « Compte ») =====
+V2.lockKey = 'acca_faceid_lock_v1';
+V2.lockId = () => { try { return localStorage.getItem(V2.lockKey) || ''; } catch (e) { return ''; } };
+V2.lockSupported = () => Boolean(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+V2.b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+V2.unb64 = x => Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+V2.lockEnable = async () => {
+  if (!V2.lockSupported()) return alert('Ce téléphone ou ce navigateur ne permet pas Face ID ici (il faut ouvrir l’app depuis le lien https, de préférence via le raccourci).');
+  try {
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      rp: { name: 'ACCA Mosset', id: location.hostname },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'acca-mosset', displayName: 'ACCA Mosset' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+      timeout: 60000, attestation: 'none' } });
+    localStorage.setItem(V2.lockKey, V2.b64(cred.rawId));
+    V2.toast && V2.toast('Face ID activé sur ce téléphone');
+    renderAll();
+  } catch (e) { alert('Face ID non activé : ' + (e && e.name === 'NotAllowedError' ? 'refusé ou annulé.' : String(e && e.message || e).slice(0, 120))); }
+};
+V2.lockDisable = () => { try { localStorage.removeItem(V2.lockKey); } catch (e) {} V2.lockHide(); renderAll(); };
+V2.lockCard = () => {
+  const on = Boolean(V2.lockId());
+  return `<div class="sheet space-y-2"><div class="text-sm font-extrabold text-[#13251e]">🔒 Verrouillage Face ID</div>
+    <div class="text-xs text-slate-600 leading-snug">À chaque ouverture de l’app sur ce téléphone, Face ID (ou Touch ID / code du téléphone) est demandé. Réglage propre à ce téléphone.</div>
+    ${on ? `<div class="text-xs font-extrabold text-emerald-700">✓ Activé sur ce téléphone</div><button type="button" onclick="V2.lockDisable()" class="btn btn-soft w-full text-xs py-2.5">Désactiver</button>`
+         : `<button type="button" onclick="V2.lockEnable()" class="btn w-full text-xs py-2.5">Activer Face ID</button>`}</div>`;
+};
+V2.lockHide = () => { const e = document.getElementById('v2-lock'); if (e) e.remove(); };
+V2.lockUnlock = async () => {
+  const id = V2.lockId(); if (!id) return V2.lockHide();
+  const msg = document.getElementById('v2-lock-msg');
+  try {
+    await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: V2.unb64(id), transports: ['internal'] }], userVerification: 'required', timeout: 60000, rpId: location.hostname } });
+    V2.lockHide(); V2._lockAt = Date.now();
+  } catch (e) { if (msg) msg.textContent = 'Non reconnu. Réessayez.'; }
+};
+V2.lockShow = () => {
+  if (!V2.lockId() || document.getElementById('v2-lock')) return;
+  const d = document.createElement('div'); d.id = 'v2-lock';
+  d.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#153B2E;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-family:"Plus Jakarta Sans",system-ui,sans-serif';
+  d.innerHTML = '<div style="font-size:44px">🔒</div><div style="font-size:22px;font-weight:800">Carnet d’Or · ACCA Mosset</div><div style="font-size:15px;opacity:.85">Verrouillé</div>'
+    + '<button type="button" onclick="V2.lockUnlock()" style="min-height:58px;padding:0 28px;border-radius:16px;border:0;background:#C2410C;color:#fff;font-weight:800;font-size:17px">Déverrouiller avec Face ID</button>'
+    + '<div id="v2-lock-msg" style="font-size:14px;color:#fecaca;min-height:20px"></div>'
+    + '<button type="button" onclick="if(confirm(\'Se déconnecter et désactiver Face ID sur ce téléphone ?\')){V2.lockDisable();logoutHunter();}" style="background:none;border:0;color:#BFD8CC;text-decoration:underline;font-size:13px">Face ID indisponible ? Se déconnecter</button>';
+  document.body.appendChild(d);
+  setTimeout(() => V2.lockUnlock(), 250);
+};
+V2._hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') V2._hiddenAt = Date.now();
+  else if (V2.lockId() && V2._hiddenAt && Date.now() - V2._hiddenAt > 15000) V2.lockShow();
+});
+if (V2.lockId()) V2.lockShow();
+
 </script>
 <script>
 (function(){try{var d=document.createElement('div');d.id='sync-dot';d.title='Synchro';document.body.appendChild(d);
