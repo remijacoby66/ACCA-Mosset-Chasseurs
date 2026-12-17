@@ -703,6 +703,20 @@
 .hb-time{padding:8px 6px!important;text-align:center;font-weight:800;font-size:16px;background:#fff;min-width:0;width:100%}
 .hb-time::-webkit-calendar-picker-indicator{display:none}
 .hb-now{font-size:12px;padding:8px 10px;white-space:nowrap}
+#main-hdr{padding-top:8px!important;padding-bottom:8px!important}
+#main-hdr>div:first-child>div:first-child{width:62px!important;height:62px!important}
+#main-hdr #ttl{font-size:19px!important}
+#main-hdr>div:first-child>div:first-child img{width:100%!important;height:100%!important;max-width:none!important;object-fit:cover}
+.td-card{background:#fff;border:1px solid #e3dcc8;border-radius:18px;padding:12px;box-shadow:0 2px 10px rgba(19,37,30,.08);margin-bottom:10px}
+.td-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.td-ttl{font-weight:800;font-size:14px;color:#13251e}
+.td-pill{font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px}
+.td-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.td-tile{border:0;border-radius:14px;padding:8px 2px;text-align:center;background:#f4f0e6}
+.td-tile b{display:block;font-size:20px;line-height:1.1;font-weight:800;color:#13251e}
+.td-tile span{display:block;font-size:10px;font-weight:700;color:#57675f;margin-top:2px}
+.td-tile.ok{background:#dcfce7}.td-tile.ok b{color:#15803d}
+.td-tile.warn{background:#fef3c7}.td-tile.warn b{color:#b45309}
 #sync-dot{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);width:12px;height:12px;border-radius:50%;z-index:3000;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);background:#9ca3af}
 #sync-dot.ok{background:#16a34a}#sync-dot.wait{background:#f59e0b}#sync-dot.err{background:#dc2626}
 .pm-compact b{padding:3px 7px}
@@ -856,6 +870,7 @@
         <div class="flex flex-col items-end gap-1.5 shrink-0">
             <div class="flex items-center gap-1.5">
                 <button type="button" onclick="openTopAccount()" title="Mon compte" aria-label="Mon compte" class="top-ctrl !bg-white/20 hover:!bg-white/30 !px-2.5 !py-1.5 text-xs sm:text-sm leading-none rounded-xl">👤</button>
+                <button type="button" id="hdr-cmd" onclick="V2.openAppel()" title="Poste de commandement" aria-label="Poste de commandement" style="display:none" class="top-ctrl !bg-white/20 hover:!bg-white/30 !px-2.5 !py-1.5 text-xs sm:text-sm leading-none rounded-xl">🎖️</button>
                 <button type="button" id="notif-top-btn" onclick="openPersonalNotifModal()" class="top-ctrl relative !bg-amber-500/25 !border-amber-200/50 !px-2.5 !py-1.5 flex items-center gap-1 text-xs sm:text-sm rounded-xl" title="Notifications">
                     <span>🔔</span>
                     <span id="notif-badge-count" class="px-1.5 py-0.2 rounded-full bg-[#dc2626] text-white text-[10px] font-extrabold">0</span>
@@ -1003,7 +1018,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.225';
+        const APP_BUILD_VERSION = '2026.12.17.226';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17092,7 +17107,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v225 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v226 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -18771,8 +18786,36 @@ return {
                     </div>` : ''}
                 </div>
             `;
+            const todayCard = (() => {
+                if (!isChefNow) return '';
+                try {
+                    const o = (s.battues && s.battues[D] && s.battues[D].sessions && s.battues[D].sessions[SESS]) || {};
+                    const pres = (s.hunters || []).filter(h => isHunterPresentForDate(h, D, SESS));
+                    const ack = pres.filter(h => o.consignesAck && o.consignesAck[String(h.id)]).length;
+                    const zp = (s.postes || []).filter(pp => !o.zoneId || String(pp.zoneId) === String(o.zoneId));
+                    const zids = new Set(zp.map(pp => String(pp.id)));
+                    const pris = Object.entries(o.as || {}).filter(([pid, hid]) => hid && zids.has(String(pid))).length;
+                    const tot = zp.length;
+                    const tirs = (s.kills || []).filter(k => k.date === D && String(k.session) === String(SESS)).length;
+                    const z = (s.zones || []).find(zz => String(zz.id) === String(o.zoneId));
+                    const info = (typeof getHuntDayInfo === 'function') ? getHuntDayInfo(D) : null;
+                    const hunting = info ? Boolean(info.isHuntDay) : true;
+                    const cls = (a, b) => b > 0 && a >= b ? 'ok' : (a < b ? 'warn' : '');
+                    return `<div class="td-card">
+                        <div class="td-head"><div class="td-ttl">Aujourd’hui · ${E(sessLabel(SESS))}</div>
+                        <span class="td-pill" style="background:${hunting ? '#dcfce7' : '#f3f4f6'};color:${hunting ? '#15803d' : '#6b7280'}">${hunting ? 'Jour de chasse' : 'Pas de jour de chasse'}</span></div>
+                        <div class="text-[11px] font-bold text-[#57675f] mb-2">${z ? '📍 ' + E(z.name || z.nom || 'Zone') : 'Aucune zone choisie pour cette séance'}</div>
+                        <div class="td-grid">
+                            <button type="button" class="td-tile ${pres.length ? 'ok' : ''}" onclick="go('chef');ChiefConsole.setTab('equipe')"><b>${pres.length}</b><span>Présents</span></button>
+                            <button type="button" class="td-tile ${cls(ack, pres.length)}" onclick="go('chef');ChiefConsole.setTab('equipe')"><b>${ack}/${pres.length}</b><span>Émargés</span></button>
+                            <button type="button" class="td-tile ${tot ? cls(pris, tot) : ''}" onclick="go('carnet')"><b>${pris}/${tot}</b><span>Postes</span></button>
+                            <button type="button" class="td-tile" onclick="go('chef');ChiefConsole.setTab('gibier')"><b>${tirs}</b><span>Tirs</span></button>
+                        </div></div>`;
+                } catch (e) { return ''; }
+            })();
             $('v-accueil').innerHTML = isChefNow ? `
                 ${fieldStatusBanner}
+                ${todayCard}
                 <div class="sheet space-y-3" style="border-top:4px solid #153b2e">
                     <div class="rubrique-hdr">
                         <div class="min-w-0">
@@ -19001,8 +19044,9 @@ return {
                         const on = Boolean(pl && pl.on);
                         const done = (isMePresent ? 1 : 0) + (ack ? 1 : 0) + (on ? 1 : 0);
                         const col = done === 3 ? '#15803d' : '#b45309';
-                        const step = (ok, n, title, sub, btn) => `<div class="flex items-center gap-2 py-1.5 border-b border-[#eee] last:border-0">
-                            <span class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0" style="background:${ok ? '#15803d' : '#e5e7eb'};color:${ok ? '#fff' : '#6b7280'}">${ok ? '✓' : n}</span>
+                        const nextN = !isMePresent ? 1 : (!ack ? 2 : (!on ? 3 : 0));
+                        const step = (ok, n, title, sub, btn) => `<div class="flex items-center gap-2 py-1.5 border-b border-[#eee] last:border-0" style="${n === nextN ? 'background:#fffbeb;border-radius:12px;padding:8px 6px;box-shadow:inset 0 0 0 2px #f59e0b' : ''}">
+                            <span class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0" style="background:${ok ? '#15803d' : (n === nextN ? '#f59e0b' : '#e5e7eb')};color:${ok ? '#fff' : (n === nextN ? '#fff' : '#6b7280')}">${ok ? '✓' : n}</span>
                             <div class="min-w-0 flex-1"><div class="text-[13px] font-extrabold text-[#13251e] leading-tight">${title}</div><div class="text-[11px] text-slate-500 leading-tight">${sub}</div></div>${btn}</div>`;
                         return `<div class="sheet space-y-1" style="border-top:4px solid ${col}">
                             <div class="flex items-center justify-between gap-2"><div class="text-[10px] font-extrabold uppercase tracking-wider" style="color:${col}">✅ Avant la battue · ${fd(D)} (${E(sessLabel(SESS))})</div><span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold" style="background:${done === 3 ? '#dcfce7' : '#fef3c7'};color:${col}">${done}/3</span></div>
@@ -19976,7 +20020,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v225 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v226 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20624,13 +20668,13 @@ V2.shareBilan = async function () {
   try { if (navigator.share) { await navigator.share({ text: t }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(t); V2.toast('Bilan copié : collez-le dans WhatsApp'); } catch (e) { prompt('Copiez le bilan :', t); }
 };
-// bouton flottant « Appel » pour le chef
+// bouton « Commandement » du chef : dans l'en-tête (plus de bouton flottant qui masque le contenu)
 setInterval(() => {
-  let b = document.getElementById('v2-appel-btn'); const chief = (function () { try { return isChiefAuthenticated(); } catch (e) { return false; } })();
-  if (!chief) { if (b) b.remove(); return; }
-  if (b) b.style.display = (typeof tab !== 'undefined' && tab === 'territoire') ? 'none' : '';
-  if (!b) { b = document.createElement('button'); b.id = 'v2-appel-btn'; b.textContent = '🎖️ Commandement'; b.onclick = V2.openAppel; b.style.cssText = 'position:fixed;right:10px;bottom:92px;z-index:2800;background:#153b2e;color:#fff;font:800 12px "Plus Jakarta Sans",sans-serif;border-radius:99px;padding:11px 16px;box-shadow:0 6px 18px rgba(0,0,0,.35);border:2px solid #fff'; document.body.appendChild(b); }
-}, 2000);
+  const old = document.getElementById('v2-appel-btn'); if (old) old.remove();
+  const b = document.getElementById('hdr-cmd'); if (!b) return;
+  let chief = false; try { chief = isChiefAuthenticated(); } catch (e) {}
+  b.style.display = chief ? '' : 'none';
+}, 1500);
 
 </script>
 <script>
