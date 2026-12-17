@@ -998,7 +998,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.220';
+        const APP_BUILD_VERSION = '2026.12.17.221';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -8261,6 +8261,26 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                     }
                     window._availableServerBuild = serverBuild;
                     window._lastSyncStatus = `Nouvelle version dispo (${serverBuild.split('.').pop()})`;
+                    let already = '';
+                    try { already = sessionStorage.getItem('acca_reload_for') || ''; } catch (e) {}
+                    const ae = document.activeElement;
+                    const busy = (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) || window.chiefMapPickMode || window.mapToolListener || window._editingZoneContourId;
+                    if (already !== serverBuild && !busy) {
+                        try { sessionStorage.setItem('acca_reload_for', serverBuild); } catch (e) {}
+                        const u = new URL(window.location.href);
+                        u.searchParams.set('_v', serverBuild.split('.').pop());
+                        u.searchParams.delete('_chk');
+                        window.location.replace(u.toString());
+                        return true;
+                    }
+                    if (!document.getElementById('upd-banner')) {
+                        const bn = document.createElement('div');
+                        bn.id = 'upd-banner';
+                        bn.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#166534;color:#fff;padding:10px 12px;border-radius:12px;font:600 14px sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between';
+                        bn.innerHTML = '<span>Nouvelle version disponible</span><button style="background:#fff;color:#166534;border-radius:8px;padding:6px 10px;font-weight:700">Mettre à jour</button>';
+                        bn.querySelector('button').onclick = () => { try { sessionStorage.removeItem('acca_reload_for'); } catch (e) {} if (typeof triggerManualAppUpdate === 'function') triggerManualAppUpdate(); else location.reload(); };
+                        document.body.appendChild(bn);
+                    }
                     return false;
                 }
             } catch (e) {
@@ -8293,45 +8313,12 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
 
         function silentSyncAllFromServer(reason = 'resume') {
             if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve(false);
-            if (!fbRef || typeof fbRef.once !== 'function') return Promise.resolve(false);
-            try {
-                if (typeof flushOfflineQueueNow === 'function' && Array.isArray(window._offlineQueue) && window._offlineQueue.length > 0) {
-                    flushOfflineQueueNow(false);
-                }
-            } catch (e) {}
-            return fbRef.once('value').then(snap => {
-                const remote = snap.val();
-                if (remote && typeof remote === 'object') {
-                    if (!isMossetLabel(s.commune || MOSSET_COMMUNE_LABEL) && isMossetLabel(remote.commune || MOSSET_COMMUNE_LABEL)) {
-                        return false;
-                    }
-                    const isChiefNow = (typeof isChiefAuthenticated === 'function') ? isChiefAuthenticated() : false;
-                    const mergedFromServer = isChiefNow
-                        ? buildMergedStatePayload(s, remote)
-                        : buildMergedStatePayload(remote, s);
-                    s = {
-                        ...s,
-                        ...mergedFromServer,
-                        hunters: isChiefNow
-                            ? mergeHuntersLists(s.hunters, remote.hunters, s.deletedChiefAccounts || {}, s.deletedHunterIds || {})
-                            : mergeHuntersLists(remote.hunters, s.hunters, s.deletedChiefAccounts || {}, s.deletedHunterIds || {}),
-                        battues: isChiefNow
-                            ? mergeBattuesObjects(s.battues, remote.battues, s.deletedBattues || {}, s.deletedBattueSessions || {})
-                            : mergeBattuesObjects(remote.battues, s.battues, s.deletedBattues || {}, s.deletedBattueSessions || {})
-                    };
-                    persistLocalStateNow();
-                    if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
-                    applyVisualPreferences();
-                    renderLoginSelect();
-                    syncMapLayers();
-                    renderAll();
-                    if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render && tab === 'chef') {
-                        ChiefConsole.render();
-                    }
-                    window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
-                    return true;
-                }
-                return false;
+            try { if (typeof syncNow === 'function') syncNow(); } catch (e) {}
+            if (typeof V2 === 'undefined' || !V2.fetchRemote) return Promise.resolve(false);
+            return V2.fetchRemote().then(ok => {
+                try { if (ok && typeof syRender === 'function') syRender(); } catch (e) {}
+                if (ok) window._lastSyncStatus = `Synchronisé (${new Date().toTimeString().slice(0, 5)})`;
+                return !!ok;
             }).catch(() => false);
         }
 
@@ -9981,24 +9968,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
         if (typeof window !== 'undefined') {
             const flushPendingSyncOnLeave = () => {
-                if (_localSaveTimer) {
-                    clearTimeout(_localSaveTimer);
-                    _localSaveTimer = null;
-                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
-                }
-                if (_fbSyncTimer) {
-                    clearTimeout(_fbSyncTimer);
-                    _fbSyncTimer = null;
-                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
-                    try {
-                        fbRef.transaction(remoteCurrent => {
-                            if (!remoteCurrent || typeof remoteCurrent !== 'object') return s;
-                            const merged = buildMergedStatePayload(s, remoteCurrent);
-                            merged.updatedAt = Date.now();
-                            return merged;
-                        });
-                    } catch (e) {}
-                }
+                try { if (typeof persistLocalStateNow === 'function') persistLocalStateNow(); } catch (e) {}
+                try { if (typeof syncNow === 'function') syncNow(); } catch (e) {}
             };
             window.addEventListener('pagehide', () => {
             if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
@@ -17115,7 +17086,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v220 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v221 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19999,7 +19970,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v220 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v221 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
