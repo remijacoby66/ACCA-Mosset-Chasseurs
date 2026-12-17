@@ -998,7 +998,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.221';
+        const APP_BUILD_VERSION = '2026.12.17.222';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -11999,7 +11999,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const isAssignedTracker = Boolean(sess && Array.isArray(sess.trackers) && sess.trackers.some(t => String(t && t.hunterId) === hid));
             if (isAssignedPost || isAssignedTracker) return true;
             const todayIso = toIsoLocal(new Date());
-            if (targetDate === todayIso) return Boolean(h.present);
+            // v222 : l'ancien drapeau global h.present (resté à vrai pour tout le monde) ne compte plus ;
+            // une présence = choix explicite du chasseur/chef, émargement ou poste attribué.
             return false;
         }
 
@@ -17086,7 +17087,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v221 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v222 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19970,7 +19971,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v221 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v222 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
