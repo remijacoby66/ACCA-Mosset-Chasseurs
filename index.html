@@ -1078,7 +1078,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.244';
+        const APP_BUILD_VERSION = '2026.12.17.245';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17279,7 +17279,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v244 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v245 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -18051,15 +18051,27 @@ return {
 
         let hunterPreviewMap = null;
         let hunterPreviewLayer = null;
+        let hunterPreviewSig = '';
         function renderHunterZonePreview(sd, zObj, myPost) {
-            const container = $('hunter-zone-preview');
+            let container = $('hunter-zone-preview');
             if (!container || typeof L === 'undefined') return;
-            container.style.pointerEvents = 'auto';
+            // v244 : l'écran est redessiné à chaque synchro ; on REMET la carte déjà chargée dans le nouveau cadre
+            // (au lieu de la détruire et la recréer, ce qui faisait « sauter » la carte et perdre le zoom du chasseur)
             if (hunterPreviewMap && hunterPreviewMap.getContainer() !== container) {
-                try { hunterPreviewMap.remove(); } catch (e) {}
-                hunterPreviewMap = null;
-                hunterPreviewLayer = null;
+                const oldEl = hunterPreviewMap.getContainer();
+                if (oldEl && oldEl.isConnected === false) {
+                    oldEl.id = 'hunter-zone-preview';
+                    String(container.className || '').split(/\s+/).forEach(c => { if (c) oldEl.classList.add(c); });
+                    container.replaceWith(oldEl);
+                    container = oldEl;
+                } else {
+                    try { hunterPreviewMap.remove(); } catch (e) {}
+                    hunterPreviewMap = null;
+                    hunterPreviewLayer = null;
+                    hunterPreviewSig = '';
+                }
             }
+            container.style.pointerEvents = 'auto';
             if (!hunterPreviewMap) {
                 hunterPreviewMap = L.map(container, {
                     zoomControl: false,
@@ -18169,8 +18181,13 @@ return {
                 bounds.push([Number(myPost.lat), Number(myPost.lng)]);
             }
 
+            // on ne recadre que si la zone ou mon poste ont changé : sinon la carte reste exactement où le chasseur l'a mise
+            const viewSig = [targetZone && targetZone.id, myPost && myPost.id, hasActiveZone].join('|');
+            if (hunterPreviewSig === viewSig) { try { hunterPreviewMap.invalidateSize(false); } catch (e) {} return; }
+            hunterPreviewSig = viewSig;
             const fitPreview = () => {
                 if (!hunterPreviewMap || hunterPreviewMap.getContainer() !== container) return;
+                if (container.clientWidth < 20 || container.clientHeight < 20) { hunterPreviewSig = ''; return; } // cadre masqué : on recadrera à la prochaine fois
                 hunterPreviewMap.invalidateSize(true);
                 if (myPost && Number.isFinite(Number(myPost.lat)) && Number.isFinite(Number(myPost.lng)) && hasActiveZone) {
                     hunterPreviewMap.fitBounds(bounds, { padding: [22, 22], maxZoom: 15 });
@@ -18511,6 +18528,25 @@ return {
 
 
 
+        // v245 : un tireur = UNE ligne, ses prises défilent dans un bandeau (au lieu d'une ligne par animal)
+        function killStripHtml(groups) {
+            return groups.map(g => `
+                <div class="px-3 py-2 rounded-2xl bg-[#f9f6ef] border border-[#e5dec9]">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="font-extrabold text-[#13251e] text-sm leading-snug break-words min-w-0">${E(g.name)}</div>
+                        <span class="shrink-0 px-2 py-0.5 rounded-full bg-[#153b2e] text-white text-[11px] font-extrabold">${g.items.length}</span>
+                    </div>
+                    <div class="flex gap-1.5 overflow-x-auto pt-1.5 pb-0.5" style="-webkit-overflow-scrolling:touch">
+                        ${g.items.map(x => `<span class="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full bg-white border border-[#e6cfb3] text-[12px] font-bold text-[#9a470e]">${E(x)}</span>`).join('')}
+                    </div>
+                </div>`).join('');
+        }
+        function groupKillsBy(list, nameOf, labelOf) {
+            const m = new Map();
+            list.forEach(k => { const n = nameOf(k) || 'Tireur non précisé'; if (!m.has(n)) m.set(n, { name: n, items: [] }); m.get(n).items.push(labelOf(k)); });
+            return [...m.values()];
+        }
+
         function renderInteractiveBattueHistoryCard(backToMode = 'overview') {
             const histRows = getHunterBattueHistoryRows();
             const byDate = {};
@@ -18590,15 +18626,7 @@ return {
                             ${detail.horaires ? `<div class="text-[11px] text-slate-600"><b>⏰ Horaires :</b> ${E(detail.horaires)}</div>` : ''}
                             ${Array.isArray(detail.killsDetails) && detail.killsDetails.length ? `
                                 <div class="pt-1 border-t border-dashed border-[#d9d1c1] space-y-1">
-                                    ${detail.killsDetails.map(kd => `
-                                        <div class="px-3 py-2 rounded-2xl bg-[#f9f6ef] border border-[#e5dec9] flex items-center gap-3">
-                                            ${kd.photo ? `<img src="${E(kd.photo)}" onclick="openLb(this.src)" class="w-12 h-12 object-cover rounded-xl border border-[#d9d1c1] shrink-0 cursor-pointer" alt="Photo">` : ''}
-                                            <div class="min-w-0 flex-1">
-                                                <div class="font-extrabold text-[#13251e] text-sm leading-snug break-words">${E(kd.shooter)}</div>
-                                                <div class="font-bold text-[#9a470e] text-[13px] leading-snug">${E(kd.spLabel)}${E(kd.codeTxt)}${E(kd.bagueTxt)}${E(kd.poidsTxt)}${E(kd.posteTxt)}</div>
-                                            </div>
-                                        </div>
-                                    `).join('')}
+                                    ${killStripHtml(groupKillsBy(detail.killsDetails, kd => kd.shooter, kd => String(kd.spLabel || '') + String(kd.poidsTxt || '').replace(/^\s*·\s*/, ' · ') + String(kd.posteTxt || '')))}
                                 </div>
                             ` : '<div class="text-[11px] text-slate-500">Aucun prélèvement sur cette séance.</div>'}
                         </div>
@@ -19737,15 +19765,7 @@ return {
 
                         <div class="sheet-alt space-y-1 text-xs">
                             <div class="font-extrabold text-[#153b2e]">🦌 Prélèvements (${b.kills.length})</div>
-                            ${b.kills.length ? b.kills.map(k => `
-                                <div class="flex items-center justify-between gap-2 py-0.5 border-t border-[#d9d1c1] first:border-t-0">
-                                    <div class="min-w-0">
-                                        <b>${E(k.sp || 'Gibier')}</b>${k.sp === 'Sanglier' ? ' <span class="text-slate-500">(sans bague)</span>' : ` <span class="text-slate-600">(${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})</span>`}${k.w ? ` · <b>${E(k.w)} kg</b>` : ''}
-                                        <div class="text-[11px] text-slate-600 truncate">${k.tireur ? E(k.tireur) : 'Tireur non précisé'}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
-                                    </div>
-                                    ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-9 h-9 object-cover rounded-lg shrink-0 cursor-pointer">` : ''}
-                                </div>
-                            `).join('') : '<div class="text-slate-400">Aucun prélèvement enregistré sur cette journée.</div>'}
+                            ${b.kills.length ? killStripHtml(groupKillsBy(b.kills, k => k.tireur, k => String(k.sp || 'Gibier') + (k.w ? ' · ' + k.w + ' kg' : '') + (k.poste ? ' · ' + k.poste : ''))) : '<div class="text-slate-400">Aucun prélèvement enregistré sur cette journée.</div>'}
                         </div>
 
                         <div class="space-y-1">
@@ -20207,7 +20227,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v244 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v245 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
