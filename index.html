@@ -1099,7 +1099,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.254';
+        const APP_BUILD_VERSION = '2026.12.17.255';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17308,7 +17308,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v254 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v255 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20253,7 +20253,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v254 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v255 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -21008,9 +21008,13 @@ V2.e3dom = () => {
   const z = E3.m.getZoom(), bnd = E3.m.getBounds(), pad = 0.15;
   const w = bnd.getWest() - (bnd.getEast() - bnd.getWest()) * pad, e = bnd.getEast() + (bnd.getEast() - bnd.getWest()) * pad, so = bnd.getSouth() - (bnd.getNorth() - bnd.getSouth()) * pad, n = bnd.getNorth() + (bnd.getNorth() - bnd.getSouth()) * pad;
   const want = new Map();
+  // v255 : les noms restent affichés (en plus petit) dès qu'il n'y a pas trop de repères à l'écran
+  const nView = E3.mk.filter(x => x.ll.lng >= w && x.ll.lng <= e && x.ll.lat >= so && x.ll.lat <= n).length;
+  const zMin = nView <= 40 ? 12 : (nView <= 90 ? 13.3 : 14.3);
+  const sc = z < 13.5 ? 0.62 : z < 14.5 ? 0.78 : z < 15.5 ? 0.9 : 1;
   E3.mk.forEach(x => {
     const inView = x.ll.lng >= w && x.ll.lng <= e && x.ll.lat >= so && x.ll.lat <= n;
-    if (!(x.drag || (inView && (!x.dot || z >= 14.3)))) return;
+    if (!(x.drag || (inView && (!x.dot || z >= zMin)))) return;
     want.set(x.ll.lat + ',' + x.ll.lng + (x.drag ? 'D' : '') + '|' + x.html, x);
   });
   const have = E3.dom || (E3.dom = new Map());
@@ -21018,7 +21022,8 @@ V2.e3dom = () => {
   want.forEach((x, k) => {
     if (have.has(k)) { have.get(k)._x = x; return; }
     const el = document.createElement('div'); el.style.cssText = 'width:' + x.w + 'px;height:' + x.h + 'px;cursor:pointer';
-    if (x.img) { const im = document.createElement('img'); im.src = x.img; el.appendChild(im); } else el.innerHTML = x.html;
+    const inner = document.createElement('div'); inner.className = 'e3sc'; inner.style.cssText = 'transform-origin:0 0'; el.appendChild(inner);
+    if (x.img) { const im = document.createElement('img'); im.src = x.img; inner.appendChild(im); } else inner.innerHTML = x.html;
     const off = x.an ? [x.w / 2 - x.an[0], x.h / 2 - x.an[1]] : [0, 0];
     const mm = new maplibregl.Marker({ element: el, offset: off, draggable: !!x.drag }).setLngLat([x.ll.lng, x.ll.lat]);
     mm._x = x;
@@ -21034,6 +21039,7 @@ V2.e3dom = () => {
     }
     mm.addTo(E3.m); have.set(k, mm);
   });
+  have.forEach(mm => { const i = mm.getElement().firstChild; if (i && i.style) i.style.transform = sc === 1 ? '' : 'scale(' + sc + ')'; });
 };
 V2.e3style = () => ({ version: 8, sources: {
   ortho: { type: 'raster', tiles: [IGN_ORTHO_URL], tileSize: 256, maxzoom: 18, attribution: '© IGN' },
