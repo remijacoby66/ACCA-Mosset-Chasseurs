@@ -698,6 +698,11 @@
 .mt-btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:12px;color:#fff;font:800 10.5px/1.1 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-align:center}
 .mt-btn span{font-size:18px;line-height:1}
 .mt-btn:active{transform:scale(.96)}
+.hb-row{display:grid;grid-template-columns:1fr 112px auto;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:#f9f6ef;border:1px solid #e5dec9}
+.hb-lbl{font-weight:800;font-size:13px;color:#13251e;text-transform:none;letter-spacing:0}
+.hb-time{padding:8px 6px!important;text-align:center;font-weight:800;font-size:16px;background:#fff;min-width:0;width:100%}
+.hb-time::-webkit-calendar-picker-indicator{display:none}
+.hb-now{font-size:12px;padding:8px 10px;white-space:nowrap}
 #sync-dot{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);width:12px;height:12px;border-radius:50%;z-index:3000;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);background:#9ca3af}
 #sync-dot.ok{background:#16a34a}#sync-dot.wait{background:#f59e0b}#sync-dot.err{background:#dc2626}
 .pm-compact b{padding:3px 7px}
@@ -998,7 +1003,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.224';
+        const APP_BUILD_VERSION = '2026.12.17.225';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -15854,13 +15859,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                             </div>`, '#235946');
 
                         const timeBox = (id, lbl, field, val) => `
-                            <div class="p-2 rounded-xl bg-[#f9f6ef] border border-[#e5dec9] space-y-1">
-                                <label class="!mt-0 !mb-0">${lbl}</label>
-                                <input id="${id}" type="time" class="in !py-1.5 text-sm font-bold bg-white" value="${E(val || '')}" oninput="ChiefConsole.draftCarnetField('${field}', this.value)" onchange="ChiefConsole.draftCarnetField('${field}', this.value)">
-                                <button type="button" onclick="ChiefConsole.setCarnetTimeNow('${id}','${field}')" class="btn btn-soft w-full text-[11px] py-1">⏱ Maintenant</button>
+                            <div class="hb-row">
+                                <label class="!mt-0 !mb-0 hb-lbl">${lbl}</label>
+                                <input id="${id}" type="time" class="in hb-time" value="${E(val || '')}" oninput="ChiefConsole.draftCarnetField('${field}', this.value)" onchange="ChiefConsole.draftCarnetField('${field}', this.value)">
+                                <button type="button" onclick="ChiefConsole.setCarnetTimeNow('${id}','${field}')" class="btn btn-soft hb-now">Maintenant</button>
                             </div>`;
                         const heures = sectionCard('cv-heures', 3, 'Horaires', 'Début, fin de traque et clôture', `
-                            <div class="grid grid-cols-3 gap-2">
+                            <div class="space-y-2">
                                 ${timeBox('c-hdeb', 'Début traque', 'heureDebutTraque', obj.heureDebutTraque)}
                                 ${timeBox('c-hfin', 'Fin traque', 'heureFinTraque', obj.heureFinTraque)}
                                 ${timeBox('c-hclot', 'Clôture', 'heureCloture', obj.heureCloture)}
@@ -17087,7 +17092,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v224 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v225 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19971,7 +19976,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v224 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v225 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
