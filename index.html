@@ -603,6 +603,9 @@
             box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.25);
         }
 
+        /* v254 : réactivité au toucher */
+        html, body { touch-action: manipulation; }
+        button, a, select, label, summary, [onclick] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
         /* v250 : barre de navigation redessinée */
         .nvb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:19px;padding:9px 2px 7px;color:#6b7a72;transition:transform .18s,background .18s,box-shadow .18s,color .18s;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
         .nvb svg{width:24px;height:24px;display:block;overflow:visible}
@@ -1096,7 +1099,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.253';
+        const APP_BUILD_VERSION = '2026.12.17.254';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -16054,7 +16057,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                             </div>`;
 
                         const lieu = sectionCard('cv-lieu', 1, 'Lieu de la battue', 'Zone et lieu-dit', `
-                            ${(s.zones || []).length ? `<div class="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+                            ${(s.zones || []).length ? `<div class="flex flex-wrap gap-2 pb-1">
                                 ${(s.zones || []).map(z => {
                                     const isSel = String(z.id).trim() === String(obj.zoneId || '').trim();
                                     return `<button type="button" onclick="ChiefConsole.setZone('${E(z.id)}')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer border-2 flex items-center gap-1.5 ${isSel ? 'bg-emerald-50 border-[#15803d] text-[#153b2e]' : 'bg-white border-[#d9d1c1] text-[#13251e]'}"><span class="w-2.5 h-2.5 rounded-full" style="background:${E(z.col || '#16a34a')}"></span>${E(z.nom)}${isSel ? ' ✓' : ''}</button>`;
@@ -17305,7 +17308,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v253 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v254 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -18027,12 +18030,13 @@ return {
             navEl.className = 'grid grid-cols-7 gap-1 mx-1 sm:mx-2.5 mb-2.5 mt-1.5 p-2 rounded-[28px] bg-white shrink-0 border-2 border-[#d9d1c1]';
             navEl.style.minHeight = '66px';
             navEl.style.boxShadow = '0 8px 24px rgba(19, 37, 30, 0.14)';
-            navEl.innerHTML = chefBottomTabs.map(([k, ico, lbl, isHomeHighlight]) => {
+            const _navHtml = chefBottomTabs.map(([k, ico, lbl, isHomeHighlight]) => {
                 const on = (mappedActive === k);
                 const cls = isHomeHighlight ? ('home ' + (on ? 'map-tab-center is-active-map' : 'map-tab-center')) : ((k === 'carnet' ? 'carnet ' : '') + (on ? 'on' : ''));
                 const actionExpr = k === 'accueil' ? "go('accueil')" : (k === 'carnet' ? "ChiefConsole.setTab('carnet');go('carnet')" : (k === 'territoire' ? "go('territoire')" : `ChiefConsole.setTab('${k}')`));
                 return `<button type="button" onclick="${actionExpr}" title="${E(lbl)}" class="nvb ${cls}">${navSvg(ico)}<span class="nav-lbl">${E(lbl === 'Zones/Postes' ? 'Zones' : lbl)}</span></button>`;
             }).join('');
+            if (navEl.__h !== _navHtml) { navEl.innerHTML = _navHtml; navEl.__h = _navHtml; }
         }
               
 
@@ -20249,7 +20253,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v253 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v254 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20269,9 +20273,10 @@ return {
             }
             const mapTopLeftSlot = $('map-top-left-slot');
             if (mapTopLeftSlot) {
-                mapTopLeftSlot.innerHTML = isChiefAuthenticated()
+                const _slotHtml = isChiefAuthenticated()
                     ? `<button type="button" id="btn-map-tools-toggle" onclick="toggleMapToolsBar()" class="btn !py-2 !px-3 !text-xs shadow-md">🛠️ Outils carte</button>${(typeof V2 !== 'undefined' && V2.liveChiefBtn) ? V2.liveChiefBtn() : ''}<button type="button" id="btn-3d" onclick="V2.e3toggle()" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap">${(typeof V2 !== 'undefined' && V2.e3 && V2.e3.on) ? '🗺️ 2D' : '🏔️ 3D'}</button>`
                     : `<span class="px-3 py-1.5 rounded-xl bg-[#0f2e24]/90 text-white text-xs font-extrabold shadow-md">🗺️ Carte</span><button type="button" id="btn-3d" onclick="V2.e3toggle()" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap">${(typeof V2 !== 'undefined' && V2.e3 && V2.e3.on) ? '🗺️ 2D' : '🏔️ 3D'}</button>`;
+                if (mapTopLeftSlot.__h !== _slotHtml) { mapTopLeftSlot.innerHTML = _slotHtml; mapTopLeftSlot.__h = _slotHtml; }
             }
             if (tab === 'chef') {
                 updateChefBottomNav();
@@ -20432,8 +20437,12 @@ function syApply(state) {
   });
 }
 let syDirty = false;
+window._lastTouch = 0;
+['touchstart', 'touchmove', 'touchend', 'pointerdown', 'wheel'].forEach(ev => document.addEventListener(ev, () => { window._lastTouch = Date.now(); }, { capture: true, passive: true }));
+document.addEventListener('scroll', () => { window._lastTouch = Date.now(); }, { capture: true, passive: true });
 function syRender() {
   const a = document.activeElement;
+  if (Date.now() - (window._lastTouch || 0) < 900) { syDirty = true; return; }
   syDirty = Boolean((a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || !$('modal').classList.contains('hidden') || chiefMapPickMode || mapToolListener || window._editingZoneContourId);
   if (syDirty) return;
   renderLoginSelect(); syncMapLayers(); renderAll();
@@ -20524,6 +20533,8 @@ SY_DB.then(d => new Promise(res => { if (!d) return res(); const q = d.transacti
   if (saved) syBase = JSON.parse(saved);
   fbRef.on('value', snap => {
     const val = syKeys(snap.val(), syDec), remote = syPick(val);
+    // v254 : si le serveur n'a rien changé d'utile (simple horodatage, abonnement push…), on ne redessine pas l'écran
+    try { const sg = JSON.stringify(remote); if (syReady && sg === window._sySig) { window._syRecv = Date.now(); return; } window._sySig = sg; } catch (e) {}
     // premier lancement : le serveur fait foi ; s'il est vide, on l'alimente
     const base = syBase || (val ? syPick(s) : {});
     syApply(SY.merge(base, syPick(s), remote) || {});
@@ -21075,6 +21086,7 @@ V2.e3layer = () => { const E3 = V2.e3; if (!E3.m) return; const sel = document.g
 V2.e3btn = () => { const b = document.getElementById('btn-3d'); if (b) b.textContent = V2.e3.on ? '🗺️ 2D' : '🏔️ 3D'; };
 (() => { const o = syncMapLayers; syncMapLayers = function () { const r = o.apply(this, arguments); try { setTimeout(() => V2.e3draw(false), 40); } catch (e) {} return r; }; })();
 V2.e3toggle = () => { try { localStorage.setItem('acca_map3d_v1', V2.e3.on ? '0' : '1'); } catch (e) {} if (V2.e3.on) V2.e3off(); else { V2.e3.fail = false; V2.e3on().then(() => { if (!V2.e3.on) V2.toast('3D indisponible (réseau ou téléphone)'); }); } };
+setTimeout(() => { try { if (V2.e3pref() && V2.e3webgl() && navigator.onLine !== false) V2.loadML().catch(() => {}); } catch (e) {} }, 6000);
 setInterval(() => {
   try {
     const E3 = V2.e3, want = V2.e3pref() && V2.e3visible();
