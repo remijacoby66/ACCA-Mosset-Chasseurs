@@ -683,7 +683,7 @@
 .btn{min-height:40px}
 .in{min-height:42px}
 .nav-lbl{display:block;font:800 9.5px/1 'Plus Jakarta Sans',sans-serif;margin-top:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.01em}
-#sub-info{white-space:normal!important;line-height:1.2;overflow:visible!important;text-overflow:clip!important}
+#sub-info{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal!important;line-height:1.2;overflow:hidden!important;font-size:11px!important}
 #main-hdr{padding-top:10px!important;padding-bottom:10px!important}
 /* carnet : une seule couleur d'accent (vert forêt) au lieu d'un arc-en-ciel */
 #v-chef section[id^="cv-"] .text-sm{font-size:13px}
@@ -998,7 +998,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.217';
+        const APP_BUILD_VERSION = '2026.12.17.219';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -16211,8 +16211,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                             : (isMissing ? '!border-2 !border-[#dc2626] !bg-[#fff5f5]' : '');
 
                         return `<div class="sheet-alt space-y-2 text-xs ${cardToneClass}">
-                            <div class="flex items-start justify-between gap-2">
-                                <div role="button" tabindex="0" onclick="ChiefConsole.toggleEditTeamHunter('${E(h.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ChiefConsole.toggleEditTeamHunter('${E(h.id)}')}" class="min-w-0 flex-1 cursor-pointer select-none">
+                            <div class="space-y-1.5">
+                                <div role="button" tabindex="0" onclick="ChiefConsole.toggleEditTeamHunter('${E(h.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ChiefConsole.toggleEditTeamHunter('${E(h.id)}')}" class="min-w-0 cursor-pointer select-none">
                                     <div class="flex items-center gap-1.5 flex-wrap">
                                         <span class="font-extrabold ${isGuestCard ? 'text-[#7c2d12]' : (isMissing ? 'text-[#991b1b]' : 'text-[#13251e]')}">${E(hn(h))}</span>
                                         ${isGuestCard ? '<span class="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">🎟️ Invité</span>' : ''}
@@ -16224,11 +16224,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                         ID : <b>${E(getHunterLoginId(h) || '—')}</b> · Permis : <b>${E(pInfo.numero || (pInfo.photo ? 'Photo jointe' : 'Manquant'))}</b> · Tél : <b>${E(h.telephone || 'Manquant')}</b>${ack ? ` · <b class="text-[#153b2e]">Émargé ${E(ack.at)}</b>` : ''}
                                     </div>
                                 </div>
-                                <div class="flex gap-1 shrink-0 flex-wrap justify-end">
-                                    <button type="button" onclick="openPermitScannerModal('${E(h.id)}')" class="btn btn-soft text-[11px] py-1 px-2">📷 Scan permis</button>
-                                    <button type="button" data-pres-btn="${E(h.id)}" onclick="ChiefConsole.togglePresence('${E(h.id)}')" class="btn ${pres ? '' : 'btn-soft'} text-[11px] py-1 px-2">${pres ? '✓ Présent' : 'Absent'}</button>
-                                    <button type="button" onclick="sendHunterCodeBySms('${E(h.id)}')" class="btn btn-accent text-[11px] py-1 px-2">SMS</button>
-                                    <button type="button" onclick="ChiefConsole.delHunter('${E(h.id)}')" class="btn btn-danger text-[11px] py-1 px-1.5">✕</button>
+                                <div class="flex gap-1.5">
+                                    <button type="button" onclick="openPermitScannerModal('${E(h.id)}')" class="btn btn-soft text-[11px] py-1.5 px-2 flex-1">📷 Permis</button>
+                                    <button type="button" data-pres-btn="${E(h.id)}" onclick="ChiefConsole.togglePresence('${E(h.id)}')" class="btn ${pres ? '' : 'btn-soft'} text-[11px] py-1.5 px-2 flex-1">${pres ? '✓ Présent' : 'Absent'}</button>
+                                    <button type="button" onclick="sendHunterCodeBySms('${E(h.id)}')" class="btn btn-accent text-[11px] py-1.5 px-2 flex-1">SMS</button>
+                                    <button type="button" onclick="ChiefConsole.delHunter('${E(h.id)}')" class="btn btn-danger text-[11px] py-1.5 px-3">✕</button>
                                 </div>
                             </div>
 
@@ -16841,6 +16841,55 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 </div>
                             </details>
 
+<details class="sheet" ${regSec === 'donnees' ? 'open' : ''} style="border-top:4px solid #153b2e">
+                                <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
+                                    <span>☁️ Données, Exports Essentiels &amp; Sauvegarde</span>
+                                    
+                                </summary>
+                                <div class="pt-3 space-y-3">
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <button type="button" onclick="forceSyncFromServer()" class="btn text-xs py-2">🔄 Forcer la synchro</button>
+                                        <button type="button" onclick="resetHunterPrefs()" class="btn btn-soft text-xs py-2">Réinitialiser réglages</button>
+                                        <button type="button" onclick="exportHunterJsonBackup()" class="btn btn-soft text-xs py-2 text-center">📤 Exporter sauvegarde</button>
+                                        <label class="btn btn-soft text-xs py-2 text-center cursor-pointer !m-0 !normal-case">📥 Importer sauvegarde JSON<input type="file" accept=".json,application/json" class="hidden" onchange="importAdminJsonBackup(this)"></label>
+                                    </div>
+
+                                    <details class="sheet-alt space-y-2">
+                                        <summary class="text-[11px] font-extrabold uppercase tracking-wider text-[#b85d19] cursor-pointer list-none">Exports avancés (CSV, GeoJSON, Cartes &amp; Fiches)</summary>
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+                                            <button type="button" onclick="exportStatsByCategoryFile()" class="btn btn-soft text-xs py-2 px-2.5 text-center">
+                                                📊 Stats par catégorie (.csv)
+                                            </button>
+                                            <button type="button" onclick="exportStatsCombinedFile()" class="btn btn-soft text-xs py-2 px-2.5 text-center">
+                                                🐗 Stats total confondu (.csv)
+                                            </button>
+                                            <button type="button" onclick="exportEssentialChiefDataFile('stats')" class="btn btn-soft text-xs py-2 px-2.5 text-center">
+                                                🎯 Détail des prélèvements (.csv)
+                                            </button>
+                                            <button type="button" onclick="exportEssentialChiefDataFile('equipe')" class="btn btn-soft text-xs py-2 px-2.5 text-center">
+                                                👥 Équipe &amp; chasseurs (.csv)
+                                            </button>
+                                            <button type="button" onclick="exportEssentialChiefDataFile('territoire')" class="btn btn-soft text-xs py-2 px-2.5 text-center">
+                                                🗺️ Zones &amp; postes (.geojson)
+                                            </button>
+                                            <button type="button" onclick="exportSatelliteZonesMapHtml()" class="btn btn-soft text-xs py-2 px-2.5 text-center">
+                                                🛰️ Carte satellite zones &amp; postes (.html)
+                                            </button>
+                                            <button type="button" onclick="openCarnetPrintExportModal()" class="btn btn-soft text-xs py-2 px-2.5 text-center sm:col-span-2">
+                                                📋 Carnet de battue · Fiche / Impression (Jour ou Tout)
+                                            </button>
+                                        </div>
+                                    </details>
+                                    <div id="data-export-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
+                                </div>
+                            </details>
+
+
+                            <details class="sheet" ${(regSec === 'memoire' || regSec === 'meteo') ? 'open' : ''} style="border-top:4px solid #475569">
+                                <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
+                                    <span>🧰 Avancé · comptes chef, météo, SMS, mémoire</span>
+                                </summary>
+                                <div class="pt-3 space-y-2.5">
                             <details class="sheet" style="border-top:4px solid #9a470e">
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
                                     <span>🛡️ Comptes Chef de battue (Connexion &amp; Mots de passe)</span>
@@ -17046,46 +17095,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 </div>
                             </details>
 
-<details class="sheet" ${regSec === 'donnees' ? 'open' : ''} style="border-top:4px solid #153b2e">
-                                <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
-                                    <span>☁️ Données, Exports Essentiels &amp; Sauvegarde</span>
-                                    
-                                </summary>
-                                <div class="pt-3 space-y-3">
-                                    <div class="grid grid-cols-2 gap-2">
-                                        <button type="button" onclick="forceSyncFromServer()" class="btn text-xs py-2">🔄 Forcer la synchro</button>
-                                        <button type="button" onclick="resetHunterPrefs()" class="btn btn-soft text-xs py-2">Réinitialiser réglages</button>
-                                        <button type="button" onclick="exportHunterJsonBackup()" class="btn btn-soft text-xs py-2 text-center">📤 Exporter sauvegarde</button>
-                                        <label class="btn btn-soft text-xs py-2 text-center cursor-pointer !m-0 !normal-case">📥 Importer sauvegarde JSON<input type="file" accept=".json,application/json" class="hidden" onchange="importAdminJsonBackup(this)"></label>
-                                    </div>
-
-                                    <details class="sheet-alt space-y-2">
-                                        <summary class="text-[11px] font-extrabold uppercase tracking-wider text-[#b85d19] cursor-pointer list-none">Exports avancés (CSV, GeoJSON, Cartes &amp; Fiches)</summary>
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
-                                            <button type="button" onclick="exportStatsByCategoryFile()" class="btn btn-soft text-xs py-2 px-2.5 text-center">
-                                                📊 Stats par catégorie (.csv)
-                                            </button>
-                                            <button type="button" onclick="exportStatsCombinedFile()" class="btn btn-soft text-xs py-2 px-2.5 text-center">
-                                                🐗 Stats total confondu (.csv)
-                                            </button>
-                                            <button type="button" onclick="exportEssentialChiefDataFile('stats')" class="btn btn-soft text-xs py-2 px-2.5 text-center">
-                                                🎯 Détail des prélèvements (.csv)
-                                            </button>
-                                            <button type="button" onclick="exportEssentialChiefDataFile('equipe')" class="btn btn-soft text-xs py-2 px-2.5 text-center">
-                                                👥 Équipe &amp; chasseurs (.csv)
-                                            </button>
-                                            <button type="button" onclick="exportEssentialChiefDataFile('territoire')" class="btn btn-soft text-xs py-2 px-2.5 text-center">
-                                                🗺️ Zones &amp; postes (.geojson)
-                                            </button>
-                                            <button type="button" onclick="exportSatelliteZonesMapHtml()" class="btn btn-soft text-xs py-2 px-2.5 text-center">
-                                                🛰️ Carte satellite zones &amp; postes (.html)
-                                            </button>
-                                            <button type="button" onclick="openCarnetPrintExportModal()" class="btn btn-soft text-xs py-2 px-2.5 text-center sm:col-span-2">
-                                                📋 Carnet de battue · Fiche / Impression (Jour ou Tout)
-                                            </button>
-                                        </div>
-                                    </details>
-                                    <div id="data-export-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
                                 </div>
                             </details>
 
@@ -17106,7 +17115,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v217 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v219 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19009,24 +19018,24 @@ return {
                 </div>
             ` : `
                 <div class="space-y-3">
-                    <!-- Bloc Émargement tout en haut de l'accueil chasseur -->
-                    <div class="sheet space-y-2" style="border-top:4px solid ${ack ? '#15803d' : '#b91c1c'};background:${ack ? 'linear-gradient(180deg,#ffffff 0%,#f0fdf4 100%)' : 'linear-gradient(180deg,#fffafa 0%,#fef2f2 100%)'}">
-                        <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <div class="min-w-0">
-                                <div class="text-[10px] font-extrabold uppercase tracking-wider ${ack ? 'text-[#15803d]' : 'text-[#b91c1c]'}">✍️ Émargement · ${fd(D)} (${E(sessLabel(SESS))})</div>
-                                <div class="font-display font-extrabold text-sm sm:text-base text-[#13251e]">
-                                    ${ack ? `✓ Consignes émargées${ack.at ? ' à ' + E(ack.at) : ''}` : 'Émargement des consignes de sécurité'}
-                                </div>
-                            </div>
-                            ${me ? `<button type="button" onclick="signSafetyFromHunterApp()" class="btn ${ack ? 'btn-soft !py-2 !px-3 !text-xs' : 'btn-accent !py-2 !px-3.5 !text-xs'} shrink-0">
-                                ${ack ? '✓ Ré-émarger' : '✍️ Émarger maintenant'}
-                            </button>` : `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] text-[11px] font-extrabold">Connexion requise</span>`}
+                    <!-- Avant la battue : 3 étapes + gros bouton de tir -->
+                    ${(() => {
+                        const pl = (typeof V2 !== 'undefined' && V2.myPlace) ? V2.myPlace() : null;
+                        const on = Boolean(pl && pl.on);
+                        const done = (isMePresent ? 1 : 0) + (ack ? 1 : 0) + (on ? 1 : 0);
+                        const col = done === 3 ? '#15803d' : '#b45309';
+                        const step = (ok, n, title, sub, btn) => `<div class="flex items-center gap-2 py-1.5 border-b border-[#eee] last:border-0">
+                            <span class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0" style="background:${ok ? '#15803d' : '#e5e7eb'};color:${ok ? '#fff' : '#6b7280'}">${ok ? '✓' : n}</span>
+                            <div class="min-w-0 flex-1"><div class="text-[13px] font-extrabold text-[#13251e] leading-tight">${title}</div><div class="text-[11px] text-slate-500 leading-tight">${sub}</div></div>${btn}</div>`;
+                        return `<div class="sheet space-y-1" style="border-top:4px solid ${col}">
+                            <div class="flex items-center justify-between gap-2"><div class="text-[10px] font-extrabold uppercase tracking-wider" style="color:${col}">✅ Avant la battue · ${fd(D)} (${E(sessLabel(SESS))})</div><span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold" style="background:${done === 3 ? '#dcfce7' : '#fef3c7'};color:${col}">${done}/3</span></div>
+                            ${step(isMePresent, 1, 'Je suis présent', isMePresent ? 'Le chef te voit présent' : 'Dis au chef que tu es là', me ? `<div class="inline-flex p-0.5 rounded-xl bg-[#f4f0e6] border border-[#d9d1c1] gap-0.5 shrink-0"><button type="button" onclick="declarePresenceFromHunterApp(true)" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${isMePresent ? 'bg-[#153b2e] text-white' : 'text-[#57675f]'}">Présent</button><button type="button" onclick="declarePresenceFromHunterApp(false)" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${!isMePresent ? 'bg-[#b85d19] text-white' : 'text-[#57675f]'}">Absent</button></div>` : '<span class="text-[11px] font-bold text-amber-700">Connexion requise</span>')}
+                            ${step(Boolean(ack), 2, 'J’émarge les consignes', ack ? 'Signé' + (ack.at ? ' à ' + E(ack.at) : '') : 'Lecture et signature', me ? `<button type="button" onclick="signSafetyFromHunterApp()" class="btn ${ack ? 'btn-soft' : 'btn-accent'} !py-1.5 !px-3 !text-[11px] shrink-0">${ack ? 'Revoir' : '✍️ Émarger'}</button>` : '')}
+                            ${step(on, 3, 'Je suis à mon poste', on ? 'En place depuis ' + E(pl.at || '') : 'Appuie une fois arrivé', me ? `<button type="button" onclick="V2.setPlace(${on ? 'false' : 'true'})" class="btn !py-1.5 !px-3 !text-[11px] shrink-0" style="background:${on ? '#6b7280' : '#153b2e'}">${on ? '🚶 Je quitte' : '📍 En place'}</button>` : '')}
+                            <details class="text-[11px] text-[#334155] pt-1"><summary class="cursor-pointer font-bold">🛡️ Consignes du jour</summary><div class="pt-1 leading-snug">${E(safetyText)}</div></details>
                         </div>
-                        <div class="text-[11px] text-[#334155] leading-snug">
-                            <b>Consignes :</b> ${E(safetyText)}
-                        </div>
-                    </div>
-                    ${(typeof V2 !== 'undefined' && V2.inPlaceCard) ? V2.inPlaceCard() : ''}
+                        <button type="button" onclick="openHunterKillDeclaration()" class="btn btn-accent w-full py-3.5 text-base flex items-center justify-center gap-2 shadow-lg">🎯 Déclarer un tir</button>`;
+                    })()}
                     <!-- En-tête Chasseur + Gros boutons principaux en haut -->
                     <div class="sheet space-y-3" style="border-top:4px solid #d97706;border-color:#fcd34d;background:linear-gradient(180deg,#ffffff 0%,#fffbeb 100%)">
                         <div class="flex items-start justify-between gap-2 flex-wrap">
@@ -19046,12 +19055,6 @@ return {
                                         <button type="button" onclick="window._manualSessionOverride=true;SESS='2';syncMapLayers();renderAll()" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold cursor-pointer ${SESS === '2' ? 'bg-[#153b2e] text-white' : 'text-[#57675f]'}">Après-midi</button>
                                     </span>
                                 </div>
-                            </div>
-                            <div class="flex items-center justify-end gap-1.5 flex-wrap shrink-0">
-                                ${me ? `<div class="inline-flex items-center p-0.5 rounded-xl bg-[#f4f0e6] border border-[#d9d1c1] gap-1">
-                                    <button type="button" onclick="declarePresenceFromHunterApp(true)" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer transition ${isMePresent ? 'bg-[#153b2e] text-white shadow ring-2 ring-emerald-300' : 'bg-transparent text-[#57675f] hover:bg-white/70'}">Présent</button>
-                                    <button type="button" onclick="declarePresenceFromHunterApp(false)" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer transition ${!isMePresent ? 'bg-[#b85d19] text-white shadow ring-2 ring-amber-200' : 'bg-transparent text-[#57675f] hover:bg-white/70'}">Absent</button>
-                                </div>` : `<span class="px-3 py-1 rounded-full text-xs font-extrabold ${isMePresent ? 'bg-emerald-100 text-[#153b2e] border border-emerald-300' : 'bg-amber-100 text-[#9a470e] border border-amber-300'}">${isMePresent ? '✓ Présent' : '○ Absent'}</span>`}
                             </div>
                         </div>
 
@@ -19996,7 +19999,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v217 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v219 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20354,41 +20357,85 @@ function importFusion(inp) {
 
 
 // ---------- Mémoire & photos ----------
+V2.IMG = /^data:image/;
+// supprime les images d'un objet (récursif) ; scope 'kills' = seulement les photos de tirs, 'permis' = le reste (permis, profils…)
+V2.deepStrip = function (o, onlyKeys) {
+  let n = 0;
+  const walk = (x, key) => {
+    if (Array.isArray(x)) { x.forEach((v, i) => { if (typeof v === 'string' && V2.IMG.test(v)) { x[i] = null; n++; } else walk(v, key); }); return; }
+    if (!x || typeof x !== 'object') return;
+    Object.keys(x).forEach(k => {
+      if (/logo|icon|emblem|embleme/i.test(k)) return;
+      const v = x[k];
+      if (typeof v === 'string' && V2.IMG.test(v)) { delete x[k]; n++; } else walk(v, k);
+    });
+  };
+  walk(o, ''); return n;
+};
 V2.photoStats = () => {
-  const len = x => (typeof x === 'string' && x.startsWith('data:image')) ? x.length : 0;
-  let nk = 0, bk = 0, np = 0, bp = 0;
-  (s.kills || []).forEach(k => { if (!k) return; Object.keys(k).forEach(f => { const l = len(k[f]); if (l) { nk++; bk += l; } }); });
-  (s.hunters || []).forEach(h => { if (!h) return; Object.keys(h).forEach(f => { const l = len(h[f]); if (l) { np++; bp += l; } }); });
-  return { nk, bk, np, bp };
+  let nk = 0, bk = 0, np = 0, bp = 0, no = 0;
+  const count = (x, isK) => { if (Array.isArray(x)) return x.forEach(v => count(v, isK)); if (!x || typeof x !== 'object') return; Object.keys(x).forEach(k => { const v = x[k]; if (typeof v === 'string' && V2.IMG.test(v)) { if (isK === 1) { nk++; bk += v.length; } else if (isK === 2) { np++; bp += v.length; } else no++; } else if (v && typeof v === 'object') count(v, isK); }); };
+  count(s.kills, 1); count(s.hunters, 2);
+  Object.keys(s).forEach(k => { if (k !== 'kills' && k !== 'hunters' && !/logo|icon|emblem/i.test(k)) count(s[k], 0); });
+  return { nk, bk, np, bp, no };
 };
 V2.memHtml = () => {
   const st = V2.photoStats(), pct = Math.min(100, Math.round(V2.storage() / 5e4)), col = pct >= 80 ? '#dc2626' : pct >= 60 ? '#f59e0b' : '#16a34a';
   const ko = n => Math.round(n / 1024) + ' Ko';
   return `<div class="text-xs font-bold text-[#13251e]">Mémoire de ce téléphone : ${pct} % utilisée</div>
     <div style="height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${col}"></div></div>
-    <div class="text-[11px] text-slate-600">📸 ${st.nk} photo(s) de prélèvements (${ko(st.bk)}) · 🪪 ${st.np} photo(s) de permis (${ko(st.bp)}). Ces photos sont aussi stockées sur Firebase.</div>`;
+    <div class="text-[11px] text-slate-600">📸 ${st.nk} photo(s) de prélèvements (${ko(st.bk)}) · 🪪 ${st.np} photo(s) de permis (${ko(st.bp)})${st.no ? ' · 🗂️ ' + st.no + ' autre(s) (historiques, archives)' : ''}. Ces photos sont aussi stockées sur Firebase.</div>
+    <label class="flex items-start gap-2 text-xs font-bold text-[#13251e] pt-1"><input type="checkbox" class="mt-0.5 w-4 h-4" ${s.noPhotos ? 'checked' : ''} onchange="s.noPhotos=this.checked;if(this.checked){V2.stripAll();}V2.flush();renderAll()"> <span>🚫 Ne plus enregistrer aucune photo (nouvelles photos supprimées automatiquement, économise Firebase)</span></label>`;
+};
+// supprime TOUT : état local, copies locales (sauvegardes, file d'attente), et tous les noeuds Firebase
+V2.stripAll = function (opts) {
+  opts = opts || {};
+  let n = 0;
+  if (!opts.permisOnly) n += V2.deepStrip(s.kills);
+  if (!opts.killsOnly) n += V2.deepStrip(s.hunters);
+  if (!opts.killsOnly && !opts.permisOnly) Object.keys(s).forEach(k => { if (k !== 'kills' && k !== 'hunters' && !/logo|icon|emblem/i.test(k)) n += V2.deepStrip(s[k]); });
+  return n;
+};
+V2.purgeLocalCopies = function () {
+  let n = 0;
+  try {
+    const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+    keys.forEach(k => {
+      if (!/^acca/i.test(k)) return;
+      if (k === RECOVERY_SNAPSHOTS_KEY) { localStorage.removeItem(k); return; }
+      const raw = localStorage.getItem(k) || ''; if (raw.indexOf('data:image') < 0) return;
+      try { const o = JSON.parse(raw); n += V2.deepStrip(o); localStorage.setItem(k, JSON.stringify(o)); } catch (e) {}
+    });
+  } catch (e) {}
+  return n;
+};
+V2.purgeFirebase = function () {
+  return new Promise(res => {
+    try {
+      Promise.resolve(fbRef.transaction(cur => { if (!cur) return cur; const c = JSON.parse(JSON.stringify(cur)); const n = V2.deepStrip(c); return n ? c : cur; }, undefined, false)).then(() => res(true), () => res(false));
+    } catch (e) { res(false); }
+  });
 };
 async function supprimerPhotos(scope) {
   const st = V2.photoStats();
   const nK = scope !== 'permis', nP = scope !== 'kills';
-  const cnt = (nK ? st.nk : 0) + (nP ? st.np : 0);
-  if (!cnt) return alert('Aucune photo à supprimer.');
-  const what = scope === 'kills' ? 'les photos des prélèvements' : scope === 'permis' ? 'les photos des permis' : 'TOUTES les photos (prélèvements et permis)';
-  if (!confirm('Supprimer ' + what + ' (' + cnt + ' photo(s)) ?\n\nElles seront aussi effacées pour tous les chasseurs et sur Firebase. Les prélèvements et les chasseurs restent, seule l’image disparaît. Impossible d’annuler (pensez à exporter une sauvegarde avant).')) return;
-  if (!confirm('Dernière confirmation : supprimer ' + cnt + ' photo(s) définitivement ?')) return;
-  const bytesBefore = JSON.stringify(s).length; let n = 0;
-  const strip = o => Object.keys(o).forEach(f => { if (typeof o[f] === 'string' && o[f].startsWith('data:image')) { delete o[f]; n++; } });
-  if (nK) (s.kills || []).forEach(k => k && strip(k));
-  if (nP) (s.hunters || []).forEach(h => h && strip(h));
-  s.updatedAt = Date.now();
-  try { localStorage.removeItem(RECOVERY_SNAPSHOTS_KEY); } catch (e) {}
+  const cnt = (nK ? st.nk : 0) + (nP ? st.np + st.no : 0);
+  if (!cnt && scope !== 'all') return alert('Aucune photo à supprimer.');
+  const what = scope === 'kills' ? 'les photos des prélèvements' : scope === 'permis' ? 'les photos des permis' : 'TOUTES les photos (prélèvements, permis, historiques, archives)';
+  if (!confirm('Supprimer ' + what + ' ?\n\nElles seront aussi effacées pour tous les chasseurs et sur Firebase. Les prélèvements et les chasseurs restent, seule l’image disparaît. Impossible d’annuler (pensez à exporter une sauvegarde avant).')) return;
+  if (!confirm('Dernière confirmation : supprimer ' + what + ' définitivement ?')) return;
+  const bytesBefore = JSON.stringify(s).length;
+  const n = V2.stripAll({ killsOnly: scope === 'kills', permisOnly: scope === 'permis' }) + V2.purgeLocalCopies();
+  s.updatedAt = Date.now(); if (scope === 'all') s.photosPurgedAt = Date.now();
   persistLocalStateNow();
   try { snapshotCurrentCommuneToVault(false); } catch (e) {}
-  const ok = await syncNow();
-  try { persistLocalStateNow(); } catch (e) {}
+  let ok = await syncNow();
+  let fb = true; if (navigator.onLine !== false) fb = await V2.purgeFirebase();
   renderAll();
-  alert(n + ' photo(s) supprimée(s). Données : ' + (bytesBefore / 1e6).toFixed(2) + ' Mo → ' + (JSON.stringify(s).length / 1e6).toFixed(2) + ' Mo. Mémoire du téléphone : ' + Math.round(V2.storage() / 5e4) + ' %.' + (ok ? '' : '\nEnvoi à Firebase en attente du réseau.'));
+  alert((n || 0) + ' photo(s) supprimée(s) sur ce téléphone. Données : ' + (bytesBefore / 1e6).toFixed(2) + ' Mo → ' + (JSON.stringify(s).length / 1e6).toFixed(2) + ' Mo. Mémoire du téléphone : ' + Math.round(V2.storage() / 5e4) + ' %.' + ((ok && fb) ? '\nFirebase nettoyé aussi.' : '\nEnvoi à Firebase en attente du réseau : refaites l’opération une fois connecté.') + '\nLes autres téléphones doivent recharger l’appli pour que leur copie disparaisse.');
 }
+// mode « sans photo » : toute photo ajoutée est retirée avant l'envoi
+(() => { const o = syncNow; syncNow = function () { try { if (s.noPhotos) V2.stripAll(); } catch (e) {} return o.apply(this, arguments); }; })();
 
 // ---------- 2. SÉCURITÉ : émargement, « en place », alerte plein écran ----------
 V2.me = () => { try { return getCurrentHunter(); } catch (e) { return null; } };
@@ -20427,6 +20474,11 @@ V2.setPlace = async function (on) {
   o.inPlace[me.id] = { on: !!on, at: V2.hhmm(), ts: now, by: hn(me) };
   renderAll(); const ok = await V2.flush();
   V2.toast(on ? (ok ? '📍 Le chef voit que vous êtes en place' : '📍 Enregistré, envoi dès le réseau') : '🚶 Poste quitté — le chef est prévenu');
+};
+V2.myPlace = function () {
+  const me = V2.me(); if (!me) return null;
+  const o = ((s.battues || {})[D] || {}).sessions; const ss = o && o[SESS];
+  return (ss && ss.inPlace && ss.inPlace[me.id]) || null;
 };
 V2.inPlaceCard = function () {
   const me = V2.me(); if (!me) return '';
