@@ -743,6 +743,17 @@
 .ac-big-p{font-size:15px;font-weight:500;color:#4B5B54;margin-top:6px;line-height:1.4}
 .ac-cta{width:100%;min-height:58px;border-radius:16px;border:0;background:#C2410C;color:#fff;font-weight:800;font-size:17px;margin-top:14px}
 .ac-det{margin-top:10px;font-size:13px;color:#334155}.ac-det summary{font-weight:800;cursor:pointer;color:#153B2E}.ac-det div{padding-top:6px;line-height:1.4}
+.ac-chips{display:flex;gap:6px}
+.ac-chip{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #E3DCC8;background:#fff;color:#4B5B54;border-radius:999px;padding:7px 6px;font-weight:800;font-size:12px;white-space:nowrap}
+.ac-chip.ok{background:#E8F5EC;border-color:#86C99A;color:#14532D}.ac-chip.now{border:2px solid #C2410C;color:#9A3412}
+.ac-cd{width:18px;height:18px;border-radius:50%;background:#E3DCC8;display:flex;align-items:center;justify-content:center;font-size:11px;flex:none}
+.ac-chip.ok .ac-cd{background:#15803D;color:#fff}.ac-chip.ok .ac-cd svg{width:12px;height:12px}.ac-chip.now .ac-cd{background:#C2410C;color:#fff}
+.ac-next{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #C2410C;border-radius:16px;padding:8px 8px 8px 14px}
+.ac-next-t{flex:1;min-width:0;font-weight:800;font-size:14px;line-height:1.2;color:#13251e}
+.ac-cta2{border:0;background:#C2410C;color:#fff;border-radius:12px;min-height:46px;padding:0 16px;font-weight:800;font-size:15px;flex:none}
+.ac-actions{display:flex;gap:8px}
+.ac-tir2{flex:1.5;min-height:50px;border-radius:14px;border:0;background:#153B2E;color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
+.ac-bil{flex:1;min-height:50px;border-radius:14px;border:1px solid #d9d1c1;background:#f4f0e6;color:#13251e;font-weight:800;font-size:14px}
 .ac-tir{width:100%;min-height:58px;border-radius:16px;border:0;background:#153B2E;color:#fff;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px}
 /* formulaire de tir */
 .kf-lab{font-size:12px;font-weight:800;letter-spacing:.1em;color:#235946;text-transform:uppercase;margin:14px 0 8px}
@@ -1064,7 +1075,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.240';
+        const APP_BUILD_VERSION = '2026.12.17.241';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17235,7 +17246,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v240 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v241 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19192,17 +19203,18 @@ return {
                             { t: 'J’émarge les consignes', big: 'Lis les consignes de sécurité puis signe.', cta: 'Lire et signer', on: 'signSafetyFromHunterApp()', sub: ack ? 'Signé' + (ack.at ? ' à ' + E(ack.at) : '') : '', undo: 'Revoir', undoOn: 'signSafetyFromHunterApp()' },
                             { t: 'Je suis à mon poste', big: 'Appuie une fois arrivé à ton poste. Le chef le verra tout de suite.', cta: 'Je suis en place', on: 'V2.setPlace(true)', sub: on ? 'En place depuis ' + E(pl.at || '') : '', undo: 'Quitter', undoOn: 'V2.setPlace(false)' }
                         ];
-                        const rows = T.map((x, i) => {
-                            if (okArr[i]) return `<div class="ac-row"><span class="ac-dot ac-ok">${chk}</span><div class="ac-txt"><b>${x.t}</b><span>${x.sub}</span></div>${me ? `<button type="button" onclick="${x.undoOn}" class="ac-mini">${x.undo}</button>` : ''}</div>`;
-                            if (i === nextI) return `<div class="ac-big"><div class="ac-big-h"><span class="ac-dot ac-now">${i + 1}</span><span class="ac-lab">À faire maintenant</span></div><div class="ac-big-t">${x.t}</div><div class="ac-big-p">${x.big}</div>${me ? `<button type="button" onclick="${x.on}" class="ac-cta">${x.cta}</button>` : ''}${i === 1 ? `<details class="ac-det"><summary>Voir les consignes du jour</summary><div>${E(safetyText)}</div></details>` : ''}</div>`;
-                            return `<div class="ac-row ac-later"><span class="ac-dot">${i + 1}</span><div class="ac-txt"><b>${x.t}</b></div></div>`;
-                        }).join('');
+                        const short = ['Présent', 'Consignes', 'À mon poste'];
+                        const ask = ['Te mettre absent ?', 'Revoir les consignes ?', 'Quitter ton poste ?'];
+                        const chips = T.map((x, i) => `<button type="button" class="ac-chip ${okArr[i] ? 'ok' : (i === nextI ? 'now' : '')}" ${okArr[i] && me ? `onclick="if(confirm('${ask[i]}')){${x.undoOn}}"` : 'disabled'}><span class="ac-cd">${okArr[i] ? chk : i + 1}</span>${short[i]}</button>`).join('');
+                        const nx = nextI >= 0 ? T[nextI] : null;
+                        const nextRow = (nx && me) ? `<div class="ac-next"><div class="ac-next-t">${nx.t}</div><button type="button" onclick="${nx.on}" class="ac-cta2">${nx.cta}</button></div>${nextI === 1 ? `<details class="ac-det"><summary>Voir les consignes du jour</summary><div>${E(safetyText)}</div></details>` : ''}` : '';
                         return `<div class="ac-wrap">
-                            <div class="ac-prog"><div class="ac-bar"><i style="width:${Math.round(done / 3 * 100)}%"></i></div><span>${done === 3 ? 'Tout est prêt' : done + ' sur 3 faits'}</span></div>
-                            <div class="ac-head">${fd(D)} · ${E(sessLabel(SESS))}</div>
-                            ${rows}
-                            <button type="button" onclick="openHunterKillDeclaration()" class="ac-tir"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Déclarer un tir</button>
-                            ${me ? `<button type="button" onclick="V2.monBilan('${E(String(me.id))}')" class="btn btn-soft w-full py-3 text-sm mt-2">📊 Mon bilan de chasse</button>` : ''}
+                            <div class="ac-chips">${chips}</div>
+                            ${nextRow}
+                            <div class="ac-actions">
+                                <button type="button" onclick="openHunterKillDeclaration()" class="ac-tir2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Déclarer un tir</button>
+                                ${me ? `<button type="button" onclick="V2.monBilan('${E(String(me.id))}')" class="ac-bil">📊 Bilan</button>` : ''}
+                            </div>
                         </div>`;
                     })()}
                     <!-- En-tête Chasseur + Gros boutons principaux en haut -->
@@ -20165,7 +20177,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v240 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v241 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
