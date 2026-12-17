@@ -1075,7 +1075,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.242';
+        const APP_BUILD_VERSION = '2026.12.17.243';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17276,7 +17276,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v242 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v243 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19224,17 +19224,16 @@ return {
                     ${(() => {
                         const pl = (typeof V2 !== 'undefined' && V2.myPlace) ? V2.myPlace() : null;
                         const on = Boolean(pl && pl.on);
-                        const okArr = [Boolean(isMePresent), Boolean(ack), on];
+                        const okArr = [Boolean(isMePresent), Boolean(ack)];
                         const done = okArr.filter(Boolean).length;
                         const nextI = okArr.findIndex(x => !x);
                         const chk = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
                         const T = [
                             { t: 'Je suis présent', big: 'Dis au chef que tu es là pour cette séance.', cta: 'Je suis présent', on: 'declarePresenceFromHunterApp(true)', sub: 'Le chef te voit présent', undo: 'Absent', undoOn: 'declarePresenceFromHunterApp(false)' },
-                            { t: 'J’émarge les consignes', big: 'Lis les consignes de sécurité puis signe.', cta: 'Lire et signer', on: 'signSafetyFromHunterApp()', sub: ack ? 'Signé' + (ack.at ? ' à ' + E(ack.at) : '') : '', undo: 'Revoir', undoOn: 'signSafetyFromHunterApp()' },
-                            { t: 'Je suis à mon poste', big: 'Appuie une fois arrivé à ton poste. Le chef le verra tout de suite.', cta: 'Je suis en place', on: 'V2.setPlace(true)', sub: on ? 'En place depuis ' + E(pl.at || '') : '', undo: 'Quitter', undoOn: 'V2.setPlace(false)' }
+                            { t: 'J’émarge les consignes', big: 'Lis les consignes de sécurité puis signe.', cta: 'Lire et signer', on: 'signSafetyFromHunterApp()', sub: ack ? 'Signé' + (ack.at ? ' à ' + E(ack.at) : '') : '', undo: 'Revoir', undoOn: 'signSafetyFromHunterApp()' }
                         ];
-                        const short = ['Présent', 'Consignes', 'À mon poste'];
-                        const ask = ['Te mettre absent ?', 'Revoir les consignes ?', 'Quitter ton poste ?'];
+                        const short = ['Présent', 'Consignes'];
+                        const ask = ['Te mettre absent ?', 'Revoir les consignes ?'];
                         const chips = T.map((x, i) => `<button type="button" class="ac-chip ${okArr[i] ? 'ok' : (i === nextI ? 'now' : '')}" ${okArr[i] && me ? `onclick="if(confirm('${ask[i]}')){${x.undoOn}}"` : 'disabled'}><span class="ac-cd">${okArr[i] ? chk : i + 1}</span>${short[i]}</button>`).join('');
                         const nx = nextI >= 0 ? T[nextI] : null;
                         const nextRow = (nx && me) ? `<div class="ac-next"><div class="ac-next-t">${nx.t}</div><button type="button" onclick="${nx.on}" class="ac-cta2">${nx.cta}</button></div>${nextI === 1 ? `<details class="ac-det"><summary>Voir les consignes du jour</summary><div>${E(safetyText)}</div></details>` : ''}` : '';
@@ -20207,7 +20206,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v242 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v243 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
