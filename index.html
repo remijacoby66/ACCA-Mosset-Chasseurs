@@ -1100,7 +1100,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.262';
+        const APP_BUILD_VERSION = '2026.12.17.263';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -1115,7 +1115,7 @@
         }[c]));
         const stripAccents = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
-        const MOS = [
+        const MOS = !IS_MOSSET_ROOT ? [[42.62, 2.47], [42.62, 2.53], [42.58, 2.53], [42.58, 2.47]] : [
             [42.6948, 2.3155], [42.7075, 2.3010], [42.7115, 2.2740], [42.6960, 2.2510],
             [42.6730, 2.2440], [42.6515, 2.2535], [42.6415, 2.2810], [42.6425, 2.3160],
             [42.6475, 2.3480], [42.6530, 2.3755], [42.6675, 2.3845], [42.6845, 2.3760],
@@ -6420,7 +6420,7 @@
                 localStorage.getItem('acca_mosset_android_last_user_v1') ||
                 'null'
             ) || wnSess || readCookieSessionFallback();
-            if (savedSess) {
+            if (savedSess && (!savedSess.root || savedSess.root === ROOT_NAME)) { // v263 : une session ouverte dans une commune ne vaut pas dans une autre
                 if (savedSess.hunterId) loggedHunterId = String(savedSess.hunterId);
                 if (savedSess.login) loggedHunterLogin = String(savedSess.login);
                 if (savedSess.fullName) loggedHunterName = String(savedSess.fullName);
@@ -8234,6 +8234,13 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             r.readAsText(f);
         }
 
+        function backupFromOtherCommune(parsed) {
+            const cc = parsed && findCommuneByLabel(parsed.commune);
+            if (!cc || cc[0] === ACTIVE_INSEE) return false;
+            alert('Cette sauvegarde vient d’une autre commune (' + cc[1] + '). Elle n’a pas été importée, pour ne pas mélanger les données.');
+            return true;
+        }
+
         function importAdminJsonBackup(inp) {
             const f = inp.files && inp.files[0];
             if (!f) return;
@@ -8241,6 +8248,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             r.onload = ev => {
                 try {
                     const parsed = JSON.parse(String(ev.target.result || ''));
+                    if (backupFromOtherCommune(parsed)) { inp.value = ''; return; }
                     const nextState = normalizeImportedBackup(parsed);
                     if (!nextState) {
                         alert('Fichier .json invalide.');
@@ -8265,7 +8273,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
         function exportHunterJsonBackup() {
             const a = document.createElement('a');
             a.href = URL.createObjectURL(new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' }));
-            a.download = `acca-mosset-chasseur-${D}.json`;
+            a.download = `acca-${stripAccents(getHeaderCommuneName()).replace(/[^a-z0-9]+/g, '-')}-chasseur-${D}.json`;
             a.click();
         }
 
@@ -8864,6 +8872,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             const communeVal = h.commune || s.commune || MOSSET_COMMUNE_LABEL;
             const deviceId = getOrCreateDeviceId();
             const sessObj = {
+                root: ROOT_NAME,
                 deviceId,
                 hunterId: loggedHunterId,
                 login: loggedHunterLogin,
@@ -9162,7 +9171,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
         let _localSaveTimer = null;
 
         // === SÉCURISATION SILENCIEUSE DES DONNÉES (SAUVEGARDE LOCALE DE SECOURS & INTÉGRITÉ) ===
-        const RECOVERY_SNAPSHOTS_KEY = 'acca_mosset_recovery_snapshots_v1';
+        const RECOVERY_SNAPSHOTS_KEY = IS_MOSSET_ROOT ? 'acca_mosset_recovery_snapshots_v1' : 'acca_recovery_c' + ACTIVE_INSEE + '_v1'; // v263 : une copie de secours par commune
 
         function isValidStateObject(cand) {
             return Boolean(cand && typeof cand === 'object' && !Array.isArray(cand));
@@ -10712,7 +10721,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             $('chief-login-fields')?.classList.toggle('hidden', activeRoleMode !== 'chief');
             if (activeRoleMode === 'chief') {
                 const cSel = $('login-chief-sel');
-                if ($('login-id')) $('login-id').value = (cSel && cSel.value) || 'chef.mosset';
+                if ($('login-id')) $('login-id').value = (cSel && cSel.value) || '';
             } else {
                 onSelectLoginHunter();
             }
@@ -10721,7 +10730,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
         function onSelectLoginChief() {
             const cSel = $('login-chief-sel');
-            if (cSel && $('login-id')) $('login-id').value = cSel.value || 'chef.mosset';
+            if (cSel && $('login-id')) $('login-id').value = cSel.value || '';
             if ($('login-err')) $('login-err').textContent = '';
         }
 
@@ -11046,12 +11055,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (!q) return { error: 'Identifiant manquant.' };
             if (!Array.isArray(s.hunters)) s.hunters = [];
 
-            const presetDefs = [
-                { id: 'preset_chef_mosset', prenom: 'Chef de battue', nom: 'Mosset', identifiant: 'chef.mosset', role: 'Chef de battue', telephone: '', email: '' },
-                { id: 'preset_remi_jacoby', prenom: 'Rémy', nom: 'JACOBI', identifiant: 'remi.jacoby', role: 'Chef de battue', telephone: '0612335779', email: 'remi.jacoby66@gmail.com' },
-                { id: 'preset_damien_jacoby', prenom: 'Damien', nom: 'JACOBI', identifiant: 'damien.jacoby', role: 'Chef de battue', telephone: '+33618372699', email: '' }
-            ];
-
             const matches = s.hunters.filter(h => {
                 if (!h) return false;
                 const lid = stripAccents(getHunterLoginId(h));
@@ -11066,28 +11069,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
             if (matches.length === 1) {
                 return { account: matches[0] };
-            }
-
-            if (targetRole === 'chief') {
-                const pDef = presetDefs.find(p => {
-                    const pSlug = stripAccents(`${p.prenom} ${p.nom}`).replace(/\s+/g, '.');
-                    return stripAccents(p.identifiant) === q || stripAccents(`${p.prenom} ${p.nom}`) === q || pSlug === q;
-                });
-                if (pDef) {
-                    const ov = (s.chiefPresetOverrides && s.chiefPresetOverrides[pDef.identifiant]) || {};
-                    const created = {
-                        id: 'h_chef_' + pDef.identifiant.replace(/[^a-z0-9]+/g, '_'),
-                        prenom: ov.prenom || pDef.prenom,
-                        nom: ov.nom || pDef.nom,
-                        identifiant: ov.identifiant || pDef.identifiant,
-                        telephone: ov.telephone || pDef.telephone,
-                        email: ov.email || pDef.email,
-                        role: ov.role || 'Chef de battue',
-                        present: false
-                    };
-                    s.hunters.push(created);
-                    return { account: s.hunters[s.hunters.length - 1] };
-                }
             }
 
             return { error: 'Identifiant introuvable.' };
@@ -11136,7 +11117,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const back = () => { if (btn) { btn.disabled = false; btn.textContent = '✨ Recevoir mon nouveau code'; } };
             let r, j = {};
             try {
-                r = await fetch(V2.WORKER_URL + '/reset', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: String(acc.id), login: getHunterLoginId(acc) || lockedId, email, channel }) });
+                r = await fetch(V2.WORKER_URL + '/reset', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ root: ROOT_NAME, id: String(acc.id), login: getHunterLoginId(acc) || lockedId, email, channel }) });
                 j = await r.json().catch(() => ({}));
             } catch (err) { back(); if (errEl) errEl.textContent = 'Pas de réseau : réessayez dans un instant.'; return; }
             if (!r.ok || !j.ok) {
@@ -11304,9 +11285,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 }
                 const hPin = getHunterPin(matchedHunter);
                 const hPass = String(matchedHunter.password || '').trim();
-                const validPinOrPass = (!hPin && !hPass)
-                    ? true
-                    : ((hPin && pin === hPin) || (hPass && pin === hPass));
+                if (!hPin && !hPass) { // v263 : jamais d'accès chef sans code
+                    errEl.textContent = 'Ce compte chef n’a pas de code. Demandez à un autre chef de lui en donner un.';
+                    return;
+                }
+                const validPinOrPass = ((hPin && pin === hPin) || (hPass && pin === hPass));
                 if (!validPinOrPass) {
                     errEl.textContent = 'Code PIN ou mot de passe incorrect pour ce compte.';
                     return;
@@ -11528,6 +11511,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         forceWelcomeGate = false;
                         try {
                             const sessPayload = JSON.stringify({
+                                root: ROOT_NAME,
                                 deviceId: typeof getOrCreateDeviceId === 'function' ? getOrCreateDeviceId() : '',
                                 hunterId: loggedHunterId,
                                 login: loggedHunterLogin,
@@ -12537,13 +12521,23 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
         function initMap() {
             if (typeof L === 'undefined') return;
-            const mossetBoundsLock = L.latLngBounds([[42.615, 2.215], [42.740, 2.415]]);
+            // v263 : la carte n'est bloquée sur Mosset que pour Mosset ; ailleurs elle se cale sur le contour de la commune
+            const mossetBoundsLock = IS_MOSSET_ROOT ? L.latLngBounds([[42.615, 2.215], [42.740, 2.415]]) : undefined;
             map = L.map('map', {
                 zoomControl: false,
                 maxBounds: mossetBoundsLock,
                 maxBoundsViscosity: 1.0,
                 minZoom: 11
-            }).setView([42.675, 2.314], 12);
+            }).setView(IS_MOSSET_ROOT ? [42.675, 2.314] : [Number(s.weatherLat) || 42.6, Number(s.weatherLng) || 2.5], 12);
+            if (!IS_MOSSET_ROOT) { // cadrage sur la commune, une seule fois, quand la carte est vraiment affichée et le contour connu
+                let framed = false;
+                const frame = () => {
+                    if (framed || !Array.isArray(s.mossetPts) || s.mossetPts.length < 3) return;
+                    const sz = map.getSize(); if (!sz.x || !sz.y) return;
+                    framed = true; map.fitBounds(L.latLngBounds(s.mossetPts), { padding: [20, 20], animate: false });
+                };
+                map.on('resize', frame); map.whenReady(() => setTimeout(frame, 300)); window._frameCommune = frame;
+            }
             L.control.zoom({ position: 'bottomright' }).addTo(map);
             const g = l => L.tileLayer('https://mt1.google.com/vt/lyrs=' + l + '&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: '© Google' });
             BL = {
@@ -12567,7 +12561,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (nowBucket !== _zoomBucket) { _zoomBucket = nowBucket; try { syncMapLayers(); } catch (e) {} }
             });
             syncMapLayers();
-            loadOfficialMossetBoundary(false);
+            loadOfficialMossetBoundary(false).then(() => { if (window._frameCommune) window._frameCommune(); });
             startContinuousGpsTracking(false);
             setTimeout(() => map.invalidateSize(), 200);
         }
@@ -14054,7 +14048,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const nom = ($('cz-nom')?.value || '').trim();
             const col = $('cz-col')?.value || '#16a34a';
             if (!nom) return alert('Indiquez un nom de zone.');
-            const center = map ? map.getCenter() : { lat: 42.675, lng: 2.314 };
+            const center = map ? map.getCenter() : { lat: Number(s.weatherLat) || 42.675, lng: Number(s.weatherLng) || 2.314 };
             const dLat = 0.008, dLng = 0.011;
             const pts = [
                 [+(center.lat + dLat).toFixed(6), +(center.lng - dLng).toFixed(6)],
@@ -14103,7 +14097,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const numero = ($('cp-num')?.value || '').trim() || ('Poste N°' + ((s.postes || []).length + 1));
             const nom = ($('cp-nom')?.value || '').trim();
             const zid = $('cp-zone')?.value || getSessionData(D, SESS).zoneId || '';
-            const center = map ? map.getCenter() : { lat: 42.675, lng: 2.314 };
+            const center = map ? map.getCenter() : { lat: Number(s.weatherLat) || 42.675, lng: Number(s.weatherLng) || 2.314 };
             const lat = parseFloat($('cp-lat')?.value) || +center.lat.toFixed(6);
             const lng = parseFloat($('cp-lng')?.value) || +center.lng.toFixed(6);
             const notes = ($('cp-notes')?.value || '').trim();
@@ -14867,7 +14861,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const nom = ($('c-znom')?.value || '').trim();
                 const col = $('c-zcol')?.value || '#16a34a';
                 if (!nom) return alert('Nom de zone requis.');
-                const ctr = map ? map.getCenter() : { lat: 42.675, lng: 2.314 };
+                const ctr = map ? map.getCenter() : { lat: Number(s.weatherLat) || 42.675, lng: Number(s.weatherLng) || 2.314 };
                 const nz = {
                     id: 'z_' + Date.now(),
                     nom,
@@ -14917,7 +14911,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             function recenterZoneOnMap(zid) {
                 const z = (s.zones || []).find(x => String(x.id) === String(zid));
                 if (!z) return;
-                const ctr = map ? map.getCenter() : { lat: 42.675, lng: 2.314 };
+                const ctr = map ? map.getCenter() : { lat: Number(s.weatherLat) || 42.675, lng: Number(s.weatherLng) || 2.314 };
                 const prevPts = Array.isArray(z.pts) && z.pts.length >= 3 ? z.pts : [];
                 let cLat = ctr.lat, cLng = ctr.lng;
                 if (prevPts.length >= 3 && typeof getPolygonCenter === 'function') {
@@ -14991,7 +14985,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             function addZonePointRow() {
                 const list = $('zm-pts-list');
                 if (!list) return;
-                const ctr = map ? map.getCenter() : { lat: 42.675, lng: 2.314 };
+                const ctr = map ? map.getCenter() : { lat: Number(s.weatherLat) || 42.675, lng: Number(s.weatherLng) || 2.314 };
                 const idx = list.querySelectorAll('[data-zpt-row]').length + 1;
                 const div = document.createElement('div');
                 div.className = 'flex items-center gap-1.5';
@@ -15177,7 +15171,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const nom = ($('c-pnom')?.value || '').trim();
                 const zid = $('c-pzone')?.value || selectedZoneFilter || sess().zoneId || '';
                 const notes = ($('c-pnotes')?.value || '').trim();
-                const ctr = map ? map.getCenter() : { lat: 42.675, lng: 2.314 };
+                const ctr = map ? map.getCenter() : { lat: Number(s.weatherLat) || 42.675, lng: Number(s.weatherLng) || 2.314 };
                 if (!Array.isArray(s.postes)) s.postes = [];
                 s.postes.push({
                     id: 'p_' + Date.now(),
@@ -17008,7 +17002,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                         ` : ''}
                                     </div>
 
-                                    <label class="flex items-center justify-between gap-2 cursor-pointer !normal-case text-xs font-extrabold"><span>Afficher contour officiel <strong>MOSSET</strong></span><input type="checkbox" ${s.showMosset!==false?'checked':''} onchange="s.showMosset=this.checked;saveState();syncMapLayers();renderAll()"></label>
+                                    <label class="flex items-center justify-between gap-2 cursor-pointer !normal-case text-xs font-extrabold"><span>Afficher contour officiel <strong>${E(getHeaderCommuneName().toUpperCase())}</strong></span><input type="checkbox" ${s.showMosset!==false?'checked':''} onchange="s.showMosset=this.checked;saveState();syncMapLayers();renderAll()"></label>
                                     <label class="flex items-center justify-between gap-2 cursor-pointer !normal-case text-xs font-extrabold"><span>Afficher toutes les <strong>Zones</strong> sur la carte</span><input type="checkbox" ${s.showAllZones?'checked':''} onchange="s.showAllZones=this.checked;saveState();syncMapLayers();renderAll()"></label>
                                 </div>
                             </details>
@@ -17312,7 +17306,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v262 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v263 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -18224,7 +18218,7 @@ return {
                 } else if (bounds.length) {
                     hunterPreviewMap.fitBounds(bounds, { padding: [18, 18], maxZoom: hasActiveZone ? 15 : 13 });
                 } else {
-                    hunterPreviewMap.setView([42.675, 2.31], 12);
+                    hunterPreviewMap.setView(IS_MOSSET_ROOT ? [42.675, 2.31] : [Number(s.weatherLat) || 42.6, Number(s.weatherLng) || 2.5], 12);
                 }
             };
             requestAnimationFrame(fitPreview);
@@ -19974,7 +19968,7 @@ return {
                         ${hunterCompteOpen.coordonnees ? `
                             <form onsubmit="saveAccountExtras(event)" class="space-y-2.5 pt-2 border-t border-dashed border-[#d9d1c1]">
                                 <label>Adresse</label>
-                                <input id="acc-adr" class="in" value="${E(me.adresse || '')}" placeholder="Ex. Mas de la Tour, 66500 Mosset">
+                                <input id="acc-adr" class="in" value="${E(me.adresse || '')}" placeholder="Rue, code postal, ville">
 
                                 <div class="sheet-alt space-y-1.5">
                                     <label class="!m-0">Assurance RC Chasse (compagnie / n° police)</label>
@@ -20145,7 +20139,7 @@ return {
                             </div>
 
                             <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
-                                <span>Afficher le contour officiel de Mosset (66119)</span>
+                                <span>Afficher le contour officiel de ${E(getHeaderCommuneName())} (${E(ACTIVE_INSEE)})</span>
                                 <input type="checkbox" ${curShowMosset ? 'checked' : ''} onchange="saveHunterPrefs({showMosset:this.checked})" class="w-4 h-4 rounded">
                             </label>
 
@@ -20261,7 +20255,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v262 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v263 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20647,7 +20641,7 @@ function importFusion(inp) {
   const r = new FileReader();
   r.onload = ev => {
     try {
-      const p = JSON.parse(String(ev.target.result || '')); const c = { k: 0, h: 0, z: 0, po: 0, b: 0 };
+      const p = JSON.parse(String(ev.target.result || '')); if (backupFromOtherCommune(p)) { inp.value = ''; return; } const c = { k: 0, h: 0, z: 0, po: 0, b: 0 };
       const addById = (key, cnt) => { if (!Array.isArray(p[key])) return; if (!Array.isArray(s[key])) s[key] = []; const have = new Set(s[key].map(x => String(x && x.id))); p[key].forEach(x => { if (x && x.id != null && !have.has(String(x.id))) { s[key].push(x); c[cnt]++; } }); };
       const delK = s.deletedKillIds || {};
       if (Array.isArray(p.kills)) { if (!Array.isArray(s.kills)) s.kills = []; const have = new Set(s.kills.map(x => String(x && x.id))); p.kills.forEach(x => { if (x && x.id && !have.has(String(x.id)) && !delK[x.id]) { s.kills.push(x); c.k++; } }); }
@@ -21473,14 +21467,14 @@ V2.pushCustom = function () {
     if (tg === d || tg.id === 'v2-pc-x') return d.remove();
     if (tg.dataset && tg.dataset.tpl !== undefined) { const x = V2.pushTpls()[Number(tg.dataset.tpl)]; if (x) { document.getElementById('v2-pc-t').value = x.t; document.getElementById('v2-pc-m').value = x.m; } return; }
     if (tg.dataset && tg.dataset.del !== undefined) { const l = V2.pushTpls(); l.splice(Number(tg.dataset.del), 1); V2.pushTplSet(l); const v = val(); const a = document.getElementById('v2-pc-a').value; draw(); document.getElementById('v2-pc-t').value = v.t; document.getElementById('v2-pc-m').value = v.m; document.getElementById('v2-pc-a').value = a; return; }
-    if (tg.id === 'v2-pc-s') { const v = val(); if (!v.m) return alert('Écris d’abord un message.'); const l = V2.pushTpls(); l.push({ n: (v.t || v.m).slice(0, 22), t: v.t || 'ACCA Mosset', m: v.m }); V2.pushTplSet(l); const a = document.getElementById('v2-pc-a').value; draw(); document.getElementById('v2-pc-t').value = v.t; document.getElementById('v2-pc-m').value = v.m; document.getElementById('v2-pc-a').value = a; V2.toast('Modèle enregistré'); return; }
+    if (tg.id === 'v2-pc-s') { const v = val(); if (!v.m) return alert('Écris d’abord un message.'); const l = V2.pushTpls(); l.push({ n: (v.t || v.m).slice(0, 22), t: v.t || V2.club(), m: v.m }); V2.pushTplSet(l); const a = document.getElementById('v2-pc-a').value; draw(); document.getElementById('v2-pc-t').value = v.t; document.getElementById('v2-pc-m').value = v.m; document.getElementById('v2-pc-a').value = a; V2.toast('Modèle enregistré'); return; }
     if (tg.id === 'v2-pc-go') {
       const v = val(); if (!v.m) return alert('Écris d’abord un message.');
       const audience = document.getElementById('v2-pc-a').value, urgent = document.getElementById('v2-pc-u').checked;
       const lab = { all: 'tous les chasseurs', present: 'les présents', posted: 'les postés et traqueurs' }[audience];
-      if (!confirm('Envoyer « ' + (v.t || 'ACCA Mosset') + ' » à ' + lab + ' ?')) return;
+      if (!confirm('Envoyer « ' + (v.t || V2.club()) + ' » à ' + lab + ' ?')) return;
       tg.disabled = true;
-      const r = await V2.push({ title: v.t || 'ACCA Mosset', body: v.m, tag: 'perso-' + Date.now(), urgent, audience });
+      const r = await V2.push({ title: v.t || V2.club(), body: v.m, tag: 'perso-' + Date.now(), urgent, audience });
       tg.disabled = false;
       if (r.skipped) return alert('Serveur d’envoi non réglé (Réglages → Notifications).');
       if (r.err) return alert('Échec : ' + r.err);
@@ -21541,7 +21535,7 @@ V2.pushCard = () => {
   let chief = false; try { chief = isChiefAuthenticated(); } catch (e) {}
   const c = V2.pushCfg();
   const chefPart = chief ? `<details class="text-xs"><summary class="font-extrabold text-[#153b2e] cursor-pointer">Réglages d’envoi (chef)</summary>
-      <div class="space-y-1.5 pt-2"><input id="v2-push-url" class="in text-xs" placeholder="Adresse du serveur d’envoi (https://…workers.dev)" value="${V2.esc(c.url || '')}">
+      <div class="space-y-1.5 pt-2"><div class="text-[11px] text-slate-600">Adresse et clé facultatives : sans elles, l’envoi se fait avec votre compte chef.</div><input id="v2-push-url" class="in text-xs" placeholder="Adresse du serveur d’envoi (https://…workers.dev)" value="${V2.esc(c.url || '')}">
       <input id="v2-push-key" class="in text-xs" placeholder="Clé d’envoi" value="${V2.esc(c.key || '')}">
       <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="v2-push-a-carnet" ${c.carnet === false ? '' : 'checked'}> Prévenir quand le carnet de battue est publié (présents et postés)</label>
       <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="v2-push-a-kill" ${c.kill === false ? '' : 'checked'}> Prévenir tout le monde à chaque prélèvement déclaré</label>
@@ -21556,10 +21550,14 @@ V2.pushSaveCfg = () => {
   try { localStorage.setItem(V2.pushCfgKey, JSON.stringify(cfg)); } catch (e) {}
   V2.toast('Réglages d’envoi enregistrés');
 };
-V2.pushTest = async () => { V2.pushSaveCfg(); const r = await V2.push({ title: '🔔 Test ACCA Mosset', body: 'Si tu lis ceci téléphone verrouillé, les notifications fonctionnent.', tag: 'test' }); alert(r.skipped ? 'Renseigne l’adresse du serveur et la clé d’envoi.' : r.err ? 'Échec : ' + r.err : 'Envoyé à ' + r.sent + ' téléphone(s) sur ' + r.total + (r.failed ? ' · ' + r.failed + ' échec(s)' : '') + '.'); };
+V2.pushTest = async () => { V2.pushSaveCfg(); const r = await V2.push({ title: '🔔 Test ' + V2.club(), body: 'Si tu lis ceci téléphone verrouillé, les notifications fonctionnent.', tag: 'test' }); alert(r.skipped ? 'Renseigne l’adresse du serveur et la clé d’envoi.' : r.err ? 'Échec : ' + r.err : 'Envoyé à ' + r.sent + ' téléphone(s) sur ' + r.total + (r.failed ? ' · ' + r.failed + ' échec(s)' : '') + '.'); };
 // envoi : o = { title, body (texte ou fonction(abonné) → texte), tag, urgent, audience: 'all' | 'present' }
+V2.club = () => String(s.name || 'Carnet d’Or');
+// v263 : un chef sans clé d'envoi (autres communes) envoie avec son propre compte ; le serveur vérifie son code dans la base de SA commune
+V2.pushAuth = () => { try { if (!isChiefAuthenticated()) return null; const me = getCurrentHunter(); const secret = me && (String(me.pin || '').trim() || String(me.password || '').trim()); return me && secret && stripAccents(me.role || '').includes('chef') ? { root: ROOT_NAME, id: String(me.id), secret } : null; } catch (e) { return null; } };
+V2.pushReady = () => { const c = V2.pushCfg(); return Boolean((c.url && c.key) || V2.pushAuth()); };
 V2.push = async o => {
-  const c = V2.pushCfg(); if (!c.url || !c.key) return { skipped: true };
+  const c = V2.pushCfg(), keyed = Boolean(c.url && c.key), au = keyed ? null : V2.pushAuth(); if (!keyed && !au) return { skipped: true };
   let subs = [];
   try { const snap = await fbRef.child('pushSubs').once('value'); const v = snap.val() || {}; subs = Object.entries(v).map(([did, x]) => ({ did, ...(x || {}) })); } catch (e) { return { err: 'lecture des abonnés impossible' }; }
   const me = String(getOrCreateDeviceId());
@@ -21572,7 +21570,10 @@ V2.push = async o => {
   let sent = 0, failed = 0; const gone = [];
   for (const [body, list] of groups) {
     try {
-      const r = await fetch(c.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-key': c.key }, body: JSON.stringify({ subs: list.map(x => x.sub), payload: { title: o.title, body, tag: o.tag || 'acca', urgent: !!o.urgent } }) });
+      const payload = { title: o.title, body, tag: o.tag || 'acca', urgent: !!o.urgent };
+      const r = keyed ? await fetch(c.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-key': c.key }, body: JSON.stringify({ subs: list.map(x => x.sub), payload }) })
+        : await fetch(V2.WORKER_URL + '/notify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...au, dids: list.map(x => x.did), payload }) });
+      if (!keyed && !r.ok) return { err: r.status === 403 ? 'compte chef non reconnu' : r.status === 429 ? 'limite du jour atteinte' : 'serveur d’envoi indisponible', total: subs.length };
       if (r.status === 401) return { err: 'clé d’envoi refusée', total: subs.length };
       const j = await r.json(); sent += j.sent || 0; failed += j.failed || 0; (j.gone || []).forEach(g => gone.push(g));
     } catch (e) { failed += list.length; }
@@ -21583,7 +21584,7 @@ V2.push = async o => {
 // carnet enregistré → chaque chasseur reçoit « son » poste
 V2.pushCarnet = obj => {
   try {
-    const c = V2.pushCfg(); if (!c.url || !c.key || c.carnet === false) return;
+    const c = V2.pushCfg(); if (!V2.pushReady() || c.carnet === false) return;
     const z = (s.zones || []).find(x => String(x.id) === String(obj.zoneId));
     const as = obj.as || {}; const nb = Object.values(as).filter(Boolean).length;
     const posteDe = hid => { const pid = Object.keys(as).find(k => String(as[k]) === String(hid)); const p = pid && (s.postes || []).find(x => String(x.id) === String(pid)); return p ? String(p.numero || p.nom || '').trim() : ''; };
@@ -21593,7 +21594,7 @@ V2.pushCarnet = obj => {
   } catch (e) {}
 };
 V2.pushBilan = async () => {
-  const c = V2.pushCfg(); if (!c.url || !c.key) return alert('Renseigne d’abord le serveur d’envoi (Réglages → Notifications).');
+  if (!V2.pushReady()) return alert('Renseigne d’abord le serveur d’envoi (Réglages → Notifications).');
   const ks = (s.kills || []).filter(k => k && k.date === D && String(k.session) === String(SESS));
   const by = {}; ks.forEach(k => { by[k.sp] = (by[k.sp] || 0) + 1; });
   const pres = (s.hunters || []).filter(h => h && isHunterPresentForDate(h, D, SESS)).length;
@@ -21605,7 +21606,7 @@ V2.pushBilan = async () => {
 V2.killSeenKey = 'acca_push_kills_seen_v1';
 V2.pushKill = k => {
   try {
-    const c = V2.pushCfg(); if (!c.url || !c.key || c.kill === false || !k) return;
+    const c = V2.pushCfg(); if (!V2.pushReady() || c.kill === false || !k) return;
     const sd = getSessionData(k.date, k.session || '1'); const z = (s.zones || []).find(x => String(x.id) === String(sd && sd.zoneId));
     const body = [k.sp + (k.code ? ' (' + k.code + ')' : ''), k.w ? k.w + ' kg' : '', k.br ? 'bague n°' + k.br : '', k.tireur ? 'tireur : ' + k.tireur : '', k.poste || '', z ? z.nom : (sd && sd.secteur) || ''].filter(Boolean).join(' · ') + (k.validated ? '' : ' · à valider par le chef');
     V2.push({ title: '🎯 Prélèvement : ' + k.sp, body, tag: 'kill-' + k.id, audience: 'all' });
@@ -21622,7 +21623,7 @@ V2.pushScanKills = async () => {
   try {
     if (await V2.cronAlive()) { try { localStorage.removeItem(V2.killSeenKey); } catch (e) {} return; }
     let chief = false; try { chief = isChiefAuthenticated(); } catch (e) {}
-    const c = V2.pushCfg(); if (!chief || !c.url || !c.key || !syReady) return;
+    if (!chief || !V2.pushReady() || !syReady) return;
     let seen; try { seen = JSON.parse(localStorage.getItem(V2.killSeenKey) || 'null'); } catch (e) {}
     const first = !Array.isArray(seen); seen = new Set(first ? [] : seen);
     let add = false;
@@ -21683,7 +21684,7 @@ V2.lockShow = () => {
   if (!V2.lockId() || document.getElementById('v2-lock')) return;
   const d = document.createElement('div'); d.id = 'v2-lock';
   d.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#153B2E;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-family:"Plus Jakarta Sans",system-ui,sans-serif';
-  d.innerHTML = '<div style="font-size:44px">🔒</div><div style="font-size:22px;font-weight:800">Carnet d’Or · ACCA Mosset</div><div style="font-size:15px;opacity:.85">Verrouillé</div>'
+  d.innerHTML = '<div style="font-size:44px">🔒</div><div style="font-size:22px;font-weight:800">Carnet d’Or · ' + V2.esc(V2.club()) + '</div><div style="font-size:15px;opacity:.85">Verrouillé</div>'
     + '<button type="button" onclick="V2.lockUnlock()" style="min-height:58px;padding:0 28px;border-radius:16px;border:0;background:#C2410C;color:#fff;font-weight:800;font-size:17px">Déverrouiller avec Face ID</button>'
     + '<div id="v2-lock-msg" style="font-size:14px;color:#fecaca;min-height:20px"></div>'
     + '<button type="button" onclick="if(confirm(\'Se déconnecter et désactiver Face ID sur ce téléphone ?\')){V2.lockDisable();logoutHunter();}" style="background:none;border:0;color:#BFD8CC;text-decoration:underline;font-size:13px">Face ID indisponible ? Se déconnecter</button>';
@@ -21752,7 +21753,7 @@ try { fbRef.child('pushSubs').on('value', sn => { V2._subs = Object.values(sn.va
 // ===== v261 : inscription validée par le chef de battue =====
 // La demande est rangée à part (pendingSignups/<id>) : tant qu'elle n'est pas acceptée, la personne n'existe pas dans l'équipe et ne peut pas entrer.
 V2._pend = {}; V2._pendHide = '';
-V2.pendKey = 'acca_pending_signup_v1';
+V2.pendKey = 'acca_pending_signup_v1_' + ROOT_NAME; // une demande par commune : s'inscrire dans deux communes ne mélange rien
 V2.pendMine = () => { try { const x = JSON.parse(localStorage.getItem(V2.pendKey) || 'null'); return x && x.root === ROOT_NAME ? x : null; } catch (e) { return null; } };
 V2.pendNorm = x => stripAccents(x).replace(/[^a-z]/g, '');
 V2.pendTel = x => { const d = String(x || '').replace(/\D/g, ''); return d.length >= 9 ? d.slice(-9) : ''; };
