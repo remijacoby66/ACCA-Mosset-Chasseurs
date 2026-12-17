@@ -603,6 +603,18 @@
             box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.25);
         }
 
+        /* v250 : barre de navigation redessinée */
+        .nvb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:19px;padding:9px 2px 7px;color:#6b7a72;transition:transform .18s,background .18s,box-shadow .18s,color .18s;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+        .nvb svg{width:24px;height:24px;display:block;overflow:visible}
+        .nvb svg .fl{fill:currentColor;fill-opacity:.14;stroke:none}
+        .nvb:active{transform:scale(.94)}
+        .nvb.on{color:#fff;background:linear-gradient(160deg,#153b2e 0%,#2b6b53 100%);box-shadow:0 7px 16px rgba(21,59,46,.38),inset 0 1px 0 rgba(255,255,255,.18);transform:translateY(-3px)}
+        .nvb.on svg .fl{fill-opacity:.28}
+        .nvb.on.carnet{background:linear-gradient(160deg,#0f766e 0%,#14b8a6 100%);box-shadow:0 7px 16px rgba(15,118,110,.4),inset 0 1px 0 rgba(255,255,255,.22)}
+        .nvb.carnet:not(.on){color:#0f766e}
+        .nvb.home{color:#fff}
+        .nvb.home svg{width:27px;height:27px}
+        .nvb.home .fl{fill-opacity:.3}
         .map-tab-center {
             position: relative;
             background: linear-gradient(145deg, #059669 0%, #10b981 55%, #047857 100%) !important;
@@ -1084,7 +1096,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.249';
+        const APP_BUILD_VERSION = '2026.12.17.250';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12342,8 +12354,20 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             renderAll();
         }
 
+        const NAV_ICO = {
+            accueil: '<path class="fl" d="M5.5 10.2 12 4.6l6.5 5.6V20h-13z"/><path d="M3 11.4 12 3.8l9 7.6"/><path d="M5.5 9.9V20h13V9.9"/><path d="M10 20v-5.2h4V20"/>',
+            carte: '<circle class="fl" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="m15.9 8.1-2.2 5.6-5.6 2.2 2.2-5.6z"/><circle cx="12" cy="12" r=".6" fill="currentColor"/>',
+            carnet: '<rect class="fl" x="5" y="4.5" width="14" height="16.5" rx="3"/><rect x="5" y="4.5" width="14" height="16.5" rx="3"/><path d="M9.2 4.5V3.6c0-.3.2-.6.6-.6h4.4c.4 0 .6.3.6.6v.9"/><path d="M8.6 10.2h6.8M8.6 14h6.8M8.6 17.6h3.8"/>',
+            zones: '<path class="fl" d="m12 3.4 8.6 4.8L12 13 3.4 8.2z"/><path d="m12 3.4 8.6 4.8L12 13 3.4 8.2z"/><path d="m3.4 12.2 8.6 4.8 8.6-4.8"/><path d="m3.4 16.2 8.6 4.8 8.6-4.8"/>',
+            equipe: '<circle class="fl" cx="9" cy="8" r="3.6"/><circle cx="9" cy="8" r="3.6"/><path d="M2.8 20c.4-3.5 3-5.6 6.2-5.6s5.8 2.1 6.2 5.6"/><path d="M16.2 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.4 14.9c1.7.7 2.9 2.4 3.2 5.1"/>',
+            gibier: '<circle class="fl" cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4"/>',
+            reglages: '<path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle class="fl" cx="15.5" cy="7" r="2.6"/><circle cx="15.5" cy="7" r="2.6"/><circle class="fl" cx="9.5" cy="17" r="2.6"/><circle cx="9.5" cy="17" r="2.6"/>',
+            saison: '<rect class="fl" x="3.5" y="12" width="4" height="8" rx="1.2"/><rect x="3.5" y="12" width="4" height="8" rx="1.2"/><rect class="fl" x="10" y="4" width="4" height="16" rx="1.2"/><rect x="10" y="4" width="4" height="16" rx="1.2"/><rect class="fl" x="16.5" y="9" width="4" height="11" rx="1.2"/><rect x="16.5" y="9" width="4" height="11" rx="1.2"/>',
+            compte: '<circle class="fl" cx="12" cy="8" r="4"/><circle cx="12" cy="8" r="4"/><path d="M4.5 20.4c.5-3.9 3.7-6.2 7.5-6.2s7 2.3 7.5 6.2"/>'
+        };
+        const navSvg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${NAV_ICO[k] || ''}</svg>`;
         const TABS = [
-            ['saison', '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>', 'Bilan & Équipe'],
+            ['saison', '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>', 'Bilan'],
             ['territoire', '<path d="M9 3 3 5.5v15L9 18l6 3 6-2.5v-15L15 6zM9 3v15M15 6v15"/>', 'Carte'],
             ['accueil', '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>', 'Accueil'],
             ['compte', '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', 'Compte'],
@@ -12401,16 +12425,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 $('nav').innerHTML = TABS.map(([k, i, lbl]) => {
                     const on = k === t;
                     const isCenterHome = k === 'accueil';
-                    let cls = 'text-[#57675f] hover:bg-[#f4f0e6] hover:text-[#13251e]';
-                    if (isCenterHome) {
-                        cls = on ? 'map-tab-center is-active-map' : 'map-tab-center';
-                    } else if (on) {
-                        cls = 'bg-gradient-to-br from-[#153b2e] to-[#235946] text-white shadow-md -translate-y-0.5';
-                    }
-                    return `<button type="button" onclick="go('${k}')" title="${E(lbl || k)}" class="flex flex-col items-center justify-center gap-0.5 rounded-2xl py-2 px-1 transition-all duration-150 cursor-pointer ${cls}">
-                        <svg class="${isCenterHome ? 'w-6 h-6 sm:w-7 sm:h-7' : 'w-5 h-5 sm:w-6 sm:h-6'} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${i}</svg>
-                        <span class="text-[9.5px] sm:text-[10.5px] font-extrabold tracking-tight leading-none truncate max-w-full">${E(lbl || k)}</span>
-                    </button>`;
+                    const cls = isCenterHome ? ('home ' + (on ? 'map-tab-center is-active-map' : 'map-tab-center')) : (on ? 'on' : '');
+                    const ik = k === 'territoire' ? 'carte' : k;
+                    return `<button type="button" onclick="go('${k}')" title="${E(lbl || k)}" class="nvb ${cls}">${navSvg(ik)}<span class="nav-lbl">${E(lbl || k)}</span></button>`;
                 }).join('');
             }
             renderAll();
@@ -17288,7 +17305,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v249 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v250 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -17997,13 +18014,13 @@ return {
             const navEl = $('nav');
             if (!navEl || !isChiefAuthenticated()) return;
             const chefBottomTabs = [
-                ['territoire', '🧭', 'Carte', false],
-                ['carnet', '📋', 'Carnet', false],
-                ['zones', '🗺️', 'Zones/Postes', false],
-                ['accueil', '🏠', 'Accueil', true],
-                ['equipe', '👥', 'Équipe', false],
-                ['gibier', '🐗', 'Gibier', false],
-                ['regl', '⚙️', 'Réglages', false]
+                ['territoire', 'carte', 'Carte', false],
+                ['carnet', 'carnet', 'Carnet', false],
+                ['zones', 'zones', 'Zones/Postes', false],
+                ['accueil', 'accueil', 'Accueil', true],
+                ['equipe', 'equipe', 'Équipe', false],
+                ['gibier', 'gibier', 'Gibier', false],
+                ['regl', 'reglages', 'Réglages', false]
             ];
             const curCTab = (typeof ChiefConsole !== 'undefined' && ChiefConsole.getTab) ? ChiefConsole.getTab() : 'carnet';
             const mappedActive = tab === 'accueil' ? 'accueil' : (tab === 'territoire' ? 'territoire' : (tab === 'carnet' ? 'carnet' : ((curCTab === 'zones' || curCTab === 'postes') ? 'zones' : curCTab)));
@@ -18012,21 +18029,9 @@ return {
             navEl.style.boxShadow = '0 8px 24px rgba(19, 37, 30, 0.14)';
             navEl.innerHTML = chefBottomTabs.map(([k, ico, lbl, isHomeHighlight]) => {
                 const on = (mappedActive === k);
-                let cls = (k === 'carnet')
-                    ? 'bg-teal-50 text-teal-900 border border-teal-300 hover:bg-teal-100 font-bold'
-                    : 'text-[#57675f] hover:bg-[#f4f0e6]';
-                if (isHomeHighlight) {
-                    cls = on ? 'map-tab-center is-active-map' : 'map-tab-center';
-                } else if (k === 'carnet' && on) {
-                    cls = 'bg-gradient-to-br from-[#0f766e] to-[#14b8a6] text-white border-2 border-teal-100 shadow-md scale-[1.03]';
-                } else if (on) {
-                    cls = 'bg-[#9a470e] text-white shadow-md scale-[1.03]';
-                }
+                const cls = isHomeHighlight ? ('home ' + (on ? 'map-tab-center is-active-map' : 'map-tab-center')) : ((k === 'carnet' ? 'carnet ' : '') + (on ? 'on' : ''));
                 const actionExpr = k === 'accueil' ? "go('accueil')" : (k === 'carnet' ? "ChiefConsole.setTab('carnet');go('carnet')" : (k === 'territoire' ? "go('territoire')" : `ChiefConsole.setTab('${k}')`));
-                return `<button type="button" onclick="${actionExpr}" title="${E(lbl)}" class="flex flex-col items-center justify-center rounded-2xl py-3 px-1 transition-all cursor-pointer ${cls}">
-                    <span class="${isHomeHighlight ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'} leading-none">${ico}</span>
-                    <span class="nav-lbl">${E(lbl === 'Zones/Postes' ? 'Zones' : lbl)}</span>
-                </button>`;
+                return `<button type="button" onclick="${actionExpr}" title="${E(lbl)}" class="nvb ${cls}">${navSvg(ico)}<span class="nav-lbl">${E(lbl === 'Zones/Postes' ? 'Zones' : lbl)}</span></button>`;
             }).join('');
         }
               
@@ -20244,7 +20249,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v249 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v250 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
