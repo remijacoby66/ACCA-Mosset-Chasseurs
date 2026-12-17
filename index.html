@@ -1064,7 +1064,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.230';
+        const APP_BUILD_VERSION = '2026.12.17.231';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -8337,7 +8337,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                     if (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
                         try {
                             const regs = await navigator.serviceWorker.getRegistrations();
-                            await Promise.all(regs.map(r => r.unregister().catch(() => {})));
+                            await Promise.all(regs.filter(r => !/sw\.js/.test((r.active && r.active.scriptURL) || (r.waiting && r.waiting.scriptURL) || (r.installing && r.installing.scriptURL) || '')).map(r => r.unregister().catch(() => {})));
                         } catch (e) {}
                     }
                     window._availableServerBuild = serverBuild;
@@ -14583,6 +14583,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     pushSharedChiefSliceNow(['battues', 'zones', 'postes', 'hunters', 'kills', 'boarSeasonTotal', 'deletedBattues', 'deletedBattueSessions', 'deletedHunterIds']);
                 }
                 saveState({ immediate: true });
+                try { if (typeof V2 !== 'undefined' && V2.pushCarnet) V2.pushCarnet(obj); } catch (e) {}
             }
 
             function toggleAck(hid) {
@@ -17205,10 +17206,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v230 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v231 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
-                                    ${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
+                                    ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
                                 </div>
                             </div>
                         </div>
@@ -19159,6 +19160,7 @@ return {
                             <div class="ac-head">${fd(D)} · ${E(sessLabel(SESS))}</div>
                             ${rows}
                             <button type="button" onclick="openHunterKillDeclaration()" class="ac-tir"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Déclarer un tir</button>
+                            ${me ? `<button type="button" onclick="V2.monBilan('${E(String(me.id))}')" class="btn btn-soft w-full py-3 text-sm mt-2">📊 Mon bilan de chasse</button>` : ''}
                         </div>`;
                     })()}
                     <!-- En-tête Chasseur + Gros boutons principaux en haut -->
@@ -20124,10 +20126,10 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v230 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v231 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
-                                ${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
+                                ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
                             </div>
                         </div>
                     ` : ''}
@@ -20699,6 +20701,7 @@ V2.sendAlert = async function (level) {
   const now = Date.now();
   s.hunterAlerts.unshift({ id: 'alert_' + now, ts: now, urgent: true, level, title, date: D, dateFr: fd(D), zone: z ? z.nom : (sd.secteur || ''), message: msg, sentAt: V2.hhmm() });
   s.hunterAlerts = s.hunterAlerts.slice(0, 50);
+  try { V2.push({ title: (level === 'stop' ? '🛑 ' : level === 'fin' ? '✅ ' : '🚨 ') + title, body: msg, tag: 'alerte', urgent: level === 'stop' || level === 'traque' || level === 'libre' }); } catch (e) {}
   const ok = await V2.flush(); V2.toast(ok ? '🚨 Alerte envoyée' : 'Alerte gardée sur ce téléphone — envoi dès le réseau'); V2.renderAppel();
 };
 
@@ -20750,6 +20753,7 @@ V2.renderAppel = function () {
   ${wc ? lab('Météo (mix de modèles)') + card('#e0f2fe', `<div style="font-size:13px;font-weight:800">🌡 ${Math.round(wc.temperature_2m)}° · 💨 ${Math.round(wc.wind_speed_10m)} km/h${wc.wind_gusts_10m != null ? ' (rafales ' + Math.round(wc.wind_gusts_10m) + ')' : ''}${wc.wind_direction_10m != null ? ' · ' + ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(wc.wind_direction_10m / 45) % 8] : ''}</div>`) : ''}
   <details style="font-size:12px"><summary style="font-weight:800;cursor:pointer;padding:8px 0">👥 Détail par chasseur (${nP} présents)</summary>${P.map(line).join('')}<div style="font-weight:800;padding-top:6px;color:#64748b">Non pointés (${rows.length - nP})</div>${rows.filter(r => !r.pres).map(line).join('')}</details>
   <button onclick="V2.shareBilan()" class="btn btn-accent w-full py-3 text-sm">📤 Partager le bilan de la battue</button>
+  <button onclick="V2.pushBilan()" class="btn w-full py-3 text-sm">🔔 Envoyer le bilan aux chasseurs (notification)</button>
   <button onclick="closeModal()" class="btn btn-soft w-full py-2 text-xs">Fermer</button>`;
 };
 V2.openAppel = function () { const mc = document.getElementById('mc'); mc.dataset.v2 = 'appel'; document.getElementById('modal').classList.remove('hidden'); V2.renderAppel(); };
@@ -20799,6 +20803,141 @@ setInterval(() => {
   };
   ['login-id', 'login-pin'].forEach(i => { const el = document.getElementById(i); if (el) { el.addEventListener('input', () => setTimeout(tryAuto, 150)); el.addEventListener('change', () => setTimeout(tryAuto, 150)); } });
 })();
+
+// ===== v231 : « Mon bilan » par chasseur (ce qu'il a tiré, et où) =====
+V2.monBilan = function (hid) {
+  const h = (s.hunters || []).find(x => x && String(x.id) === String(hid));
+  const nom = h ? hn(h) : '';
+  const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const mine = k => k && (String(k.hunterId || '') === String(hid) || (!k.hunterId && nom && norm(k.tireur) === norm(nom)));
+  const seen = new Set(); const all = [];
+  const add = (k, saison) => { if (!mine(k)) return; const key = k.id || (k.date + '|' + k.sp + '|' + k.w + '|' + k.session); if (seen.has(key)) return; seen.add(key); all.push({ k, saison }); };
+  (s.kills || []).forEach(k => add(k, 'Saison en cours'));
+  (s.seasonArchives || []).forEach(a => ((a && a.kills) || []).forEach(k => add(k, a.seasonLabel || 'Saison passée')));
+  const lieu = k => {
+    try { const sd = getSessionData(k.date, k.session || '1'); const z = (s.zones || []).find(x => String(x.id) === String(sd && sd.zoneId)); return (z && z.nom) || (sd && sd.secteur) || ''; } catch (e) { return ''; }
+  };
+  all.sort((a, b) => String(b.k.date).localeCompare(String(a.k.date)));
+  const cur = all.filter(x => x.saison === 'Saison en cours');
+  const cnt = list => { const m = {}; list.forEach(x => { const n = x.k.sp || '?'; m[n] = (m[n] || 0) + 1; }); return m; };
+  const chips = list => { const m = cnt(list); const ks = Object.keys(m); return ks.length ? ks.map(n => `<span style="display:inline-block;background:#e8f3ee;color:#153b2e;border-radius:99px;padding:5px 11px;font-weight:800;font-size:13px;margin:2px">${m[n]} ${V2.esc(n)}</span>`).join('') : '<span style="color:#64748b;font-size:13px">Rien pour le moment</span>'; };
+  const rows = all.map(({ k, saison }) => `<div style="border-top:1px solid #e2e8f0;padding:10px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">${V2.esc(k.sp || '')}${k.code ? ' <span style="color:#64748b;font-weight:700">(' + V2.esc(k.code) + ')</span>' : ''}</b><span style="font-size:12px;color:#64748b;white-space:nowrap">${V2.esc(fd(k.date))} · ${k.session === '2' ? 'Après-midi' : 'Matin'}</span></div><div style="font-size:12px;color:#334155;margin-top:2px">${lieu(k) ? '📍 ' + V2.esc(lieu(k)) : ''}${k.w ? ' · ' + V2.esc(k.w) + ' kg' : ''}${k.br ? ' · bague n° ' + V2.esc(k.br) : ''}${saison !== 'Saison en cours' ? ' · ' + V2.esc(saison) : ''}</div></div>`).join('');
+  const old = document.getElementById('v2-monbilan'); if (old) old.remove();
+  const d = document.createElement('div'); d.id = 'v2-monbilan';
+  d.style.cssText = 'position:fixed;inset:0;z-index:3400;background:rgba(15,23,20,.55);display:flex;align-items:flex-end;justify-content:center';
+  d.innerHTML = `<div style="background:#fff;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px 28px"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800;font-size:18px;color:#13251e">📊 Mon bilan${nom ? ' · ' + V2.esc(nom) : ''}</div><button type="button" id="v2-mb-x" style="border:0;background:#f1f5f9;border-radius:99px;width:36px;height:36px;font-size:18px">✕</button></div>
+  <div style="margin-top:12px;font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase">Cette saison · ${cur.length} prélèvement(s)</div><div style="margin-top:4px">${chips(cur)}</div>
+  <div style="margin-top:14px;font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase">Historique</div>${rows || '<div style="color:#64748b;font-size:14px;padding:12px 0">Aucun prélèvement enregistré à ton nom.</div>'}</div>`;
+  d.addEventListener('click', e => { if (e.target === d || e.target.id === 'v2-mb-x') d.remove(); });
+  document.body.appendChild(d);
+};
+// ===== v231 : notifications sur téléphone verrouillé (Web Push) =====
+V2.PUSH_PUB = 'BAD7dlBwUSNH1UIejfst-zvVw1cKr3b7cjkJfMwEPIcaYdfPso1cdczud9QxsFLYkh78h808M6iu-FrUxJuvmlg';
+V2.pushCfgKey = 'acca_push_cfg_v1';
+V2.pushCfg = () => { try { return JSON.parse(localStorage.getItem(V2.pushCfgKey) || '{}') || {}; } catch (e) { return {}; } };
+V2.pushSupported = () => ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+V2.pushReg = async () => { const r = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; return r; };
+V2.pushSave = async sub => {
+  try {
+    const me = (typeof getCurrentHunter === 'function') ? getCurrentHunter() : null;
+    let chief = false; try { chief = isChiefAuthenticated(); } catch (e) {}
+    if (!sub || !fbRef || typeof fbRef.child !== 'function') return;
+    await fbRef.child('pushSubs').child(String(getOrCreateDeviceId())).set({ sub: sub.toJSON ? sub.toJSON() : sub, hunterId: me ? String(me.id) : '', name: me ? hn(me) : '', role: chief ? 'chief' : 'hunter', at: Date.now() });
+  } catch (e) {}
+};
+V2.pushEnable = async () => {
+  if (!V2.pushSupported()) return alert(/iPhone|iPad/.test(navigator.userAgent) ? 'Sur iPhone, ajoute d’abord l’app à l’écran d’accueil (Partager → Sur l’écran d’accueil), puis ouvre-la depuis cette icône.' : 'Ce navigateur ne gère pas les notifications.');
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return alert('Notifications refusées. Pour les autoriser : Réglages du téléphone → Notifications → ACCA Mosset (ou le navigateur).');
+    const reg = await V2.pushReg();
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: V2.unb64(V2.PUSH_PUB) });
+    await V2.pushSave(sub);
+    V2.toast('🔔 Notifications activées sur ce téléphone');
+  } catch (e) { alert('Activation impossible : ' + String(e && e.message || e).slice(0, 140)); }
+  V2.pushPaint();
+};
+V2.pushDisable = async () => {
+  try { const reg = await navigator.serviceWorker.getRegistration('sw.js') || await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {}
+  try { await fbRef.child('pushSubs').child(String(getOrCreateDeviceId())).remove(); } catch (e) {}
+  V2.pushPaint();
+};
+V2.pushIsOn = async () => { try { if (!V2.pushSupported() || Notification.permission !== 'granted') return false; const reg = await navigator.serviceWorker.getRegistration(); return Boolean(reg && await reg.pushManager.getSubscription()); } catch (e) { return false; } };
+V2.pushPaint = async () => {
+  const box = document.getElementById('v2-push-state'); if (!box) return;
+  const ios = /iPhone|iPad/.test(navigator.userAgent);
+  if (!V2.pushSupported()) { box.innerHTML = '<div class="text-xs font-bold text-amber-700">' + (ios ? 'Sur iPhone : ajoute l’app à l’écran d’accueil, puis ouvre-la depuis l’icône pour activer les notifications.' : 'Notifications non disponibles sur ce navigateur.') + '</div>'; return; }
+  if (Notification.permission === 'denied') { box.innerHTML = '<div class="text-xs font-bold text-red-700">Notifications bloquées : autorise-les dans les Réglages du téléphone (Notifications → ACCA Mosset).</div>'; return; }
+  const on = await V2.pushIsOn();
+  box.innerHTML = on ? '<div class="text-xs font-extrabold text-emerald-700">✓ Activées sur ce téléphone</div><button type="button" onclick="V2.pushDisable()" class="btn btn-soft w-full text-xs py-2.5">Désactiver</button>'
+    : '<button type="button" onclick="V2.pushEnable()" class="btn btn-accent w-full text-xs py-2.5">Activer les notifications</button>';
+};
+V2.pushCard = () => {
+  setTimeout(V2.pushPaint, 60);
+  let chief = false; try { chief = isChiefAuthenticated(); } catch (e) {}
+  const c = V2.pushCfg();
+  const chefPart = chief ? `<details class="text-xs"><summary class="font-extrabold text-[#153b2e] cursor-pointer">Réglages d’envoi (chef)</summary>
+      <div class="space-y-1.5 pt-2"><input id="v2-push-url" class="in text-xs" placeholder="Adresse du serveur d’envoi (https://…workers.dev)" value="${V2.esc(c.url || '')}">
+      <input id="v2-push-key" class="in text-xs" placeholder="Clé d’envoi" value="${V2.esc(c.key || '')}">
+      <div class="grid grid-cols-2 gap-2"><button type="button" onclick="V2.pushSaveCfg()" class="btn btn-soft text-xs py-2">Enregistrer</button><button type="button" onclick="V2.pushTest()" class="btn text-xs py-2">Envoyer un test</button></div></div></details>` : '';
+  return `<div class="sheet space-y-2"><div class="text-sm font-extrabold text-[#13251e]">🔔 Notifications (téléphone verrouillé)</div>
+    <div class="text-xs text-slate-600 leading-snug">${chief ? 'Les chasseurs reçoivent les alertes STOP TIR, le carnet de battue et le bilan, même téléphone verrouillé.' : 'Reçois les alertes du chef et ton poste, même téléphone verrouillé.'}</div>
+    <div id="v2-push-state"></div>${chefPart}</div>`;
+};
+V2.pushSaveCfg = () => {
+  const url = (document.getElementById('v2-push-url') || {}).value || '', key = (document.getElementById('v2-push-key') || {}).value || '';
+  try { localStorage.setItem(V2.pushCfgKey, JSON.stringify({ url: url.trim(), key: key.trim() })); } catch (e) {}
+  V2.toast('Réglages d’envoi enregistrés');
+};
+V2.pushTest = async () => { V2.pushSaveCfg(); const r = await V2.push({ title: '🔔 Test ACCA Mosset', body: 'Si tu lis ceci téléphone verrouillé, les notifications fonctionnent.', tag: 'test' }); alert(r.skipped ? 'Renseigne l’adresse du serveur et la clé d’envoi.' : r.err ? 'Échec : ' + r.err : 'Envoyé à ' + r.sent + ' téléphone(s) sur ' + r.total + (r.failed ? ' · ' + r.failed + ' échec(s)' : '') + '.'); };
+// envoi : o = { title, body (texte ou fonction(abonné) → texte), tag, urgent, audience: 'all' | 'present' }
+V2.push = async o => {
+  const c = V2.pushCfg(); if (!c.url || !c.key) return { skipped: true };
+  let subs = [];
+  try { const snap = await fbRef.child('pushSubs').once('value'); const v = snap.val() || {}; subs = Object.entries(v).map(([did, x]) => ({ did, ...(x || {}) })); } catch (e) { return { err: 'lecture des abonnés impossible' }; }
+  const me = String(getOrCreateDeviceId());
+  subs = subs.filter(x => x && x.sub && x.sub.endpoint && x.did !== me);
+  if (o.audience === 'present') { const ids = new Set((s.hunters || []).filter(h => h && isHunterPresentForDate(h, D, SESS)).map(h => String(h.id))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
+  const groups = new Map();
+  subs.forEach(x => { const body = typeof o.body === 'function' ? o.body(x) : o.body; if (!groups.has(body)) groups.set(body, []); groups.get(body).push(x); });
+  let sent = 0, failed = 0; const gone = [];
+  for (const [body, list] of groups) {
+    try {
+      const r = await fetch(c.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-key': c.key }, body: JSON.stringify({ subs: list.map(x => x.sub), payload: { title: o.title, body, tag: o.tag || 'acca', urgent: !!o.urgent } }) });
+      if (r.status === 401) return { err: 'clé d’envoi refusée', total: subs.length };
+      const j = await r.json(); sent += j.sent || 0; failed += j.failed || 0; (j.gone || []).forEach(g => gone.push(g));
+    } catch (e) { failed += list.length; }
+  }
+  gone.forEach(ep => { const x = subs.find(y => y.sub.endpoint === ep); if (x) fbRef.child('pushSubs').child(x.did).remove().catch(() => {}); });
+  return { sent, failed, total: subs.length };
+};
+// carnet enregistré → chaque chasseur reçoit « son » poste
+V2.pushCarnet = obj => {
+  try {
+    const c = V2.pushCfg(); if (!c.url || !c.key) return;
+    const z = (s.zones || []).find(x => String(x.id) === String(obj.zoneId));
+    const as = obj.as || {}; const nb = Object.values(as).filter(Boolean).length;
+    const posteDe = hid => { const pid = Object.keys(as).find(k => String(as[k]) === String(hid)); const p = pid && (s.postes || []).find(x => String(x.id) === String(pid)); return p ? String(p.numero || p.nom || '').trim() : ''; };
+    const base = '📋 Carnet de battue enregistré · ' + sessLabel(SESS) + ' ' + fd(D) + (z ? ' · ' + z.nom : '') + ' · ' + nb + ' poste(s).';
+    V2.push({ title: 'Carnet de battue · ' + sessLabel(SESS), tag: 'carnet-' + D + '-' + SESS, body: x => { const p = x.role === 'hunter' ? posteDe(x.hunterId) : ''; return p ? base + ' Ton poste : ' + p + '.' : base; } })
+      .then(r => { if (r && r.total) V2.toast('🔔 Carnet notifié à ' + r.sent + ' téléphone(s)'); });
+  } catch (e) {}
+};
+V2.pushBilan = async () => {
+  const c = V2.pushCfg(); if (!c.url || !c.key) return alert('Renseigne d’abord le serveur d’envoi (Réglages → Notifications).');
+  const ks = (s.kills || []).filter(k => k && k.date === D && String(k.session) === String(SESS));
+  const by = {}; ks.forEach(k => { by[k.sp] = (by[k.sp] || 0) + 1; });
+  const pres = (s.hunters || []).filter(h => h && isHunterPresentForDate(h, D, SESS)).length;
+  const body = 'Bilan ' + sessLabel(SESS) + ' ' + fd(D) + ' : ' + (ks.length ? ks.length + ' prélèvement(s) (' + Object.keys(by).map(sp => by[sp] + ' ' + sp).join(', ') + ')' : 'aucun prélèvement') + ' · ' + pres + ' présent(s). Merci à tous !';
+  const r = await V2.push({ title: '🦌 Bilan de la battue', body, tag: 'bilan-' + D + '-' + SESS });
+  V2.toast(r.skipped ? 'Serveur d’envoi non réglé' : r.err ? 'Échec : ' + r.err : '🔔 Bilan envoyé à ' + r.sent + ' téléphone(s)');
+};
+// l'abonné met à jour son identité (changement de compte) et le service worker est enregistré au démarrage
+V2.pushBoot = async () => { try { if (V2.pushSupported() && Notification.permission === 'granted') { const reg = await V2.pushReg(); const sub = await reg.pushManager.getSubscription(); if (sub) V2.pushSave(sub); } } catch (e) {} };
+setTimeout(V2.pushBoot, 5000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(V2.pushBoot, 1500); });
+
 // ===== v228 : verrouillage Face ID / Touch ID (par téléphone, à activer dans « Compte ») =====
 V2.lockKey = 'acca_faceid_lock_v1';
 V2.lockId = () => { try { return localStorage.getItem(V2.lockKey) || ''; } catch (e) { return ''; } };
