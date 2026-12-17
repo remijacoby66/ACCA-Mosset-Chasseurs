@@ -1064,7 +1064,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.235';
+        const APP_BUILD_VERSION = '2026.12.17.236';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17210,7 +17210,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v235 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v236 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20143,7 +20143,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v235 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v236 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20999,6 +20999,8 @@ V2.pushCard = () => {
   const chefPart = chief ? `<details class="text-xs"><summary class="font-extrabold text-[#153b2e] cursor-pointer">Réglages d’envoi (chef)</summary>
       <div class="space-y-1.5 pt-2"><input id="v2-push-url" class="in text-xs" placeholder="Adresse du serveur d’envoi (https://…workers.dev)" value="${V2.esc(c.url || '')}">
       <input id="v2-push-key" class="in text-xs" placeholder="Clé d’envoi" value="${V2.esc(c.key || '')}">
+      <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="v2-push-a-carnet" ${c.carnet === false ? '' : 'checked'}> Prévenir quand le carnet de battue est publié (présents et postés)</label>
+      <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="v2-push-a-kill" ${c.kill === false ? '' : 'checked'}> Prévenir tout le monde à chaque prélèvement déclaré</label>
       <div class="grid grid-cols-2 gap-2"><button type="button" onclick="V2.pushSaveCfg()" class="btn btn-soft text-xs py-2">Enregistrer</button><button type="button" onclick="V2.pushTest()" class="btn text-xs py-2">Envoyer un test</button></div></div></details>` : '';
   return `<div class="sheet space-y-2"><div class="text-sm font-extrabold text-[#13251e]">🔔 Notifications (téléphone verrouillé)</div>
     <div class="text-xs text-slate-600 leading-snug">${chief ? 'Les chasseurs reçoivent les alertes STOP TIR, le carnet de battue et le bilan, même téléphone verrouillé.' : 'Reçois les alertes du chef et ton poste, même téléphone verrouillé.'}</div>
@@ -21006,7 +21008,8 @@ V2.pushCard = () => {
 };
 V2.pushSaveCfg = () => {
   const url = (document.getElementById('v2-push-url') || {}).value || '', key = (document.getElementById('v2-push-key') || {}).value || '';
-  try { localStorage.setItem(V2.pushCfgKey, JSON.stringify({ url: url.trim(), key: key.trim() })); } catch (e) {}
+  const cfg = { url: url.trim(), key: key.trim(), carnet: Boolean((document.getElementById('v2-push-a-carnet') || { checked: true }).checked), kill: Boolean((document.getElementById('v2-push-a-kill') || { checked: true }).checked) };
+  try { localStorage.setItem(V2.pushCfgKey, JSON.stringify(cfg)); } catch (e) {}
   V2.toast('Réglages d’envoi enregistrés');
 };
 V2.pushTest = async () => { V2.pushSaveCfg(); const r = await V2.push({ title: '🔔 Test ACCA Mosset', body: 'Si tu lis ceci téléphone verrouillé, les notifications fonctionnent.', tag: 'test' }); alert(r.skipped ? 'Renseigne l’adresse du serveur et la clé d’envoi.' : r.err ? 'Échec : ' + r.err : 'Envoyé à ' + r.sent + ' téléphone(s) sur ' + r.total + (r.failed ? ' · ' + r.failed + ' échec(s)' : '') + '.'); };
@@ -21017,6 +21020,7 @@ V2.push = async o => {
   try { const snap = await fbRef.child('pushSubs').once('value'); const v = snap.val() || {}; subs = Object.entries(v).map(([did, x]) => ({ did, ...(x || {}) })); } catch (e) { return { err: 'lecture des abonnés impossible' }; }
   const me = String(getOrCreateDeviceId());
   subs = subs.filter(x => x && x.sub && x.sub.endpoint && x.did !== me);
+  if (o.audience === 'concerned') { const sd = getSessionData(D, SESS); const ids = new Set((s.hunters || []).filter(h => h && isHunterPresentForDate(h, D, SESS)).map(h => String(h.id)).concat(Object.values(sd.as || {}).filter(Boolean).map(String), (sd.trackers || []).map(x => String(x.hunterId)))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
   if (o.audience === 'posted') { const sd = getSessionData(D, SESS); const ids = new Set(Object.values(sd.as || {}).filter(Boolean).map(String).concat((sd.trackers || []).map(x => String(x.hunterId)))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
   if (o.audience === 'present') { const ids = new Set((s.hunters || []).filter(h => h && isHunterPresentForDate(h, D, SESS)).map(h => String(h.id))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
   const groups = new Map();
@@ -21035,12 +21039,12 @@ V2.push = async o => {
 // carnet enregistré → chaque chasseur reçoit « son » poste
 V2.pushCarnet = obj => {
   try {
-    const c = V2.pushCfg(); if (!c.url || !c.key) return;
+    const c = V2.pushCfg(); if (!c.url || !c.key || c.carnet === false) return;
     const z = (s.zones || []).find(x => String(x.id) === String(obj.zoneId));
     const as = obj.as || {}; const nb = Object.values(as).filter(Boolean).length;
     const posteDe = hid => { const pid = Object.keys(as).find(k => String(as[k]) === String(hid)); const p = pid && (s.postes || []).find(x => String(x.id) === String(pid)); return p ? String(p.numero || p.nom || '').trim() : ''; };
     const base = '📋 Carnet de battue enregistré · ' + sessLabel(SESS) + ' ' + fd(D) + (z ? ' · ' + z.nom : '') + ' · ' + nb + ' poste(s).';
-    V2.push({ title: 'Carnet de battue · ' + sessLabel(SESS), tag: 'carnet-' + D + '-' + SESS, body: x => { const p = x.role === 'hunter' ? posteDe(x.hunterId) : ''; return p ? base + ' Ton poste : ' + p + '.' : base; } })
+    V2.push({ title: 'Carnet de battue · ' + sessLabel(SESS), tag: 'carnet-' + D + '-' + SESS, audience: 'concerned', body: x => { const p = x.role === 'hunter' ? posteDe(x.hunterId) : ''; return p ? base + ' Ton poste : ' + p + '.' : base; } })
       .then(r => { if (r && r.total) V2.toast('🔔 Carnet notifié à ' + r.sent + ' téléphone(s)'); });
   } catch (e) {}
 };
@@ -21053,6 +21057,33 @@ V2.pushBilan = async () => {
   const r = await V2.push({ title: '🦌 Bilan de la battue', body, tag: 'bilan-' + D + '-' + SESS });
   V2.toast(r.skipped ? 'Serveur d’envoi non réglé' : r.err ? 'Échec : ' + r.err : '🔔 Bilan envoyé à ' + r.sent + ' téléphone(s)');
 };
+// prélèvement déclaré (par un chasseur ou par le chef, même non validé) → le téléphone du chef, s'il est ouvert, prévient tout le monde
+V2.killSeenKey = 'acca_push_kills_seen_v1';
+V2.pushKill = k => {
+  try {
+    const c = V2.pushCfg(); if (!c.url || !c.key || c.kill === false || !k) return;
+    const sd = getSessionData(k.date, k.session || '1'); const z = (s.zones || []).find(x => String(x.id) === String(sd && sd.zoneId));
+    const body = [k.sp + (k.code ? ' (' + k.code + ')' : ''), k.w ? k.w + ' kg' : '', k.br ? 'bague n°' + k.br : '', k.tireur ? 'tireur : ' + k.tireur : '', k.poste || '', z ? z.nom : (sd && sd.secteur) || ''].filter(Boolean).join(' · ') + (k.validated ? '' : ' · à valider par le chef');
+    V2.push({ title: '🎯 Prélèvement : ' + k.sp, body, tag: 'kill-' + k.id, audience: 'all' });
+  } catch (e) {}
+};
+V2.pushScanKills = () => {
+  try {
+    let chief = false; try { chief = isChiefAuthenticated(); } catch (e) {}
+    const c = V2.pushCfg(); if (!chief || !c.url || !c.key || !syReady) return;
+    let seen; try { seen = JSON.parse(localStorage.getItem(V2.killSeenKey) || 'null'); } catch (e) {}
+    const first = !Array.isArray(seen); seen = new Set(first ? [] : seen);
+    let add = false;
+    (s.kills || []).forEach(k => {
+      if (!k || !k.id || seen.has(String(k.id))) return;
+      seen.add(String(k.id)); add = true;
+      const ts = Number(String(k.id).replace(/^k_?(hist_)?/, '').split('_')[0]) || 0;
+      if (!first && !String(k.id).startsWith('k_hist_') && ts && Date.now() - ts < 15 * 60000) V2.pushKill(k);
+    });
+    if (add || first) localStorage.setItem(V2.killSeenKey, JSON.stringify([...seen].slice(-600)));
+  } catch (e) {}
+};
+setInterval(V2.pushScanKills, 4000);
 // l'abonné met à jour son identité (changement de compte) et le service worker est enregistré au démarrage
 V2.pushBoot = async () => { try { if (V2.pushSupported() && Notification.permission === 'granted') { const reg = await V2.pushReg(); const sub = await reg.pushManager.getSubscription(); if (sub) V2.pushSave(sub); } } catch (e) {} };
 setTimeout(V2.pushBoot, 5000);
