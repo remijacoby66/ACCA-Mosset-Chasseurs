@@ -1,13 +1,13 @@
-// Service worker ACCA Mosset : reçoit les notifications même téléphone verrouillé / app fermée.
+// Service worker Carnet d’Or : reçoit les notifications même téléphone verrouillé / app fermée.
 // v247 : garde en mémoire les tuiles IGN téléchargées (carte hors réseau) et les bibliothèques de l'app.
 // La page de l'app reste toujours chargée en priorité depuis le réseau (mises à jour inchangées).
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
   let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'ACCA Mosset', body: e.data ? e.data.text() : '' }; }
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Carnet d’Or', body: e.data ? e.data.text() : '' }; }
   const urgent = !!d.urgent;
-  e.waitUntil(self.registration.showNotification(d.title || 'ACCA Mosset', {
+  e.waitUntil(self.registration.showNotification(d.title || 'Carnet d’Or', {
     body: d.body || '',
     tag: d.tag || 'acca',
     renotify: true,
