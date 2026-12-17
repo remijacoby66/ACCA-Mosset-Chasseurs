@@ -1096,7 +1096,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.251';
+        const APP_BUILD_VERSION = '2026.12.17.252';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -17305,7 +17305,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v251 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v252 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20249,7 +20249,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v251 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v252 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20962,35 +20962,46 @@ V2.e3visible = () => { const p = document.getElementById('ter-panel-map'), v = d
 V2.e3tools = () => { try { const bar = document.getElementById('map-tools-bar'); return !!(activeMapToolMode || window._editingZoneContourId || (bar && !bar.classList.contains('hidden'))); } catch (e) { return false; } };
 V2.e3circle = (c, r) => { const out = [], k = 48, dLat = r / 111320, dLng = r / (111320 * Math.cos(c.lat * Math.PI / 180)); for (let i = 0; i <= k; i++) { const a = i / k * 2 * Math.PI; out.push([c.lng + dLng * Math.cos(a), c.lat + dLat * Math.sin(a)]); } return [out]; };
 V2.e3collect = () => {
-  const fills = [], lines = [], mk = [];
+  const fills = [], lines = [], mk = [], pts = [];
   const ring = a => { const r = a.map(p => [p.lng, p.lat]); if (r.length && (r[0][0] !== r[r.length - 1][0] || r[0][1] !== r[r.length - 1][1])) r.push(r[0]); return r; };
   map.eachLayer(l => {
     try {
       if (l instanceof L.Circle) { const o = l.options || {}, c = l.getLatLng(); const rg = V2.e3circle(c, l.getRadius()); fills.push({ type: 'Feature', properties: { fc: o.fillColor || o.color || '#3388ff', fo: o.fillOpacity == null ? 0.2 : o.fillOpacity }, geometry: { type: 'Polygon', coordinates: rg } }); lines.push({ type: 'Feature', properties: { c: o.color || '#3388ff', w: o.weight || 3, d: o.dashArray ? 1 : 0 }, geometry: { type: 'LineString', coordinates: rg[0] } }); }
-      else if (l instanceof L.CircleMarker) { return; }
+      else if (l instanceof L.CircleMarker) { const o = l.options || {}, c = l.getLatLng(); pts.push({ type: 'Feature', properties: { fc: o.fillColor || o.color || '#3388ff', c: o.color || '#fff', r: l.getRadius ? l.getRadius() : 6, fo: o.fillOpacity == null ? 0.2 : o.fillOpacity }, geometry: { type: 'Point', coordinates: [c.lng, c.lat] } }); }
       else if (l instanceof L.Polygon) { const o = l.options || {}; let ll = l.getLatLngs(); if (ll.length && !Array.isArray(ll[0])) ll = [ll]; const rings = (Array.isArray(ll[0][0]) ? ll.reduce((a, b) => a.concat(b), []) : ll).filter(r => r.length >= 3).map(ring); if (!rings.length) return; fills.push({ type: 'Feature', properties: { fc: o.fillColor || o.color || '#3388ff', fo: o.fill === false ? 0 : (o.fillOpacity == null ? 0.2 : o.fillOpacity) }, geometry: { type: 'Polygon', coordinates: [rings[0]] } }); lines.push({ type: 'Feature', properties: { c: o.color || '#3388ff', w: o.weight || 3, d: o.dashArray ? 1 : 0 }, geometry: { type: 'LineString', coordinates: rings[0] } }); }
       else if (l instanceof L.Polyline) { const o = l.options || {}; let ll = l.getLatLngs(); if (ll.length && Array.isArray(ll[0])) ll = ll[0]; if (ll.length < 2) return; lines.push({ type: 'Feature', properties: { c: o.color || '#3388ff', w: o.weight || 3, d: o.dashArray ? 1 : 0 }, geometry: { type: 'LineString', coordinates: ll.map(p => [p.lng, p.lat]) } }); }
-      else if (l instanceof L.Marker) { const ic = l._icon; if (!ic || !l.getLatLng) return; const ll = l.getLatLng(); mk.push({ l, ll, html: ic.innerHTML, w: (l.options.icon.options.iconSize || [0, 0])[0], h: (l.options.icon.options.iconSize || [0, 0])[1], an: l.options.icon.options.iconAnchor || null, img: ic.tagName === 'IMG' ? ic.src : '' }); }
+      else if (l instanceof L.Marker) { const ic = l._icon; if (!ic || !l.getLatLng) return; const ll = l.getLatLng(); mk.push({ l, ll, drag: !!(l.dragging && l.dragging.enabled && l.dragging.enabled()), html: ic.innerHTML, w: (l.options.icon.options.iconSize || [0, 0])[0], h: (l.options.icon.options.iconSize || [0, 0])[1], an: l.options.icon.options.iconAnchor || null, img: ic.tagName === 'IMG' ? ic.src : '' }); }
     } catch (e) {}
   });
-  return { fills, lines, mk };
+  return { fills, lines, mk, pts };
 };
 V2.e3draw = force => {
   const E3 = V2.e3; if (!E3.on || !E3.m || !E3.m.isStyleLoaded()) return;
   const c = V2.e3collect();
-  const sig = JSON.stringify([c.fills, c.lines]) + c.mk.map(x => x.ll.lat + ',' + x.ll.lng + x.html).join('|');
+  if (E3.drag) return;
+  const sig = JSON.stringify([c.fills, c.lines, c.pts]) + c.mk.map(x => x.ll.lat + ',' + x.ll.lng + (x.drag ? 'D' : '') + x.html).join('|');
   const bd = document.getElementById('map-ctx-badge'); const bh = bd ? bd.innerHTML : '';
   if (E3.badge) { if (E3.badge.innerHTML !== bh) E3.badge.innerHTML = bh; E3.badge.style.display = bh ? '' : 'none'; }
   if (!force && sig === E3.sig) return; E3.sig = sig;
   E3.m.getSource('o-fill').setData({ type: 'FeatureCollection', features: c.fills });
   E3.m.getSource('o-line').setData({ type: 'FeatureCollection', features: c.lines });
+  E3.m.getSource('o-pt').setData({ type: 'FeatureCollection', features: c.pts });
   E3.markers.forEach(x => x.remove()); E3.markers = [];
   c.mk.forEach(x => {
     const el = document.createElement('div'); el.style.cssText = 'width:' + x.w + 'px;height:' + x.h + 'px;cursor:pointer';
     if (x.img) { const im = document.createElement('img'); im.src = x.img; el.appendChild(im); } else el.innerHTML = x.html;
-    el.addEventListener('click', ev => { ev.stopPropagation(); try { x.l.fire('click', { originalEvent: ev, latlng: x.ll, target: x.l }); } catch (e) {} });
+    el.addEventListener('click', ev => { ev.stopPropagation(); try { x.l.fire('click', { originalEvent: ev, latlng: x.l.getLatLng(), target: x.l }); } catch (e) {} });
+    el.addEventListener('contextmenu', ev => { ev.preventDefault(); try { x.l.fire('contextmenu', { originalEvent: ev, latlng: x.l.getLatLng(), target: x.l }); } catch (e) {} });
+    ['mousedown', 'touchstart'].forEach(n => el.addEventListener(n, ev => { try { x.l.fire(n, { originalEvent: ev }); } catch (e) {} }, { passive: true }));
+    ['mouseup', 'touchend', 'touchcancel'].forEach(n => el.addEventListener(n, ev => { try { x.l.fire(n === 'touchcancel' ? 'touchend' : n, { originalEvent: ev }); } catch (e) {} }, { passive: true }));
     const off = x.an ? [x.w / 2 - x.an[0], x.h / 2 - x.an[1]] : [0, 0];
-    E3.markers.push(new maplibregl.Marker({ element: el, offset: off }).setLngLat([x.ll.lng, x.ll.lat]).addTo(E3.m));
+    const mm = new maplibregl.Marker({ element: el, offset: off, draggable: !!x.drag }).setLngLat([x.ll.lng, x.ll.lat]).addTo(E3.m);
+    if (x.drag) {
+      mm.on('dragstart', () => { E3.drag = true; });
+      mm.on('drag', () => { const p = mm.getLngLat(); try { x.l.setLatLng([p.lat, p.lng]); x.l.fire('drag', { target: x.l, latlng: x.l.getLatLng() }); } catch (e) {} });
+      mm.on('dragend', () => { const p = mm.getLngLat(); try { x.l.setLatLng([p.lat, p.lng]); } catch (e) {} E3.drag = false; try { x.l.fire('dragend', { target: x.l }); } catch (e) {} setTimeout(() => V2.e3draw(true), 120); });
+    }
+    E3.markers.push(mm);
   });
 };
 V2.e3style = () => ({ version: 8, sources: {
@@ -20998,14 +21009,16 @@ V2.e3style = () => ({ version: 8, sources: {
   plan: { type: 'raster', tiles: [IGN_PLAN_URL], tileSize: 256, maxzoom: 18, attribution: '© IGN' },
   dem: { type: 'raster-dem', tiles: [V2.DEM_URL], tileSize: 256, maxzoom: 14, encoding: 'terrarium', attribution: 'Relief : Mapzen/AWS' },
   'o-fill': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
-  'o-line': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
+  'o-line': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+  'o-pt': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
 }, layers: [
   { id: 'plan', type: 'raster', source: 'plan', layout: { visibility: 'none' } },
   { id: 'ortho', type: 'raster', source: 'ortho' },
   { id: 'hill', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.35 } },
   { id: 'o-f', type: 'fill', source: 'o-fill', paint: { 'fill-color': ['get', 'fc'], 'fill-opacity': ['get', 'fo'] } },
   { id: 'o-l', type: 'line', source: 'o-line', filter: ['==', ['get', 'd'], 0], paint: { 'line-color': ['get', 'c'], 'line-width': ['get', 'w'] } },
-  { id: 'o-ld', type: 'line', source: 'o-line', filter: ['==', ['get', 'd'], 1], paint: { 'line-color': ['get', 'c'], 'line-width': ['get', 'w'], 'line-dasharray': [2, 2] } }
+  { id: 'o-ld', type: 'line', source: 'o-line', filter: ['==', ['get', 'd'], 1], paint: { 'line-color': ['get', 'c'], 'line-width': ['get', 'w'], 'line-dasharray': [2, 2] } },
+  { id: 'o-p', type: 'circle', source: 'o-pt', paint: { 'circle-radius': ['get', 'r'], 'circle-color': ['get', 'fc'], 'circle-stroke-color': ['get', 'c'], 'circle-stroke-width': 2, 'circle-pitch-alignment': 'map' } }
 ], terrain: { source: 'dem', exaggeration: 1.4 } });
 V2.e3on = async () => {
   const E3 = V2.e3; if (E3.on || E3.fail || !V2.e3visible() || !V2.e3webgl()) return;
@@ -21020,6 +21033,8 @@ V2.e3on = async () => {
       E3.m = new maplibregl.Map({ container: el, style: V2.e3style(), center: [c.lng, c.lat], zoom: Math.max(1, map.getZoom() - 1), pitch: 60, bearing: 0, maxPitch: 80, attributionControl: { compact: true } });
     } catch (e) { E3.fail = true; el.remove(); E3.m = null; return; }
     E3.m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+    // les outils de tracé (poste, traqueur, zone) fonctionnent aussi en 3D : on transmet le toucher à la carte plate, qui garde toute la logique
+    E3.m.on('click', ev => { try { if (!(activeMapToolMode || window._editingZoneContourId)) return; map.fire('click', { latlng: L.latLng(+ev.lngLat.lat.toFixed(6), +ev.lngLat.lng.toFixed(6)), originalEvent: ev.originalEvent }); setTimeout(() => V2.e3draw(true), 80); } catch (e) {} });
     E3.m.on('moveend', ev => { if (E3.busy || !E3.on || !ev.originalEvent) return; E3.busy = true; try { const ce = E3.m.getCenter(); map.setView([ce.lat, ce.lng], Math.round((E3.m.getZoom() + 1) * 10) / 10, { animate: false }); } catch (e) {} setTimeout(() => { E3.busy = false; }, 50); });
     map.on('moveend', () => { if (!E3.on || E3.busy || !E3.m) return; E3.busy = true; try { const ce = map.getCenter(); E3.m.jumpTo({ center: [ce.lng, ce.lat], zoom: Math.max(1, map.getZoom() - 1) }); } catch (e) {} setTimeout(() => { E3.busy = false; }, 50); });
     await new Promise(r => E3.m.once('load', r));
@@ -21036,11 +21051,12 @@ V2.e3off = () => {
 };
 V2.e3layer = () => { const E3 = V2.e3; if (!E3.m) return; const sel = document.getElementById('map-layer-sel'); const plan = sel && sel.value === 'ign'; try { E3.m.setLayoutProperty('ortho', 'visibility', plan ? 'none' : 'visible'); E3.m.setLayoutProperty('plan', 'visibility', plan ? 'visible' : 'none'); } catch (e) {} };
 V2.e3btn = () => { const b = document.getElementById('btn-3d'); if (b) b.textContent = V2.e3.on ? '🗺️ 2D' : '🏔️ 3D'; };
+(() => { const o = syncMapLayers; syncMapLayers = function () { const r = o.apply(this, arguments); try { setTimeout(() => V2.e3draw(false), 40); } catch (e) {} return r; }; })();
 V2.e3toggle = () => { try { localStorage.setItem('acca_map3d_v1', V2.e3.on ? '0' : '1'); } catch (e) {} if (V2.e3.on) V2.e3off(); else { V2.e3.fail = false; V2.e3on().then(() => { if (!V2.e3.on) V2.toast('3D indisponible (réseau ou téléphone)'); }); } };
 setInterval(() => {
   try {
-    const E3 = V2.e3, want = V2.e3pref() && !V2.e3tools() && V2.e3visible();
-    if (want && !E3.on) V2.e3on(); else if (!want && E3.on) { if (V2.e3tools() && V2.e3pref()) V2.toast('Carte plate pour les outils de tracé'); V2.e3off(); }
+    const E3 = V2.e3, want = V2.e3pref() && V2.e3visible();
+    if (want && !E3.on) V2.e3on(); else if (!want && E3.on && !V2.e3pref()) { V2.e3off(); }
     else if (E3.on) { V2.e3draw(false); if (E3.m) E3.m.resize(); }
     V2.e3btn();
   } catch (e) {}
