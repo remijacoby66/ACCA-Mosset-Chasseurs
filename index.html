@@ -1064,7 +1064,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.239';
+        const APP_BUILD_VERSION = '2026.12.17.240';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -13116,7 +13116,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 </div>
                 <div class="kf-lab">3 · Poids approximatif (facultatif)</div>
                 <div class="kf-w"><button type="button" aria-label="Moins 5 kilos" onclick="kfW('${prefix}',-5)">−</button><input id="${prefix}w" type="number" inputmode="decimal" min="0" step="0.5" placeholder="kg"><button type="button" class="plus" aria-label="Plus 5 kilos" onclick="kfW('${prefix}',5)">+</button></div>
-                <div><label>Photo (facultatif)</label><input type="file" accept="image/*" class="text-xs" onchange="loadKillPhoto(this,'${prefix}img')"><img id="${prefix}img" onclick="openLb(this.src)" class="hidden w-full h-36 object-cover rounded-xl mt-1.5 border"></div>
                 <button type="submit" class="kf-send">${chiefMode ? 'Enregistrer le prélèvement' : 'Envoyer au chef'}</button>
                 <div id="${prefix}msg" class="text-xs font-extrabold text-[#153b2e]"></div>
             </form>`;
@@ -13385,11 +13384,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     <div>
                         <label>Poids (kg, facultatif)</label>
                         <input id="ek_w" type="number" min="0" step="0.5" class="in" value="${E(k.w || '')}" placeholder="Ex. 65">
-                    </div>
-                    <div>
-                        <label>Photo (facultatif)</label>
-                        <input type="file" accept="image/*" class="text-xs" onchange="loadKillPhoto(this,'ek_img')">
-                        <img id="ek_img" src="${E(k.photo || '')}" onclick="openLb(this.src)" class="${k.photo ? '' : 'hidden'} w-full h-36 object-cover rounded-xl mt-1.5 border cursor-pointer">
                     </div>
                     <div class="grid grid-cols-2 gap-2 pt-1">
                         <button type="submit" class="btn btn-accent text-xs py-2.5">Enregistrer</button>
@@ -16353,7 +16347,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </div>
                                 </div>
                                 <div class="flex gap-1.5">
-                                    <button type="button" onclick="openPermitScannerModal('${E(h.id)}')" class="btn btn-soft text-[11px] py-1.5 px-2 flex-1">📷 Permis</button>
+                                    
                                     <button type="button" data-pres-btn="${E(h.id)}" onclick="ChiefConsole.togglePresence('${E(h.id)}')" class="btn ${pres ? '' : 'btn-soft'} text-[11px] py-1.5 px-2 flex-1">${pres ? '✓ Présent' : 'Absent'}</button>
                                     <button type="button" onclick="sendHunterCodeBySms('${E(h.id)}')" class="btn btn-accent text-[11px] py-1.5 px-2 flex-1">SMS</button>
                                     <button type="button" onclick="ChiefConsole.delHunter('${E(h.id)}')" class="btn btn-danger text-[11px] py-1.5 px-3">✕</button>
@@ -16696,7 +16690,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                         <span class="font-bold text-slate-600 truncate">${E(zName)}</span>
                                     </div>
                                     <div class="text-slate-600 mt-0.5">
-                                        Postes : <b>${postsCount}</b> · Traqueurs : <b>${trCount}</b> · Tirs : <b>${kCount}</b>${kList.filter(k => k && k.photo).length ? ` · <span class="text-[#9a470e] font-extrabold">📷 ${kList.filter(k => k && k.photo).length} photo(s)</span>` : ''}
+                                        Postes : <b>${postsCount}</b> · Traqueurs : <b>${trCount}</b> · Tirs : <b>${kCount}</b>
                                     </div>
                                     <div class="text-[10px] font-bold text-[#235946] mt-0.5">${isExpanded ? '▲ Masquer le résumé' : '▼ Appuyer pour le résumé'}</div>
                                 </button>
@@ -17206,17 +17200,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
                             <details class="sheet" ${regSec === 'memoire' ? 'open' : ''} style="border-top:4px solid #b85d19">
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
-                                    <span>🗄️ Mémoire, photos &amp; récupération</span>
+                                    <span>🗄️ Mémoire &amp; récupération</span>
                                 </summary>
                                 <div class="pt-3 space-y-2.5">
                                     ${typeof V2 !== 'undefined' && V2.memHtml ? V2.memHtml() : ''}
-                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b85d19] pt-1">Photos</div>
-                                    <button type="button" onclick="alleger()" class="btn btn-soft w-full py-2.5 text-xs">🗜️ Alléger les photos (les garde, en plus petit)</button>
-                                    <div class="grid grid-cols-2 gap-2">
-                                        <button type="button" onclick="supprimerPhotos('kills')" class="btn btn-danger text-xs py-2.5">🗑 Photos des prélèvements</button>
-                                        <button type="button" onclick="supprimerPhotos('permis')" class="btn btn-danger text-xs py-2.5">🗑 Photos des permis</button>
-                                    </div>
-                                    <button type="button" onclick="supprimerPhotos('all')" class="btn btn-danger w-full py-2.5 text-xs">🗑 Supprimer TOUTES les photos (libère la mémoire et Firebase)</button>
                                     <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b85d19] pt-1">Récupération</div>
                                     <button type="button" onclick="recupererPrelevements()" class="btn btn-soft w-full py-2.5 text-xs">🔎 Chercher des prélèvements disparus sur ce téléphone</button>
                                     <label class="btn btn-soft w-full py-2.5 text-xs text-center cursor-pointer !normal-case">🔀 Fusionner un fichier JSON (n’efface rien)<input type="file" accept=".json,application/json" class="hidden" onchange="importFusion(this)"></label>
@@ -17243,7 +17230,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v239 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v240 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19863,14 +19850,11 @@ return {
                         </button>
                         ${hunterCompteOpen.permis ? `
                             <form onsubmit="savePermitOnce(event)" class="space-y-2 pt-2 border-t border-dashed border-[#d9d1c1]">
-                                <div class="text-xs text-slate-500">Modifiez votre numéro de permis, sa date ou sa photo à tout moment.</div>
+                                <div class="text-xs text-slate-500">Modifiez votre numéro de permis ou sa date à tout moment.</div>
                                 <label>Numéro de permis</label>
                                 <input id="permis-num" class="in" value="${E(permit.numero)}" placeholder="Ex. 201406680094-04-A">
                                 <label>Date de validation / délivrance</label>
                                 <input id="permis-date" type="date" class="in" value="${E(permit.date)}">
-                                <label>Photo ou scan du permis</label>
-                                <input type="file" accept="image/*" class="text-xs" onchange="loadPermitPhoto(this)">
-                                <img id="permis-draft-img" onclick="openLb(this.src)" class="${(permitPhotoDraft || permit.photo) ? '' : 'hidden'} w-full h-40 object-cover rounded-xl mt-1.5 border cursor-pointer" src="${E(permitPhotoDraft || permit.photo)}">
                                 <button type="submit" class="btn btn-accent w-full mt-2">Enregistrer mon permis</button>
                                 <div id="permis-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
                             </form>
@@ -19894,41 +19878,11 @@ return {
                                 <div class="sheet-alt space-y-1.5">
                                     <label class="!m-0">Assurance RC Chasse (compagnie / n° police)</label>
                                     <input id="acc-assur" class="in" value="${E(me.assurance || '')}" placeholder="Ex. Groupama n° 987654">
-                                    <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
-                                        <label class="btn btn-soft text-xs py-1.5 px-2.5 cursor-pointer !m-0 !normal-case !tracking-normal">
-                                            📎 Photo / Fichier assurance
-                                            <input type="file" accept="image/*,.pdf" class="hidden" onchange="readAttachmentFile(this,'assurance')">
-                                        </label>
-                                        ${(() => {
-                                            const dAssur = assuranceDocDraft || me.assuranceDoc;
-                                            if (!dAssur || !dAssur.dataUrl) return '<span class="text-[11px] text-slate-400">Aucun fichier joint</span>';
-                                            const isImg = String(dAssur.type || '').startsWith('image/');
-                                            return `<div class="flex items-center gap-2 text-xs">
-                                                ${isImg ? `<img src="${E(dAssur.dataUrl)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg border cursor-pointer">` : `<span class="font-bold text-[#153b2e]">📄 ${E(dAssur.name || 'Attestation')}</span>`}
-                                                <button type="button" onclick="openDocAttachment(assuranceDocDraft || getCurrentHunter()?.assuranceDoc)" class="underline font-extrabold text-[#153b2e]">Voir</button>
-                                            </div>`;
-                                        })()}
-                                    </div>
                                 </div>
 
                                 <div class="sheet-alt space-y-1.5">
                                     <label class="!m-0">Validation / timbre de saison</label>
                                     <input id="acc-valid" class="in" value="${E(me.validationSaison || '')}" placeholder="Ex. Départemental + National ${E(s.seasonLabel || '')}">
-                                    <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
-                                        <label class="btn btn-soft text-xs py-1.5 px-2.5 cursor-pointer !m-0 !normal-case !tracking-normal">
-                                            📎 Photo / Fichier validation timbre
-                                            <input type="file" accept="image/*,.pdf" class="hidden" onchange="readAttachmentFile(this,'validation')">
-                                        </label>
-                                        ${(() => {
-                                            const dVal = validationDocDraft || me.validationDoc;
-                                            if (!dVal || !dVal.dataUrl) return '<span class="text-[11px] text-slate-400">Aucun fichier joint</span>';
-                                            const isImg = String(dVal.type || '').startsWith('image/');
-                                            return `<div class="flex items-center gap-2 text-xs">
-                                                ${isImg ? `<img src="${E(dVal.dataUrl)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg border cursor-pointer">` : `<span class="font-bold text-[#153b2e]">📄 ${E(dVal.name || 'Validation timbre')}</span>`}
-                                                <button type="button" onclick="openDocAttachment(validationDocDraft || getCurrentHunter()?.validationDoc)" class="underline font-extrabold text-[#153b2e]">Voir</button>
-                                            </div>`;
-                                        })()}
-                                    </div>
                                 </div>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -20176,7 +20130,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v239 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v240 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20515,7 +20469,7 @@ V2.storageBanner = () => {
   let b = document.getElementById('v2-store'); const pct = V2.storage() / 5e6 * 100;
   if (pct < 80) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('div'); b.id = 'v2-store'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:78px;z-index:2900;background:#fff7ed;border:2px solid #b85d19;border-radius:14px;padding:10px 12px;font:700 12px "Plus Jakarta Sans",sans-serif;color:#7c3a0b;box-shadow:0 6px 20px rgba(0,0,0,.25)'; document.body.appendChild(b); }
-  b.innerHTML = '⚠️ Mémoire du téléphone pleine à ' + Math.round(pct) + ' %. Risque de ne plus pouvoir enregistrer. <button onclick="alleger()" style="margin-left:6px;background:#153b2e;color:#fff;border-radius:10px;padding:5px 10px;font-weight:800">Alléger les photos</button> <button onclick="this.parentNode.remove()" style="margin-left:4px;padding:5px 8px">✕</button>';
+  b.innerHTML = '⚠️ Mémoire du téléphone pleine à ' + Math.round(pct) + ' %. Risque de ne plus pouvoir enregistrer.';
 };
 setInterval(V2.storageBanner, 30000); setTimeout(V2.storageBanner, 4000);
 V2.shrink = (src, max, q) => new Promise(res => {
@@ -20612,12 +20566,9 @@ V2.photoStats = () => {
   return { nk, bk, np, bp, no };
 };
 V2.memHtml = () => {
-  const st = V2.photoStats(), pct = Math.min(100, Math.round(V2.storage() / 5e4)), col = pct >= 80 ? '#dc2626' : pct >= 60 ? '#f59e0b' : '#16a34a';
-  const ko = n => Math.round(n / 1024) + ' Ko';
+  const pct = Math.min(100, Math.round(V2.storage() / 5e4)), col = pct >= 80 ? '#dc2626' : pct >= 60 ? '#f59e0b' : '#16a34a';
   return `<div class="text-xs font-bold text-[#13251e]">Mémoire de ce téléphone : ${pct} % utilisée</div>
-    <div style="height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${col}"></div></div>
-    <div class="text-[11px] text-slate-600">📸 ${st.nk} photo(s) de prélèvements (${ko(st.bk)}) · 🪪 ${st.np} photo(s) de permis (${ko(st.bp)})${st.no ? ' · 🗂️ ' + st.no + ' autre(s) (historiques, archives)' : ''}. Ces photos sont aussi stockées sur Firebase.</div>
-    <label class="flex items-start gap-2 text-xs font-bold text-[#13251e] pt-1"><input type="checkbox" class="mt-0.5 w-4 h-4" ${s.noPhotos ? 'checked' : ''} onchange="s.noPhotos=this.checked;if(this.checked){V2.stripAll();}V2.flush();renderAll()"> <span>🚫 Ne plus enregistrer aucune photo (nouvelles photos supprimées automatiquement, économise Firebase)</span></label>`;
+    <div style="height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${col}"></div></div>`;
 };
 // supprime TOUT : état local, copies locales (sauvegardes, file d'attente), et tous les noeuds Firebase
 V2.stripAll = function (opts) {
@@ -20628,6 +20579,7 @@ V2.stripAll = function (opts) {
   if (!opts.killsOnly && !opts.permisOnly) Object.keys(s).forEach(k => { if (k !== 'kills' && k !== 'hunters' && !/logo|icon|emblem/i.test(k)) n += V2.deepStrip(s[k]); });
   return n;
 };
+
 V2.purgeLocalCopies = function () {
   let n = 0;
   try {
