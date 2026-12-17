@@ -33,7 +33,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   let u; try { u = new URL(req.url); } catch (x) { return; }
-  if (u.hostname === 'data.geopf.fr') {
+  if (u.hostname === 'data.geopf.fr' || u.hostname === 's3.amazonaws.com') {
     e.respondWith((async () => {
       const c = await caches.open(TILES);
       const hit = await c.match(req.url, { ignoreVary: true });
