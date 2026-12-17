@@ -1100,7 +1100,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.261';
+        const APP_BUILD_VERSION = '2026.12.17.262';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -15772,7 +15772,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         : `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] border border-amber-300 text-[10.5px] font-extrabold">✏️ Brouillon · Non publié (cliquez Enregistrer)</span>`;
                     const netPillHtml = !isOnlineHotspot
                         ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-extrabold">📴 Hors-ligne</span>`
-                        : `<span class="px-2 py-0.5 rounded-full bg-sky-50 text-[#1e40af] text-[10px] font-extrabold">📶 Réseau / Partage prêt</span>`;
+                        : '';
 
                     const zonePostsAll = obj.zoneId
                         ? (s.postes || []).filter(p => posteZones(p).map(String).includes(String(obj.zoneId)))
@@ -16034,13 +16034,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         const speciesCount = {};
                         dayKills.forEach(k => { const key = k.sp || 'Sanglier'; speciesCount[key] = (speciesCount[key] || 0) + 1; });
                         const speciesTxt = Object.entries(speciesCount).map(([sp, n]) => `${n} ${E(sp)}`).join(' · ');
-                        const checks = [
-                            ['cv-lieu', 'Lieu', Boolean(obj.zoneId || (obj.secteur || '').trim())],
-                            ['cv-qui', 'Chef', Boolean((obj.chefBattue || '').trim() || loggedHunterName)],
-                            ['cv-heures', 'Horaires', Boolean(obj.heureDebutTraque && obj.heureFinTraque)],
-                            ['cv-postes', 'Postes', nbPostes > 0],
-                            ['cv-secu', 'Sécurité', partList.length > 0 && ackCount === partList.length]
-                        ];
                         const jump = id => `onclick="document.getElementById('${id}').scrollIntoView({behavior:'smooth',block:'start'})"`;
                         const head = `
                             <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e;background:linear-gradient(180deg,#ffffff 0%,#f1f7f2 100%)">
@@ -16057,7 +16050,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <button type="button" onclick="ChiefConsole.setSess('2')" class="py-2.5 rounded-xl text-sm font-extrabold cursor-pointer ${SESS === '2' ? 'bg-[#153b2e] text-white shadow' : 'bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1]'}">🌤️ Après-midi</button>
                                 </div>
                                 <div class="flex flex-wrap gap-1.5">
-                                    ${checks.map(([id, lbl, ok]) => `<button type="button" ${jump(id)} class="px-2.5 py-1 rounded-full text-[11px] font-extrabold cursor-pointer border ${ok ? 'bg-emerald-50 border-emerald-300 text-[#153b2e]' : 'bg-white border-[#d9d1c1] text-slate-500'}">${ok ? '✓' : '○'} ${lbl}</button>`).join('')}
                                     <button type="button" ${jump('cv-prelev')} class="px-2.5 py-1 rounded-full text-[11px] font-extrabold cursor-pointer border bg-amber-50 border-amber-300 text-[#9a470e]">🎯 ${dayKills.length} prélèvement(s)</button>
                                 </div>
                             </div>`;
@@ -17320,7 +17312,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v261 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v262 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20269,7 +20261,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v261 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v262 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
