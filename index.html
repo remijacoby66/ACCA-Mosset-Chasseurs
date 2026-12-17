@@ -1098,7 +1098,7 @@
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.17.257';
+        const APP_BUILD_VERSION = '2026.12.17.258';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12556,7 +12556,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             // les noms n'apparaissent qu'en zoomant : on redessine quand le niveau de zoom change
             let _zoomBucket = map.getZoom() >= 15;
             map.on('zoomend', () => {
-                const nowBucket = map.getZoom() >= 15;
+                const nowBucket = map.getZoom() >= 13.5;
                 if (nowBucket !== _zoomBucket) { _zoomBucket = nowBucket; try { syncMapLayers(); } catch (e) {} }
             });
             syncMapLayers();
@@ -12968,7 +12968,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
             // étiquette toujours visible : quelle date, quelle demi-journée, quelle zone
             const viewingOwnZone = !activeZ || String(activeZ) === String(sd.zoneId || '');
-            const showNames = (map.getZoom && map.getZoom() >= 15);
+            const showNames = (map.getZoom && map.getZoom() >= 13.5);
             try {
                 let badge = document.getElementById('map-ctx-badge');
                 const cont = map.getContainer && map.getContainer();
@@ -17309,7 +17309,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v257 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v258 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -18153,31 +18153,33 @@ return {
                     return posteZones(p).map(String).includes(String(targetZone.id));
                 });
 
+                const _pf = hunterPrefs.mapPostFreeColor || s.mapPostFreeColor || '#16a34a', _pb = hunterPrefs.mapPostBusyColor || s.mapPostBusyColor || '#ea580c', _pm = hunterPrefs.mapMyPostColor || s.mapMyPostColor || '#0f766e', _pt = hunterPrefs.mapTrackerColor || s.mapTrackerColor || '#2563eb';
                 zonePosts.forEach(p => {
                     const isMine = myPost && String(myPost.id) === String(p.id);
                     const occUid = ((sd && sd.as) || {})[p.id];
                     const occH = occUid ? (s.hunters || []).find(h => String(h.id) === String(occUid)) : null;
-                    const col = isMine ? '#c9661e' : (occH ? '#153b2e' : '#475569');
+                    const col = isMine ? _pm : (occH ? _pb : _pf);
                     const pNum = String(p.numero || p.nom || '').trim();
-                    L.circleMarker([Number(p.lat), Number(p.lng)], {
-                        radius: isMine ? 8 : 5.5,
-                        color: '#ffffff',
-                        weight: 2,
-                        fillColor: col,
-                        fillOpacity: 0.96,
-                        interactive: false
+                    L.marker([Number(p.lat), Number(p.lng)], {
+                        interactive: false,
+                        icon: L.divIcon({
+                            className: 'lf',
+                            iconSize: [0, 0],
+                            html: `<div class="pm"><b style="background:${col}">${E(pNum)}${isMine ? ' · MOI' : ''}</b>${occH ? `<i>🎯 ${E(hn(occH))}</i>` : ''}</div>`
+                        })
                     }).addTo(hunterPreviewLayer);
-                    if (pNum) {
-                        L.marker([Number(p.lat), Number(p.lng)], {
-                            interactive: false,
-                            icon: L.divIcon({
-                                className: 'lf',
-                                iconSize: [0, 0],
-                                html: `<div class="pm-mini"><b style="background:${col}">${E(pNum)}</b></div>`
-                            })
-                        }).addTo(hunterPreviewLayer);
-                    }
                     bounds.push([Number(p.lat), Number(p.lng)]);
+                });
+                ((sd && sd.trackers) || []).forEach(tr => {
+                    if (!Number.isFinite(Number(tr.lat)) || !Number.isFinite(Number(tr.lng))) return;
+                    if (tr.zoneId && String(tr.zoneId) !== String(targetZone.id)) return;
+                    const th = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
+                    const rad = Math.max(20, Math.min(2000, +tr.radius || 150));
+                    L.circle([tr.lat, tr.lng], { radius: rad, color: _pt, weight: 2, dashArray: '5 4', fillColor: _pt, fillOpacity: 0.14, interactive: false }).addTo(hunterPreviewLayer);
+                    L.marker([tr.lat, tr.lng], {
+                        interactive: false,
+                        icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="pm"><b style="background:${_pt}">🐕 ${E(hn(th) || 'Traqueur')}${tr.label ? ' · ' + E(tr.label) : ''}</b></div>` })
+                    }).addTo(hunterPreviewLayer);
                 });
             } else {
                 const mosPts = (Array.isArray(s.mossetPts) && s.mossetPts.length >= 3) ? s.mossetPts : MOS;
@@ -18208,10 +18210,12 @@ return {
             const viewSig = [targetZone && targetZone.id, myPost && myPost.id, hasActiveZone].join('|');
             if (hunterPreviewSig === viewSig) { try { hunterPreviewMap.invalidateSize(false); } catch (e) {} return; }
             hunterPreviewSig = viewSig;
+            window._pvBounds = bounds.slice();
             const fitPreview = () => {
                 if (!hunterPreviewMap || hunterPreviewMap.getContainer() !== container) return;
                 if (container.clientWidth < 20 || container.clientHeight < 20) { hunterPreviewSig = ''; return; } // cadre masqué : on recadrera à la prochaine fois
                 hunterPreviewMap.invalidateSize(true);
+                setTimeout(() => { try { V2.pvfit(); } catch (e) {} }, 60);
                 if (myPost && Number.isFinite(Number(myPost.lat)) && Number.isFinite(Number(myPost.lng)) && hasActiveZone) {
                     hunterPreviewMap.fitBounds(bounds, { padding: [22, 22], maxZoom: 15 });
                 } else if (bounds.length) {
@@ -20254,7 +20258,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v257 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v258 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -21123,10 +21127,13 @@ V2.pvdraw = force => {
   P.m.getSource('o-line').setData({ type: 'FeatureCollection', features: lines });
   P.markers.forEach(x => x.remove()); P.markers = [];
   mk.forEach(x => {
-    const el = document.createElement('div'); el.style.cssText = 'width:' + x.w + 'px;height:' + x.h + 'px'; el.innerHTML = x.html;
+    const el = document.createElement('div'); el.style.cssText = 'width:' + x.w + 'px;height:' + x.h + 'px'; const inn = document.createElement('div'); inn.style.cssText = 'transform-origin:0 0'; inn.innerHTML = x.html; el.appendChild(inn);
     P.markers.push(new maplibregl.Marker({ element: el, offset: x.an ? [x.w / 2 - x.an[0], x.h / 2 - x.an[1]] : [0, 0] }).setLngLat([x.ll.lng, x.ll.lat]).addTo(P.m));
   });
+  V2.pvscale();
 };
+V2.pvfit = () => { const P = V2.pv; try { const b = window._pvBounds; if (!P.on || !P.m || !b || !b.length) return; const la = b.map(x => x[0]), ln = b.map(x => x[1]); P.busy = true; P.m.fitBounds([[Math.min(...ln), Math.min(...la)], [Math.max(...ln), Math.max(...la)]], { padding: 26, maxZoom: 16, pitch: 55, duration: 0 }); setTimeout(() => { P.busy = false; V2.pvdom && 0; }, 120); } catch (e) {} };
+V2.pvscale = () => { const P = V2.pv; if (!P.m) return; const z = P.m.getZoom(), sc = z < 13.5 ? 0.55 : z < 14.5 ? 0.68 : z < 15.5 ? 0.85 : 1; P.markers.forEach(mk => { const i = mk.getElement().firstChild; if (i && i.style) i.style.transform = sc === 1 ? '' : 'scale(' + sc + ')'; }); };
 V2.pvbtn = () => { const P = V2.pv; if (P.btn) P.btn.textContent = P.on ? '🗺️ 2D' : '🏔️ 3D'; };
 V2.pvoff = () => { const P = V2.pv; P.on = false; if (P.el) P.el.style.display = 'none'; V2.pvbtn(); };
 V2.pvdestroy = () => { const P = V2.pv; try { P.markers.forEach(x => x.remove()); P.m && P.m.remove(); } catch (e) {} try { P.el && P.el.remove(); P.btn && P.btn.remove(); } catch (e) {} Object.assign(P, { lmap: null, m: null, el: null, btn: null, on: false, sig: '', markers: [] }); };
@@ -21142,13 +21149,14 @@ V2.pvon = async () => {
     const c = lm.getCenter();
     try { P.m = new maplibregl.Map({ container: el, style: V2.e3style(), center: [c.lng, c.lat], zoom: Math.max(1, lm.getZoom() - 1), pitch: 55, bearing: 0, maxPitch: 80, attributionControl: false, pixelRatio: Math.min(window.devicePixelRatio || 1, 2), fadeDuration: 0, maxTileCacheSize: 80, refreshExpiredTiles: false }); }
     catch (e) { P.fail = true; el.remove(); P.m = null; return; }
+    P.m.on('zoomend', () => V2.pvscale());
     lm.on('moveend', () => { if (!P.on || P.busy || !P.m) return; P.busy = true; try { const ce = lm.getCenter(); P.m.jumpTo({ center: [ce.lng, ce.lat], zoom: Math.max(1, lm.getZoom() - 1) }); } catch (e) {} setTimeout(() => { P.busy = false; }, 50); });
     P.m.on('moveend', ev => { if (P.busy || !P.on || !ev.originalEvent) return; P.busy = true; try { const ce = P.m.getCenter(); lm.setView([ce.lat, ce.lng], Math.round((P.m.getZoom() + 1) * 10) / 10, { animate: false }); } catch (e) {} setTimeout(() => { P.busy = false; }, 50); });
     await new Promise(r => P.m.once('load', r));
   }
   P.on = true; P.sig = ''; P.el.style.display = '';
   P.m.resize(); const ce = lm.getCenter(); P.busy = true; P.m.jumpTo({ center: [ce.lng, ce.lat], zoom: Math.max(1, lm.getZoom() - 1) }); setTimeout(() => { P.busy = false; }, 80);
-  V2.pvdraw(true); V2.pvbtn();
+  V2.pvdraw(true); V2.pvbtn(); V2.pvfit(); setTimeout(V2.pvscale, 200);
 };
 V2.pvtoggle = () => { const P = V2.pv; try { localStorage.setItem('acca_map3d_v1', P.on ? '0' : '1'); } catch (e) {} if (P.on) V2.pvoff(); else { P.fail = false; V2.pvon(); } };
 setInterval(() => {
