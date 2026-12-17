@@ -1064,7 +1064,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.229';
+        const APP_BUILD_VERSION = '2026.12.17.230';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -8841,7 +8841,8 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
                     fullName: hn(h) || loggedHunterName,
                     pin: savedPinVal,
                     roleMode: chosenRole,
-                    commune: communeVal
+                    commune: communeVal,
+                    autoEnter: true
                 }));
                 sessionStorage.setItem(SESSION_HUNTER_KEY, payload);
                 if (typeof window !== 'undefined') {
@@ -10521,8 +10522,18 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         pinInput.value = String(remRaw.pin).trim();
                     }
                     if (badgeEl && shownId) {
-                        badgeEl.textContent = remRaw.pin ? ('✓ Mémorisé : ' + shownId + ' + PIN') : ('✓ Mémorisé : ' + shownId);
+                        const nm = String(remRaw.fullName || '').trim();
+                        const lbl = (nm && stripAccents(nm) !== stripAccents(shownId)) ? (nm + ' · ' + shownId) : shownId;
+                        badgeEl.textContent = '✓ ' + (remRaw.roleMode === 'chief' ? 'Chef mémorisé : ' : 'Mémorisé : ') + lbl;
                         badgeEl.classList.remove('hidden');
+                    }
+                    // v230 : le compte mémorisé (chef ou chasseur) est présélectionné à l'ouverture de l'écran de connexion
+                    if (remRaw.roleMode === 'chief' && remRaw.login) window._preferredChiefLogin = String(remRaw.login);
+                    if (!window._rememberedRoleApplied) {
+                        window._rememberedRoleApplied = true;
+                        if (remRaw.roleMode === 'chief' || remRaw.roleMode === 'hunter') {
+                            setTimeout(() => { try { setLoginRole(remRaw.roleMode); if (idInput && shownId) idInput.value = shownId; } catch (e) {} }, 0);
+                        }
                     }
                 } else if (badgeEl) {
                     badgeEl.classList.add('hidden');
@@ -11362,6 +11373,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             try {
                 localStorage.removeItem(SESSION_HUNTER_KEY);
                 sessionStorage.removeItem(SESSION_HUNTER_KEY);
+                // v230 : une déconnexion volontaire doit tenir après rechargement (copies de secours de la session effacées aussi)
+                localStorage.removeItem('acca_mosset_android_last_user_v1');
+                document.cookie = 'acca_mosset_sess=; max-age=0; path=/; SameSite=Lax';
+                if (typeof window !== 'undefined' && typeof window.name === 'string') window.name = window.name.replace(/ACCA_MOSSET_SESS:\{.*?\}(\||$)/g, '');
+                const did = getOrCreateDeviceId();
+                if (did && fbRef && typeof fbRef.child === 'function') fbRef.child('deviceSessions').child(String(did)).remove().catch(() => {});
+                const rem = JSON.parse(localStorage.getItem('acca_mosset_remembered_id_v1') || 'null');
+                if (rem) { rem.autoEnter = false; localStorage.setItem('acca_mosset_remembered_id_v1', JSON.stringify(rem)); }
             } catch (e) {}
             $('login-pin').value = '';
             $('login-err').textContent = '';
@@ -11376,7 +11395,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (_autoEnterAttempted || forceWelcomeGate) return false;
             try {
                 const remRaw = JSON.parse(localStorage.getItem('acca_mosset_remembered_id_v1') || 'null');
-                if (!remRaw) return false;
+                if (!remRaw || remRaw.autoEnter === false) return false;
                 const remId = String(remRaw.login || remRaw.fullName || '').trim();
                 const remPin = String(remRaw.pin || '').trim();
                 const remHid = String(remRaw.hunterId || '').trim();
@@ -17186,7 +17205,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v229 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v230 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20105,7 +20124,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v229 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v230 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -20147,7 +20166,7 @@ return {
         try {
             if (!_forceLoginFromLink && !(loggedHunterId || loggedHunterLogin || loggedHunterName)) {
                 const remCheck = JSON.parse(localStorage.getItem('acca_mosset_remembered_id_v1') || 'null');
-                if (remCheck && (remCheck.login || remCheck.fullName || remCheck.hunterId)) {
+                if (remCheck && remCheck.autoEnter !== false && (remCheck.login || remCheck.fullName || remCheck.hunterId)) {
                     forceWelcomeGate = false;
                 }
             }
