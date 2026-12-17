@@ -692,6 +692,9 @@
 #v-chef section[id^="cv-"] > div:first-child > span:first-child{background:#153b2e!important}
 /* pastille de synchro discrète */
 #map-tools-bar{padding:8px!important}
+.ze-editing #map-tools-bar{top:auto!important;bottom:10px!important;left:8px!important;right:8px!important}
+.ze-editing #map-tools-bar > :not(#map-tool-active-panel){display:none!important}
+.ze-editing #map-ctx-badge{display:none!important}
 .mt-btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:12px;color:#fff;font:800 10.5px/1.1 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-align:center}
 .mt-btn span{font-size:18px;line-height:1}
 .mt-btn:active{transform:scale(.96)}
@@ -995,7 +998,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.213';
+        const APP_BUILD_VERSION = '2026.12.17.214';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -13487,7 +13490,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
         function cancelActiveMapTool() {
             activeMapToolMode = null;
-            window._editingZoneContourId = null; window._editingZoneDraftPts = null; window._zeSel = -1;
+            window._editingZoneContourId = null; window._editingZoneDraftPts = null; window._zeSel = -1; document.body.classList.remove('ze-editing');
             mapToolDraftPts = [];
             window._selectedMovableTrackerId = '';
             const moveBtn = $('btn-map-tool-move-tracker');
@@ -14855,17 +14858,17 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const panel = $('map-tool-active-panel');
                 if (!panel || !z) return;
                 const n = (window._editingZoneDraftPts || []).length;
+                document.body.classList.add('ze-editing');
                 panel.innerHTML = `<div class="space-y-1.5">
-                    <div class="text-xs text-white leading-snug"><b>✏️ Modifier « ${E(z.nom || 'Zone')} »</b><br>Glissez les ronds numérotés pour déplacer un coin. Touchez un <b>+</b> pour ajouter un coin. Touchez un rond puis <b>Supprimer</b> pour l'enlever.</div>
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <input id="ze-nom" class="in !py-1.5 !px-2 !text-xs text-slate-900 col-span-2" value="${E(z.nom || '')}" placeholder="Nom de la zone">
-                        <input id="ze-col" type="color" value="${E(z.col || '#16a34a')}" class="in !p-0.5 h-9 w-full" onchange="var zz=(s.zones||[]).find(x=>String(x.id)===String(window._editingZoneContourId));if(zz){zz.col=this.value;syncMapLayers({force:true});}">
+                    <div class="flex items-center gap-1.5">
+                        <input id="ze-nom" class="in !py-1 !px-2 !text-xs text-slate-900 flex-1 min-w-0" value="${E(z.nom || '')}" placeholder="Nom de la zone">
+                        <input id="ze-col" type="color" value="${E(z.col || '#16a34a')}" class="in !p-0.5 h-8 w-10 shrink-0" onchange="var zz=(s.zones||[]).find(x=>String(x.id)===String(window._editingZoneContourId));if(zz){zz.col=this.value;syncMapLayers({force:true});}">
+                        <button type="button" onclick="window._zeDelete()" class="px-2 py-1.5 rounded-lg bg-red-600 text-white text-xs font-extrabold cursor-pointer shrink-0 ${window._zeSel >= 0 ? '' : 'opacity-40'}">🗑 ${window._zeSel >= 0 ? 'Coin ' + (window._zeSel + 1) : ''}</button>
                     </div>
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                        <span id="ze-info" class="text-[11px] font-bold text-emerald-100">${n} coins${window._zeSel >= 0 ? ' · coin ' + (window._zeSel + 1) + ' sélectionné' : ''}</span>
-                        <button type="button" onclick="window._zeDelete()" class="px-2 py-1 rounded-lg bg-red-600 text-white text-[11px] font-extrabold cursor-pointer ${window._zeSel >= 0 ? '' : 'opacity-40'}">🗑 Supprimer le coin</button>
-                        <button type="button" onclick="window.saveInteractiveZoneContourEdit('${E(z.id)}')" class="ml-auto px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">✓ Enregistrer</button>
-                        <button type="button" onclick="window.cancelInteractiveZoneContourEdit()" class="px-2.5 py-1.5 rounded-lg bg-white/20 text-white text-xs font-extrabold cursor-pointer">Annuler</button>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[10.5px] font-bold text-emerald-100 flex-1 leading-tight">Glissez un rond · « + » ajoute un coin · touchez un rond puis 🗑 pour l'enlever (${n} coins)</span>
+                        <button type="button" onclick="window.saveInteractiveZoneContourEdit('${E(z.id)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-extrabold cursor-pointer shrink-0">✓ Enregistrer</button>
+                        <button type="button" onclick="window.cancelInteractiveZoneContourEdit()" class="px-2 py-1.5 rounded-lg bg-white/20 text-white text-xs font-extrabold cursor-pointer shrink-0">✕</button>
                     </div></div>`;
             };
             window._zeDelete = function() {
@@ -17052,7 +17055,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v213 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v214 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19942,7 +19945,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v213 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v214 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
