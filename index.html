@@ -691,6 +691,10 @@
 #v-chef section[id^="cv-"]{border-top-color:#235946!important;border-radius:20px}
 #v-chef section[id^="cv-"] > div:first-child > span:first-child{background:#153b2e!important}
 /* pastille de synchro discrète */
+#map-tools-bar{padding:8px!important}
+.mt-btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:12px;color:#fff;font:800 10.5px/1.1 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-align:center}
+.mt-btn span{font-size:18px;line-height:1}
+.mt-btn:active{transform:scale(.96)}
 #sync-dot{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);width:12px;height:12px;border-radius:50%;z-index:3000;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);background:#9ca3af}
 #sync-dot.ok{background:#16a34a}#sync-dot.wait{background:#f59e0b}#sync-dot.err{background:#dc2626}
 .pm-compact b{padding:3px 7px}
@@ -897,25 +901,26 @@
                             <button type="button" onclick="toggleMapToolsBar(false)" class="px-2 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">✕</button>
                         </div>
                     </div>
-                    <div class="grid grid-cols-4 gap-1.5">
-                        <button type="button" onclick="activateMapTool('post')" class="py-1.5 px-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold cursor-pointer">+ Posté</button>
-                        <button type="button" onclick="activateMapTool('tracker')" class="py-1.5 px-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-extrabold cursor-pointer">+ Tracker</button>
-                        <button type="button" id="btn-map-tool-move-tracker" onclick="activateMapTool('move-tracker')" class="py-1.5 px-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-extrabold cursor-pointer">📍 Déplacer</button>
-                        <button type="button" onclick="activateMapTool('zone')" class="py-1.5 px-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-extrabold cursor-pointer">+ Zone</button>
+                    <div class="grid grid-cols-5 gap-1.5">
+                        <button type="button" onclick="activateMapTool('post')" class="mt-btn bg-emerald-600"><span>📍</span>Poste</button>
+                        <button type="button" onclick="activateMapTool('tracker')" class="mt-btn bg-blue-600"><span>🐕</span>Traqueur</button>
+                        <button type="button" id="btn-map-tool-move-tracker" onclick="activateMapTool('move-tracker')" class="mt-btn bg-sky-600"><span>✋</span>Déplacer</button>
+                        <button type="button" onclick="activateMapTool('zone')" class="mt-btn bg-amber-600"><span>⬠</span>Nouv. zone</button>
+                        <button type="button" onclick="editCurrentZoneOnMap()" class="mt-btn bg-fuchsia-700"><span>✏️</span>Modifier zone</button>
                     </div>
-                    <div class="grid grid-cols-2 gap-1.5">
-                        <select id="map-layer-sel" onchange="setBaseLayer(this.value)" class="in !py-1.5 !px-2 !text-xs text-[#13251e] font-bold">
-                            <option value="hyb">Fond : Hybride</option>
-                            <option value="sat">Fond : Satellite</option>
-                            <option value="topo">Fond : Topo</option>
-                        </select>
-                        <select id="map-zone-sel" onchange="selectZoneFilter(this.value)" class="in !py-1.5 !px-2 !text-xs text-[#13251e] font-extrabold"></select>
-                    </div>
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                        <button type="button" id="btn-show-all-zones" onclick="toggleShowAllZonesOnMap()" class="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">Toutes zones</button>
-                        <button type="button" onclick="focusMyPost()" class="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">🎯 Mon poste</button>
-                        <button type="button" onclick="openKillModalForMyPost()" class="px-2.5 py-1 rounded-xl bg-[#c9661e] hover:bg-[#b85d19] text-white text-xs font-extrabold ml-auto cursor-pointer">+ Tir</button>
-                    </div>
+                    <details class="text-xs">
+                        <summary class="cursor-pointer font-extrabold text-emerald-200 py-0.5">⚙️ Affichage (fond de carte, zones)</summary>
+                        <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+                            <select id="map-layer-sel" onchange="setBaseLayer(this.value)" class="in !py-1.5 !px-2 !text-xs text-[#13251e] font-bold">
+                                <option value="hyb">Fond : Hybride</option>
+                                <option value="sat">Fond : Satellite</option>
+                                <option value="topo">Fond : Topo</option>
+                            </select>
+                            <select id="map-zone-sel" onchange="selectZoneFilter(this.value)" class="in !py-1.5 !px-2 !text-xs text-[#13251e] font-extrabold"></select>
+                            <button type="button" id="btn-show-all-zones" onclick="toggleShowAllZonesOnMap()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">Toutes zones</button>
+                            <button type="button" onclick="focusMyPost()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">🎯 Mon poste</button>
+                        </div>
+                    </details>
                     <div id="map-tool-active-panel" class="text-[11px] text-emerald-100/90">Touchez la carte pour placer ou tracer.</div>
                 </div>
 
@@ -990,7 +995,7 @@
         const db = firebase.database();
         const fbRef = db.ref('acca_mosset_chasseur_autonome_v1');
 
-        const APP_BUILD_VERSION = '2026.12.17.212';
+        const APP_BUILD_VERSION = '2026.12.17.213';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = 'acca_mosset_chasseur_local_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -11472,71 +11477,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         }
                     });
 
-                    if (window._editingZoneContourId && Array.isArray(window._editingZoneDraftPts) && window._editingZoneDraftPts.length >= 3) {
-                const ez = (s.zones || []).find(x => String(x.id) === String(window._editingZoneContourId));
-                const dPts = window._editingZoneDraftPts;
-                const dCol = (ez && ez.col) || '#16a34a';
-                L.polygon(dPts, { color: dCol, weight: 3, dashArray: '6 4', fillColor: dCol, fillOpacity: 0.22, interactive: false }).addTo(ZL);
-
-                dPts.forEach((pt, idx) => {
-                    if (!Array.isArray(pt) || pt.length < 2) return;
-                    const vMarker = L.marker([pt[0], pt[1]], {
-                        draggable: true,
-                        interactive: true,
-                        zIndexOffset: 900,
-                        icon: L.divIcon({
-                            className: 'lf',
-                            iconSize: [22, 22],
-                            iconAnchor: [11, 11],
-                            html: `<div style="width:20px;height:20px;border-radius:9999px;background:#ffffff;border:3px solid ${E(dCol)};box-shadow:0 2px 6px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#13251e;cursor:grab">${idx + 1}</div>`
-                        })
-                    }).addTo(ZL);
-
-                    vMarker.on('drag', (ev) => {
-                        const ll = ev.target.getLatLng();
-                        if (!ll) return;
-                        window._editingZoneDraftPts[idx] = [+ll.lat.toFixed(6), +ll.lng.toFixed(6)];
-                    });
-                    vMarker.on('dragend', (ev) => {
-                        const ll = ev.target.getLatLng();
-                        if (!ll) return;
-                        window._editingZoneDraftPts[idx] = [+ll.lat.toFixed(6), +ll.lng.toFixed(6)];
-                        syncMapLayers({ force: true });
-                    });
-                    vMarker.on('contextmenu', (ev) => {
-                        try { if (ev && ev.originalEvent) L.DomEvent.preventDefault(ev.originalEvent); } catch (e) {}
-                        if (window._editingZoneDraftPts.length <= 3) {
-                            alert('Une zone doit garder au moins 3 sommets.');
-                            return;
-                        }
-                        window._editingZoneDraftPts.splice(idx, 1);
-                        syncMapLayers({ force: true });
-                    });
-
-                    // Midpoint handle to insert a new vertex by hand
-                    const nxtIdx = (idx + 1) % dPts.length;
-                    const nxtPt = dPts[nxtIdx];
-                    if (Array.isArray(nxtPt) && nxtPt.length >= 2) {
-                        const midLat = +(((Number(pt[0]) + Number(nxtPt[0])) / 2)).toFixed(6);
-                        const midLng = +(((Number(pt[1]) + Number(nxtPt[1])) / 2)).toFixed(6);
-                        const midMarker = L.marker([midLat, midLng], {
-                            interactive: true,
-                            zIndexOffset: 800,
-                            icon: L.divIcon({
-                                className: 'lf',
-                                iconSize: [16, 16],
-                                iconAnchor: [8, 8],
-                                html: `<div title="Ajouter un sommet ici" style="width:16px;height:16px;border-radius:9999px;background:#153b2e;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;line-height:1;cursor:pointer">+</div>`
-                            })
-                        }).addTo(ZL);
-                        midMarker.on('click', (ev) => {
-                            try { if (ev && ev.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent); } catch (e) {}
-                            window._editingZoneDraftPts.splice(idx + 1, 0, [midLat, midLng]);
-                            syncMapLayers({ force: true });
-                        });
-                    }
-                });
-            }
 
             (sd.trackers || []).forEach(tr => {
                         const h = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
@@ -12764,6 +12704,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
             zonesToShow.forEach(z => {
                 if (!Array.isArray(z.pts) || z.pts.length < 3) return;
+                if (window._editingZoneContourId && String(z.id) === String(window._editingZoneContourId)) return;
                 L.polygon(z.pts, { color: z.col || '#16a34a', weight: 3, fillOpacity: 0.18, interactive: false }).addTo(ZL);
                 const ctr = getPolygonCenter(z.pts);
                 L.marker(ctr, {
@@ -12771,6 +12712,73 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="zone-lbl"><span>${E(z.nom)}</span></div>` })
                 }).addTo(ZL);
             });
+
+                    if (window._editingZoneContourId && Array.isArray(window._editingZoneDraftPts) && window._editingZoneDraftPts.length >= 3) {
+                const ez = (s.zones || []).find(x => String(x.id) === String(window._editingZoneContourId));
+                const dPts = window._editingZoneDraftPts;
+                const dCol = (ez && ez.col) || '#16a34a';
+                L.polygon(dPts, { color: dCol, weight: 3, dashArray: '6 4', fillColor: dCol, fillOpacity: 0.22, interactive: false }).addTo(ZL);
+
+                dPts.forEach((pt, idx) => {
+                    if (!Array.isArray(pt) || pt.length < 2) return;
+                    const vMarker = L.marker([pt[0], pt[1]], {
+                        draggable: true,
+                        interactive: true,
+                        zIndexOffset: 900,
+                        icon: L.divIcon({
+                            className: 'lf',
+                            iconSize: [22, 22],
+                            iconAnchor: [11, 11],
+                            html: `<div style="width:20px;height:20px;border-radius:9999px;background:#ffffff;border:3px solid ${E(dCol)};box-shadow:0 2px 6px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#13251e;cursor:grab">${idx + 1}</div>`
+                        })
+                    }).addTo(ZL);
+
+                    vMarker.on('drag', (ev) => {
+                        const ll = ev.target.getLatLng();
+                        if (!ll) return;
+                        window._editingZoneDraftPts[idx] = [+ll.lat.toFixed(6), +ll.lng.toFixed(6)];
+                    });
+                    vMarker.on('dragend', (ev) => {
+                        const ll = ev.target.getLatLng();
+                        if (!ll) return;
+                        window._editingZoneDraftPts[idx] = [+ll.lat.toFixed(6), +ll.lng.toFixed(6)];
+                        syncMapLayers({ force: true });
+                    });
+                    vMarker.on('click', () => { window._zeSel = idx; window._zeRenderPanel(ez); });
+                    vMarker.on('contextmenu', (ev) => {
+                        try { if (ev && ev.originalEvent) L.DomEvent.preventDefault(ev.originalEvent); } catch (e) {}
+                        if (window._editingZoneDraftPts.length <= 3) {
+                            alert('Une zone doit garder au moins 3 sommets.');
+                            return;
+                        }
+                        window._editingZoneDraftPts.splice(idx, 1);
+                        syncMapLayers({ force: true });
+                    });
+
+                    // Midpoint handle to insert a new vertex by hand
+                    const nxtIdx = (idx + 1) % dPts.length;
+                    const nxtPt = dPts[nxtIdx];
+                    if (Array.isArray(nxtPt) && nxtPt.length >= 2) {
+                        const midLat = +(((Number(pt[0]) + Number(nxtPt[0])) / 2)).toFixed(6);
+                        const midLng = +(((Number(pt[1]) + Number(nxtPt[1])) / 2)).toFixed(6);
+                        const midMarker = L.marker([midLat, midLng], {
+                            interactive: true,
+                            zIndexOffset: 800,
+                            icon: L.divIcon({
+                                className: 'lf',
+                                iconSize: [16, 16],
+                                iconAnchor: [8, 8],
+                                html: `<div title="Ajouter un sommet ici" style="width:16px;height:16px;border-radius:9999px;background:#153b2e;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;line-height:1;cursor:pointer">+</div>`
+                            })
+                        }).addTo(ZL);
+                        midMarker.on('click', (ev) => {
+                            try { if (ev && ev.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent); } catch (e) {}
+                            window._editingZoneDraftPts.splice(idx + 1, 0, [midLat, midLng]);
+                            syncMapLayers({ force: true });
+                        });
+                    }
+                });
+            }
 
             // étiquette toujours visible : quelle date, quelle demi-journée, quelle zone
             const viewingOwnZone = !activeZ || String(activeZ) === String(sd.zoneId || '');
@@ -13479,6 +13487,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
         function cancelActiveMapTool() {
             activeMapToolMode = null;
+            window._editingZoneContourId = null; window._editingZoneDraftPts = null; window._zeSel = -1;
             mapToolDraftPts = [];
             window._selectedMovableTrackerId = '';
             const moveBtn = $('btn-map-tool-move-tracker');
@@ -13489,7 +13498,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
             if (typeof syncMapLayers === 'function') syncMapLayers();
             const panel = $('map-tool-active-panel');
-            if (panel) panel.innerHTML = 'Choisissez <b>+ Posté</b>, <b>+ Tracker</b>, <b>📍 Déplacer</b> ou <b>+ Zone</b> puis touchez la carte.';
+            if (panel) panel.innerHTML = 'Choisissez un outil ci-dessus, puis touchez la carte.';
         }
         window.cancelMapToolMode = cancelActiveMapTool;
 
@@ -14824,33 +14833,60 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             window.startInteractiveZoneContourEdit = function(zid) {
                 const z = (s.zones || []).find(x => String(x.id) === String(zid));
                 if (!z || !Array.isArray(z.pts) || z.pts.length < 3) return;
-                window._editingZoneContourId = String(z.id);
-                window._editingZoneDraftPts = z.pts.map(p => [+Number(p[0]).toFixed(6), +Number(p[1]).toFixed(6)]);
                 if (typeof subTabs !== 'undefined') subTabs.territoire = 'map';
                 if (typeof go === 'function') go('territoire');
                 if (typeof cancelMapToolMode === 'function') cancelMapToolMode();
-
+                window._editingZoneContourId = String(z.id);
+                window._editingZoneDraftPts = z.pts.map(p => [+Number(p[0]).toFixed(6), +Number(p[1]).toFixed(6)]);
+                window._zeSel = -1;
+                selectedZoneFilter = String(z.id);
+                mapToolsOpen = true;
                 const bar = $('map-tools-bar');
-                const panel = $('map-tool-panel');
                 if (bar) bar.classList.remove('hidden');
-                if (panel) {
-                    panel.innerHTML = `
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="text-xs text-white leading-snug">
-                                <b>✏️ Édition à la main · ${E(z.nom || 'Zone')}</b> : glissez les points numérotés, touchez <b>+</b> pour ajouter un sommet, clic droit/appui long pour retirer un point.
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="window.saveInteractiveZoneContourEdit('${E(z.id)}')" class="btn btn-accent !py-1.5 !px-3 text-xs font-extrabold">✓ Valider le contour</button>
-                                <button type="button" onclick="window.cancelInteractiveZoneContourEdit()" class="btn btn-soft !py-1.5 !px-2.5 text-xs">Annuler</button>
-                            </div>
-                        </div>
-                    `;
-                }
+                window._zeRenderPanel(z);
                 if (typeof map !== 'undefined' && map && typeof getPolygonCenter === 'function') {
                     const ctr = getPolygonCenter(window._editingZoneDraftPts);
-                    try { map.setView(ctr, Math.max(map.getZoom() || 14, 14), { animate: true }); } catch (e) {}
+                    try { map.invalidateSize(); map.setView(ctr, Math.max(map.getZoom() || 14, 15), { animate: true }); } catch (e) {}
                 }
                 syncMapLayers({ force: true });
+            };
+
+            window._zeRenderPanel = function(z) {
+                const panel = $('map-tool-active-panel');
+                if (!panel || !z) return;
+                const n = (window._editingZoneDraftPts || []).length;
+                panel.innerHTML = `<div class="space-y-1.5">
+                    <div class="text-xs text-white leading-snug"><b>✏️ Modifier « ${E(z.nom || 'Zone')} »</b><br>Glissez les ronds numérotés pour déplacer un coin. Touchez un <b>+</b> pour ajouter un coin. Touchez un rond puis <b>Supprimer</b> pour l'enlever.</div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <input id="ze-nom" class="in !py-1.5 !px-2 !text-xs text-slate-900 col-span-2" value="${E(z.nom || '')}" placeholder="Nom de la zone">
+                        <input id="ze-col" type="color" value="${E(z.col || '#16a34a')}" class="in !p-0.5 h-9 w-full" onchange="var zz=(s.zones||[]).find(x=>String(x.id)===String(window._editingZoneContourId));if(zz){zz.col=this.value;syncMapLayers({force:true});}">
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span id="ze-info" class="text-[11px] font-bold text-emerald-100">${n} coins${window._zeSel >= 0 ? ' · coin ' + (window._zeSel + 1) + ' sélectionné' : ''}</span>
+                        <button type="button" onclick="window._zeDelete()" class="px-2 py-1 rounded-lg bg-red-600 text-white text-[11px] font-extrabold cursor-pointer ${window._zeSel >= 0 ? '' : 'opacity-40'}">🗑 Supprimer le coin</button>
+                        <button type="button" onclick="window.saveInteractiveZoneContourEdit('${E(z.id)}')" class="ml-auto px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">✓ Enregistrer</button>
+                        <button type="button" onclick="window.cancelInteractiveZoneContourEdit()" class="px-2.5 py-1.5 rounded-lg bg-white/20 text-white text-xs font-extrabold cursor-pointer">Annuler</button>
+                    </div></div>`;
+            };
+            window._zeDelete = function() {
+                const pts = window._editingZoneDraftPts, i = window._zeSel;
+                if (!Array.isArray(pts) || i == null || i < 0) return;
+                if (pts.length <= 3) { alert('Une zone doit garder au moins 3 coins.'); return; }
+                pts.splice(i, 1); window._zeSel = -1;
+                const z = (s.zones || []).find(x => String(x.id) === String(window._editingZoneContourId));
+                window._zeRenderPanel(z); syncMapLayers({ force: true });
+            };
+            window.editCurrentZoneOnMap = function() {
+                if (!isChiefAuthenticated()) return;
+                const zs = (s.zones || []).filter(z => z && Array.isArray(z.pts) && z.pts.length >= 3);
+                const panel = $('map-tool-active-panel');
+                if (!zs.length) { if (panel) panel.innerHTML = '⚠️ Aucune zone à modifier. Créez-en une avec « Nouv. zone ».'; return; }
+                const cur = (typeof sess === 'function' ? sess().zoneId : '') || selectedZoneFilter || '';
+                const z = zs.find(x => String(x.id) === String(cur));
+                if (z) return window.startInteractiveZoneContourEdit(z.id);
+                if (zs.length === 1) return window.startInteractiveZoneContourEdit(zs[0].id);
+                if (typeof cancelMapToolMode === 'function') cancelMapToolMode();
+                if (panel) panel.innerHTML = '<div class="font-bold text-white mb-1">Quelle zone modifier ?</div><div class="flex flex-wrap gap-1.5">' + zs.map(x => `<button type="button" onclick="startInteractiveZoneContourEdit('${E(x.id)}')" class="px-2.5 py-1.5 rounded-lg bg-white/20 text-white text-xs font-extrabold cursor-pointer">${E(x.nom || 'Zone')}</button>`).join('') + '</div>';
             };
 
             window.cancelInteractiveZoneContourEdit = function() {
@@ -14873,6 +14909,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     return;
                 }
                 z.pts = pts.map(p => [+Number(p[0]).toFixed(6), +Number(p[1]).toFixed(6)]);
+                const nn = ($('ze-nom')?.value || '').trim(); if (nn) z.nom = nn;
+                const cc = $('ze-col')?.value; if (cc) z.col = cc;
+                z._updatedAt = Date.now();
                 const obj = (typeof sess === 'function') ? sess() : getSessionData(D, SESS);
                 if (obj && String(obj.zoneId) === String(zid)) obj.secteur = z.nom;
                 window._editingZoneContourId = null;
@@ -17013,7 +17052,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
                                     <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                                 </div>
-                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v212 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v213 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -19903,7 +19942,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v212 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v213 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 <button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
