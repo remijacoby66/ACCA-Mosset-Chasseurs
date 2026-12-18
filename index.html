@@ -935,6 +935,25 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
 .cdo-ok path{stroke-dasharray:60;stroke-dashoffset:60;animation:cdoT .45s .25s ease forwards}
 @keyframes cdoP{from{transform:scale(.3);opacity:0}}@keyframes cdoT{to{stroke-dashoffset:0}}@keyframes cdoF{0%,72%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.cdo-ok div,.cdo-ok path{animation:none;stroke-dashoffset:0}}
+/* v318 : style « relief » (touches crème en relief, icônes dorées), le paysage reste visible derrière */
+body.theme-forest .home-mega-tab{background:linear-gradient(180deg,rgba(252,248,238,.93),rgba(240,232,214,.93))!important;border:1px solid rgba(255,255,255,.85)!important;border-radius:20px!important;box-shadow:0 7px 16px rgba(20,30,24,.20),inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 0 rgba(170,150,110,.28),0 0 0 3px rgba(225,214,190,.55)!important}
+body.theme-forest .home-mega-tab .mega-title,body.theme-forest .home-mega-tab .mega-txt b{color:#13251e!important}
+body.theme-forest .home-mega-tab>span:not(.mega-ico):not(.mega-sub){color:#13251e!important}body.theme-forest .home-mega-tab.is-active>span:not(.mega-ico):not(.mega-sub){color:#fff!important}
+body.theme-forest .home-mega-tab .mega-ico{width:46px!important;height:46px!important;border-radius:14px!important;background:linear-gradient(180deg,#FFFBF2,#EFE5CE)!important;color:#A8762A!important;box-shadow:0 3px 7px rgba(60,45,20,.20),inset 0 1px 0 #fff,inset 0 -2px 0 rgba(170,140,90,.25)!important;border:1px solid rgba(190,160,110,.35)!important}
+body.theme-forest .home-mega-tab .mega-ico svg{width:28px!important;height:28px!important;stroke-width:1.9;filter:drop-shadow(0 1px 0 rgba(255,255,255,.8))}
+body.theme-forest .home-mega-tab.is-active{background:linear-gradient(160deg,#1b4a39,#2b6b53)!important;border:2px solid #C9A24A!important;box-shadow:0 8px 18px rgba(21,59,46,.40),inset 0 1px 0 rgba(255,255,255,.18),0 0 0 3px rgba(201,162,74,.25)!important}
+body.theme-forest .home-mega-tab.is-active .mega-title,body.theme-forest .home-mega-tab.is-active .mega-txt b{color:#fff!important}
+body.theme-forest .home-mega-tab.is-active .mega-sub{color:#F3E3B8!important}
+body.theme-forest .home-mega-tab.is-active .mega-ico{background:linear-gradient(180deg,#24604a,#173f31)!important;color:#E2B95A!important;border-color:rgba(226,185,90,.45)!important;box-shadow:0 3px 7px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.15)!important}
+body.theme-forest #nav{background:linear-gradient(180deg,rgba(248,243,230,.94),rgba(236,228,208,.94))!important;border:1px solid rgba(255,255,255,.8)!important;box-shadow:0 10px 26px rgba(10,20,15,.30),inset 0 2px 0 #fff!important}
+body.theme-forest #nav .nvb:not(.home){background:linear-gradient(180deg,#FFFBF2,#ECE2CA)!important;color:#8A6A30!important;border:1px solid rgba(190,160,110,.35)!important;box-shadow:0 3px 7px rgba(60,45,20,.18),inset 0 1px 0 #fff,inset 0 -2px 0 rgba(170,140,90,.22)!important;border-radius:16px!important;margin:0 1px}
+body.theme-forest #nav .nvb:not(.home) .nav-lbl{color:#4B5B54!important}
+body.theme-forest #nav.grid-cols-7 .nvb{margin:0!important;padding-left:0!important;padding-right:0!important}body.theme-forest #nav.grid-cols-7 .nav-lbl{font-size:9.5px!important;letter-spacing:-.25px;white-space:nowrap;overflow:visible}
+body.theme-forest #nav .nvb.on:not(.home){background:linear-gradient(160deg,#1b4a39,#2b6b53)!important;color:#E2B95A!important;border:1.5px solid #C9A24A!important;box-shadow:0 5px 12px rgba(21,59,46,.38),inset 0 1px 0 rgba(255,255,255,.18)!important}
+body.theme-forest #nav .nvb.on:not(.home) .nav-lbl{color:#fff!important}
+body.theme-forest #nav .nvb.home{background:linear-gradient(160deg,#1b4a39,#2b6b53)!important;border:2px solid #C9A24A!important;box-shadow:0 6px 14px rgba(21,59,46,.40)!important;border-radius:18px!important}
+body.theme-forest #nav .nvb.home .nav-lbl{color:#fff!important}
+body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,84,64,.82),rgba(18,52,40,.82))!important;border:1.5px solid #C9A24A!important;color:#F3E3B8!important;box-shadow:0 4px 10px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.18)!important}
 </style>
 <link rel="stylesheet" href="assets/tw.css">
 </head>
@@ -1270,7 +1289,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.317';
+        const APP_BUILD_VERSION = '2026.12.18.318';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12462,7 +12481,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v317 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v318 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15303,7 +15322,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v317 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v318 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
