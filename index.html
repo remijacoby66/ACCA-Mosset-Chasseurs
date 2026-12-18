@@ -1217,7 +1217,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.286';
+        const APP_BUILD_VERSION = '2026.12.18.287';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -7206,6 +7206,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
             const curPresent = isHunterPresentForDate(s.hunters[hIdx], D, SESS);
             const nextPresent = (typeof forcePresent === 'boolean') ? forcePresent : !curPresent;
+            if (nextPresent) reviveDeletedDay(D, SESS);
 
             const prevDates = (s.hunters[hIdx].presentByDate && typeof s.hunters[hIdx].presentByDate === 'object')
                 ? s.hunters[hIdx].presentByDate
@@ -8245,8 +8246,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             } catch (e) {}
         }
 
+        function reviveDeletedDay(d, sn) { // v287 : une journée supprimée redevient visible dès qu'on y déclare un tir ou une présence
+            try { if (s.deletedBattues && s.deletedBattues[d]) delete s.deletedBattues[d]; if (sn && s.deletedBattueSessions && s.deletedBattueSessions[d + '_' + sn]) delete s.deletedBattueSessions[d + '_' + sn]; } catch (e) {}
+        }
         function submitKillForm(e, prefix) {
             e.preventDefault();
+            reviveDeletedDay(D, SESS);
             const me = getCurrentHunter();
             const sd = getSessionData(D, SESS);
             const myPost = me ? getMyTodayPost(me.id, sd) : null;
@@ -10459,7 +10464,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (ev && ev.stopPropagation) ev.stopPropagation();
                 if (ev && ev.preventDefault) ev.preventDefault();
                 if (!d) return;
-                if (!window.confirm(`Supprimer l’historique de battue du ${fd(d)} ?`)) return;
+                if (!window.confirm(`Supprimer l’historique de battue du ${fd(d)} ?${(n => n ? '\n\n⚠ Cela supprime aussi ' + n + ' prélèvement' + (n > 1 ? 's' : '') + ' déclaré' + (n > 1 ? 's' : '') + ' ce jour-là.' : '')((s.kills || []).filter(k => k && String(k.date) === String(d)).length)}`)) return;
                 _suppressRemoteEchoUntil = Date.now() + 250;
                 const dKey = String(d);
                 if (s.battues && Object.prototype.hasOwnProperty.call(s.battues, dKey)) {
@@ -12291,7 +12296,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v286 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v287 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -12768,7 +12773,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const sKey = String(sn || '1');
                 if (!dKey) return;
                 const lbl = sKey === '2' ? 'Après-midi' : 'Matin';
-                if (!window.confirm(`Supprimer la séance ${lbl} du ${fd(dKey)} ?`)) return;
+                if (!window.confirm(`Supprimer la séance ${lbl} du ${fd(dKey)} ?${(n => n ? '\n\n⚠ Cela supprime aussi ' + n + ' prélèvement' + (n > 1 ? 's' : '') + ' déclaré' + (n > 1 ? 's' : '') + ' ce jour-là.' : '')((s.kills || []).filter(k => k && String(k.date) === String(dKey) && ((k.session || '1') === String(sn))).length)}`)) return;
                 _suppressRemoteEchoUntil = Date.now() + 5000;
 
                 if (!s.deletedBattueSessions || typeof s.deletedBattueSessions !== 'object') s.deletedBattueSessions = {};
@@ -13249,7 +13254,7 @@ return {
 
         function deleteHunterBattueHistory(dIso) {
             if (!dIso) return;
-            if (!confirm(`Supprimer l’historique de battue du ${fd(dIso)} ?`)) return;
+            if (!confirm(`Supprimer l’historique de battue du ${fd(dIso)} ?${(n => n ? '\n\n⚠ Cela supprime aussi ' + n + ' prélèvement' + (n > 1 ? 's' : '') + ' déclaré' + (n > 1 ? 's' : '') + ' ce jour-là.' : '')((s.kills || []).filter(k => k && String(k.date) === String(dIso)).length)}`)) return;
             const dKey = String(dIso);
             if (s.battues && Object.prototype.hasOwnProperty.call(s.battues, dKey)) {
                 delete s.battues[dKey];
@@ -15200,7 +15205,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v286 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v287 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15373,7 +15378,8 @@ function syKeepRefs(old, neu) {
     const out = neu.map((x, i) => syKeepRefs(x && (x.id || x.seasonLabel) ? byId.get(x.id || x.seasonLabel) : old[i], x));
     old.length = 0; old.push(...out);
   } else {
-    Object.keys(old).forEach(k => { if (!(k in neu)) { if (Array.isArray(old[k])) old[k].length = 0; else if (!old[k] || typeof old[k] !== 'object') delete old[k]; } });
+    // v287 : une rubrique effacée ailleurs (ex. « absent » retiré par le chasseur) est aussi effacée ici, même si c'est un objet
+    Object.keys(old).forEach(k => { if (!(k in neu)) delete old[k]; });
     Object.keys(neu).forEach(k => { old[k] = syKeepRefs(old[k], neu[k]); });
   }
   return old;
@@ -15462,9 +15468,12 @@ function syncNow() {
   return Promise.allSettled(changed.map(sendKey)).then(rs => {
     const nb = { ...(base || {}) };
     let fail = null;
-    rs.forEach((r, i) => { const k = changed[i]; if (r.status === 'fulfilled') { if (r.value.remote === undefined) delete nb[k]; else nb[k] = r.value.remote; } else fail = r.reason; });
+    const ko = [];
+    rs.forEach((r, i) => { const k = changed[i]; if (r.status === 'fulfilled') { if (r.value.remote === undefined) delete nb[k]; else nb[k] = r.value.remote; } else { fail = r.reason; ko.push(k); } });
     const remote = nb;
-    syApply(SY.merge(sent, syPick(s), remote) || {});
+    // v287 : si l'envoi d'une rubrique échoue (pas de réseau…), on garde ce qui est sur le téléphone au lieu de revenir à l'ancienne version
+    const loc = syPick(s), vue = { ...remote }; ko.forEach(k => { if (loc[k] === undefined) delete vue[k]; else vue[k] = loc[k]; });
+    syApply(SY.merge(sent, loc, vue) || {});
     syKeep(remote); persistLocalStateNow();
     if (fail) { syStatus('Échec d’envoi : ' + String(fail && fail.message || fail).slice(0, 80)); syRender(); return false; }
     try { fbRef.child('updatedAt').set(Date.now()); } catch (e) {}
