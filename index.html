@@ -1259,7 +1259,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.305';
+        const APP_BUILD_VERSION = '2026.12.18.306';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -1535,7 +1535,8 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
                 </div></details>`;
         }
         // v303 : icônes illustrées sur la carte (poste, poste avec chasseur, traqueur, local de chasse)
-        const MAP_IMG = { mirador: 'images/carte/mirador.webp', poste: 'images/carte/mirador-occupe.webp', traqueur: 'images/carte/traqueur.webp', local: 'images/carte/local.webp' };
+        const IMG_V = '?v=' + String(APP_BUILD_VERSION).split('.').pop(); // v306 : nouvelle adresse à chaque version, le téléphone ne garde pas les anciennes images
+        const MAP_IMG = { mirador: 'images/carte/mirador.webp' + IMG_V, poste: 'images/carte/mirador-occupe.webp' + IMG_V, traqueur: 'images/carte/traqueur.webp' + IMG_V, local: 'images/carte/local.webp' + IMG_V };
         function pmxHtml(o) { return `<div class="pmx${o.small ? ' pmx-s' : ''}" style="${o.style || ''}"${o.title ? ` title="${o.title}"` : ''}><span class="pmx-lbl" style="background:${o.col || '#153b2e'}">${o.label}</span>${o.img ? `<img src="${o.img}" alt="" class="pmx-img${o.img.includes('mirador') ? ' pmx-mir' : ''}" draggable="false">` : '<span class="pmx-stake"></span>'}${o.sub ? `<span class="pmx-sub">${o.sub}</span>` : ''}</div>`; }
         function localMarkerHtml(small) { const a = s.localChasse && s.localChasse.adresse ? String(s.localChasse.adresse) : ''; return pmxHtml({ label: small ? '🏠' : '🏠 Local de chasse', img: MAP_IMG.local, col: '#7c4a1e', small, sub: small ? '' : E(a.slice(0, 40)) }); }
         function hasLocal() { const l = s.localChasse; return Boolean(l && Number.isFinite(Number(l.lat)) && Number.isFinite(Number(l.lng))); }
@@ -1558,7 +1559,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
                 spots.forEach(sp => {
                     const cnt = {}; sp.l.forEach(k => { const i = killImg(k.sp); cnt[i] = (cnt[i] || 0) + 1; });
                     const kinds = Object.entries(cnt).sort((a, b) => b[1] - a[1]), n = sp.l.length;
-                    const imgs = kinds.map(([i, c]) => `<span class="pkx-one"><img src="images/carte/prelev/${i}.webp" alt="" class="pkx-img" draggable="false">${c > 1 ? `<b class="pkx-n">×${c}</b>` : ''}</span>`).join(''); // v305 : chaque espèce côte à côte
+                    const imgs = kinds.map(([i, c]) => `<span class="pkx-one"><img src="images/carte/prelev/${i}.webp${IMG_V}" alt="" class="pkx-img" draggable="false">${c > 1 ? `<b class="pkx-n">×${c}</b>` : ''}</span>`).join(''); // v305 : chaque espèce côte à côte
                     const txt = sp.l.map(k => k.sp).reduce((m, x) => { m[x] = (m[x] || 0) + 1; return m; }, {});
                     const det = Object.entries(txt).map(([x, c]) => x + (c > 1 ? ' ×' + c : '')).join(' · ');
                     L.marker([sp.lat, sp.lng], { interactive: false, zIndexOffset: 600, icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="pkx${small ? ' pkx-s' : ''}"><div class="pkx-row">${imgs}</div></div>` }) }).addTo(layer);
@@ -12431,7 +12432,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v305 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v306 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15277,7 +15278,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v305 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v306 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
