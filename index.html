@@ -1214,7 +1214,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.274';
+        const APP_BUILD_VERSION = '2026.12.18.275';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12286,7 +12286,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v274 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v275 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15209,7 +15209,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v274 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v275 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -16358,33 +16358,53 @@ setInterval(() => {
 })();
 
 // ===== v231 : « Mon bilan » par chasseur (ce qu'il a tiré, et où) =====
-V2.monBilan = function (hid) {
-  const h = (s.hunters || []).find(x => x && String(x.id) === String(hid));
-  const nom = h ? hn(h) : '';
+V2.monBilan = function (hid) { // v275 : bilan visuel (total, par espèce, mois par mois, historique)
+  const h = (s.hunters || []).find(x => x && String(x.id) === String(hid)), nom = h ? hn(h) : '', e = V2.esc;
   const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const mine = k => k && (String(k.hunterId || '') === String(hid) || (!k.hunterId && nom && norm(k.tireur) === norm(nom)));
-  const seen = new Set(); const all = [];
+  const seen = new Set(), all = [];
   const add = (k, saison) => { if (!mine(k)) return; const key = k.id || (k.date + '|' + k.sp + '|' + k.w + '|' + k.session); if (seen.has(key)) return; seen.add(key); all.push({ k, saison }); };
   (s.kills || []).forEach(k => add(k, 'Saison en cours'));
   (s.seasonArchives || []).forEach(a => ((a && a.kills) || []).forEach(k => add(k, a.seasonLabel || 'Saison passée')));
-  const lieu = k => {
-    try { const sd = getSessionData(k.date, k.session || '1'); const z = (s.zones || []).find(x => String(x.id) === String(sd && sd.zoneId)); return (z && z.nom) || (sd && sd.secteur) || ''; } catch (e) { return ''; }
-  };
+  const lieu = k => { try { const sd = getSessionData(k.date, k.session || '1'); const z = (s.zones || []).find(x => String(x.id) === String(sd && sd.zoneId)); return (z && z.nom) || (sd && sd.secteur) || ''; } catch (x) { return ''; } };
   all.sort((a, b) => String(b.k.date).localeCompare(String(a.k.date)));
-  const cur = all.filter(x => x.saison === 'Saison en cours');
-  const cnt = list => { const m = {}; list.forEach(x => { const n = x.k.sp || '?'; m[n] = (m[n] || 0) + 1; }); return m; };
-  const chips = list => { const m = cnt(list); const ks = Object.keys(m); return ks.length ? ks.map(n => `<span style="display:inline-block;background:#e8f3ee;color:#153b2e;border-radius:99px;padding:5px 11px;font-weight:800;font-size:13px;margin:2px">${m[n]} ${V2.esc(n)}</span>`).join('') : '<span style="color:#64748b;font-size:13px">Rien pour le moment</span>'; };
-  const rows = all.map(({ k, saison }) => `<div style="border-top:1px solid #e2e8f0;padding:10px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">${V2.esc(k.sp || '')}${k.code ? ' <span style="color:#64748b;font-weight:700">(' + V2.esc(k.code) + ')</span>' : ''}</b><span style="font-size:12px;color:#64748b;white-space:nowrap">${V2.esc(fd(k.date))} · ${k.session === '2' ? 'Après-midi' : 'Matin'}</span></div><div style="font-size:12px;color:#334155;margin-top:2px">${lieu(k) ? '📍 ' + V2.esc(lieu(k)) : ''}${k.w ? ' · ' + V2.esc(k.w) + ' kg' : ''}${k.br ? ' · bague n° ' + V2.esc(k.br) : ''}${saison !== 'Saison en cours' ? ' · ' + V2.esc(saison) : ''}</div></div>`).join('');
-  const old = document.getElementById('v2-monbilan'); if (old) old.remove();
+  const cur = all.filter(x => x.saison === 'Saison en cours'), old = all.filter(x => x.saison !== 'Saison en cours');
+  // prélèvements personnels : seulement pour le chasseur connecté sur son propre téléphone
+  const me = getCurrentHunter(), perso = (me && String(me.id) === String(hid) && V2.ap && V2.ap.ready && !V2.ap.err && V2.ap.key === V2.apKeyOf(hid)) ? V2.apCur().flatMap(x => x.prises.map(a => ({ sp: a.sp, date: x.date }))) : null;
+  const P = perso || [], nb = cur.length, np = P.length, tot = nb + np, y = V2.apSeason(V2.apToday());
+  const C1 = '#1f6b4f', C2 = '#D9A441';
+  // anneau battue / perso
+  const R = 44, L = 2 * Math.PI * R, f1 = tot ? nb / tot : 0;
+  const ring = `<svg width="118" height="118" viewBox="0 0 118 118" aria-hidden="true"><circle cx="59" cy="59" r="${R}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="14"/>${tot ? `<circle cx="59" cy="59" r="${R}" fill="none" stroke="${C2}" stroke-width="14" stroke-dasharray="${L}" transform="rotate(-90 59 59)"/><circle cx="59" cy="59" r="${R}" fill="none" stroke="#7fd1a8" stroke-width="14" stroke-dasharray="${(f1 * L).toFixed(1)} ${L}" transform="rotate(-90 59 59)"/>` : ''}<text x="59" y="66" text-anchor="middle" font-size="30" font-weight="800" fill="#F6D58E" font-family="DM Sans,sans-serif">${tot}</text></svg>`;
+  const hero = `<div style="background:linear-gradient(135deg,#153B2E,#235946);border-radius:22px;padding:16px;display:flex;align-items:center;gap:14px;color:#fff;margin-top:12px">${ring}<div style="flex:1;min-width:0"><div style="font-family:var(--cdo-titre,'EB Garamond'),Georgia,serif;font-size:21px;font-weight:600;line-height:1.15">Saison ${y}-${y + 1}</div><div style="font-size:13px;color:#BFD8CC;margin:2px 0 10px">${tot ? tot + ' prélèvement' + (tot > 1 ? 's' : '') + ' au total' : 'Pas encore de prélèvement'}</div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800"><span style="width:12px;height:12px;border-radius:4px;background:#7fd1a8;flex:none"></span>${nb} en battue</div>${perso ? `<div style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;margin-top:5px"><span style="width:12px;height:12px;border-radius:4px;background:${C2};flex:none"></span>${np} à l’approche / affût</div>` : ''}</div></div>`;
+  // par espèce, rangé par famille
+  const G = V2.apGroupes(cur.map(x => x.k), P), max = Math.max(1, ...G.flatMap(g => g.rows.map(r => r[1] + r[2])));
+  const bar = (b, p) => `<div style="display:flex;height:12px;border-radius:99px;overflow:hidden;background:#EDE7D8;flex:1">${b ? `<span style="width:${b / max * 100}%;background:${C1}"></span>` : ''}${p ? `<span style="width:${p / max * 100}%;background:${C2}"></span>` : ''}</div>`;
+  const esp = G.length ? G.map(g => `<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #E3DCC8;padding-bottom:4px;margin-bottom:6px"><span style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7a6a45">${e(g.g)}</span><span style="font-size:13px;font-weight:800;color:#153b2e">${g.b + g.p}</span></div>
+    ${g.rows.map(([f, b, p]) => `<div style="display:flex;align-items:center;gap:10px;padding:6px 0"><span style="font-size:22px;line-height:1;flex:none;width:34px;text-align:center">${V2.spIco(f)}</span><span style="width:84px;flex:none;font-size:14px;font-weight:800;color:#13251e">${e(f)}</span>${bar(b, p)}<span style="width:26px;text-align:right;font-size:16px;font-weight:800;color:#13251e">${b + p}</span></div>`).join('')}</div>`).join('') : '<div style="font-size:13.5px;color:#64748b;padding:8px 0">Rien pour le moment.</div>';
+  // mois par mois (juin à février)
+  const MO = ['Juin', 'Juil', 'Août', 'Sept', 'Oct', 'Nov', 'Déc', 'Janv', 'Févr', 'Mars', 'Avr', 'Mai'], mb = new Array(12).fill(0), mp = new Array(12).fill(0), mi = d => { const m = Number(String(d).slice(5, 7)); return m >= 6 ? m - 6 : m + 6; };
+  cur.forEach(x => { const i = mi(x.k.date); if (i >= 0 && i < 12) mb[i]++; }); P.forEach(x => { const i = mi(x.date); if (i >= 0 && i < 12) mp[i]++; });
+  let last = 0; for (let i = 0; i < 12; i++) if (mb[i] + mp[i]) last = i; const nMo = Math.max(last + 1, Math.min(12, mi(V2.apToday()) + 1)), mm = Math.max(1, ...mb.map((v, i) => v + mp[i]));
+  const mois = tot ? `<div style="display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:18px">${MO.slice(0, nMo).map((n, i) => { const v = mb[i] + mp[i]; return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><span style="font-size:12px;font-weight:800;color:#13251e;margin-bottom:3px">${v || ''}</span><div style="width:100%;max-width:26px;border-radius:7px 7px 3px 3px;overflow:hidden;display:flex;flex-direction:column-reverse;height:${v ? Math.max(8, v / mm * 78) : 3}px;background:${v ? 'transparent' : '#E3DCC8'}">${mb[i] ? `<span style="flex:${mb[i]};background:${C1}"></span>` : ''}${mp[i] ? `<span style="flex:${mp[i]};background:${C2}"></span>` : ''}</div><span style="font-size:10.5px;font-weight:700;color:#6b7a72;margin-top:5px">${n}</span></div>`; }).join('')}</div>` : '';
+  // historique
+  const carte = ({ k, saison }) => `<div style="display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #E9E2D0;border-radius:16px;padding:10px 12px;margin-top:8px"><span style="font-size:26px;line-height:1;width:40px;text-align:center;flex:none">${V2.spIco(k.sp) || '🎯'}</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14.5px;color:#13251e">${e(k.sp || '')}${k.code ? ' <span style="color:#64748b;font-weight:700">(' + e(k.code) + ')</span>' : ''}</b><span style="font-size:12px;font-weight:700;color:#153b2e;background:#EEF3EC;border-radius:99px;padding:2px 8px;white-space:nowrap">${e(fd(k.date))}</span></div><div style="font-size:12.5px;color:#4B5B54;margin-top:3px">${[k.session === '2' ? 'Après-midi' : 'Matin', lieu(k) ? '📍 ' + lieu(k) : '', k.w ? k.w + ' kg' : '', k.br ? 'bague n° ' + k.br : '', saison !== 'Saison en cours' ? saison : ''].filter(Boolean).map(e).join(' · ')}</div></div></div>`;
+  const sec = (t, c) => `<div style="background:#FBF8F1;border:1px solid #EDE6D4;border-radius:20px;padding:14px;margin-top:12px"><div style="font-family:var(--cdo-titre,'EB Garamond'),Georgia,serif;font-size:18px;font-weight:600;color:#13251e">${t}</div>${c}</div>`;
+  const leg = `<div style="display:flex;gap:14px;margin-top:8px;font-size:12px;font-weight:700;color:#4B5B54"><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${C1};margin-right:5px"></span>En battue</span>${perso ? `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${C2};margin-right:5px"></span>Approche / affût</span>` : ''}</div>`;
+  const prev = document.getElementById('v2-monbilan'); if (prev) prev.remove();
   const d = document.createElement('div'); d.id = 'v2-monbilan';
   d.style.cssText = 'position:fixed;inset:0;z-index:3400;background:rgba(15,23,20,.55);display:flex;align-items:flex-end;justify-content:center';
-  d.innerHTML = `<div style="background:#fff;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px 28px"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800;font-size:18px;color:#13251e">📊 Mon bilan${nom ? ' · ' + V2.esc(nom) : ''}</div><button type="button" id="v2-mb-x" style="border:0;background:#f1f5f9;border-radius:99px;width:36px;height:36px;font-size:18px">✕</button></div>
-  <div style="margin-top:12px;font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase">Cette saison · ${cur.length} prélèvement(s)</div><div style="margin-top:4px">${chips(cur)}</div>
-  ${V2.apBilan ? V2.apBilan(hid, cur.length) : ''}<div style="margin-top:14px;font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase">Historique des battues</div>${rows || '<div style="color:#64748b;font-size:14px;padding:12px 0">Aucun prélèvement enregistré à ton nom.</div>'}</div>`;
-  d.addEventListener('click', e => { if (e.target === d || e.target.id === 'v2-mb-x') d.remove(); });
+  d.innerHTML = `<div style="background:#F6F2E8;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 14px calc(28px + env(safe-area-inset-bottom,0px))"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-family:var(--cdo-titre,'EB Garamond'),Georgia,serif;font-size:23px;font-weight:600;color:#13251e">Mon bilan${nom ? ' <span style="font-size:15px;color:#6b7a72;font-family:DM Sans,sans-serif;font-weight:700">· ' + e(nom) + '</span>' : ''}</div><button type="button" id="v2-mb-x" aria-label="Fermer" style="border:0;background:#fff;border-radius:99px;width:38px;height:38px;font-size:18px">✕</button></div>
+  ${hero}
+  ${sec('Par espèce', leg + esp)}
+  ${mois ? sec('Au fil de la saison', mois) : ''}
+  ${sec('Mes prélèvements en battue', cur.length ? cur.map(carte).join('') : '<div style="font-size:13.5px;color:#64748b;padding:8px 0">Aucun prélèvement en battue cette saison.</div>')}
+  ${old.length ? `<details style="margin-top:12px"><summary style="cursor:pointer;font-size:13.5px;font-weight:800;color:#153b2e;padding:10px 4px">Saisons passées (${old.length})</summary>${old.map(carte).join('')}</details>` : ''}
+  ${perso ? '<div style="font-size:11.5px;color:#6b7a72;margin-top:12px">🔒 Tes prises à l’approche et à l’affût sont visibles par toi seul. Elles ne comptent pas dans le tableau de chasse.</div>' : ''}</div>`;
+  d.addEventListener('click', ev => { if (ev.target === d || ev.target.id === 'v2-mb-x') d.remove(); });
   document.body.appendChild(d);
 };
-
 // ===== v235 : notification personnalisée (message libre, destinataires, modèles enregistrés) =====
 V2.WORKER_URL = 'https://carnetdor.remi-jacoby66.workers.dev';
 V2.pushTplKey = 'acca_push_tpl_v1';
