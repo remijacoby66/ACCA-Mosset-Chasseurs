@@ -762,7 +762,7 @@
 .ac-seg button{flex:1;border:0;background:transparent;color:#4B5B54;font-weight:800;font-size:13px;min-height:40px;border-radius:10px}
 .ac-seg button.on{background:#15803D;color:#fff}.ac-seg button.off{background:#B91C1C;color:#fff}
 .ac-chip{flex:1;min-width:0;min-height:46px;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #E3DCC8;background:#fff;color:#4B5B54;border-radius:999px;padding:7px 6px;font-weight:800;font-size:12px;white-space:nowrap}
-.ac-chip.ok{background:#E8F5EC;border-color:#86C99A;color:#14532D}.ac-chip.now{border:2px solid #C2410C;color:#9A3412}
+.ac-chip.ok{background:#E8F5EC;border-color:#86C99A;color:#14532D}.ac-chip.now{border:2px solid #dc2626;background:#dc2626;color:#fff}
 .ac-cd{width:18px;height:18px;border-radius:50%;background:#E3DCC8;display:flex;align-items:center;justify-content:center;font-size:11px;flex:none}
 .ac-chip.ok .ac-cd{background:#15803D;color:#fff}.ac-chip.ok .ac-cd svg{width:12px;height:12px}.ac-chip.now .ac-cd{background:#C2410C;color:#fff}
 .ac-next{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #C2410C;border-radius:16px;padding:8px 8px 8px 14px}
@@ -1236,7 +1236,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.294';
+        const APP_BUILD_VERSION = '2026.12.18.295';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12316,7 +12316,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v294 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v295 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -13885,7 +13885,7 @@ return {
                 ? `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] border border-amber-400 text-[10.5px] font-extrabold">📴 Zone blanche · Hors-ligne (${offlinePendingLen} en attente)</span>`
                 : (offlinePendingLen > 0
                     ? `<button type="button" onclick="flushOfflineQueueNow(true)" class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] border border-amber-400 text-[10.5px] font-extrabold cursor-pointer">🔄 ${offlinePendingLen} en attente · Synchroniser</button>`
-                    : `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-[#153b2e] border border-emerald-300 text-[10.5px] font-extrabold">📶 En ligne · Synchronisé</span>`);
+                    : '');
 
             const dayParticipantsHtml = (() => {
                 const postedMap = (sd && sd.as && typeof sd.as === 'object') ? sd.as : {};
@@ -13947,7 +13947,6 @@ return {
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">
                             ${offlinePillHtml}
-                            <button type="button" onclick="flushOfflineQueueNow(true)" class="px-2 py-1 rounded-xl bg-[#f4f0e6] hover:bg-emerald-50 border border-[#d9d1c1] text-[10.5px] font-extrabold text-[#153b2e] cursor-pointer" title="Forcer la synchronisation hors-ligne / réseau">🔄</button>
                         </div>
                     </div>
                     ${(() => {
@@ -14305,17 +14304,6 @@ return {
                                 </div>
                             </div>
 
-                            <!-- Actions rapides Chasseur : Déclarer un prélèvement + Émargement -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                                <button type="button" onclick="openHunterKillDeclaration()" class="btn btn-accent w-full py-2.5 px-3 text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md">
-                                    <span>🎯</span>
-                                    <span>Déclarer un prélèvement</span>
-                                </button>
-                                <button type="button" onclick="subTabs.action='sec';go('action')" class="btn w-full py-2.5 px-3 text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md" style="background:${ack ? 'linear-gradient(135deg,#153b2e,#235946)' : 'linear-gradient(135deg,#991b1b,#dc2626)'}">
-                                    <span>✍</span>
-                                    <span>${ack ? 'Émargement validé ✓' : 'Émarger les consignes'}</span>
-                                </button>
-                            </div>
                         ` : ''}
                     </div>
 
@@ -15171,7 +15159,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v294 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v295 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
