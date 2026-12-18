@@ -702,6 +702,8 @@
 .pkx-s .pkx-img{width:calc(var(--pmx-ws,40px) * .7)!important}
 .pkx-n{position:absolute;right:-4px;top:-6px;z-index:9;background:#b91c1c;color:#fff;border:2px solid #fff;border-radius:99px;font:800 11px 'Plus Jakarta Sans',sans-serif;padding:1px 6px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .pkx-sub{margin-top:-4px;margin-left:6px;background:rgba(127,29,29,.92);color:#fff;font:700 10px 'Plus Jakarta Sans',sans-serif;padding:2px 7px;border-radius:7px;white-space:nowrap;position:relative;z-index:9}
+
+.pmx .pmx-img.pmx-mir{width:calc(var(--pmx-w,70px) * .72)!important;max-width:none!important}.pmx-s .pmx-img.pmx-mir{width:calc(var(--pmx-ws,40px) * .72)!important}
 </style>
 <style>
 #v-chef{background:linear-gradient(180deg,#eef2e8,#f8f5ee)}
@@ -1534,7 +1536,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         }
         // v303 : icônes illustrées sur la carte (poste, poste avec chasseur, traqueur, local de chasse)
         const MAP_IMG = { mirador: 'images/carte/mirador.webp', poste: 'images/carte/mirador-occupe.webp', traqueur: 'images/carte/traqueur.webp', local: 'images/carte/local.webp' };
-        function pmxHtml(o) { return `<div class="pmx${o.small ? ' pmx-s' : ''}" style="${o.style || ''}"${o.title ? ` title="${o.title}"` : ''}><span class="pmx-lbl" style="background:${o.col || '#153b2e'}">${o.label}</span>${o.img ? `<img src="${o.img}" alt="" class="pmx-img" draggable="false">` : '<span class="pmx-stake"></span>'}${o.sub ? `<span class="pmx-sub">${o.sub}</span>` : ''}</div>`; }
+        function pmxHtml(o) { return `<div class="pmx${o.small ? ' pmx-s' : ''}" style="${o.style || ''}"${o.title ? ` title="${o.title}"` : ''}><span class="pmx-lbl" style="background:${o.col || '#153b2e'}">${o.label}</span>${o.img ? `<img src="${o.img}" alt="" class="pmx-img${o.img.includes('mirador') ? ' pmx-mir' : ''}" draggable="false">` : '<span class="pmx-stake"></span>'}${o.sub ? `<span class="pmx-sub">${o.sub}</span>` : ''}</div>`; }
         function localMarkerHtml(small) { const a = s.localChasse && s.localChasse.adresse ? String(s.localChasse.adresse) : ''; return pmxHtml({ label: small ? '🏠' : '🏠 Local de chasse', img: MAP_IMG.local, col: '#7c4a1e', small, sub: small ? '' : E(a.slice(0, 40)) }); }
         function hasLocal() { const l = s.localChasse; return Boolean(l && Number.isFinite(Number(l.lat)) && Number.isFinite(Number(l.lng))); }
         function pmxZoomSize() { try { const zz = map.getZoom ? map.getZoom() : 15, w = Math.round(Math.max(26, Math.min(86, 70 * Math.pow(1.32, zz - 15.5)))), ct = map.getContainer(); ct.style.setProperty('--pmx-w', w + 'px'); ct.style.setProperty('--pmx-ws', Math.max(24, Math.round(w * 0.8)) + 'px'); } catch (e) {} }
