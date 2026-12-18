@@ -1262,7 +1262,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.313';
+        const APP_BUILD_VERSION = '2026.12.18.314';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -11987,7 +11987,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                         </div>
                                         <div class="flex items-center gap-1.5">
                                             <button type="button" onclick="D='${E(d)}';syncSessionForDate(D);ChiefConsole.setTab('carnet')" class="btn btn-soft text-[11px] py-1 px-2.5">✏ Modifier</button>
-                                            <button type="button" onclick="if(confirm('Supprimer la battue du ${fd(d)} ?')){delete s.battues['${E(d)}'];if(typeof snapshotCurrentCommuneToVault==='function')snapshotCurrentCommuneToVault();saveState();ChiefConsole.render();}" class="btn btn-danger text-[11px] py-1 px-2.5">🗑 Jour</button>
+                                            <button type="button" onclick="ChiefConsole.deleteBattueHistory('${E(d)}', event)" class="btn btn-danger text-[11px] py-1 px-2.5">🗑 Jour</button>
                                         </div>
                                     </div>
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -12451,7 +12451,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v313 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v314 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -12481,14 +12481,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                             if (Math.abs(dx) > 95) {
                                 card.style.transform = 'translateX(' + (dx > 0 ? 280 : -280) + 'px)';
                                 setTimeout(() => {
-                                    if (confirm('Supprimer la battue du ' + fd(dVal) + ' ?')) {
-                                        delete s.battues[dVal];
-                                        if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault();
-                                        saveState();
-                                        render();
-                                    } else {
-                                        card.style.transform = 'translateX(0px)';
-                                    }
+                                    card.style.transform = 'translateX(0px)';
+                                    deleteBattueHistory(dVal); // v314 : suppression complète (présences, prélèvements, partage)
                                 }, 150);
                             } else {
                                 card.style.transform = 'translateX(0px)';
@@ -15297,7 +15291,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v313 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v314 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -17358,7 +17352,9 @@ V2.calJour = iso => { // ce qui s'est passé ce jour-là
     const as = Object.values(o.as || {}).filter(Boolean), z = (s.zones || []).find(x => String(x.id) === String(o.zoneId || ''));
     if (pub || as.length || (o.trackers || []).length) ses.push({ sn, pub, zone: (z && z.nom) || o.secteur || '', postes: as.length, traq: (o.trackers || []).length }); });
   const kills = (s.kills || []).filter(k => k && k.date === iso), pres = (s.hunters || []).filter(h => h && h.presentByDate && h.presentByDate[iso]);
-  const chasse = ses.some(x => x.pub || x.postes) || kills.length > 0 || pres.length > 1;
+  // v314 : une battue supprimée (ou dont il ne reste que des présences) n'est plus marquée en vert
+  const supp = !!(s.deletedBattues && s.deletedBattues[iso]);
+  const chasse = !supp && (ses.some(x => x.pub || x.postes) || kills.length > 0 || (pres.length > 1 && !!rec));
   const moi = me ? { present: !!(me.presentByDate && me.presentByDate[iso]), kills: kills.filter(k => String(k.hunterId) === String(me.id)) } : null;
   const perso = (V2.ap && V2.ap.ready && me && V2.ap.key === V2.apKeyOf(me.id)) ? V2.apVis().filter(x => x.date === iso) : [];
   return { iso, ses, kills, pres, chasse, moi, perso, prevu: getHuntDayInfo(iso).isHuntDay };
