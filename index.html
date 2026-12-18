@@ -703,7 +703,7 @@
 .pkx-n{position:absolute;right:-4px;top:-6px;z-index:9;background:#b91c1c;color:#fff;border:2px solid #fff;border-radius:99px;font:800 11px 'Plus Jakarta Sans',sans-serif;padding:1px 6px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .pkx-sub{margin-top:-4px;margin-left:6px;background:rgba(127,29,29,.92);color:#fff;font:700 10px 'Plus Jakarta Sans',sans-serif;padding:2px 7px;border-radius:7px;white-space:nowrap;position:relative;z-index:9}
 
-.pmx .pmx-img.pmx-mir{width:calc(var(--pmx-w,70px) * .58)!important;max-width:none!important}.pmx-s .pmx-img.pmx-mir{width:calc(var(--pmx-ws,40px) * .6)!important}
+.pmx .pmx-img.pmx-chs{width:calc(var(--pmx-w,70px) * .5)!important;max-width:none!important;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}.pmx-s .pmx-img.pmx-chs{width:calc(var(--pmx-ws,40px) * .52)!important}.pmx .pmx-img.pmx-mir{width:calc(var(--pmx-w,70px) * .58)!important;max-width:none!important}.pmx-s .pmx-img.pmx-mir{width:calc(var(--pmx-ws,40px) * .6)!important}
 
 .pmx img,.pkx img,.leaflet-marker-icon img,.maplibregl-marker img{-webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important;pointer-events:none!important;-webkit-user-drag:none!important}
 .pmx,.pkx{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -1302,7 +1302,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.322';
+        const APP_BUILD_VERSION = '2026.12.18.323';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -1579,10 +1579,11 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         }
         // v303 : icônes illustrées sur la carte (poste, poste avec chasseur, traqueur, local de chasse)
         const IMG_V = '?v=' + String(APP_BUILD_VERSION).split('.').pop(); // v306 : nouvelle adresse à chaque version, le téléphone ne garde pas les anciennes images
-        const MAP_IMG = { mirador: 'images/carte/mirador.webp' + IMG_V, poste: 'images/carte/mirador-occupe.webp' + IMG_V, traqueur: 'images/carte/traqueur.webp' + IMG_V, local: 'images/carte/local.webp' + IMG_V };
+        const MAP_IMG = { mirador: 'images/carte/mirador.webp' + IMG_V, poste: 'images/carte/chasseur-poste.webp' + IMG_V, // v323 : poste occupé = le chasseur seul
+            posteMirador: 'images/carte/mirador-occupe.webp' + IMG_V, traqueur: 'images/carte/traqueur.webp' + IMG_V, local: 'images/carte/local.webp' + IMG_V };
         function hnCourt(h) { const n = String(hn(h) || '').trim().split(/\s+/); return n.length > 1 ? n[0].charAt(0).toUpperCase() + '. ' + n.slice(1).join(' ') : n.join(''); }
         function posteCourt(t) { const v = String(t || ''); return /^\s*poste\s*n\s*[°o]/i.test(v) ? v.replace(/^\s*poste\s*/i, '').trim() : v; }
-        function pmxHtml(o) { return `<div class="pmx${o.small ? ' pmx-s' : ''}" style="${o.style || ''}"${o.title ? ` title="${o.title}"` : ''}><span class="pmx-lbl" style="background:${o.col || '#153b2e'}">${o.label}</span>${o.img ? `<img src="${o.img}" alt="" class="pmx-img${o.img.includes('mirador') ? ' pmx-mir' : ''}" draggable="false">` : '<span class="pmx-stake"></span>'}${o.sub ? `<span class="pmx-sub">${o.sub}</span>` : ''}</div>`; }
+        function pmxHtml(o) { return `<div class="pmx${o.small ? ' pmx-s' : ''}" style="${o.style || ''}"${o.title ? ` title="${o.title}"` : ''}><span class="pmx-lbl" style="background:${o.col || '#153b2e'}">${o.label}</span>${o.img ? `<img src="${o.img}" alt="" class="pmx-img${o.img.includes('mirador') ? ' pmx-mir' : o.img.includes('chasseur-poste') ? ' pmx-chs' : ''}" draggable="false">` : '<span class="pmx-stake"></span>'}${o.sub ? `<span class="pmx-sub">${o.sub}</span>` : ''}</div>`; }
         function localMarkerHtml(small) { const a = s.localChasse && s.localChasse.adresse ? String(s.localChasse.adresse) : ''; return pmxHtml({ label: small ? '🏠' : '🏠 Local de chasse', img: MAP_IMG.local, col: '#7c4a1e', small, sub: small ? '' : E(a.slice(0, 40)) }); }
         function hasLocal() { const l = s.localChasse; return Boolean(l && Number.isFinite(Number(l.lat)) && Number.isFinite(Number(l.lng))); }
         function pmxZoomSize() { clearTimeout(window._dcT); window._dcT = setTimeout(() => { try { V2.declut2d(); } catch (e) {} }, 90); try { const zz = map.getZoom ? map.getZoom() : 15, w = Math.round(Math.max(26, Math.min(86, 70 * Math.pow(1.32, zz - 15.5)))), ct = map.getContainer(); ct.style.setProperty('--pmx-w', w + 'px'); ct.style.setProperty('--pmx-ws', Math.max(24, Math.round(w * 0.8)) + 'px'); } catch (e) {} }
@@ -12525,7 +12526,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v322 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v323 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15373,7 +15374,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v322 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v323 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -16167,7 +16168,7 @@ V2.e3dom = () => {
 };
 // v312 : carte lisible — quand des repères se chevauchent, les moins importants perdent d'abord leurs noms (icône seule), puis sont masqués ; on les retrouve en zoomant
 V2.declut = (all, setZ) => {
-  const rank = h => /mirador-occupe/.test(h) ? 1 : /traqueur/.test(h) ? 2 : /pkx/.test(h) ? 3 : /local/.test(h) ? 4 : /pmx/.test(h) ? 5 : 6;
+  const rank = h => /mirador-occupe|chasseur-poste/.test(h) ? 1 : /traqueur/.test(h) ? 2 : /pkx/.test(h) ? 3 : /local/.test(h) ? 4 : /pmx/.test(h) ? 5 : 6;
   const box = (el, sel) => { let r = null; el.querySelectorAll(sel).forEach(n => { if (getComputedStyle(n).display === 'none') return; const b = n.getBoundingClientRect(); if (b.width < 2 || b.height < 2) return; r = r ? { l: Math.min(r.l, b.left), t: Math.min(r.t, b.top), r: Math.max(r.r, b.right), b: Math.max(r.b, b.bottom) } : { l: b.left, t: b.top, r: b.right, b: b.bottom }; }); return r; };
   const hit = (a, L) => L.some(b => a.l + 3 < b.r && a.r - 3 > b.l && a.t + 3 < b.b && a.b - 3 > b.t);
   all.forEach(o => { o.el.classList.remove('e3min', 'e3off'); o.rk = o.drag ? 0 : rank(o.html || ''); });
