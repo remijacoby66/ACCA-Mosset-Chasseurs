@@ -861,7 +861,8 @@ body.theme-dark #nav .nvb:not(.on):not(.is-active-map){color:#98AFA5!important}b
 .cdo-hero .dt{font-size:14px;font-weight:700;margin-top:3px}
 .cdo-hero .ch{position:relative;margin:12px 14px 14px;display:flex;gap:8px}
 .cdo-hero .ch>*{flex:1;min-width:0;background:rgba(9,28,21,.72);border:1px solid rgba(246,213,142,.45);border-radius:15px;padding:8px 11px;font-size:12px;font-weight:700;line-height:1.3;text-align:left;color:#fff}
-.cdo-hero .ch b{display:block;color:#F6D58E;font-size:14px;font-weight:800}
+.cdo-hero .ch b{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;color:#F6D58E;font-size:14px;font-weight:800}
+.cdo-hero .hero-pill{font-size:11.5px;font-weight:800;color:#13251e;background:#F6D58E;border-radius:99px;padding:2px 9px;line-height:1.35}
 /* fond vallée (thème Carnet d'Or) : image fixe, météo par-dessus, rubriques en verre */
 #cdo-fond{position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--cdo-teinte,transparent),var(--cdo-teinte,transparent)),url("paysages/vallee.webp") 25% 55%/cover no-repeat,#3a4a3a}
 #cdo-fond>.fx{position:absolute;inset:0}
@@ -1235,7 +1236,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.292';
+        const APP_BUILD_VERSION = '2026.12.18.293';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -1474,9 +1475,44 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
             return foundChef ? (hn(foundChef) || 'Chef de battue') : 'Chef de battue';
         }
 
+        // v293 : statuts du plan de chasse modifiables par équipe (ACCA, ONF, ou d'autres). A et O gardent leurs anciens champs (q / o).
+        const SRC_DEF = [{ id: 'A', nom: 'ACCA', sous: 'Territoire communal' }, { id: 'O', nom: 'ONF', sous: 'Forêt domaniale' }];
+        const SRC_PAL = [{ fg: '#153b2e', bg: '#f4fbf7', bd: '#b7decb', ch: '#d1fae5', ct: '#153b2e', ic: '🏷' }, { fg: '#b85d19', bg: '#fff9f2', bd: '#f2cfa8', ch: '#fef3c7', ct: '#9a470e', ic: '🌲' }, { fg: '#1d4ed8', bg: '#f3f6ff', bd: '#c7d2fe', ch: '#e0e7ff', ct: '#1e3a8a', ic: '🏷' }, { fg: '#7c3aed', bg: '#f8f5ff', bd: '#ddd6fe', ch: '#ede9fe', ct: '#5b21b6', ic: '🏷' }, { fg: '#0f766e', bg: '#f0fdfa', bd: '#99f6e4', ch: '#ccfbf1', ct: '#115e59', ic: '🏷' }, { fg: '#9f1239', bg: '#fff1f2', bd: '#fecdd3', ch: '#ffe4e6', ct: '#9f1239', ic: '🏷' }];
+        function gSources() { const l = Array.isArray(s.gibierSources) ? s.gibierSources.filter(x => x && x.id && String(x.nom || '').trim()) : null; return (l && l.length) ? l : SRC_DEF; }
+        function gSrc(id) { return gSources().find(x => x.id === id) || null; }
+        function gSrcName(id) { const x = gSrc(id) || SRC_DEF.find(y => y.id === id); return x ? String(x.nom) : String(id || ''); }
+        function gSrcSous(id) { const x = gSrc(id); return x && x.sous ? String(x.sous) : 'Plan de chasse'; }
+        function gSrcPal(id) { if (id === 'A') return SRC_PAL[0]; if (id === 'O') return SRC_PAL[1]; const i = gSources().filter(x => x.id !== 'A' && x.id !== 'O').findIndex(x => x.id === id); return SRC_PAL[2 + (Math.max(0, i) % 4)]; }
+        function gSrcId(v) { const u = String(v || '').trim(), U = u.toUpperCase(); if (U === 'ACCA') return 'A'; if (U === 'ONF') return 'O'; return u; }
+        function gKillSrc(k) { const raw = String((k && k.src) || 'A'), U = raw.toUpperCase(), id = U === 'O' ? 'O' : U === 'A' ? 'A' : raw; return (id === 'A' || id === 'O' || gSources().some(x => x.id === id)) ? id : 'A'; }
+        function gAttr(t, id) { if (!t) return 0; return id === 'A' ? (Number(t.q) || 0) : id === 'O' ? (Number(t.o) || 0) : (Number((t.att || {})[id]) || 0); }
+        function gSetAttr(t, id, v) { v = Math.max(0, parseInt(v, 10) || 0); if (id === 'A') t.q = v; else if (id === 'O') t.o = v; else t.att = { ...(t.att && typeof t.att === 'object' ? t.att : {}), [id]: v }; }
+        function gUsed(t, id, kills) { return (kills || []).filter(k => k && k.code === t.c && k.sp !== 'Sanglier' && gKillSrc(k) === id).length; }
+        function gRemTotal(id, kills) { return (s.tags || []).filter(Boolean).reduce((a, t) => a + Math.max(0, gAttr(t, id) - gUsed(t, id, kills)), 0); }
+        function gSrcList(sep) { return gSources().map(x => x.nom).join(sep || ' / '); }
+        function gSrcCols(n) { const c = n === 4 ? 2 : Math.max(1, Math.min(3, n)); return 'display:grid;gap:8px;grid-template-columns:repeat(' + c + ',minmax(0,1fr))'; }
+        function gSrcSave() { if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false); saveState({ immediate: true }); try { if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render) ChiefConsole.render(); } catch (e) {} try { renderAll(); } catch (e) {} }
+        function gSrcRename(id, nom) { nom = String(nom || '').replace(/[<>]/g, '').trim().slice(0, 24); if (!nom) return gSrcSave(); const l = gSources().map(x => ({ ...x })); if (l.some(x => x.id !== id && stripAccents(x.nom) === stripAccents(nom))) { alert('Un autre statut porte déjà ce nom.'); return gSrcSave(); } const x = l.find(y => y.id === id); if (!x) return; x.nom = nom; s.gibierSources = l; gSrcSave(); }
+        function gSrcAdd() { const i = $('c-src-new'), nom = String(i ? i.value : '').replace(/[<>]/g, '').trim().slice(0, 24); if (!nom) return alert('Saisissez le nom du statut (ex. Domaine privé).'); const l = gSources().map(x => ({ ...x })); if (l.length >= 6) return alert('6 statuts au maximum.'); if (l.some(x => stripAccents(x.nom) === stripAccents(nom))) return alert('Ce statut existe déjà.'); l.push({ id: 'S' + Date.now().toString(36), nom, sous: 'Plan de chasse' }); s.gibierSources = l; if (i) i.value = ''; gSrcSave(); }
+        function gSrcDel(id) {
+            const l = gSources(); if (l.length <= 1) return alert('Il faut garder au moins un statut.');
+            const nbA = (s.tags || []).filter(t => t && gAttr(t, id) > 0).length, nbK = (s.kills || []).filter(k => k && k.sp !== 'Sanglier' && gKillSrc(k) === id).length;
+            if (nbA || nbK) return alert('Impossible de supprimer « ' + gSrcName(id) + ' » : ' + [nbA ? nbA + ' espèce' + (nbA > 1 ? 's ont' : ' a') + ' encore des bagues attribuées' : '', nbK ? nbK + ' prélèvement' + (nbK > 1 ? 's sont' : ' est') + ' enregistré' + (nbK > 1 ? 's' : '') + ' avec ce statut' : ''].filter(Boolean).join(' et ') + '.\n\n' + (nbA ? 'Mettez d’abord ses attributions à 0' : '') + (nbA && nbK ? ', puis ' : '') + (nbK ? (nbA ? 'c' : 'C') + 'hangez le statut de ces prélèvements' : '') + '.');
+            if (!confirm('Supprimer le statut « ' + gSrcName(id) + ' » ?')) return;
+            s.gibierSources = l.filter(x => x.id !== id).map(x => ({ ...x })); if (window._gibierSourceView === id) window._gibierSourceView = ''; gSrcSave();
+        }
+        function gSrcManageHtml() {
+            const l = gSources();
+            return `<details class="sheet !p-2.5" style="border-top:3px solid #235946" ${window._gSrcOpen ? 'open' : ''} ontoggle="window._gSrcOpen=this.open">
+                <summary class="font-display font-extrabold text-xs text-[#13251e] cursor-pointer list-none flex items-center justify-between gap-2"><span>⚙ Statuts du plan de chasse (${E(gSrcList(', '))})</span><span class="text-[11px] font-extrabold text-[#235946]">+</span></summary>
+                <div class="pt-2 space-y-1.5">
+                    <div class="text-[11px] text-slate-600">Renommez, ajoutez ou supprimez les statuts de votre équipe. Un statut ne peut être supprimé que s’il n’a plus ni bague attribuée ni prélèvement.</div>
+                    ${l.map(x => { const P = gSrcPal(x.id); return `<div class="flex items-center gap-1.5"><span style="width:10px;height:10px;border-radius:99px;background:${P.fg};flex:none"></span><input class="in !py-1 !px-2 text-xs font-bold flex-1" maxlength="24" value="${E(x.nom)}" onchange="gSrcRename('${E(x.id)}',this.value)" aria-label="Nom du statut"><button type="button" onclick="gSrcDel('${E(x.id)}')" class="btn btn-danger text-[11px] py-1 px-2" title="Supprimer ce statut">✕</button></div>`; }).join('')}
+                    ${l.length < 6 ? `<div class="flex gap-1.5 pt-1"><input id="c-src-new" class="in !py-1 !px-2 text-xs flex-1" maxlength="24" placeholder="Nouveau statut (ex. Domaine privé)"><button type="button" onclick="gSrcAdd()" class="btn text-xs py-1 px-3">＋ Ajouter</button></div>` : ''}
+                </div></details>`;
+        }
         function goToGibierSource(srcMode) {
-            const mode = String(srcMode || '').toUpperCase() === 'ONF' ? 'ONF' : 'ACCA';
-            window._gibierSourceView = mode;
+            window._gibierSourceView = gSrcId(srcMode);
             window._homeReturnFromSub = 'gibier';
             if (typeof ChiefConsole !== 'undefined' && ChiefConsole.setTab) {
                 ChiefConsole.setTab('gibier');
@@ -4975,7 +5011,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             'seasonLabel', 'season', 'seasonEnd', 'mossetPts',
             'deletedChiefAccounts', 'deletedPresetChiefs', 'deletedBattues',
             'deletedBattueSessions', 'deletedKillIds', 'deletedHunterIds',
-            'chiefPresetOverrides'
+            'chiefPresetOverrides', 'gibierSources'
         ];
 
         const HUNTER_SAFE_FB_KEYS = ['hunterNotifications'];
@@ -8184,15 +8220,15 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             return `<form onsubmit="submitKillForm(event,'${prefix}')" class="space-y-2">
                 <div class="kf-lab" style="margin-top:2px">1 · Espèce</div>
                 <select id="${prefix}sp" class="in hidden" onchange="kfSync('${prefix}')">
-                    ${ANI.map(([n, c]) => `<option value="${E(n)}" data-code="${E(c)}">${E(n)}${c ? ' (' + E(c) + ')' : ' (sans bague · hors ACCA / ONF)'}</option>`).join('')}
+                    ${ANI.map(([n, c]) => `<option value="${E(n)}" data-code="${E(c)}">${E(n)}${c ? ' (' + E(c) + ')' : ' (sans bague · hors plan de chasse)'}</option>`).join('')}
                 </select>
                 <div class="kf-sp" id="${prefix}spb">
                     ${ANI.map(([n, c], i) => `<button type="button" data-v="${E(n)}" class="${i === 0 ? 'on' : ''}" onclick="kfPick('${prefix}',this)">${E(n)}<small>${c ? 'bague ' + E(c) : 'sans bague'}</small></button>`).join('')}
                 </div>
                 <div id="${prefix}ring" class="hidden kf-ring">
                     <div class="kf-lab">Bague · plan de chasse</div>
-                    <select id="${prefix}src" class="in hidden"><option value="A">ACCA</option><option value="O">ONF</option></select>
-                    <div class="kf-src" id="${prefix}srcb"><button type="button" class="on" data-v="A" onclick="kfSrc('${prefix}',this)">ACCA</button><button type="button" data-v="O" onclick="kfSrc('${prefix}',this)">ONF</button></div>
+                    <select id="${prefix}src" class="in hidden">${gSources().map(x => `<option value="${E(x.id)}">${E(x.nom)}</option>`).join('')}</select>
+                    <div class="kf-src${gSources().length < 2 ? ' hidden' : ''}" id="${prefix}srcb">${gSources().map((x, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-v="${E(x.id)}" onclick="kfSrc('${prefix}',this)">${E(x.nom)}</button>`).join('')}</div>
                     <input id="${prefix}br" class="kf-br" placeholder="N° de bague" autocomplete="off" autocapitalize="characters" enterkeyhint="done">
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -8446,8 +8482,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         <div>
                             <label>Plan de chasse</label>
                             <select id="ek_src" class="in">
-                                <option value="A" ${k.src !== 'O' ? 'selected' : ''}>ACCA</option>
-                                <option value="O" ${k.src === 'O' ? 'selected' : ''}>ONF</option>
+                                ${(gSources().some(x => x.id === gKillSrc(k)) ? gSources() : gSources().concat([{ id: gKillSrc(k), nom: gSrcName(gKillSrc(k)) }])).map(x => `<option value="${E(x.id)}" ${gKillSrc(k) === x.id ? 'selected' : ''}>${E(x.nom)}</option>`).join('')}
                             </select>
                         </div>
                         <div>
@@ -10666,7 +10701,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (!Array.isArray(s.tags)) s.tags = [];
                 let t = s.tags.find(x => x && x.c === code);
                 if (!t) { t = { c: code, l: code, q: 0, o: 0 }; s.tags.push(t); }
-                t[field] = Math.max(0, parseInt(val, 10) || 0);
+                if (field === 'q' || field === 'o') t[field] = Math.max(0, parseInt(val, 10) || 0); else gSetAttr(t, field, val);
                 saveState();
                 render();
             }
@@ -10674,18 +10709,16 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             function addSpeciesQuota() {
                 const rawCode = ($('c-sp-code')?.value || '').trim().toUpperCase();
                 const rawLabel = ($('c-sp-label')?.value || '').trim();
-                const qVal = Math.max(0, parseInt($('c-sp-q')?.value || '0', 10) || 0);
-                const oVal = Math.max(0, parseInt($('c-sp-o')?.value || '0', 10) || 0);
+                const vals = gSources().map(x => [x.id, Math.max(0, parseInt($('c-sp-src-' + x.id)?.value || '0', 10) || 0)]);
                 const code = rawCode || rawLabel.slice(0, 4).toUpperCase().replace(/[^A-Z0-9]+/g, '') || ('ESP' + ((s.tags || []).length + 1));
                 const label = rawLabel || code;
                 if (!Array.isArray(s.tags)) s.tags = [];
                 const existing = s.tags.find(x => x && stripAccents(x.c) === stripAccents(code));
                 if (existing) {
                     existing.l = label;
-                    existing.q = qVal;
-                    existing.o = oVal;
+                    vals.forEach(([id, v]) => gSetAttr(existing, id, v));
                 } else {
-                    s.tags.push({ c: code, l: label, q: qVal, o: oVal });
+                    const nt = { c: code, l: label, q: 0, o: 0 }; vals.forEach(([id, v]) => gSetAttr(nt, id, v)); s.tags.push(nt);
                 }
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 saveState({ immediate: true });
@@ -11595,67 +11628,35 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     const boarKillsCount = seasonKills.filter(k => k && stripAccents(k.sp || '').includes('sanglier')).length;
                     const boarCount = Number(s.boarSeasonTotal) || 0;
                     const allTags = (s.tags || []).filter(Boolean);
-                    const gibierSource = ['ACCA', 'ONF', 'TABLEAU'].includes(window._gibierSourceView) ? window._gibierSourceView : 'ACCA';
-
-                    const accaCardsHtml = allTags.map(t => {
-                        const attrAcca = Number(t.q) || 0;
-                        const usedAcca = seasonKills.filter(k => k && k.code === t.c && (k.src || 'A') !== 'O' && k.sp !== 'Sanglier').length;
-                        const remAcca = Math.max(0, attrAcca - usedAcca);
-                        return `<div class="p-2.5 rounded-xl bg-white border border-[#b7decb] flex items-center justify-between gap-2 text-xs">
+                    const srcList = gSources();
+                    let gibierSource = window._gibierSourceView === 'TABLEAU' ? 'TABLEAU' : gSrcId(window._gibierSourceView);
+                    if (gibierSource !== 'TABLEAU' && !srcList.some(x => x.id === gibierSource)) gibierSource = srcList[0].id;
+                    const srcCards = id => allTags.map(t => {
+                        const P = gSrcPal(id), attr = gAttr(t, id), used = gUsed(t, id, seasonKills), rem = Math.max(0, attr - used);
+                        return `<div class="p-2.5 rounded-xl bg-white flex items-center justify-between gap-2 text-xs" style="border:1px solid ${P.bd}">
                             <div class="min-w-0">
                                 <div class="font-extrabold text-[#13251e]">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco((t.l || '') + ' ' + (t.c || '')) : ''}${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-600">· ${E(t.l)}</span>` : ''}</div>
-                                <div class="text-[11px] text-slate-500 mt-0.5">Tirs ACCA : <b>${usedAcca}</b> · Attribués : <b>${attrAcca}</b></div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">Tirs ${E(gSrcName(id))} : <b>${used}</b> · Attribués : <b>${attr}</b></div>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <input type="number" min="0" class="in !w-16 !py-1 !px-2 text-xs font-bold text-center" value="${attrAcca}" onchange="ChiefConsole.setQuota('${E(t.c)}','q',this.value)">
-                                <span class="px-2.5 py-1 rounded-lg font-extrabold text-[11px] ${remAcca > 0 ? 'bg-emerald-100 text-[#153b2e]' : 'bg-red-100 text-[#b91c1c]'}">Reste : ${remAcca}</span>
+                                <input type="number" min="0" class="in !w-16 !py-1 !px-2 text-xs font-bold text-center" value="${attr}" onchange="ChiefConsole.setQuota('${E(t.c)}','${E(id)}',this.value)">
+                                <span class="px-2.5 py-1 rounded-lg font-extrabold text-[11px]" style="${rem > 0 ? `background:${P.ch};color:${P.ct}` : 'background:#fee2e2;color:#b91c1c'}">Reste : ${rem}</span>
                                 <button type="button" onclick="ChiefConsole.delSpeciesQuota('${E(t.c)}')" class="btn btn-danger text-[11px] py-1 px-2" title="Supprimer l’espèce">✕</button>
                             </div>
                         </div>`;
                     }).join('');
-
-                    const onfCardsHtml = allTags.map(t => {
-                        const attrOnf = Number(t.o) || 0;
-                        const usedOnf = seasonKills.filter(k => k && k.code === t.c && k.src === 'O' && k.sp !== 'Sanglier').length;
-                        const remOnf = Math.max(0, attrOnf - usedOnf);
-                        return `<div class="p-2.5 rounded-xl bg-white border border-[#f2cfa8] flex items-center justify-between gap-2 text-xs">
-                            <div class="min-w-0">
-                                <div class="font-extrabold text-[#13251e]">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco((t.l || '') + ' ' + (t.c || '')) : ''}${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-600">· ${E(t.l)}</span>` : ''}</div>
-                                <div class="text-[11px] text-slate-500 mt-0.5">Tirs ONF : <b>${usedOnf}</b> · Attribués : <b>${attrOnf}</b></div>
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <input type="number" min="0" class="in !w-16 !py-1 !px-2 text-xs font-bold text-center" value="${attrOnf}" onchange="ChiefConsole.setQuota('${E(t.c)}','o',this.value)">
-                                <span class="px-2.5 py-1 rounded-lg font-extrabold text-[11px] ${remOnf > 0 ? 'bg-amber-100 text-[#9a470e]' : 'bg-red-100 text-[#b91c1c]'}">Reste : ${remOnf}</span>
-                                <button type="button" onclick="ChiefConsole.delSpeciesQuota('${E(t.c)}')" class="btn btn-danger text-[11px] py-1 px-2" title="Supprimer l’espèce">✕</button>
-                            </div>
-                        </div>`;
-                    }).join('');
-
-                    const activeSourcePanel = gibierSource === 'ONF'
-                        ? `<div class="sheet space-y-2.5" style="border-top:4px solid #b85d19;background:#fff9f2">
+                    const activeSourcePanel = gibierSource === 'TABLEAU' ? '' : (() => { const P = gSrcPal(gibierSource), nom = gSrcName(gibierSource); return `<div class="sheet space-y-2.5" style="border-top:4px solid ${P.fg};background:${P.bg}">
                             <div class="flex items-center justify-between gap-2">
                                 <div>
-                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#b85d19]">Fichier ONF · Forêt domaniale</div>
-                                    <div class="font-display font-extrabold text-sm text-[#13251e]">🌲 Bagues ONF</div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-wider" style="color:${P.fg}">Fichier ${E(nom)} · ${E(gSrcSous(gibierSource))}</div>
+                                    <div class="font-display font-extrabold text-sm text-[#13251e]">${P.ic} Bagues ${E(nom)}</div>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] text-[11px] font-extrabold">ONF</span>
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold" style="background:${P.ch};color:${P.ct}">${E(nom)}</span>
                             </div>
                             <div class="space-y-2">
-                                ${onfCardsHtml || '<div class="text-xs text-slate-400">Aucune bague ONF configurée.</div>'}
+                                ${srcCards(gibierSource) || `<div class="text-xs text-slate-400">Aucune bague ${E(nom)} configurée.</div>`}
                             </div>
-                        </div>`
-                        : `<div class="sheet space-y-2.5" style="border-top:4px solid #153b2e;background:#f4fbf7">
-                            <div class="flex items-center justify-between gap-2">
-                                <div>
-                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#153b2e]">Fichier ACCA · Territoire communal</div>
-                                    <div class="font-display font-extrabold text-sm text-[#13251e]">🏷 Bagues ACCA</div>
-                                </div>
-                                <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-[#153b2e] text-[11px] font-extrabold">ACCA</span>
-                            </div>
-                            <div class="space-y-2">
-                                ${accaCardsHtml || '<div class="text-xs text-slate-400">Aucune bague ACCA configurée.</div>'}
-                            </div>
-                        </div>`;
+                        </div>`; })();
 
                     body = `
                         <div class="space-y-3">
@@ -11663,17 +11664,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 <div class="flex items-center gap-2 min-w-0">
                                     <div class="min-w-0">
                                         <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Plan de chasse · Saison ${E(s.seasonLabel || '')}</div>
-                                        <h2 class="font-display font-extrabold text-base text-[#13251e] truncate">Gibier · ${E(gibierSource)}</h2>
+                                        <h2 class="font-display font-extrabold text-base text-[#13251e] truncate">Gibier · ${E(gibierSource === 'TABLEAU' ? 'Tableau' : gSrcName(gibierSource))}</h2>
                                     </div>
                                 </div>
                             </div>
                             ${(() => {
-                                const totAccaRem = allTags.reduce((acc, t) => acc + Math.max(0, (Number(t.q) || 0) - seasonKills.filter(k => k && k.code === t.c && (k.src || 'A') !== 'O' && k.sp !== 'Sanglier').length), 0);
-                                const totOnfRem = allTags.reduce((acc, t) => acc + Math.max(0, (Number(t.o) || 0) - seasonKills.filter(k => k && k.code === t.c && k.src === 'O' && k.sp !== 'Sanglier').length), 0);
-                                return `<div class="grid grid-cols-3 gap-1.5 text-center text-xs">
+                                return `<div class="text-center text-xs" style="${gSrcCols(srcList.length + 1)}">
                                     <div class="p-2 rounded-2xl bg-amber-50/90 border border-amber-200"><div class="text-[10px] font-bold text-[#9a470e]">Sangliers saison</div><div class="font-display font-extrabold text-sm text-[#13251e]">${boarCount} <span class="text-[10px] font-bold text-slate-500">(${boarKillsCount} tir(s))</span></div></div>
-                                    <div class="p-2 rounded-2xl bg-emerald-50/90 border border-emerald-200"><div class="text-[10px] font-bold text-[#153b2e]">Bagues ACCA restantes</div><div class="font-display font-extrabold text-sm text-[#153b2e]">${totAccaRem}</div></div>
-                                    <div class="p-2 rounded-2xl bg-orange-50/90 border border-orange-200"><div class="text-[10px] font-bold text-[#9a470e]">Bagues ONF restantes</div><div class="font-display font-extrabold text-sm text-[#9a470e]">${totOnfRem}</div></div>
+                                    ${srcList.map(x => { const P = gSrcPal(x.id); return `<div class="p-2 rounded-2xl" style="background:${P.bg};border:1px solid ${P.bd}"><div class="text-[10px] font-bold" style="color:${P.fg}">Bagues ${E(x.nom)} restantes</div><div class="font-display font-extrabold text-sm" style="color:${P.fg}">${gRemTotal(x.id, seasonKills)}</div></div>`; }).join('')}
                                 </div>`;
                             })()}
 
@@ -11692,11 +11690,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-3 gap-2">
-                                <button type="button" onclick="window._gibierSourceView='ACCA';ChiefConsole.render();" class="p-2.5 rounded-2xl font-extrabold text-xs sm:text-sm cursor-pointer transition-all border-2 ${gibierSource === 'ACCA' ? 'bg-[#153b2e] text-white border-[#153b2e] shadow-md' : 'bg-[#f4fbf7] text-[#153b2e] border-[#b7decb] hover:bg-emerald-50'}">🏷 ACCA</button>
-                                <button type="button" onclick="window._gibierSourceView='ONF';ChiefConsole.render();" class="p-2.5 rounded-2xl font-extrabold text-xs sm:text-sm cursor-pointer transition-all border-2 ${gibierSource === 'ONF' ? 'bg-[#b85d19] text-white border-[#b85d19] shadow-md' : 'bg-[#fff9f2] text-[#9a470e] border-[#f2cfa8] hover:bg-amber-50'}">🌲 ONF</button>
+                            <div style="${gSrcCols(srcList.length + 1)}">
+                                ${srcList.map(x => { const P = gSrcPal(x.id), on = gibierSource === x.id; return `<button type="button" onclick="window._gibierSourceView='${E(x.id)}';ChiefConsole.render();" class="p-2.5 rounded-2xl font-extrabold text-xs sm:text-sm cursor-pointer transition-all border-2 ${on ? 'shadow-md' : ''}" style="${on ? `background:${P.fg};color:#fff;border-color:${P.fg}` : `background:${P.bg};color:${P.fg};border-color:${P.bd}`}">${P.ic} ${E(x.nom)}</button>`; }).join('')}
                                 <button type="button" onclick="window._gibierSourceView='TABLEAU';ChiefConsole.render();" class="p-2.5 rounded-2xl font-extrabold text-xs sm:text-sm cursor-pointer transition-all border-2 ${gibierSource === 'TABLEAU' ? 'bg-[#9a470e] text-white border-[#9a470e] shadow-md' : 'bg-[#fffaf3] text-[#9a470e] border-[#e6cfb3] hover:bg-amber-50'}">🏆 Tableau</button>
                             </div>
+                            ${gSrcManageHtml()}
 
                             <details class="sheet !p-2.5" style="border-top:3px solid #153b2e">
                                 <summary class="font-display font-extrabold text-xs text-[#13251e] cursor-pointer list-none flex items-center justify-between gap-2">
@@ -11707,8 +11705,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="grid grid-cols-2 gap-1.5 text-xs">
                                         <input id="c-sp-code" class="in !py-1 !px-2 text-xs font-extrabold uppercase" placeholder="Code (CERF)">
                                         <input id="c-sp-label" class="in !py-1 !px-2 text-xs" placeholder="Espèce">
-                                        <input id="c-sp-q" type="number" min="0" class="in !py-1 !px-2 text-xs font-bold text-center" placeholder="ACCA" title="Attribution ACCA">
-                                        <input id="c-sp-o" type="number" min="0" class="in !py-1 !px-2 text-xs font-bold text-center" placeholder="ONF" title="Attribution ONF">
+                                        ${srcList.map(x => `<input id="c-sp-src-${E(x.id)}" type="number" min="0" class="in !py-1 !px-2 text-xs font-bold text-center" placeholder="${E(x.nom)}" title="Attribution ${E(x.nom)}">`).join('')}
                                     </div>
                                     <button type="button" onclick="ChiefConsole.addSpeciesQuota()" class="btn w-full text-xs py-1.5">✓ Ajouter</button>
                                 </div>
@@ -12319,7 +12316,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v292 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v293 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -13256,17 +13253,16 @@ return {
         }
 
         function getHunterTagsBreakdown(sourceMode = 'ACCA') {
-            const isOnf = String(sourceMode || '').toUpperCase() === 'ONF';
+            const sid = gSrcId(sourceMode) || 'A';
             const killsAll = Array.isArray(s.kills) ? s.kills.filter(Boolean) : [];
             const tagsList = Array.isArray(s.tags) ? s.tags.filter(Boolean) : [];
             return tagsList.map(t => {
                 const code = String(t.c || '').trim();
                 const label = String(t.l || code || 'Bracelet').trim();
-                const attr = isOnf ? (Number(t.o) || 0) : (Number(t.q) || 0);
+                const attr = gAttr(t, sid);
                 const used = killsAll.filter(k => {
                     if (!k || stripAccents(k.sp || '').includes('sanglier')) return false;
-                    const kSrc = String(k.src || 'A').toUpperCase() === 'O' ? 'ONF' : 'ACCA';
-                    if (kSrc !== (isOnf ? 'ONF' : 'ACCA')) return false;
+                    if (gKillSrc(k) !== sid) return false;
                     return String(k.code || '').trim().toUpperCase() === code.toUpperCase();
                 }).length;
                 const rem = Math.max(0, attr - used);
@@ -13819,17 +13815,10 @@ return {
 
             const tagsSummary = Array.isArray(s.tags) && s.tags.length
                 ? s.tags.map(t => {
-                    const qA = Number(t.q) || 0;
-                    const qO = Number(t.o) || 0;
-                    const kA = seasonKillsAll.filter(x => x.code === t.c && x.src !== 'O' && x.sp !== 'Sanglier').length;
-                    const kO = seasonKillsAll.filter(x => x.code === t.c && x.src === 'O' && x.sp !== 'Sanglier').length;
-                    const remA = Math.max(0, qA - kA);
-                    const remO = Math.max(0, qO - kO);
                     return `<div class="sheet-alt text-xs flex items-center justify-between gap-2">
                         <div class="font-extrabold text-[#13251e]">${E(t.c)}${t.n ? ` <span class="text-slate-500 font-semibold">· ${E(t.n)}</span>` : ''}</div>
-                        <div class="text-right font-extrabold shrink-0">
-                            <button type="button" onclick="event.stopPropagation();goToGibierSource('ACCA')" class="px-2 py-0.5 rounded-lg bg-emerald-100 text-[#153b2e] hover:bg-emerald-200 cursor-pointer">BAG ACCA : ${remA}</button>
-                            <button type="button" onclick="event.stopPropagation();goToGibierSource('ONF')" class="px-2 py-0.5 rounded-lg bg-amber-100 text-[#b85d19] hover:bg-amber-200 ml-1 cursor-pointer">BAG ONF : ${remO}</button>
+                        <div class="text-right font-extrabold shrink-0 flex flex-wrap justify-end gap-1">
+                            ${gSources().map(x => { const P = gSrcPal(x.id); return `<button type="button" onclick="event.stopPropagation();goToGibierSource('${E(x.id)}')" class="px-2 py-0.5 rounded-lg cursor-pointer" style="background:${P.ch};color:${P.ct}">BAG ${E(x.nom)} : ${Math.max(0, gAttr(t, x.id) - gUsed(t, x.id, seasonKillsAll))}</button>`; }).join('')}
                         </div>
                     </div>`;
                 }).join('')
@@ -14028,14 +14017,13 @@ return {
             `;
             $('v-accueil').innerHTML = ((typeof V2 !== 'undefined' && V2.hero) ? V2.hero(me) : '') + (isChefNow ? `
                 ${fieldStatusBanner}
-                ${(me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : ''}${(typeof V2 !== 'undefined' && V2.calHome) ? V2.calHome() : ''}
+                ${(me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : ''}
                 <div class="sheet space-y-3" style="border-top:4px solid #153b2e">
                     <div class="rubrique-hdr">
                         <div class="min-w-0">
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">${E(s.commune || 'Mosset (66500)')}</div>
                             <h2 class="font-display font-extrabold text-base sm:text-lg text-[#13251e] break-words">${fd(D)} · ${sessLabel(SESS)}</h2>
                         </div>
-                        <button type="button" onclick="go('carnet')" class="btn text-xs py-2 px-3 shrink-0">📋 Console Chef →</button>
                     </div>
 
                     <div class="home-mega-grid">
@@ -14052,7 +14040,7 @@ return {
                         <button type="button" onclick="selectHomeRubrique('battue')" class="home-mega-tab hmt-amber ${homeInteractiveMode==='battue' ? 'is-active' : ''}">
                             <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
                             <span>Battue &amp; Bagues</span>
-                            <span class="mega-sub">ACCA &amp; ONF</span>
+                            <span class="mega-sub">${E(gSrcList(' & '))}</span>
                         </button>
                         <button type="button" onclick="selectHomeRubrique('historique')" class="home-mega-tab hmt-violet ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
                             <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h6"/></svg></span>
@@ -14079,16 +14067,11 @@ return {
                                 <div class="font-extrabold text-[#13251e] mt-0.5">${boarCount} sanglier(s)</div>
                                 <div class="text-[11px] text-slate-600">Voir onglet gibier →</div>
                             </button>
-                            <button type="button" onclick="goToGibierSource('ACCA')" class="sheet-alt text-left hover:border-[#153b2e] transition-all cursor-pointer">
-                                <div class="text-[10px] font-bold text-slate-500">🏷 BAG ACCA</div>
-                                <div class="font-extrabold text-[#153b2e] mt-0.5">${remAccaTotal} restante(s)</div>
-                                <div class="text-[11px] text-slate-600">Voir fichier ACCA →</div>
-                            </button>
-                            <button type="button" onclick="goToGibierSource('ONF')" class="sheet-alt text-left hover:border-[#b85d19] transition-all cursor-pointer">
-                                <div class="text-[10px] font-bold text-slate-500">🌲 BAG ONF · ONF</div>
-                                <div class="font-extrabold text-[#b85d19] mt-0.5">${remOnfTotal} restante(s)</div>
-                                <div class="text-[11px] text-slate-600">Voir fichier ONF →</div>
-                            </button>
+                            ${gSources().map(x => { const P = gSrcPal(x.id); return `<button type="button" onclick="goToGibierSource('${E(x.id)}')" class="sheet-alt text-left transition-all cursor-pointer">
+                                <div class="text-[10px] font-bold text-slate-500">${P.ic} BAG ${E(x.nom)}</div>
+                                <div class="font-extrabold mt-0.5" style="color:${P.fg}">${gRemTotal(x.id, seasonKillsAll)} restante(s)</div>
+                                <div class="text-[11px] text-slate-600">Voir fichier ${E(x.nom)} →</div>
+                            </button>`; }).join('')}
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -14187,47 +14170,29 @@ return {
                     ` : ''}
 
                     ${homeInteractiveMode === 'battue' ? (() => {
-                        const homeBattueSrc = window._homeBattueSourceView === 'ONF' ? 'ONF' : 'ACCA';
+                        const homeSrcList = gSources();
+                        let homeBattueSrc = gSrcId(window._homeBattueSourceView); if (!homeSrcList.some(x => x.id === homeBattueSrc)) homeBattueSrc = homeSrcList[0].id;
+                        const HP = gSrcPal(homeBattueSrc), homeNom = gSrcName(homeBattueSrc);
                         const homeTagsList = Array.isArray(s.tags) ? s.tags.filter(Boolean) : [];
                         const homeTagRows = homeTagsList.map(t => {
-                            const attrVal = homeBattueSrc === 'ONF' ? (Number(t.o) || 0) : (Number(t.q) || 0);
-                            const usedVal = homeBattueSrc === 'ONF'
-                                ? seasonKillsAll.filter(k => k && k.code === t.c && k.src === 'O' && k.sp !== 'Sanglier').length
-                                : seasonKillsAll.filter(k => k && k.code === t.c && (k.src || 'A') !== 'O' && k.sp !== 'Sanglier').length;
-                            const remVal = Math.max(0, attrVal - usedVal);
-                            const borderCls = homeBattueSrc === 'ONF' ? 'border-[#f2cfa8]' : 'border-[#b7decb]';
-                            const badgeCls = remVal > 0
-                                ? (homeBattueSrc === 'ONF' ? 'bg-amber-100 text-[#9a470e]' : 'bg-emerald-100 text-[#153b2e]')
-                                : 'bg-red-100 text-[#b91c1c]';
-                            return `<div class="p-2.5 rounded-xl bg-white border ${borderCls} flex items-center justify-between gap-2 text-xs">
+                            const attrVal = gAttr(t, homeBattueSrc), usedVal = gUsed(t, homeBattueSrc, seasonKillsAll), remVal = Math.max(0, attrVal - usedVal);
+                            return `<div class="p-2.5 rounded-xl bg-white flex items-center justify-between gap-2 text-xs" style="border:1px solid ${HP.bd}">
                                 <div class="min-w-0">
                                     <div class="font-extrabold text-[#13251e]">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco((t.l || '') + ' ' + (t.c || '')) : ''}${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-600">· ${E(t.l)}</span>` : ''}</div>
-                                    <div class="text-[11px] text-slate-500 mt-0.5">Tirs ${E(homeBattueSrc)} : <b>${usedVal}</b> · Attribués : <b>${attrVal}</b></div>
+                                    <div class="text-[11px] text-slate-500 mt-0.5">Tirs ${E(homeNom)} : <b>${usedVal}</b> · Attribués : <b>${attrVal}</b></div>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-lg font-extrabold text-[11px] shrink-0 ${badgeCls}">Reste : ${remVal}</span>
+                                <span class="px-2.5 py-1 rounded-lg font-extrabold text-[11px] shrink-0" style="${remVal > 0 ? `background:${HP.ch};color:${HP.ct}` : 'background:#fee2e2;color:#b91c1c'}">Reste : ${remVal}</span>
                             </div>`;
                         }).join('');
-
-                        const homeSourcePanel = homeBattueSrc === 'ONF'
-                            ? `<div class="sheet-alt space-y-2" style="border-top:4px solid #b85d19;background:#fff9f2">
+                        const homeSourcePanel = `<div class="sheet-alt space-y-2" style="border-top:4px solid ${HP.fg};background:${HP.bg}">
                                 <div class="flex items-center justify-between gap-2">
                                     <div>
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#b85d19]">Fichier ONF · Forêt domaniale</div>
-                                        <div class="font-display font-extrabold text-sm text-[#13251e]">🌲 Bagues ONF</div>
+                                        <div class="text-[10px] font-extrabold uppercase tracking-wider" style="color:${HP.fg}">Fichier ${E(homeNom)} · ${E(gSrcSous(homeBattueSrc))}</div>
+                                        <div class="font-display font-extrabold text-sm text-[#13251e]">${HP.ic} Bagues ${E(homeNom)}</div>
                                     </div>
-                                    <button type="button" onclick="goToGibierSource('ONF')" class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] text-[11px] font-extrabold cursor-pointer">Ouvrir Gibier ONF →</button>
+                                    <button type="button" onclick="goToGibierSource('${E(homeBattueSrc)}')" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold cursor-pointer" style="background:${HP.ch};color:${HP.ct}">Ouvrir Gibier ${E(homeNom)} →</button>
                                 </div>
-                                <div class="space-y-1.5">${homeTagRows || '<div class="text-xs text-slate-400">Aucune bague ONF configurée.</div>'}</div>
-                            </div>`
-                            : `<div class="sheet-alt space-y-2" style="border-top:4px solid #153b2e;background:#f4fbf7">
-                                <div class="flex items-center justify-between gap-2">
-                                    <div>
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#153b2e]">Fichier ACCA · Territoire communal</div>
-                                        <div class="font-display font-extrabold text-sm text-[#13251e]">🏷 Bagues ACCA</div>
-                                    </div>
-                                    <button type="button" onclick="goToGibierSource('ACCA')" class="px-2.5 py-1 rounded-full bg-emerald-100 text-[#153b2e] text-[11px] font-extrabold cursor-pointer">Ouvrir Gibier ACCA →</button>
-                                </div>
-                                <div class="space-y-1.5">${homeTagRows || '<div class="text-xs text-slate-400">Aucune bague ACCA configurée.</div>'}</div>
+                                <div class="space-y-1.5">${homeTagRows || `<div class="text-xs text-slate-400">Aucune bague ${E(homeNom)} configurée.</div>`}</div>
                             </div>`;
 
                         return `
@@ -14236,9 +14201,8 @@ return {
                                     <div class="text-xs font-extrabold text-[#153b2e]">🐗 Battue &amp; Bagues (${fd(D)} · ${sessLabel(SESS)})</div>
                                     <button type="button" onclick="openSeasonBoardModal()" class="btn btn-soft text-[11px] py-1 px-2.5">Tableau saison</button>
                                 </div>
-                                <div class="grid grid-cols-2 gap-2">
-                                    <button type="button" onclick="window._homeBattueSourceView='ACCA';renderAll();" class="p-2.5 rounded-2xl font-extrabold text-xs cursor-pointer transition-all border-2 ${homeBattueSrc === 'ACCA' ? 'bg-[#153b2e] text-white border-[#153b2e] shadow-md' : 'bg-[#f4fbf7] text-[#153b2e] border-[#b7decb] hover:bg-emerald-50'}">🏷 ACCA</button>
-                                    <button type="button" onclick="window._homeBattueSourceView='ONF';renderAll();" class="p-2.5 rounded-2xl font-extrabold text-xs cursor-pointer transition-all border-2 ${homeBattueSrc === 'ONF' ? 'bg-[#b85d19] text-white border-[#b85d19] shadow-md' : 'bg-[#fff9f2] text-[#9a470e] border-[#f2cfa8] hover:bg-amber-50'}">🌲 ONF</button>
+                                <div style="${gSrcCols(homeSrcList.length)}">
+                                    ${homeSrcList.map(x => { const P = gSrcPal(x.id), on = homeBattueSrc === x.id; return `<button type="button" onclick="window._homeBattueSourceView='${E(x.id)}';renderAll();" class="p-2.5 rounded-2xl font-extrabold text-xs cursor-pointer transition-all border-2 ${on ? 'shadow-md' : ''}" style="${on ? `background:${P.fg};color:#fff;border-color:${P.fg}` : `background:${P.bg};color:${P.fg};border-color:${P.bd}`}">${P.ic} ${E(x.nom)}</button>`; }).join('')}
                                 </div>
                                 ${homeSourcePanel}
                             </div>
@@ -14275,7 +14239,7 @@ return {
                             </div>
                         </div>`;
                     })()}
-                    ${(me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : ''}${(typeof V2 !== 'undefined' && V2.calHome) ? V2.calHome() : ''}
+                    ${(me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : ''}
                     <!-- En-tête Chasseur + Gros boutons principaux en haut -->
                     <div class="sheet space-y-3" style="border-top:4px solid #d97706;border-color:#fcd34d;background:linear-gradient(180deg,#ffffff 0%,#fffbeb 100%)">
                         <div class="flex items-start justify-between gap-2 flex-wrap">
@@ -14317,7 +14281,7 @@ return {
                             </button>
                             <button type="button" onclick="window._hunterBaguesTab=window._hunterBaguesTab||'ACCA';selectHomeRubrique('bagues')" class="home-mega-tab hmt-indigo !min-h-[82px] !py-2.5 !px-2 ${(homeInteractiveMode==='bagues' || homeInteractiveMode==='bagues_acca' || homeInteractiveMode==='bagues_onf') ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg></span>
-                                <span class="text-sm font-extrabold">Bagues ACCA / ONF</span>
+                                <span class="text-sm font-extrabold">Bagues ${E(gSrcList(' / '))}</span>
                                 <span class="mega-sub">Tableaux restants</span>
                             </button>
                             <button type="button" onclick="selectHomeRubrique('historique')" class="home-mega-tab hmt-violet !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
@@ -14373,35 +14337,28 @@ return {
                     <div id="home-rubrique-content"></div>
                     ${homeInteractiveMode !== 'overview' ? `
                         ${(homeInteractiveMode === 'bagues' || homeInteractiveMode === 'bagues_acca' || homeInteractiveMode === 'bagues_onf') ? (() => {
-                            const activeTab = (window._hunterBaguesTab === 'ONF' || homeInteractiveMode === 'bagues_onf') ? 'ONF' : 'ACCA';
-                            const accaRows = getHunterTagsBreakdown('ACCA');
-                            const onfRows = getHunterTagsBreakdown('ONF');
-                            const remAcca = accaRows.reduce((acc, r) => acc + r.rem, 0);
-                            const remOnf = onfRows.reduce((acc, r) => acc + r.rem, 0);
-                            const rows = activeTab === 'ONF' ? onfRows : accaRows;
+                            const hSrcList = gSources();
+                            let activeTab = homeInteractiveMode === 'bagues_onf' ? 'O' : homeInteractiveMode === 'bagues_acca' ? 'A' : gSrcId(window._hunterBaguesTab);
+                            if (!hSrcList.some(x => x.id === activeTab)) activeTab = hSrcList[0].id;
+                            const AP = gSrcPal(activeTab), activeNom = gSrcName(activeTab);
+                            const rows = getHunterTagsBreakdown(activeTab);
                             const boarTotal = getHunterBoarSeasonTotal();
                             return `
-                            <div class="sheet space-y-3" style="border-top:4px solid ${activeTab === 'ONF' ? '#d97706' : '#4f46e5'};border-color:${activeTab === 'ONF' ? '#fcd34d' : '#c7d2fe'};background:linear-gradient(180deg,#ffffff 0%,${activeTab === 'ONF' ? '#fffbeb' : '#eef2ff'} 100%)">
+                            <div class="sheet space-y-3" style="border-top:4px solid ${AP.fg};border-color:${AP.bd};background:linear-gradient(180deg,#ffffff 0%,${AP.bg} 100%)">
                                 <div class="rubrique-hdr">
                                     <div>
                                         <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Plan de chasse · Saison ${E(s.seasonLabel || '2026-2027')}</div>
-                                        <div class="font-display font-extrabold text-base text-[#13251e]">🏷 Bagues ACCA &amp; ONF</div>
+                                        <div class="font-display font-extrabold text-base text-[#13251e]">🏷 Bagues ${E(gSrcList(' & '))}</div>
                                     </div>
                                     <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
                                 </div>
 
-                                <!-- Deux tableaux cliquables ACCA / ONF -->
-                                <div class="grid grid-cols-2 gap-2">
-                                    <button type="button" onclick="window._hunterBaguesTab='ACCA';homeInteractiveMode='bagues';renderAll()" class="p-3 rounded-2xl text-left cursor-pointer transition-all border-2 ${activeTab === 'ACCA' ? 'bg-[#153b2e] text-white border-[#153b2e] shadow-md' : 'bg-[#f4fbf7] text-[#153b2e] border-[#b7decb] hover:bg-emerald-50'}">
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider ${activeTab === 'ACCA' ? 'text-emerald-200' : 'text-[#235946]'}">🏷 Tableau ACCA</div>
-                                        <div class="font-display font-extrabold text-xl mt-0.5">${remAcca} <span class="text-xs font-bold">restante(s)</span></div>
-                                        <div class="text-[10px] ${activeTab === 'ACCA' ? 'text-emerald-100' : 'text-slate-600'}">Cliquer pour voir le détail</div>
-                                    </button>
-                                    <button type="button" onclick="window._hunterBaguesTab='ONF';homeInteractiveMode='bagues';renderAll()" class="p-3 rounded-2xl text-left cursor-pointer transition-all border-2 ${activeTab === 'ONF' ? 'bg-[#b85d19] text-white border-[#9a470e] shadow-md' : 'bg-[#fff9f2] text-[#9a470e] border-[#f2cfa8] hover:bg-amber-50'}">
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider ${activeTab === 'ONF' ? 'text-amber-100' : 'text-[#b85d19]'}">🌲 Tableau ONF</div>
-                                        <div class="font-display font-extrabold text-xl mt-0.5">${remOnf} <span class="text-xs font-bold">restante(s)</span></div>
-                                        <div class="text-[10px] ${activeTab === 'ONF' ? 'text-amber-100' : 'text-slate-600'}">Cliquer pour voir le détail</div>
-                                    </button>
+                                <div style="${gSrcCols(hSrcList.length)}">
+                                    ${hSrcList.map(x => { const P = gSrcPal(x.id), on = activeTab === x.id, rem = getHunterTagsBreakdown(x.id).reduce((a, r) => a + r.rem, 0); return `<button type="button" onclick="window._hunterBaguesTab='${E(x.id)}';homeInteractiveMode='bagues';renderAll()" class="p-3 rounded-2xl text-left cursor-pointer transition-all border-2 ${on ? 'shadow-md' : ''}" style="${on ? `background:${P.fg};color:#fff;border-color:${P.fg}` : `background:${P.bg};color:${P.fg};border-color:${P.bd}`}">
+                                        <div class="text-[10px] font-extrabold uppercase tracking-wider">${P.ic} Tableau ${E(x.nom)}</div>
+                                        <div class="font-display font-extrabold text-xl mt-0.5">${rem} <span class="text-xs font-bold">restante(s)</span></div>
+                                        <div class="text-[10px]" style="opacity:.8">Cliquer pour voir le détail</div>
+                                    </button>`; }).join('')}
                                 </div>
 
                                 <div class="p-2.5 rounded-2xl bg-[#fffaf3] border border-[#e6cfb3] flex items-center justify-between gap-2 text-xs">
@@ -14410,7 +14367,7 @@ return {
                                 </div>
 
                                 <div class="space-y-1.5">
-                                    <div class="text-xs font-extrabold ${activeTab === 'ONF' ? 'text-[#b85d19]' : 'text-[#153b2e]'}">Détail du tableau ${E(activeTab)} :</div>
+                                    <div class="text-xs font-extrabold" style="color:${AP.fg}">Détail du tableau ${E(activeNom)} :</div>
                                     ${rows.length ? rows.map(r => `
                                         <div class="sheet-alt flex items-center justify-between gap-2 text-xs">
                                             <div class="min-w-0">
@@ -14539,7 +14496,7 @@ return {
                                 <div class="flex items-center gap-2 min-w-0 flex-1">
                                     ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg shrink-0 cursor-pointer">` : ''}
                                     <div class="min-w-0">
-                                        <div class="font-extrabold text-[#13251e] truncate">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(k.sp) : ''}${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors bague' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
+                                        <div class="font-extrabold text-[#13251e] truncate">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(k.sp) : ''}${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors bague' : ` (${E(gSrcName(gKillSrc(k)))}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
                                         <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
                                     </div>
                                 </div>
@@ -14613,7 +14570,7 @@ return {
                         <div class="flex items-center gap-2 min-w-0 flex-1">
                             ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-11 h-11 object-cover rounded-lg shrink-0 cursor-pointer">` : ''}
                             <div class="min-w-0 flex-1">
-                                <div class="font-extrabold text-[#13251e]">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(k.sp) : ''}${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors ACCA / ONF' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
+                                <div class="font-extrabold text-[#13251e]">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(k.sp) : ''}${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors plan de chasse' : ` (${E(gSrcName(gKillSrc(k)))}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
                                 <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
                             </div>
                         </div>
@@ -14825,12 +14782,12 @@ return {
                     <div class="flex items-center justify-between gap-2">
                         <div>
                             <div class="font-display font-extrabold text-base text-[#13251e]">Bagues &amp; Quotas · ${E(s.seasonLabel || '')}</div>
-                            <div class="text-xs text-slate-500">Suivi des bracelets ACCA / ONF et sangliers</div>
+                            <div class="text-xs text-slate-500">Suivi des bracelets ${E(gSrcList(' / '))} et sangliers</div>
                         </div>
                         <button type="button" onclick="openSeasonBoardModal()" class="btn btn-soft text-xs py-1 px-2.5">Détails</button>
                     </div>
                     <div class="sheet-alt flex items-center justify-between text-xs">
-                        <span class="font-extrabold text-[#b85d19]">🐗 Sangliers prélevés (hors ACCA / ONF)</span>
+                        <span class="font-extrabold text-[#b85d19]">🐗 Sangliers prélevés (hors plan de chasse)</span>
                         <span class="font-display text-lg font-extrabold text-[#13251e]">${boarCount}</span>
                     </div>
                     ${tagsSummary ? `<div class="space-y-1.5">${tagsSummary}</div>` : '<div class="text-xs text-slate-400">Aucune bague configurée.</div>'}
@@ -15229,7 +15186,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v292 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v293 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -16905,7 +16862,7 @@ V2.apBagHtml = () => {
   const e = V2.esc, l = V2.apBagCur(), d = V2.ap.bd;
   const rows = l.map(b => { const u = V2.apBagUsed(b.id), rest = V2.apBagRest(b); return `<button type="button" data-ap="bag-voir" data-id="${e(b.id)}" style="display:flex;width:100%;text-align:left;gap:8px;align-items:center;padding:9px 0;border:0;border-top:1px solid #E3DCC8;background:none"><span style="flex:1;min-width:0"><b style="display:block;font-size:13px;color:#13251e">${e(V2.apBagName(b))}</b><span style="font-size:11px;color:#4B5B54">${u} utilisée${u > 1 ? 's' : ''} sur ${b.nb}${u > b.nb ? ' · <b style="color:#b91c1c">dépassé</b>' : ''}</span></span><span style="padding:5px 11px;border-radius:99px;font-weight:800;font-size:12px;background:${rest ? '#dcfce7' : '#fee2e2'};color:${rest ? '#14532d' : '#7f1d1d'}">Reste ${rest}</span></button>`; }).join('');
   const form = d ? `<div style="border-top:1px solid #E3DCC8;padding-top:10px" class="space-y-2"><div class="grid grid-cols-2 gap-2"><div><label>Espèce</label><select class="in text-sm" data-bg="sp">${V2.apSp.filter(x => x !== 'Autre').concat(V2.apSp.includes(d.sp) ? [] : [d.sp]).map(v => `<option ${v === d.sp ? 'selected' : ''}>${e(v)}</option>`).join('')}</select></div><div><label>Nombre</label><input class="in text-sm" inputmode="numeric" data-bg="nb" maxlength="2" value="${e(d.nb)}"></div></div><div><label>Précision (facultatif)</label><input class="in text-sm" data-bg="nom" maxlength="60" placeholder="Ex. brocard, chasse privée…" value="${e(d.nom)}"></div><div id="bg-err" class="text-xs font-bold text-[#b91c1c]"></div><div class="flex gap-2"><button type="button" class="btn text-xs py-2.5 flex-1" data-ap="bag-ok">Enregistrer</button><button type="button" class="btn btn-soft text-xs py-2.5" data-ap="bag-non">Annuler</button>${d.id ? '<button type="button" class="btn btn-danger text-xs py-2.5" data-ap="bag-sup">Supprimer</button>' : ''}</div></div>` : `<button type="button" class="btn btn-soft w-full text-xs py-2.5" style="margin-top:6px" data-ap="bag-plus" ${V2.ap.err ? 'disabled' : ''}>＋ Ajouter mes bagues</button>`;
-  return `<div class="sheet" style="margin:10px 0"><div class="font-display font-extrabold text-sm text-[#13251e]">🏷 Mes bagues personnelles</div><div style="font-size:11px;color:#4B5B54;margin:2px 0 6px">À part de celles de l’ACCA et de l’ONF : la battue n’est pas touchée.</div>${rows}${form}</div>`;
+  return `<div class="sheet" style="margin:10px 0"><div class="font-display font-extrabold text-sm text-[#13251e]">🏷 Mes bagues personnelles</div><div style="font-size:11px;color:#4B5B54;margin:2px 0 6px">À part de celles du plan de chasse de l’équipe : la battue n’est pas touchée.</div>${rows}${form}</div>`;
 };
 V2.apBattue = () => { try { const me = getCurrentHunter(), nom = stripAccents(hn(me)); return (s.kills || []).filter(k => k && (String(k.hunterId || '') === String(me.id) || (!k.hunterId && k.tireur && stripAccents(k.tireur) === nom))); } catch (e) { return []; } };
 V2.apLine = () => { if (V2.ap.err) return 'Mémoire du téléphone indisponible'; const a = V2.apBattue().length, p = V2.apPrises().length, n = a + p; return n ? n + ' prélèvement' + (n > 1 ? 's' : '') + ' cette saison · ' + a + ' en battue, ' + p + ' perso' : 'Tes prélèvements, en battue et seul'; };
@@ -17819,7 +17776,8 @@ V2.paint = () => {
   } catch (e) {}
 };
 V2._hw = null; V2._hwAt = 0; V2._hwTry = 0;
-V2.heroW = () => V2._hw ? `<b>${Math.round(V2._hw.temperature_2m)} °C</b>${V2.esc(describeWeatherCode(V2._hw.weather_code).replace(/^\S+\s/, ''))} · ${Math.round(V2._hw.wind_speed_10m)} km/h ${V2.esc(windDegToDir(V2._hw.wind_direction_10m))}` : '<b>Météo</b>Voir les prévisions';
+V2.heroW = () => V2._hw ? `<b>${Math.round(V2._hw.temperature_2m)} °C${V2.heroPill()}</b>${V2.esc(describeWeatherCode(V2._hw.weather_code).replace(/^\S+\s/, ''))} · ${Math.round(V2._hw.wind_speed_10m)} km/h ${V2.esc(windDegToDir(V2._hw.wind_direction_10m))}` : '<b>Météo' + V2.heroPill() + '</b>Voir les prévisions';
+V2.heroPill = () => { try { const t0 = V2.apToday(), n = getUpcomingHuntDays(t0, 1)[0]; if (!n) return ''; const d = new Date(n.iso + 'T12:00:00'), k = Math.round((d - new Date(t0 + 'T12:00:00')) / 864e5); const txt = k === 0 ? 'Chasse aujourd’hui' : k === 1 ? 'Chasse demain' : 'Chasse ' + d.toLocaleDateString('fr-FR', { weekday: 'long' }) + (k > 6 ? ' ' + d.getDate() : ''); return '<span class="hero-pill">' + V2.esc(txt) + '</span>'; } catch (e) { return ''; } };
 V2.heroMeteo = async () => {
   const now = Date.now(); if (now - V2._hwAt < 20 * 60000 || now - V2._hwTry < 60000) return; V2._hwTry = now;
   try { const x = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + (Number(s.weatherLat) || 42.6692) + '&longitude=' + (Number(s.weatherLng) || 2.3489) + '&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&timezone=auto')).json(); if (x && x.current && Number.isFinite(x.current.temperature_2m)) { V2._hw = x.current; V2._hwAt = now; try { localStorage.setItem('cdo_meteo', JSON.stringify({ c: x.current.weather_code, t: now })); } catch (e) {} V2.paint(); document.querySelectorAll('[data-hero-w]').forEach(e => { e.innerHTML = V2.heroW(); }); } } catch (e) {}
@@ -17827,7 +17785,7 @@ V2.heroMeteo = async () => {
 V2.heroNext = () => { try { const t0 = V2.apToday(), n = getUpcomingHuntDays(t0, 1)[0]; if (!n) return '<b>Prochaine chasse</b>À venir'; const d = new Date(n.iso + 'T12:00:00'), k = Math.round((d - new Date(t0 + 'T12:00:00')) / 864e5); return '<b>' + (k === 0 ? 'Jour de chasse' : k === 1 ? 'Chasse demain' : 'Chasse dans ' + k + ' jours') + '</b>' + d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return '<b>Prochaine chasse</b>À venir'; } };
 V2.hero = me => {
   setTimeout(V2.heroMeteo, 400); setTimeout(V2.paint, 0); setTimeout(V2.paint, 300); const n = new Date(), h = n.getHours(), dt = n.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<div class="cdo-hero"><div class="bg"></div><div class="fx"></div><div class="tx"><div class="bj">${h >= 18 || h < 4 ? 'Bonsoir' : 'Bonjour'}${me ? ' ' + V2.esc(me.prenom || hn(me)) : ''}</div><div class="dt">${V2.esc(dt.charAt(0).toUpperCase() + dt.slice(1))}</div></div><div class="ch"><button type="button" data-hero-w onclick="selectHomeRubrique('meteo')">${V2.heroW()}</button><div>${V2.heroNext()}</div></div></div>`;
+  return `<div class="cdo-hero"><div class="bg"></div><div class="fx"></div><div class="tx"><div class="bj">${h >= 18 || h < 4 ? 'Bonsoir' : 'Bonjour'}${me ? ' ' + V2.esc(me.prenom || hn(me)) : ''}</div><div class="dt">${V2.esc(dt.charAt(0).toUpperCase() + dt.slice(1))}</div></div><div class="ch"><button type="button" data-hero-w onclick="selectHomeRubrique('meteo')">${V2.heroW()}</button></div></div>`;
 };
 V2.bravo = () => { const o = document.createElement('div'); o.className = 'cdo-ok'; o.setAttribute('aria-hidden', 'true'); o.innerHTML = '<div><svg width="70" height="70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'; document.body.appendChild(o); setTimeout(() => o.remove(), 1500); };
 // ===== v265 : accès admin (identifiant « admin »). Le code est vérifié par le serveur, il n'est écrit nulle part ici. =====
