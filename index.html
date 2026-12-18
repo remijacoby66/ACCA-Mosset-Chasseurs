@@ -1217,7 +1217,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.284';
+        const APP_BUILD_VERSION = '2026.12.18.285';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12291,7 +12291,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v284 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v285 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15200,7 +15200,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v284 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v285 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -17364,6 +17364,70 @@ V2.hero = me => {
 V2.bravo = () => { const o = document.createElement('div'); o.className = 'cdo-ok'; o.setAttribute('aria-hidden', 'true'); o.innerHTML = '<div><svg width="70" height="70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'; document.body.appendChild(o); setTimeout(() => o.remove(), 1500); };
 document.addEventListener('visibilitychange', V2.seenPing);
 V2.paint(); setTimeout(V2.heroMeteo, 1500); setInterval(() => { V2.heroMeteo(); V2.paint(); }, 5 * 60000); window.addEventListener('resize', () => setTimeout(V2.paint, 50)); document.addEventListener('visibilitychange', () => { if (!document.hidden) { V2.heroMeteo(); V2.paint(); } });
+// ===== v285 : mise en route à la première connexion (chasseur / chef), une seule fois par téléphone =====
+V2.onbWasLogin = false;
+V2.onbSlides = role => {
+  const me = V2.me(), pre = me && (me.prenom || hn(me)) ? ' ' + V2.esc(me.prenom || hn(me)) : '';
+  const notif = { ic: '🔔', t: 'Active les notifications', p: role === 'chef' ? 'Tu seras prévenu des tirs déclarés et des demandes d’inscription. Tes alertes (STOP TIR, traque) partent chez les chasseurs qui les ont activées.' : 'C’est indispensable : le chef t’envoie ton poste et les alertes de sécurité (STOP TIR, début et fin de traque), même téléphone verrouillé.', notif: true };
+  if (role === 'chef') return [
+    { ic: '🦌', t: 'Bienvenue' + pre, p: 'Voici ton espace chef de battue. Trois minutes pour la mise en route, le reste se découvre en l’utilisant.' },
+    notif,
+    { ic: '🗺', t: 'Avant la saison', p: '<b>Zones</b> : dessine tes zones de battue et place les postes.<br><b>Équipe</b> : ajoute les chasseurs et accepte les demandes d’inscription (en haut de la liste).' },
+    { ic: '📋', t: 'Le jour de chasse', p: 'Ouvre le <b>Carnet</b> : choisis la zone, pointe les présents, affecte les postes, envoie les consignes à signer, puis touche <b>Enregistrer &amp; publier</b>. Chacun reçoit son poste.' },
+    { ic: '🎖', t: 'Pendant la battue', p: 'Le bouton <b>Poste de commandement</b>, en haut, envoie STOP TIR, début et fin de traque, et montre qui a reçu. À la fin : vérifie les prélèvements et <b>clôture la battue</b>.' }
+  ];
+  return [
+    { ic: '🦌', t: 'Bienvenue' + pre, p: 'Voici Carnet d’Or, l’application de battue de ton ACCA. Trois minutes pour la mise en route, le reste se découvre en l’utilisant.' },
+    notif,
+    { ic: '✋', t: 'Le jour de chasse', p: 'Sur l’accueil, deux gestes en arrivant :<br><b>1.</b> Touche <b>Présent</b>.<br><b>2.</b> Touche <b>Signer les consignes</b>, lis-les et signe.' },
+    { ic: '🎯', t: 'Ton poste et tes tirs', p: 'Quand le chef publie la battue, ton poste apparaît sur l’accueil et sur la <b>Carte</b>. Si tu tires, touche <b>Déclarer un tir</b> : le chef le reçoit aussitôt.' },
+    { ic: '🏔️', t: 'Pas de réseau là-haut ?', p: 'Pas grave : ta présence, ta signature et tes tirs partent dès que le téléphone capte. Pense à télécharger la carte avant de monter&nbsp;: <b>Réglages › Mise à jour &amp; Déconnexion › Carte hors réseau</b>.' }
+  ];
+};
+V2.onbShow = role => {
+  const key = 'cdo_onb_v1_' + role, sl = V2.onbSlides(role); let i = 0, seq = 0;
+  const done = () => { try { localStorage.setItem(key, String(Date.now())); } catch (e) {} const o = document.getElementById('cdo-onb'); if (o) o.remove(); };
+  const o = document.createElement('div'); o.id = 'cdo-onb';
+  o.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(9,28,21,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));font-family:inherit';
+  const draw = async () => {
+    const tk = ++seq, x = sl[i], last = i === sl.length - 1;
+    let nb = '';
+    if (x.notif) { let on = false; try { on = await V2.pushIsOn(); } catch (e) {} if (tk !== seq) return; nb = on ? '<div style="margin-top:14px;padding:12px;border-radius:14px;background:#DCFCE7;color:#14532D;font-weight:800;text-align:center">✓ Notifications activées sur ce téléphone</div>' : '<button type="button" data-onb="notif" style="margin-top:14px;width:100%;min-height:52px;border:0;border-radius:14px;background:#C2410C;color:#fff;font-weight:800;font-size:16px">🔔 Activer les notifications</button>'; }
+    o.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Mise en route" style="width:100%;max-width:440px;background:#F6F2E8;color:#13251E;border-radius:26px;padding:22px 20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.35)">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#235946">Mise en route · ${i + 1}/${sl.length}</span>${last ? '' : '<button type="button" data-onb="skip" style="border:0;background:transparent;color:#4B5B54;font-weight:800;font-size:14px;min-height:44px;padding:0 4px">Passer</button>'}</div>
+      <div style="width:64px;height:64px;border-radius:20px;background:#153B2E;display:flex;align-items:center;justify-content:center;font-size:32px;margin:8px 0 12px" aria-hidden="true">${x.ic}</div>
+      <div class="font-display" style="font-size:24px;font-weight:800;line-height:1.15;color:#153B2E">${x.t}</div>
+      <div style="font-size:15.5px;line-height:1.5;margin-top:8px;color:#26372F">${x.p}</div>${nb}
+      <div style="display:flex;align-items:center;gap:10px;margin-top:18px">
+        <div style="display:flex;gap:6px;flex:1">${sl.map((_, k) => `<span style="width:${k === i ? 20 : 8}px;height:8px;border-radius:4px;background:${k === i ? '#153B2E' : '#D9D1C1'}"></span>`).join('')}</div>
+        ${i ? '<button type="button" data-onb="prev" style="min-height:48px;padding:0 16px;border:1px solid #D9D1C1;border-radius:14px;background:#fff;color:#153B2E;font-weight:800;font-size:15px">Retour</button>' : ''}
+        <button type="button" data-onb="next" style="min-height:48px;padding:0 20px;border:0;border-radius:14px;background:#153B2E;color:#fff;font-weight:800;font-size:15px">${last ? 'C’est parti' : 'Suivant'}</button>
+      </div></div>`;
+  };
+  o.addEventListener('click', async e => {
+    const b = e.target.closest('[data-onb]'); if (!b) return; const a = b.dataset.onb;
+    if (a === 'skip') return done();
+    if (a === 'next') { if (i >= sl.length - 1) return done(); i++; return draw(); }
+    if (a === 'prev') { if (i > 0) i--; return draw(); }
+    if (a === 'notif') { b.disabled = true; b.textContent = 'Activation…'; try { await V2.pushEnable(); } catch (x) {} draw(); }
+  });
+  document.body.appendChild(o); draw();
+};
+V2.onbCheck = () => {
+  try {
+    if (document.getElementById('cdo-onb')) return;
+    const vis = el => el && getComputedStyle(el).display !== 'none' && !el.classList.contains('hidden');
+    if (vis(document.getElementById('login-screen'))) { V2.onbWasLogin = true; return; }
+    if (vis(document.getElementById('v2-lock'))) return;
+    let chief = false; try { chief = isChiefAuthenticated(); } catch (e) {}
+    const role = chief ? 'chef' : (V2.me() ? 'chasseur' : null); if (!role) return;
+    const key = 'cdo_onb_v1_' + role; if (localStorage.getItem(key)) return;
+    // déjà connecté avant cette version (pas passé par l'écran de connexion) : pas de mise en route
+    if (!V2.onbWasLogin) { localStorage.setItem(key, 'deja'); return; }
+    V2.onbShow(role);
+  } catch (e) {}
+};
+setInterval(V2.onbCheck, 1500);
 setInterval(() => { V2.seenPing(); V2.seenPaint(); }, 10000);
 
 </script>
