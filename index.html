@@ -1315,7 +1315,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.333';
+        const APP_BUILD_VERSION = '2026.12.18.334';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -13870,7 +13870,7 @@ return {
                                     return `<button type="button" onclick="saveHunterPrefs({fontSize:'${k}'})" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
                                 }).join('')}
                             </div>
-                            <div class="mt-2">${typeof V2 !== 'undefined' && V2.grosHtml ? V2.grosHtml() : ''}</div><div class="mt-2">${typeof V2 !== 'undefined' && V2.fondHtml ? V2.fondHtml() : ''}</div>${isChiefAuthenticated() && typeof V2 !== 'undefined' && V2.prelevCarteHtml ? '<div class="mt-2">' + V2.prelevCarteHtml() + '</div>' : ''}
+                            <div class="mt-2">${typeof V2 !== 'undefined' && V2.grosHtml ? V2.grosHtml() : ''}</div>${isChiefAuthenticated() && typeof V2 !== 'undefined' && V2.prelevCarteHtml ? '<div class="mt-2">' + V2.prelevCarteHtml() + '</div>' : ''}
 
                             <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
                                 <span>Cartes compactes (afficher plus d’infos à l’écran)</span>
@@ -14016,7 +14016,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v333 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v334 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -18058,11 +18058,11 @@ V2.fondVideo = () => {
     document.addEventListener('visibilitychange', () => document.querySelectorAll('video.cdo-vid').forEach(v => { if (document.hidden) v.pause(); else v.play().catch(() => {}); }));
   } catch (e) {}
 };
-if (document.readyState === 'complete') setTimeout(V2.fondVideo, 2500); else window.addEventListener('load', () => setTimeout(V2.fondVideo, 2500));
+// v334 : fond animé retiré (image fixe uniquement)
 // ===== v333 : icônes illustrées (accueil, barre du bas, Carnet d'Or) =====
 V2.icoSrc = n => 'images/icones/' + n + '.webp' + (typeof IMG_V !== 'undefined' ? IMG_V : '');
 V2.icoTile = t => { t = stripAccents(String(t || '')).toLowerCase(); return /essentiel/.test(t) ? 'essentiel' : /meteo/.test(t) ? 'meteo' : /bague/.test(t) ? 'bagues' : /consigne/.test(t) ? 'consignes' : /historique/.test(t) ? 'historique' : /tableau/.test(t) ? 'tableau' : /equipe/.test(t) ? 'equipe' : /battue/.test(t) ? 'battue' : ''; };
-V2.icoNav = { zones: 'zones', carnet: 'historique', carte: 'jumelles', gibier: 'sanglier', equipe: 'equipe', reglages: 'reglages', bilan: 'tableau' };
+V2.icoNav = { zones: 'jumelles', carnet: 'historique', carte: 'zones', gibier: 'sanglier', equipe: 'equipe', reglages: 'reglages', bilan: 'tableau' };
 V2.icoDecor = () => { try {
   document.querySelectorAll('.home-mega-tab').forEach(tb => { const ico = tb.querySelector('.mega-ico'); if (!ico) return; const tt = [...tb.children].find(x => x !== ico && !x.classList.contains('mega-sub')); const n = V2.icoTile(tt ? tt.textContent : tb.textContent); if (!n || ico.dataset.ic === n) return; ico.dataset.ic = n; ico.classList.add('ico-img'); ico.innerHTML = `<img src="${V2.icoSrc(n)}" alt="" draggable="false">`; });
   document.querySelectorAll('#nav .nvb:not(.home)').forEach(b => { const l = b.querySelector('.nav-lbl'), k = l ? stripAccents(l.textContent).toLowerCase().trim() : '', n = V2.icoNav[k], sv = b.querySelector('svg'); if (!n || !sv || b.dataset.ic === n) return; b.dataset.ic = n; const im = document.createElement('img'); im.className = 'nav-ic'; im.src = V2.icoSrc(n); im.alt = ''; im.draggable = false; sv.replaceWith(im); });
