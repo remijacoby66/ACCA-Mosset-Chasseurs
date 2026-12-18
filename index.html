@@ -1257,7 +1257,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.303';
+        const APP_BUILD_VERSION = '2026.12.18.304';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12428,7 +12428,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v303 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v304 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15274,7 +15274,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v303 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v304 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15980,7 +15980,7 @@ V2.open3d = async () => {
   V2.m3 = m;
   m.once('load', () => { try { const cam = m.cameraForBounds(b, { padding: 50, bearing: -20, pitch: 62 }); if (cam) m.jumpTo({ center: cam.center, zoom: Math.min(cam.zoom + 0.9, 16), bearing: -20, pitch: 62 }); } catch (e) {} });
   m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
-  const showPost = p => { const el = document.createElement('div'); el.style.cssText = 'background:#16a34a;color:#fff;border:2px solid #fff;border-radius:999px;min-width:26px;height:26px;padding:0 5px;display:flex;align-items:center;justify-content:center;font:800 11px sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.5)'; el.textContent = String(p.numero || p.nom || '').replace(/^Poste\s*N°\s*/i, ''); el.className = 'v2-3d-post'; new maplibregl.Marker({ element: el }).setLngLat([+p.lng, +p.lat]).addTo(m); };
+  const showPost = p => { const el = document.createElement('div'); el.style.cssText = 'background:#16a34a;color:#fff;border:2px solid #fff;border-radius:999px;min-width:26px;height:26px;padding:0 5px;display:flex;align-items:center;justify-content:center;font:800 11px sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.5)'; el.textContent = String(p.numero || p.nom || '').replace(/^Poste\s*N°\s*/i, ''); el.className = 'v2-3d-post'; new maplibregl.Marker({ element: el , opacityWhenCovered: '1' }).setLngLat([+p.lng, +p.lat]).addTo(m); };
   (s.postes || []).filter(p => p && isFinite(+p.lat) && isFinite(+p.lng)).forEach(showPost);
   let photo = true, spin = null;
   const zoomPosts = () => { const on = m.getZoom() >= 14; d.querySelectorAll('.v2-3d-post').forEach(e => { e.style.display = on ? 'flex' : 'none'; }); };
@@ -16049,7 +16049,7 @@ V2.e3dom = () => {
     const inner = document.createElement('div'); inner.className = 'e3sc'; inner.style.cssText = 'transform-origin:0 0'; el.appendChild(inner);
     if (x.img) { const im = document.createElement('img'); im.src = x.img; inner.appendChild(im); } else inner.innerHTML = x.html;
     const off = x.an ? [x.w / 2 - x.an[0], x.h / 2 - x.an[1]] : [0, 0];
-    const mm = new maplibregl.Marker({ element: el, offset: off, draggable: !!x.drag }).setLngLat([x.ll.lng, x.ll.lat]);
+    const mm = new maplibregl.Marker({ element: el, offset: off, draggable: !!x.drag, opacityWhenCovered: '1' }).setLngLat([x.ll.lng, x.ll.lat]);
     mm._x = x;
     const L1 = () => mm._x.l;
     el.addEventListener('click', ev => { ev.stopPropagation(); try { L1().fire('click', { originalEvent: ev, latlng: L1().getLatLng(), target: L1() }); } catch (e) {} });
@@ -16147,7 +16147,7 @@ V2.pvdraw = force => {
   P.markers.forEach(x => x.remove()); P.markers = [];
   mk.forEach(x => {
     const el = document.createElement('div'); el.style.cssText = 'width:' + x.w + 'px;height:' + x.h + 'px'; const inn = document.createElement('div'); inn.style.cssText = 'transform-origin:0 0'; inn.innerHTML = x.html; el.appendChild(inn);
-    P.markers.push(new maplibregl.Marker({ element: el, offset: x.an ? [x.w / 2 - x.an[0], x.h / 2 - x.an[1]] : [0, 0] }).setLngLat([x.ll.lng, x.ll.lat]).addTo(P.m));
+    P.markers.push(new maplibregl.Marker({ element: el, offset: x.an ? [x.w / 2 - x.an[0], x.h / 2 - x.an[1]] : [0, 0], opacityWhenCovered: '1' }).setLngLat([x.ll.lng, x.ll.lat]).addTo(P.m));
   });
   V2.pvscale();
 };
