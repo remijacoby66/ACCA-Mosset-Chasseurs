@@ -1236,7 +1236,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.295';
+        const APP_BUILD_VERSION = '2026.12.18.296';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -11957,6 +11957,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     const meObj = getCurrentHunter();
                     body = `
                         <div class="space-y-2.5">
+                            ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}
                             <details class="sheet" ${regSec === 'apparence' ? 'open' : ''}>
                                 <summary onclick="regSec = this.parentElement.hasAttribute('open') ? '' : 'apparence';" class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
                                     <span>🎨 <strong>Apparence &amp; Carte</strong></span>
@@ -11968,6 +11969,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                                             ${[['forest','🌲 Carnet d’Or'],['autumn','🍂 Automne'],['slate','⛰ Ardoise'],['dark','🌙 Nuit']].map(([k,lbl]) => `<button type="button" data-theme-btn="${k}" onclick="setAppThemeFast('${k}')" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border-2 cursor-pointer ${(s.uiTheme||'forest')===k?'bg-[#153b2e] text-white border-[#153b2e]':'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]'}">${lbl}</button>`).join('')}
                                         </div>
+                                    ${(() => { const cf = hunterPrefs.fontSize || s.uiFontSize || 'normal', cc = hunterPrefs.compactCards !== null ? Boolean(hunterPrefs.compactCards) : Boolean(s.uiCompactCards), cm = hunterPrefs.mapLayer || s.defaultMapLayer || 'hyb', cs = hunterPrefs.defaultStartTab || 'accueil', bt = (on, js, lbl) => `<button type="button" onclick="${js}" class="py-2 px-2 rounded-xl text-xs font-extrabold border cursor-pointer ${on ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]'}">${lbl}</button>`;
+                                        return `<div><label class="!mt-0"><strong>Taille du texte</strong></label><div class="grid grid-cols-3 gap-1.5">${[['small', 'Compacte'], ['normal', 'Normale'], ['large', 'Grande (+7%)']].map(([k, l]) => bt(cf === k, `saveHunterPrefs({fontSize:'${k}'})`, l)).join('')}</div></div>
+                                        <label class="flex items-center justify-between gap-2 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e] !m-0"><span>Cartes compactes (afficher plus d’infos à l’écran)</span><input type="checkbox" ${cc ? 'checked' : ''} onchange="saveHunterPrefs({compactCards:this.checked})" class="w-4 h-4 rounded"></label>
+                                        <div><label class="!mt-0"><strong>Fond de carte par défaut</strong></label><div class="grid grid-cols-3 gap-1.5">${[['hyb', '🛰 Hybride'], ['sat', '🌍 Satellite'], ['topo', '🗻 Topo IGN/OSM']].map(([k, l]) => bt(cm === k, `saveHunterPrefs({mapLayer:'${k}'});setBaseLayer('${k}')`, l)).join('')}</div></div>
+                                        <div><label class="!mt-0"><strong>Écran affiché au démarrage</strong></label><div class="grid grid-cols-2 gap-1.5">${[['accueil', '🏠 Accueil (Rubriques)'], ['territoire', '🗺 Carte directe']].map(([k, l]) => bt(cs === k, `saveHunterPrefs({defaultStartTab:'${k}'})`, l)).join('')}</div></div>`; })()}
                                     </div>
 
                                     <div class="sheet-alt space-y-2">
@@ -12316,10 +12322,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v295 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v296 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
-                                    ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
+                                    ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
                                 </div>
                             </details>
                         </div>
@@ -15000,7 +15006,7 @@ return {
                             <label>Thème de couleurs</label>
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                                 ${['forest', 'autumn', 'slate', 'dark'].map(k => {
-                                    const lblMap = { forest: '🌲 Forêt & Topo', autumn: '🍂 Automne', slate: '⛰ Ardoise', dark: '🌙 Mode Nuit' };
+                                    const lblMap = { forest: '🌲 Carnet d’Or', autumn: '🍂 Automne', slate: '⛰ Ardoise', dark: '🌙 Nuit' };
                                     const cls = curTheme === k ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]';
                                     return `<button type="button" data-theme-btn="${k}" onclick="setAppThemeFast('${k}')" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
                                 }).join('')}
@@ -15159,7 +15165,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v295 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v296 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15251,9 +15257,7 @@ return {
         }
         populateCommuneSelects();
         try { if (sessionStorage.getItem('acca_reopen_tab') === 'signup') { sessionStorage.removeItem('acca_reopen_tab'); setAuthScreenTab('signup'); } else sessionStorage.removeItem('acca_reopen_tab'); } catch (e) {}
-        const startTab = (activeRoleMode === 'chief' && (loggedHunterId || loggedHunterLogin))
-            ? 'accueil'
-            : ((hunterPrefs.defaultStartTab === 'territoire') ? 'territoire' : 'accueil');
+        const startTab = (hunterPrefs.defaultStartTab === 'territoire') ? 'territoire' : 'accueil'; // v296 : même choix pour le chef et le chasseur
         go(startTab);
         if (typeof refreshAppCacheOnNewBuild === 'function') {
             refreshAppCacheOnNewBuild().then(reloading => {
