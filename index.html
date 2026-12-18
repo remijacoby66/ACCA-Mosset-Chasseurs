@@ -782,6 +782,7 @@ html body #modal{padding-top:calc(12px + env(safe-area-inset-top,0px))!important
 .kf-sp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .kf-sp button{min-height:60px;border-radius:14px;border:2px solid #E3DCC8;background:#fff;color:#13251e;font-weight:800;font-size:14px;line-height:1.15;padding:6px}
 .kf-sp button small{display:block;font-size:11px;font-weight:700;color:#4B5B54;margin-top:2px}
+.kf-sp button img.ani{display:block;margin:0 auto 4px;height:30px;width:auto;max-width:44px;object-fit:contain}
 .kf-sp button.on{background:#153B2E;border-color:#153B2E;color:#fff}.kf-sp button.on small{color:#BFD8CC}
 .kf-ring{background:#FFF7ED;border:2px solid #FDBA74;border-radius:16px;padding:12px;margin-top:12px}
 .kf-ring .kf-lab{margin-top:0;color:#9A3412}
@@ -1241,7 +1242,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.298';
+        const APP_BUILD_VERSION = '2026.12.18.299';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -8228,7 +8229,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     ${ANI.map(([n, c]) => `<option value="${E(n)}" data-code="${E(c)}">${E(n)}${c ? ' (' + E(c) + ')' : ' (sans bague · hors plan de chasse)'}</option>`).join('')}
                 </select>
                 <div class="kf-sp" id="${prefix}spb">
-                    ${ANI.map(([n, c], i) => `<button type="button" data-v="${E(n)}" class="${i === 0 ? 'on' : ''}" onclick="kfPick('${prefix}',this)">${E(n)}<small>${c ? 'bague ' + E(c) : 'sans bague'}</small></button>`).join('')}
+                    ${ANI.map(([n, c], i) => `<button type="button" data-v="${E(n)}" class="${i === 0 ? 'on' : ''}" onclick="kfPick('${prefix}',this)">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(n) : ''}${E(n)}<small>${c ? 'bague ' + E(c) : 'sans bague'}</small></button>`).join('')}
                 </div>
                 <div id="${prefix}ring" class="hidden kf-ring">
                     <div class="kf-lab">Bague · plan de chasse</div>
@@ -12327,7 +12328,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v298 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v299 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15171,7 +15172,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v298 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v299 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
