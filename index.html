@@ -13870,7 +13870,7 @@ return {
                                     return `<button type="button" onclick="saveHunterPrefs({fontSize:'${k}'})" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
                                 }).join('')}
                             </div>
-                            <div class="mt-2">${typeof V2 !== 'undefined' && V2.grosHtml ? V2.grosHtml() : ''}</div>${isChiefAuthenticated() && typeof V2 !== 'undefined' && V2.prelevCarteHtml ? '<div class="mt-2">' + V2.prelevCarteHtml() + '</div>' : ''}
+                            <div class="mt-2">${typeof V2 !== 'undefined' && V2.grosHtml ? V2.grosHtml() : ''}</div><div class="mt-2">${typeof V2 !== 'undefined' && V2.fondHtml ? V2.fondHtml() : ''}</div>${isChiefAuthenticated() && typeof V2 !== 'undefined' && V2.prelevCarteHtml ? '<div class="mt-2">' + V2.prelevCarteHtml() + '</div>' : ''}
 
                             <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
                                 <span>Cartes compactes (afficher plus d’infos à l’écran)</span>
@@ -18043,10 +18043,13 @@ document.addEventListener('click', ev => { const b = ev.target.closest && ev.tar
   if (a === 'xp-sans') return V2.cdoXpSave(true, false);
   if (a === 'xp-full') return V2.cdoXpSave(!A.xp.sp, true);
 });
+V2.fondSet = v => { try { localStorage.setItem('acca_fond_anime_v1', v ? '1' : '0'); } catch (e) {} if (v) V2.fondVideo(); else document.querySelectorAll('video.cdo-vid,.cdo-vid-t').forEach(x => { try { x.pause && x.pause(); } catch (e) {} x.remove(); }); V2.toast(v ? '✓ Fond animé activé' : 'Fond animé coupé : image fixe'); };
+V2.fondHtml = () => { let on = true; try { on = localStorage.getItem('acca_fond_anime_v1') !== '0'; } catch (e) {} return `<label class="flex items-center justify-between gap-3 cursor-pointer !normal-case !tracking-normal !m-0" style="background:#FFF7E8;border:2px solid #D9A441;border-radius:14px;padding:10px 12px"><span><b style="font-size:14px;color:#13251e">🎞 Fond animé</b><br><span style="font-size:12px;color:#4B5B54;font-weight:600">Paysage qui bouge derrière l’appli (thème Carnet d’Or). Décoche pour économiser la batterie.</span></span><input type="checkbox" ${on ? 'checked' : ''} onchange="V2.fondSet(this.checked)" style="width:26px;height:26px;flex:none"></label>`; };
 // ===== v331 : fond animé (vidéo en boucle) derrière l'appli et l'écran de connexion — chargé après l'ouverture =====
 V2.fondVideo = () => {
   try {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData)) return;
+    let off = false; try { off = localStorage.getItem('acca_fond_anime_v1') === '0'; } catch (e) {}
+    if (off || matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData)) return;
     const src = 'paysages/fond-anime.mp4' + (typeof IMG_V !== 'undefined' ? IMG_V : '');
     const mk = host => { if (!host || host.querySelector(':scope > .cdo-vid')) return; const v = document.createElement('video'); v.className = 'cdo-vid'; v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.src = src;
       v.addEventListener('playing', () => v.classList.add('on'), { once: true }); host.insertBefore(v, host.firstChild === null ? null : host.firstChild.nextSibling); const t = document.createElement('div'); t.className = 'cdo-vid-t'; host.insertBefore(t, v.nextSibling); v.play().catch(() => {}); return v; };
