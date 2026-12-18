@@ -1315,7 +1315,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.324';
+        const APP_BUILD_VERSION = '2026.12.18.325';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12103,72 +12103,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     const meObj = getCurrentHunter();
                     body = `
                         <div class="space-y-2.5">
-                            ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}
-                            <details class="sheet" ${regSec === 'apparence' ? 'open' : ''}>
-                                <summary onclick="regSec = this.parentElement.hasAttribute('open') ? '' : 'apparence';" class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
-                                    <span>🎨 <strong>Apparence &amp; Carte</strong></span>
-                                    
-                                </summary>
-                                <div class="pt-3 space-y-3">
-                                    <div>
-                                        <label class="!mt-0"><strong>Thème général de l’application</strong></label>
-                                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                                            ${[['forest','🌲 Carnet d’Or'],['autumn','🍂 Automne'],['slate','⛰ Ardoise'],['dark','🌙 Nuit']].map(([k,lbl]) => `<button type="button" data-theme-btn="${k}" onclick="setAppThemeFast('${k}')" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border-2 cursor-pointer ${(s.uiTheme||'forest')===k?'bg-[#153b2e] text-white border-[#153b2e]':'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]'}">${lbl}</button>`).join('')}
-                                        </div>
-                                    ${(() => { const cf = hunterPrefs.fontSize || s.uiFontSize || 'normal', cc = hunterPrefs.compactCards !== null ? Boolean(hunterPrefs.compactCards) : Boolean(s.uiCompactCards), cm = hunterPrefs.mapLayer || s.defaultMapLayer || 'hyb', cs = hunterPrefs.defaultStartTab || 'accueil', bt = (on, js, lbl) => `<button type="button" onclick="${js}" class="py-2 px-2 rounded-xl text-xs font-extrabold border cursor-pointer ${on ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]'}">${lbl}</button>`;
-                                        return `<div><label class="!mt-0"><strong>Taille du texte</strong></label><div class="grid grid-cols-3 gap-1.5">${[['small', 'Compacte'], ['normal', 'Normale'], ['large', 'Grande (+7%)']].map(([k, l]) => bt(cf === k, `saveHunterPrefs({fontSize:'${k}'})`, l)).join('')}</div></div>${typeof V2 !== 'undefined' && V2.grosHtml ? V2.grosHtml() : ''}${typeof V2 !== 'undefined' && V2.prelevCarteHtml ? '<div style="margin-top:8px">' + V2.prelevCarteHtml() + '</div>' : ''}
-                                        <label class="flex items-center justify-between gap-2 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e] !m-0"><span>Cartes compactes (afficher plus d’infos à l’écran)</span><input type="checkbox" ${cc ? 'checked' : ''} onchange="saveHunterPrefs({compactCards:this.checked})" class="w-4 h-4 rounded"></label>
-                                        <div><label class="!mt-0"><strong>Fond de carte par défaut</strong></label><div class="grid grid-cols-3 gap-1.5">${[['hyb', '🛰 Hybride'], ['sat', '🌍 Satellite'], ['topo', '🗻 Topo IGN/OSM']].map(([k, l]) => bt(cm === k, `saveHunterPrefs({mapLayer:'${k}'});setBaseLayer('${k}')`, l)).join('')}</div></div>
-                                        <div><label class="!mt-0"><strong>Écran affiché au démarrage</strong></label><div class="grid grid-cols-2 gap-1.5">${[['accueil', '🏠 Accueil (Rubriques)'], ['territoire', '🗺 Carte directe']].map(([k, l]) => bt(cs === k, `saveHunterPrefs({defaultStartTab:'${k}'})`, l)).join('')}</div></div>`; })()}
-                                    </div>
-
-                                    <div class="sheet-alt space-y-2">
-                                        <div class="flex items-center justify-between gap-2">
-                                            <span class="text-xs font-extrabold text-[#153b2e]">🖌 <strong>Personnalisation des couleurs de la carte</strong></span>
-                                            <button type="button" onclick="resetCustomMapColors()" class="text-[11px] font-extrabold text-[#9a470e] underline cursor-pointer">Réinitialiser</button>
-                                        </div>
-                                        <div class="grid grid-cols-2 gap-2 text-xs">
-                                            <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
-                                                <span class="font-bold text-[#13251e]">Contour <strong>MOSSET</strong></span>
-                                                <input type="color" value="${E(s.mapMossetColor || '#dc2626')}" data-map-color="mapMossetColor" oninput="previewCustomMapColor('mapMossetColor', this.value)" onchange="setCustomMapColor('mapMossetColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
-                                            </label>
-                                            <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
-                                                <span class="font-bold text-[#13251e]"><strong>Postes libres</strong></span>
-                                                <input type="color" value="${E(s.mapPostFreeColor || '#16a34a')}" data-map-color="mapPostFreeColor" oninput="previewCustomMapColor('mapPostFreeColor', this.value)" onchange="setCustomMapColor('mapPostFreeColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
-                                            </label>
-                                            <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
-                                                <span class="font-bold text-[#13251e]"><strong>Postes occupés</strong></span>
-                                                <input type="color" value="${E(s.mapPostBusyColor || '#ea580c')}" data-map-color="mapPostBusyColor" oninput="previewCustomMapColor('mapPostBusyColor', this.value)" onchange="setCustomMapColor('mapPostBusyColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
-                                            </label>
-                                            <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
-                                                <span class="font-bold text-[#13251e]"><strong>Mon poste</strong></span>
-                                                <input type="color" value="${E(s.mapMyPostColor || '#0f766e')}" data-map-color="mapMyPostColor" oninput="previewCustomMapColor('mapMyPostColor', this.value)" onchange="setCustomMapColor('mapMyPostColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
-                                            </label>
-                                            <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer col-span-2">
-                                                <span class="font-bold text-[#13251e]"><strong>Traqueurs &amp; périmètres</strong></span>
-                                                <input type="color" value="${E(s.mapTrackerColor || '#2563eb')}" data-map-color="mapTrackerColor" oninput="previewCustomMapColor('mapTrackerColor', this.value)" onchange="setCustomMapColor('mapTrackerColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
-                                            </label>
-                                        </div>
-                                        ${Array.isArray(s.zones) && s.zones.length ? `
-                                            <div class="pt-1.5 border-t border-dashed border-[#d9d1c1] space-y-1.5">
-                                                <div class="text-[11px] font-extrabold text-[#13251e]">Couleurs des <strong>Zones de battue</strong> :</div>
-                                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                                                    ${s.zones.map(z => `
-                                                        <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1 !m-0 !normal-case cursor-pointer text-xs">
-                                                            <span class="font-extrabold text-[#13251e] truncate">${E((z.nom || 'Zone').toUpperCase())}</span>
-                                                            <input type="color" value="${E(z.col || '#16a34a')}" oninput="const zObj=(s.zones||[]).find(x=>String(x.id)==='${E(z.id)}');if(zObj){zObj.col=this.value;syncMapLayers();}" onchange="ChiefConsole.changeZoneColor('${E(z.id)}', this.value)" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent shrink-0">
-                                                        </label>
-                                                    `).join('')}
-                                                </div>
-                                            </div>
-                                        ` : ''}
-                                    </div>
-
-                                    <label class="flex items-center justify-between gap-2 cursor-pointer !normal-case text-xs font-extrabold"><span>Afficher contour officiel <strong>${E(getHeaderCommuneName().toUpperCase())}</strong></span><input type="checkbox" ${s.showMosset!==false?'checked':''} onchange="s.showMosset=this.checked;saveState();syncMapLayers();renderAll()"></label>
-                                    <label class="flex items-center justify-between gap-2 cursor-pointer !normal-case text-xs font-extrabold"><span>Afficher toutes les <strong>Zones</strong> sur la carte</span><input type="checkbox" ${s.showAllZones?'checked':''} onchange="s.showAllZones=this.checked;saveState();syncMapLayers();renderAll()"></label>
-                                </div>
-                            </details>
-
+                            ${buildReglShared()}
+                            <div class="pt-2 text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">⭐ Réservé au chef de battue</div>
                             <details class="sheet" ${regSec === 'saison' ? 'open' : ''}>
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between gap-2">
                                     <span>🐗 Association &amp; Saison</span>
@@ -12448,32 +12384,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 </div>
                             </details>
 
-                            ${meObj ? `<details class="sheet" style="border-top:4px solid #9a470e">
-                                <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
-                                    <span>🔑 Identifiant &amp; Mot de passe / PIN</span>
-                                    
-                                </summary>
-                                <form onsubmit="updateAccountCredentialsFromSettings(event)" class="pt-3 space-y-2.5">
-                                    <div><label>Nouvel identifiant</label><input id="regl-new-login" class="in text-xs" value="${E(getHunterLoginId(meObj) || '')}"></div>
-                                    <div><label>Nouveau mot de passe ou code PIN</label><input data-pad="1" readonly id="regl-new-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" class="in text-xs" placeholder="Laisser vide pour ne pas changer"></div>
-                                    <button type="submit" class="btn btn-accent w-full text-xs py-2">Enregistrer mon identifiant et mot de passe / PIN</button>
-                                </form>
-                            </details>` : ''}
 
-                            <details class="sheet" style="border-top:4px solid #153b2e">
-                                <summary class="cursor-pointer list-none flex items-center justify-between gap-2">
-                                    <span>
-                                        <span class="block text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</span>
-                                        <span class="block font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</span>
-                                    </span>
-                                    <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
-                                </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v324 (${E(APP_BUILD_VERSION)})</b></div>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
-                                    <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
-                                    ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
-                                </div>
-                            </details>
                         </div>
                     `;
                 }
@@ -13912,6 +13823,203 @@ return {
             return rows;
         }
 
+        // v325 : un seul écran de réglages pour tout le monde (le chef a ses rubriques en plus)
+        function buildReglShared() {
+            const me = getCurrentHunter();
+            const curTheme = hunterPrefs.theme || s.uiTheme || 'forest';
+            const curFont = hunterPrefs.fontSize || s.uiFontSize || 'normal';
+            const curCompact = hunterPrefs.compactCards !== null ? Boolean(hunterPrefs.compactCards) : Boolean(s.uiCompactCards);
+            const curMapLayer = hunterPrefs.mapLayer || s.defaultMapLayer || 'hyb';
+            const curShowMosset = hunterPrefs.showMosset !== null ? Boolean(hunterPrefs.showMosset) : Boolean(s.showMosset);
+            const curShowAllZones = hunterPrefs.showAllZones !== null ? Boolean(hunterPrefs.showAllZones) : Boolean(s.showAllZones);
+            const curBio = me ? hasBiometricForHunter(me.id) : false;
+
+            return `
+                ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}
+                <div id="regl-sec-affichage" class="sheet space-y-2" style="border-top:4px solid #153b2e">
+                    <button type="button" onclick="toggleHunterRegSection('affichage')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Préférences · Apparence</div>
+                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🎨 Affichage &amp; Lisibilité terrain</h2>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.affichage ? '▲ Fermer' : ''}</span>
+                    </button>
+                    ${hunterRegOpen.affichage ? `
+                        <div class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
+                            <label>Thème de couleurs</label>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                                ${['forest', 'autumn', 'slate', 'dark'].map(k => {
+                                    const lblMap = { forest: '🌲 Carnet d’Or', autumn: '🍂 Automne', slate: '⛰ Ardoise', dark: '🌙 Nuit' };
+                                    const cls = curTheme === k ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]';
+                                    return `<button type="button" data-theme-btn="${k}" onclick="setAppThemeFast('${k}')" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
+                                }).join('')}
+                            </div>
+
+                            <label>Taille du texte</label>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                ${['small', 'normal', 'large'].map(k => {
+                                    const lblMap = { small: 'Compacte', normal: 'Normale', large: 'Grande (+7%)' };
+                                    const cls = curFont === k ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]';
+                                    return `<button type="button" onclick="saveHunterPrefs({fontSize:'${k}'})" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
+                                }).join('')}
+                            </div>
+                            <div class="mt-2">${typeof V2 !== 'undefined' && V2.grosHtml ? V2.grosHtml() : ''}</div>${isChiefAuthenticated() && typeof V2 !== 'undefined' && V2.prelevCarteHtml ? '<div class="mt-2">' + V2.prelevCarteHtml() + '</div>' : ''}
+
+                            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
+                                <span>Cartes compactes (afficher plus d’infos à l’écran)</span>
+                                <input type="checkbox" ${curCompact ? 'checked' : ''} onchange="saveHunterPrefs({compactCards:this.checked})" class="w-4 h-4 rounded">
+                            </label>
+                        </div>
+                    ` : ''}
+                </div>
+
+                <div id="regl-sec-carte" class="sheet space-y-2" style="border-top:4px solid #b85d19">
+                    <button type="button" onclick="toggleHunterRegSection('carte')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Préférences · Cartographie &amp; GPS</div>
+                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🗺 Réglages de la carte</h2>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.carte ? '▲ Fermer' : ''}</span>
+                    </button>
+                    ${hunterRegOpen.carte ? `
+                        <div class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
+                            <label>Fond de carte par défaut</label>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                ${['hyb', 'sat', 'topo'].map(k => {
+                                    const lblMap = { hyb: '🛰 Hybride', sat: '🌍 Satellite', topo: '🗻 Topo IGN/OSM' };
+                                    const cls = curMapLayer === k ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]';
+                                    return `<button type="button" onclick="saveHunterPrefs({mapLayer:'${k}'});setBaseLayer('${k}')" class="py-2 px-2 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
+                                }).join('')}
+                            </div>
+
+                            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
+                                <span>Afficher le contour officiel de ${E(getHeaderCommuneName())} (${E(ACTIVE_INSEE)})</span>
+                                <input type="checkbox" ${curShowMosset ? 'checked' : ''} onchange="saveHunterPrefs({showMosset:this.checked})" class="w-4 h-4 rounded">
+                            </label>
+
+                            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-extrabold text-[#13251e]">
+                                <span>Afficher toutes les <strong>Zones</strong> de chasse sur la carte</span>
+                                <input type="checkbox" ${curShowAllZones ? 'checked' : ''} onchange="saveHunterPrefs({showAllZones:this.checked})" class="w-4 h-4 rounded">
+                            </label>
+
+                            <div class="sheet-alt space-y-2 mt-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-extrabold text-[#153b2e]">🖌 <strong>Couleurs personnalisées de la carte</strong></span>
+                                    <button type="button" onclick="resetCustomMapColors()" class="text-[11px] font-extrabold text-[#9a470e] underline cursor-pointer">Réinitialiser</button>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2 text-xs">
+                                    <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
+                                        <span class="font-bold text-[#13251e]">Contour <strong>MOSSET</strong></span>
+                                        <input type="color" value="${E(hunterPrefs.mapMossetColor || s.mapMossetColor || '#dc2626')}" data-map-color="mapMossetColor" oninput="previewCustomMapColor('mapMossetColor', this.value)" onchange="setCustomMapColor('mapMossetColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                    </label>
+                                    <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
+                                        <span class="font-bold text-[#13251e]"><strong>Postes libres</strong></span>
+                                        <input type="color" value="${E(hunterPrefs.mapPostFreeColor || s.mapPostFreeColor || '#16a34a')}" data-map-color="mapPostFreeColor" oninput="previewCustomMapColor('mapPostFreeColor', this.value)" onchange="setCustomMapColor('mapPostFreeColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                    </label>
+                                    <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
+                                        <span class="font-bold text-[#13251e]"><strong>Postes occupés</strong></span>
+                                        <input type="color" value="${E(hunterPrefs.mapPostBusyColor || s.mapPostBusyColor || '#ea580c')}" data-map-color="mapPostBusyColor" oninput="previewCustomMapColor('mapPostBusyColor', this.value)" onchange="setCustomMapColor('mapPostBusyColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                    </label>
+                                    <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
+                                        <span class="font-bold text-[#13251e]"><strong>Mon poste</strong></span>
+                                        <input type="color" value="${E(hunterPrefs.mapMyPostColor || s.mapMyPostColor || '#0f766e')}" data-map-color="mapMyPostColor" oninput="previewCustomMapColor('mapMyPostColor', this.value)" onchange="setCustomMapColor('mapMyPostColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                    </label>
+                                    <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer col-span-2">
+                                        <span class="font-bold text-[#13251e]"><strong>Traqueurs &amp; périmètres</strong></span>
+                                        <input type="color" value="${E(hunterPrefs.mapTrackerColor || s.mapTrackerColor || '#2563eb')}" data-map-color="mapTrackerColor" oninput="previewCustomMapColor('mapTrackerColor', this.value)" onchange="setCustomMapColor('mapTrackerColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                    </label>
+                                </div>
+                            </div>
+
+                            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
+                                <span>Centrer automatiquement sur mon poste à l’ouverture</span>
+                                <input type="checkbox" ${hunterPrefs.autoFocusPost ? 'checked' : ''} onchange="saveHunterPrefs({autoFocusPost:this.checked})" class="w-4 h-4 rounded">
+                            </label>
+                        </div>
+                    ` : ''}
+                </div>
+
+                <div id="regl-sec-notifs" class="sheet space-y-2" style="border-top:4px solid #235946">
+                    <button type="button" onclick="toggleHunterRegSection('notifs')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Préférences · Démarrage &amp; Alertes</div>
+                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🔔 Navigation, sécurité &amp; notifications</h2>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.notifs ? '▲ Fermer' : ''}</span>
+                    </button>
+                    ${hunterRegOpen.notifs ? `
+                        <div class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
+                            <label>Écran affiché au démarrage</label>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                ${['accueil', 'territoire'].map(k => {
+                                    const lblMap = { accueil: '🏠 Accueil (Rubriques)', territoire: '🗺 Carte directe' };
+                                    const isAct = (hunterPrefs.defaultStartTab || 'accueil') === k;
+                                    const cls = isAct ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]';
+                                    return `<button type="button" onclick="saveHunterPrefs({defaultStartTab:'${k}'})" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
+                                }).join('')}
+                            </div>
+
+                            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
+                                <span>Alertes sonores &amp; vibrations aux messages du chef</span>
+                                <input type="checkbox" ${hunterPrefs.soundNotif !== false ? 'checked' : ''} onchange="saveHunterPrefs({soundNotif:this.checked})" class="w-4 h-4 rounded">
+                            </label>
+
+                            ${me ? `<div class="sheet-alt flex items-center justify-between gap-2 text-xs">
+                                <div>
+                                    <div class="font-extrabold text-[#13251e]">🔐 Déverrouillage biométrique</div>
+                                    <div class="text-[11px] text-slate-500">${curBio ? 'Face ID / Empreinte activé sur cet appareil' : 'Connexion rapide sans saisir le PIN'}</div>
+                                </div>
+                                <button type="button" onclick="enrollBiometricForCurrentHunter()" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">${curBio ? 'Reconfigurer' : 'Activer'}</button>
+                            </div>` : ''}
+                        </div>
+                    ` : ''}
+                </div>
+
+                ${me ? `
+                <div id="regl-sec-securite" class="sheet space-y-2" style="border-top:4px solid #9a470e">
+                    <button type="button" onclick="toggleHunterRegSection('securite')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Sécurité · Connexion</div>
+                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🔑 Identifiant &amp; mot de passe / PIN</h2>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.securite ? '▲ Fermer' : ''}</span>
+                    </button>
+                    ${hunterRegOpen.securite ? `
+                        <form onsubmit="updateAccountCredentialsFromSettings(event)" class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
+                            <div>
+                                <label>Nouvel identifiant de connexion</label>
+                                <input id="regl-new-login" class="in text-xs" value="${E(getHunterLoginId(me) || '')}" placeholder="Ex. prenom.nom">
+                            </div>
+                            <div>
+                                <label>Nouveau mot de passe ou code PIN</label>
+                                <input data-pad="1" readonly id="regl-new-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" class="in text-xs" value="" placeholder="Laisser vide pour ne pas changer">
+                            </div>
+                            <button type="submit" class="btn btn-accent w-full text-xs py-2">Enregistrer mon identifiant et mot de passe / PIN</button>
+                        </form>
+                    ` : ''}
+                </div>` : ''}
+
+                <div id="regl-sec-session" class="sheet space-y-2" style="border-top:4px solid #153b2e">
+                    <button type="button" onclick="toggleHunterRegSection('session')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
+                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.session ? '▲ Fermer' : ''}</span>
+                    </button>
+                    ${hunterRegOpen.session ? `
+                        <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v325 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
+                                ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
         function renderAll() {
             applyVisualPreferences();
             updateLoginVisibility();
@@ -15132,199 +15240,8 @@ return {
             }
 
 
-            // 6. RÉGLAGES COMPLETS DE L'APPLICATION CHASSEUR
-            const curTheme = hunterPrefs.theme || s.uiTheme || 'forest';
-            const curFont = hunterPrefs.fontSize || s.uiFontSize || 'normal';
-            const curCompact = hunterPrefs.compactCards !== null ? Boolean(hunterPrefs.compactCards) : Boolean(s.uiCompactCards);
-            const curMapLayer = hunterPrefs.mapLayer || s.defaultMapLayer || 'hyb';
-            const curShowMosset = hunterPrefs.showMosset !== null ? Boolean(hunterPrefs.showMosset) : Boolean(s.showMosset);
-            const curShowAllZones = hunterPrefs.showAllZones !== null ? Boolean(hunterPrefs.showAllZones) : Boolean(s.showAllZones);
-            const curBio = me ? hasBiometricForHunter(me.id) : false;
-
-            $('v-reglages').innerHTML = `
-                ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}
-                <div id="regl-sec-affichage" class="sheet space-y-2" style="border-top:4px solid #153b2e">
-                    <button type="button" onclick="toggleHunterRegSection('affichage')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
-                        <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Préférences · Apparence</div>
-                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🎨 Affichage &amp; Lisibilité terrain</h2>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.affichage ? '▲ Fermer' : ''}</span>
-                    </button>
-                    ${hunterRegOpen.affichage ? `
-                        <div class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <label>Thème de couleurs</label>
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                                ${['forest', 'autumn', 'slate', 'dark'].map(k => {
-                                    const lblMap = { forest: '🌲 Carnet d’Or', autumn: '🍂 Automne', slate: '⛰ Ardoise', dark: '🌙 Nuit' };
-                                    const cls = curTheme === k ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]';
-                                    return `<button type="button" data-theme-btn="${k}" onclick="setAppThemeFast('${k}')" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
-                                }).join('')}
-                            </div>
-
-                            <label>Taille du texte</label>
-                            <div class="grid grid-cols-3 gap-1.5">
-                                ${['small', 'normal', 'large'].map(k => {
-                                    const lblMap = { small: 'Compacte', normal: 'Normale', large: 'Grande (+7%)' };
-                                    const cls = curFont === k ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]';
-                                    return `<button type="button" onclick="saveHunterPrefs({fontSize:'${k}'})" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
-                                }).join('')}
-                            </div>
-                            <div class="mt-2">${typeof V2 !== 'undefined' && V2.grosHtml ? V2.grosHtml() : ''}</div>
-
-                            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
-                                <span>Cartes compactes (afficher plus d’infos à l’écran)</span>
-                                <input type="checkbox" ${curCompact ? 'checked' : ''} onchange="saveHunterPrefs({compactCards:this.checked})" class="w-4 h-4 rounded">
-                            </label>
-                        </div>
-                    ` : ''}
-                </div>
-
-                <div id="regl-sec-carte" class="sheet space-y-2" style="border-top:4px solid #b85d19">
-                    <button type="button" onclick="toggleHunterRegSection('carte')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
-                        <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Préférences · Cartographie &amp; GPS</div>
-                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🗺 Réglages de la carte</h2>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.carte ? '▲ Fermer' : ''}</span>
-                    </button>
-                    ${hunterRegOpen.carte ? `
-                        <div class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <label>Fond de carte par défaut</label>
-                            <div class="grid grid-cols-3 gap-1.5">
-                                ${['hyb', 'sat', 'topo'].map(k => {
-                                    const lblMap = { hyb: '🛰 Hybride', sat: '🌍 Satellite', topo: '🗻 Topo IGN/OSM' };
-                                    const cls = curMapLayer === k ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]';
-                                    return `<button type="button" onclick="saveHunterPrefs({mapLayer:'${k}'});setBaseLayer('${k}')" class="py-2 px-2 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
-                                }).join('')}
-                            </div>
-
-                            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
-                                <span>Afficher le contour officiel de ${E(getHeaderCommuneName())} (${E(ACTIVE_INSEE)})</span>
-                                <input type="checkbox" ${curShowMosset ? 'checked' : ''} onchange="saveHunterPrefs({showMosset:this.checked})" class="w-4 h-4 rounded">
-                            </label>
-
-                            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-extrabold text-[#13251e]">
-                                <span>Afficher toutes les <strong>Zones</strong> de chasse sur la carte</span>
-                                <input type="checkbox" ${curShowAllZones ? 'checked' : ''} onchange="saveHunterPrefs({showAllZones:this.checked})" class="w-4 h-4 rounded">
-                            </label>
-
-                            <div class="sheet-alt space-y-2 mt-1">
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="text-xs font-extrabold text-[#153b2e]">🖌 <strong>Couleurs personnalisées de la carte</strong></span>
-                                    <button type="button" onclick="resetCustomMapColors()" class="text-[11px] font-extrabold text-[#9a470e] underline cursor-pointer">Réinitialiser</button>
-                                </div>
-                                <div class="grid grid-cols-2 gap-2 text-xs">
-                                    <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
-                                        <span class="font-bold text-[#13251e]">Contour <strong>MOSSET</strong></span>
-                                        <input type="color" value="${E(hunterPrefs.mapMossetColor || s.mapMossetColor || '#dc2626')}" data-map-color="mapMossetColor" oninput="previewCustomMapColor('mapMossetColor', this.value)" onchange="setCustomMapColor('mapMossetColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
-                                    </label>
-                                    <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
-                                        <span class="font-bold text-[#13251e]"><strong>Postes libres</strong></span>
-                                        <input type="color" value="${E(hunterPrefs.mapPostFreeColor || s.mapPostFreeColor || '#16a34a')}" data-map-color="mapPostFreeColor" oninput="previewCustomMapColor('mapPostFreeColor', this.value)" onchange="setCustomMapColor('mapPostFreeColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
-                                    </label>
-                                    <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
-                                        <span class="font-bold text-[#13251e]"><strong>Postes occupés</strong></span>
-                                        <input type="color" value="${E(hunterPrefs.mapPostBusyColor || s.mapPostBusyColor || '#ea580c')}" data-map-color="mapPostBusyColor" oninput="previewCustomMapColor('mapPostBusyColor', this.value)" onchange="setCustomMapColor('mapPostBusyColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
-                                    </label>
-                                    <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer">
-                                        <span class="font-bold text-[#13251e]"><strong>Mon poste</strong></span>
-                                        <input type="color" value="${E(hunterPrefs.mapMyPostColor || s.mapMyPostColor || '#0f766e')}" data-map-color="mapMyPostColor" oninput="previewCustomMapColor('mapMyPostColor', this.value)" onchange="setCustomMapColor('mapMyPostColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
-                                    </label>
-                                    <label class="flex items-center justify-between gap-2 bg-white border border-[#d9d1c1] rounded-xl px-2.5 py-1.5 !m-0 !normal-case cursor-pointer col-span-2">
-                                        <span class="font-bold text-[#13251e]"><strong>Traqueurs &amp; périmètres</strong></span>
-                                        <input type="color" value="${E(hunterPrefs.mapTrackerColor || s.mapTrackerColor || '#2563eb')}" data-map-color="mapTrackerColor" oninput="previewCustomMapColor('mapTrackerColor', this.value)" onchange="setCustomMapColor('mapTrackerColor', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
-                                    </label>
-                                </div>
-                            </div>
-
-                            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
-                                <span>Centrer automatiquement sur mon poste à l’ouverture</span>
-                                <input type="checkbox" ${hunterPrefs.autoFocusPost ? 'checked' : ''} onchange="saveHunterPrefs({autoFocusPost:this.checked})" class="w-4 h-4 rounded">
-                            </label>
-                        </div>
-                    ` : ''}
-                </div>
-
-                <div id="regl-sec-notifs" class="sheet space-y-2" style="border-top:4px solid #235946">
-                    <button type="button" onclick="toggleHunterRegSection('notifs')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
-                        <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Préférences · Démarrage &amp; Alertes</div>
-                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🔔 Navigation, sécurité &amp; notifications</h2>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.notifs ? '▲ Fermer' : ''}</span>
-                    </button>
-                    ${hunterRegOpen.notifs ? `
-                        <div class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <label>Écran affiché au démarrage</label>
-                            <div class="grid grid-cols-2 gap-1.5">
-                                ${['accueil', 'territoire'].map(k => {
-                                    const lblMap = { accueil: '🏠 Accueil (Rubriques)', territoire: '🗺 Carte directe' };
-                                    const isAct = (hunterPrefs.defaultStartTab || 'accueil') === k;
-                                    const cls = isAct ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]';
-                                    return `<button type="button" onclick="saveHunterPrefs({defaultStartTab:'${k}'})" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
-                                }).join('')}
-                            </div>
-
-                            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
-                                <span>Alertes sonores &amp; vibrations aux messages du chef</span>
-                                <input type="checkbox" ${hunterPrefs.soundNotif !== false ? 'checked' : ''} onchange="saveHunterPrefs({soundNotif:this.checked})" class="w-4 h-4 rounded">
-                            </label>
-
-                            ${me ? `<div class="sheet-alt flex items-center justify-between gap-2 text-xs">
-                                <div>
-                                    <div class="font-extrabold text-[#13251e]">🔐 Déverrouillage biométrique</div>
-                                    <div class="text-[11px] text-slate-500">${curBio ? 'Face ID / Empreinte activé sur cet appareil' : 'Connexion rapide sans saisir le PIN'}</div>
-                                </div>
-                                <button type="button" onclick="enrollBiometricForCurrentHunter()" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">${curBio ? 'Reconfigurer' : 'Activer'}</button>
-                            </div>` : ''}
-                        </div>
-                    ` : ''}
-                </div>
-
-                ${me ? `
-                <div id="regl-sec-securite" class="sheet space-y-2" style="border-top:4px solid #9a470e">
-                    <button type="button" onclick="toggleHunterRegSection('securite')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
-                        <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Sécurité · Connexion</div>
-                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🔑 Identifiant &amp; mot de passe / PIN</h2>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.securite ? '▲ Fermer' : ''}</span>
-                    </button>
-                    ${hunterRegOpen.securite ? `
-                        <form onsubmit="updateAccountCredentialsFromSettings(event)" class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div>
-                                <label>Nouvel identifiant de connexion</label>
-                                <input id="regl-new-login" class="in text-xs" value="${E(getHunterLoginId(me) || '')}" placeholder="Ex. prenom.nom">
-                            </div>
-                            <div>
-                                <label>Nouveau mot de passe ou code PIN</label>
-                                <input data-pad="1" readonly id="regl-new-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" class="in text-xs" value="" placeholder="Laisser vide pour ne pas changer">
-                            </div>
-                            <button type="submit" class="btn btn-accent w-full text-xs py-2">Enregistrer mon identifiant et mot de passe / PIN</button>
-                        </form>
-                    ` : ''}
-                </div>` : ''}
-
-                <div id="regl-sec-session" class="sheet space-y-2" style="border-top:4px solid #153b2e">
-                    <button type="button" onclick="toggleHunterRegSection('session')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
-                        <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
-                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.session ? '▲ Fermer' : ''}</span>
-                    </button>
-                    ${hunterRegOpen.session ? `
-                        <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v324 (${E(APP_BUILD_VERSION)})</b></div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
-                                ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
-                            </div>
-                        </div>
-                    ` : ''}
-                </div>
-            `;
+            // 6. RÉGLAGES (écran commun, voir buildReglShared)
+            $('v-reglages').innerHTML = isChiefAuthenticated() ? '' : buildReglShared();
 
             if (tab === 'accueil') {
                 if (!isChefNow && typeof renderHunterZonePreview === 'function') {
