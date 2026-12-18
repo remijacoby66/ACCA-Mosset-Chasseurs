@@ -1241,7 +1241,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.301';
+        const APP_BUILD_VERSION = '2026.12.18.302';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -4746,6 +4746,11 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     const rS = (rDay.sessions && rDay.sessions[sn]) || null;
                     const lS = (lDay.sessions && lDay.sessions[sn]) || null;
                     if (!rS && !lS) return;
+                    // v302 : un carnet remis à zéro l'emporte sur tout ce qui a été écrit avant la remise à zéro
+                    const tsMax = o => o ? Math.max(...['_asUpdatedAt', '_ackUpdatedAt', '_trackersUpdatedAt', '_zoneUpdatedAt', '_carnetSavedAt', '_carnetDraftUpdatedAt'].map(k => Number(o[k]) || 0)) : 0;
+                    const lRz = Number(lS && lS._resetAt) || 0, rRz = Number(rS && rS._resetAt) || 0;
+                    if (lRz && lRz >= rRz && lRz >= tsMax(rS) - 0 && (!rS || tsMax(rS) <= lRz)) { mergedSessions[sn] = lS; return; }
+                    if (rRz && rRz > lRz && tsMax(lS) <= rRz) { mergedSessions[sn] = rS; return; }
 
                     const rAsTs = Number(rS && rS._asUpdatedAt) || 0;
                     const lAsTs = Number(lS && lS._asUpdatedAt) || 0;
@@ -9573,7 +9578,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
             function startNewFreshBattueSession() {
                 const targetLabel = `${fd(D)} (${sessLabel(SESS)})`;
-                if (!confirm(`Réinitialiser tout le carnet du ${targetLabel} ?\n\nZone, chef, horaires, postes attribués, traqueurs, signatures des consignes et incidents seront effacés.\n\nSont conservés : les prélèvements déclarés, les zones, les postes et l’équipe.`)) {
+                const nbK = (s.kills || []).filter(k => k && k.date === D && String(k.session || '1') === String(SESS)).length;
+                if (!confirm(`Remettre à zéro tout le carnet du ${targetLabel} ?\n\nTout est effacé pour cette séance : zone, chef, horaires, postes attribués, présences et équipe du jour, traqueurs, signatures des consignes, incidents${nbK ? ' et ' + nbK + ' prélèvement' + (nbK > 1 ? 's' : '') : ''}.\n\nOn repart sur un carnet vierge. Cette action ne peut pas être annulée.`)) {
                     return;
                 }
                 window._manualSessionOverride = true;
@@ -9606,11 +9612,29 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     _asUpdatedAt: nowReset,
                     _trackersUpdatedAt: nowReset,
                     _ackUpdatedAt: nowReset,
+                    _resetAt: nowReset,
                     _carnetSavedAt: nowReset
                 };
+                // v302 : remise à zéro complète de la séance (prélèvements et présences compris)
+                const goneK = (s.kills || []).filter(k => k && k.date === D && String(k.session || '1') === String(SESS));
+                if (goneK.length) {
+                    if (!s.deletedKillIds || typeof s.deletedKillIds !== 'object') s.deletedKillIds = {};
+                    goneK.forEach(k => { if (k.id) s.deletedKillIds[String(k.id)] = true; if (k.sp === 'Sanglier' && k.date >= (s.season || '1900-01-01') && k.date <= (s.seasonEnd || '2999-12-31')) s.boarSeasonTotal = Math.max(0, (Number(s.boarSeasonTotal) || 0) - 1); });
+                    const ids = new Set(goneK.map(k => String(k.id)));
+                    s.kills = s.kills.filter(k => !(k && ids.has(String(k.id))));
+                }
+                (s.hunters || []).forEach(h => {
+                    if (!h) return;
+                    const pb = { ...(h.presentBySession || {}) }; delete pb[D + '_' + SESS];
+                    const autre = Object.keys(pb).some(k => k.startsWith(D + '_') && pb[k]);
+                    h.presentBySession = pb;
+                    if (!autre) { if (h.presentByDate) { h.presentByDate = { ...h.presentByDate }; delete h.presentByDate[D]; } if (h.absentByDate) { h.absentByDate = { ...h.absentByDate }; delete h.absentByDate[D]; } h.present = false; }
+                    h._presenceUpdatedAt = nowReset;
+                });
                 selectedZoneFilter = '';
+                if (typeof saveState === 'function') saveState({ immediate: true });
                 carnetSection = 'zone';
-                bannerMsg = `Brouillon vierge prêt pour ${targetLabel}. Cliquez sur « 💾 Enregistrer » pour publier aux chasseurs.`;
+                bannerMsg = `Carnet remis à zéro pour ${targetLabel}. Cliquez sur « 💾 Enregistrer » pour publier aux chasseurs.`;
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 if (typeof syncMapLayers === 'function') syncMapLayers();
@@ -11089,7 +11113,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                         <h2 class="font-display font-extrabold text-lg text-[#13251e] leading-tight">${E(fd(D))}</h2>
                                         <div class="text-[11px] font-semibold text-slate-600">${E(s.name || 'ACCA')}${s.commune ? ' · ' + E(s.commune) : ''}</div>
                                     </div>
-                                    <div class="flex flex-col items-end gap-1">${pubBadgeHtml}${netPillHtml}<button type="button" onclick="ChiefConsole.startNewFreshBattueSession()" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full cursor-pointer" style="background:#fee2e2;color:#991b1b;border:1px solid #fecaca">↺ Réinitialiser le carnet</button></div>
+                                    <div class="flex flex-col items-end gap-1">${pubBadgeHtml}${netPillHtml}<button type="button" onclick="ChiefConsole.startNewFreshBattueSession()" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full cursor-pointer" style="background:#fee2e2;color:#991b1b;border:1px solid #fecaca">↺ Remettre à zéro</button></div>
                                 </div>
                                 <div class="grid grid-cols-2 gap-1.5">
                                     <button type="button" onclick="ChiefConsole.setSess('1')" class="py-2.5 rounded-xl text-sm font-extrabold cursor-pointer ${SESS === '1' ? 'bg-[#153b2e] text-white shadow' : 'bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1]'}">☀️ Matin</button>
@@ -12327,7 +12351,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v301 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v302 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15171,7 +15195,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v301 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v302 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
