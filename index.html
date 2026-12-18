@@ -696,7 +696,7 @@
 .pmx-stake{width:4px;height:14px;background:linear-gradient(#fff,#e7dcc4);border-radius:0 0 2px 2px;box-shadow:0 1px 3px rgba(0,0,0,.45)}
 .pmx-sub{margin-top:-2px;background:rgba(15,46,36,.92);color:#f3ead8;font:700 10px 'Plus Jakarta Sans',sans-serif;padding:2px 7px;border-radius:7px;white-space:nowrap;position:relative;z-index:1}
 
-.pkx{transform:translate(18%,-88%);display:flex;flex-direction:column;align-items:flex-start;width:max-content;pointer-events:none}
+.pkx{transform:translate(calc(var(--pmx-w,70px) * .38),calc(-100% - var(--pmx-w,70px) * .42));display:flex;flex-direction:column;align-items:flex-start;width:max-content;pointer-events:none}
 .pkx-row{display:flex;align-items:flex-end;gap:2px;position:relative}.pkx-one{position:relative;display:block}
 .pkx-img{width:calc(var(--pmx-w,70px) * .66)!important;max-width:none!important;height:auto!important;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));position:relative}
 .pkx-s .pkx-img{width:calc(var(--pmx-ws,40px) * .7)!important}
@@ -1262,7 +1262,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.309';
+        const APP_BUILD_VERSION = '2026.12.18.310';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -1557,8 +1557,11 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
                     const nomT = stripAccents(k.tireur || ''), ids = new Set([String(k.hunterId || '')].filter(Boolean));
                     if (nomT) (s.hunters || []).forEach(h => { if (h && h.id && (stripAccents(hn(h)) === nomT || stripAccents(((h.nom || '') + ' ' + (h.prenom || '')).trim()) === nomT)) ids.add(String(h.id)); });
                     const estTireur = hid => ids.has(String(hid || ''));
-                    const pTir = (() => { const pid = Object.keys(sd.as || {}).find(x => estTireur((sd.as || {})[x])); return pid ? (s.postes || []).find(x => String(x.id) === String(pid) && Number.isFinite(Number(x.lat))) : null; })();
-                    const trTir = (sd.trackers || []).find(x => x && estTireur(x.hunterId) && Number.isFinite(Number(x.lat)));
+                    const posteDans = o => { const pid = Object.keys((o && o.as) || {}).find(x => estTireur(o.as[x])); return pid ? (s.postes || []).find(x => String(x.id) === String(pid) && Number.isFinite(Number(x.lat))) : null; };
+                    const traqDans = o => ((o && o.trackers) || []).find(x => x && estTireur(x.hunterId) && Number.isFinite(Number(x.lat)));
+                    const sdAutre = getSessionData(D, String(SESS) === '1' ? '2' : '1'); // v310 : placé seulement à l'autre demi-journée ? on le retrouve quand même
+                    const pTir = posteDans(sd) || (traqDans(sd) ? null : posteDans(sdAutre));
+                    const trTir = traqDans(sd) || (pTir ? null : traqDans(sdAutre));
                     const pa = pTir || (trTir ? null : p); // v307 : l'animal va toujours à côté du chasseur qui l'a tiré (son poste du jour, ou sa position de traqueur)
                     if (pa && Number.isFinite(Number(pa.lat))) { lat = Number(pa.lat); lng = Number(pa.lng); key = 'p' + pa.id; }
                     else if (trTir) { lat = Number(trTir.lat); lng = Number(trTir.lng); key = 't' + (trTir.id || trTir.hunterId); }
@@ -12445,7 +12448,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v309 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v310 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15291,7 +15294,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v309 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v310 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
