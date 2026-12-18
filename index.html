@@ -1302,7 +1302,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.321';
+        const APP_BUILD_VERSION = '2026.12.18.322';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -1589,6 +1589,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         // v303 : prélèvements de la battue affichés sur la carte, au poste (ou chez le traqueur) où ils ont été faits
         function killImg(sp) { const x = stripAccents(sp || ''); if (/sanglier|laie|marcassin|verrat/.test(x)) return 'sanglier'; if (/brocard|chevrette|chevrillard|chevreuil/.test(x)) return 'chevreuil'; if (/daguet|daim/.test(x)) return 'daguet'; if (/biche|faon/.test(x)) return 'biche'; if (/cerf/.test(x)) return 'cerf'; if (/mouflon/.test(x)) return 'mouflon'; if (/isard|chamois/.test(x)) return 'isard'; return 'sanglier'; }
         function drawKillMarkers(layer, small) {
+            try { if (localStorage.getItem('acca_carte_prelev_v1') === '0') return; } catch (e) {} // v321 : le chef peut masquer les prélèvements sur sa carte
             try {
                 const sd = getSessionData(D, SESS), list = (s.kills || []).filter(k => k && k.date === D && String(k.session || '1') === String(SESS));
                 const spots = new Map();
@@ -12172,7 +12173,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                             ${[['forest','🌲 Carnet d’Or'],['autumn','🍂 Automne'],['slate','⛰ Ardoise'],['dark','🌙 Nuit']].map(([k,lbl]) => `<button type="button" data-theme-btn="${k}" onclick="setAppThemeFast('${k}')" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border-2 cursor-pointer ${(s.uiTheme||'forest')===k?'bg-[#153b2e] text-white border-[#153b2e]':'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]'}">${lbl}</button>`).join('')}
                                         </div>
                                     ${(() => { const cf = hunterPrefs.fontSize || s.uiFontSize || 'normal', cc = hunterPrefs.compactCards !== null ? Boolean(hunterPrefs.compactCards) : Boolean(s.uiCompactCards), cm = hunterPrefs.mapLayer || s.defaultMapLayer || 'hyb', cs = hunterPrefs.defaultStartTab || 'accueil', bt = (on, js, lbl) => `<button type="button" onclick="${js}" class="py-2 px-2 rounded-xl text-xs font-extrabold border cursor-pointer ${on ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]'}">${lbl}</button>`;
-                                        return `<div><label class="!mt-0"><strong>Taille du texte</strong></label><div class="grid grid-cols-3 gap-1.5">${[['small', 'Compacte'], ['normal', 'Normale'], ['large', 'Grande (+7%)']].map(([k, l]) => bt(cf === k, `saveHunterPrefs({fontSize:'${k}'})`, l)).join('')}</div></div>${typeof V2 !== 'undefined' && V2.grosHtml ? V2.grosHtml() : ''}
+                                        return `<div><label class="!mt-0"><strong>Taille du texte</strong></label><div class="grid grid-cols-3 gap-1.5">${[['small', 'Compacte'], ['normal', 'Normale'], ['large', 'Grande (+7%)']].map(([k, l]) => bt(cf === k, `saveHunterPrefs({fontSize:'${k}'})`, l)).join('')}</div></div>${typeof V2 !== 'undefined' && V2.grosHtml ? V2.grosHtml() : ''}${typeof V2 !== 'undefined' && V2.prelevCarteHtml ? '<div style="margin-top:8px">' + V2.prelevCarteHtml() + '</div>' : ''}
                                         <label class="flex items-center justify-between gap-2 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e] !m-0"><span>Cartes compactes (afficher plus d’infos à l’écran)</span><input type="checkbox" ${cc ? 'checked' : ''} onchange="saveHunterPrefs({compactCards:this.checked})" class="w-4 h-4 rounded"></label>
                                         <div><label class="!mt-0"><strong>Fond de carte par défaut</strong></label><div class="grid grid-cols-3 gap-1.5">${[['hyb', '🛰 Hybride'], ['sat', '🌍 Satellite'], ['topo', '🗻 Topo IGN/OSM']].map(([k, l]) => bt(cm === k, `saveHunterPrefs({mapLayer:'${k}'});setBaseLayer('${k}')`, l)).join('')}</div></div>
                                         <div><label class="!mt-0"><strong>Écran affiché au démarrage</strong></label><div class="grid grid-cols-2 gap-1.5">${[['accueil', '🏠 Accueil (Rubriques)'], ['territoire', '🗺 Carte directe']].map(([k, l]) => bt(cs === k, `saveHunterPrefs({defaultStartTab:'${k}'})`, l)).join('')}</div></div>`; })()}
@@ -12524,7 +12525,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v321 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v322 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15372,7 +15373,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v321 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v322 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -18052,6 +18053,10 @@ V2.swTab = step => { const nav = document.getElementById('nav'); if (!nav) retur
 })();
 // ===== v317 : animations douces — compteur qui monte =====
 V2.compte = root => { try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; (root || document).querySelectorAll('[data-cnt]').forEach(el => { const fin = Number(el.getAttribute('data-cnt')) || 0; if (fin < 2) return; const t0 = performance.now(), dur = Math.min(1100, 450 + fin * 40); const f = t => { const k = Math.min(1, (t - t0) / dur), v = Math.round(fin * (1 - Math.pow(1 - k, 3))); el.textContent = v; if (k < 1) requestAnimationFrame(f); }; el.textContent = '0'; requestAnimationFrame(f); }); } catch (e) {} };
+// ===== v321 : afficher ou non les prélèvements sur la carte (réglage de ce téléphone) =====
+V2.prelevCarteOn = () => { try { return localStorage.getItem('acca_carte_prelev_v1') !== '0'; } catch (e) { return true; } };
+V2.prelevCarteSet = v => { try { localStorage.setItem('acca_carte_prelev_v1', v ? '1' : '0'); } catch (e) {} try { syncMapLayers(); } catch (e) {} V2.toast(v ? '✓ Prélèvements affichés sur la carte' : 'Prélèvements masqués sur la carte'); };
+V2.prelevCarteHtml = () => `<label class="flex items-center justify-between gap-3 cursor-pointer !normal-case !tracking-normal !m-0" style="background:#FFF7E8;border:2px solid #D9A441;border-radius:14px;padding:10px 12px"><span><b style="font-size:14px;color:#13251e">🦌 Prélèvements sur la carte</b><br><span style="font-size:12px;color:#4B5B54;font-weight:600">Affiche les animaux tués à côté des chasseurs pendant la battue. Décoche si la carte est trop chargée.</span></span><input type="checkbox" ${V2.prelevCarteOn() ? 'checked' : ''} onchange="V2.prelevCarteSet(this.checked)" style="width:26px;height:26px;flex:none"></label>`;
 setTimeout(V2.apLoad, 300); setInterval(() => { try { const me = getCurrentHunter(), k = me ? V2.apKeyOf(me.id) : ''; if (k !== V2.ap.key) { V2.apClose(); V2.apLoad(); } } catch (e) {} }, 2000);
 // ===== v268 : paysage d'accueil (dessin original), il suit l'heure du jour =====
 V2.sun = () => { // lever et coucher approximatifs pour la commune, en heures locales
