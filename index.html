@@ -16621,6 +16621,8 @@ V2.push = async o => {
 V2.pushCarnet = obj => {
   try {
     const c = V2.pushCfg(); if (!V2.pushReady() || c.carnet === false) return;
+    // v327 : le chef choisit à chaque publication s'il prévient les chasseurs
+    if (!confirm('Carnet enregistré et publié ✓\n\nEnvoyer une notification aux chasseurs ?\n\nOK = prévenir les chasseurs\nAnnuler = publier sans notification (petite correction)')) { V2.toast('Publié sans notification'); return; }
     const z = (s.zones || []).find(x => String(x.id) === String(obj.zoneId));
     const as = obj.as || {}; const nb = Object.values(as).filter(Boolean).length;
     const posteDe = hid => { const pid = Object.keys(as).find(k => String(as[k]) === String(hid)); const p = pid && (s.postes || []).find(x => String(x.id) === String(pid)); return p ? String(p.numero || p.nom || '').trim() : ''; };
