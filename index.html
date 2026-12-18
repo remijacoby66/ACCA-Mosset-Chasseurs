@@ -687,6 +687,21 @@
     
 
 @keyframes cdoLive{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* v303 : marqueurs illustrés */
+.pmx{transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;width:max-content;pointer-events:auto}
+.pmx-lbl{padding:3px 9px;border-radius:99px;color:#fff;border:2px solid #fff;font:800 11.5px 'Plus Jakarta Sans',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);white-space:nowrap;position:relative;z-index:1}
+.pmx-img{width:var(--pmx-w,70px)!important;max-width:var(--pmx-w,70px)!important;transition:width .15s;height:auto!important;margin-top:-3px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));-webkit-user-drag:none;user-select:none}
+.pmx-s .pmx-img{width:var(--pmx-ws,40px)!important;max-width:var(--pmx-ws,40px)!important}.pmx-s .pmx-lbl{font-size:10.5px;padding:2px 7px}
+.pmx-stake{width:4px;height:14px;background:linear-gradient(#fff,#e7dcc4);border-radius:0 0 2px 2px;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+.pmx-sub{margin-top:-2px;background:rgba(15,46,36,.92);color:#f3ead8;font:700 10px 'Plus Jakarta Sans',sans-serif;padding:2px 7px;border-radius:7px;white-space:nowrap;position:relative;z-index:1}
+
+.pkx{transform:translate(18%,-88%);display:flex;flex-direction:column;align-items:flex-start;width:max-content;pointer-events:none}
+.pkx-row{display:flex;align-items:flex-end;position:relative}
+.pkx-img{width:calc(var(--pmx-w,70px) * .8)!important;max-width:none!important;height:auto!important;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));position:relative}
+.pkx-s .pkx-img{width:calc(var(--pmx-ws,40px) * .8)!important}
+.pkx-n{position:absolute;right:-6px;top:-4px;z-index:9;background:#b91c1c;color:#fff;border:2px solid #fff;border-radius:99px;font:800 11px 'Plus Jakarta Sans',sans-serif;padding:1px 6px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.pkx-sub{margin-top:-4px;margin-left:6px;background:rgba(127,29,29,.92);color:#fff;font:700 10px 'Plus Jakarta Sans',sans-serif;padding:2px 7px;border-radius:7px;white-space:nowrap;position:relative;z-index:9}
 </style>
 <style>
 #v-chef{background:linear-gradient(180deg,#eef2e8,#f8f5ee)}
@@ -1126,12 +1141,13 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
                             <button type="button" onclick="toggleMapToolsBar(false)" class="px-2 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">✕</button>
                         </div>
                     </div>
-                    <div class="grid grid-cols-5 gap-1.5">
+                    <div class="grid grid-cols-3 gap-1.5">
                         <button type="button" onclick="activateMapTool('post')" class="mt-btn bg-emerald-600"><span>📍</span>Poste</button>
                         <button type="button" onclick="activateMapTool('tracker')" class="mt-btn bg-blue-600"><span>🐕</span>Traqueur</button>
                         <button type="button" id="btn-map-tool-move-tracker" onclick="activateMapTool('move-tracker')" class="mt-btn bg-sky-600"><span>✋</span>Déplacer</button>
                         <button type="button" onclick="activateMapTool('zone')" class="mt-btn bg-amber-600"><span>⬠</span>Nouv. zone</button>
                         <button type="button" onclick="editCurrentZoneOnMap()" class="mt-btn bg-fuchsia-700"><span>✏</span>Modifier zone</button>
+                        <button type="button" onclick="activateMapTool('local')" class="mt-btn" style="background:#7c4a1e"><span>🏠</span>Local</button>
                     </div>
                     <details class="text-xs">
                         <summary class="cursor-pointer font-extrabold text-emerald-200 py-0.5">⚙ Affichage (fond de carte, zones)</summary>
@@ -1241,7 +1257,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.302';
+        const APP_BUILD_VERSION = '2026.12.18.303';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -1515,6 +1531,36 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
                     ${l.map(x => { const P = gSrcPal(x.id); return `<div class="flex items-center gap-1.5"><span style="width:10px;height:10px;border-radius:99px;background:${P.fg};flex:none"></span><input class="in !py-1 !px-2 text-xs font-bold flex-1" maxlength="24" value="${E(x.nom)}" onchange="gSrcRename('${E(x.id)}',this.value)" aria-label="Nom du statut"><button type="button" onclick="gSrcDel('${E(x.id)}')" class="btn btn-danger text-[11px] py-1 px-2" title="Supprimer ce statut">✕</button></div>`; }).join('')}
                     ${l.length < 6 ? `<div class="flex gap-1.5 pt-1"><input id="c-src-new" class="in !py-1 !px-2 text-xs flex-1" maxlength="24" placeholder="Nouveau statut (ex. Domaine privé)"><button type="button" onclick="gSrcAdd()" class="btn text-xs py-1 px-3">＋ Ajouter</button></div>` : ''}
                 </div></details>`;
+        }
+        // v303 : icônes illustrées sur la carte (poste, poste avec chasseur, traqueur, local de chasse)
+        const MAP_IMG = { mirador: 'images/carte/mirador.webp', poste: 'images/carte/mirador-occupe.webp', traqueur: 'images/carte/traqueur.webp', local: 'images/carte/local.webp' };
+        function pmxHtml(o) { return `<div class="pmx${o.small ? ' pmx-s' : ''}" style="${o.style || ''}"${o.title ? ` title="${o.title}"` : ''}><span class="pmx-lbl" style="background:${o.col || '#153b2e'}">${o.label}</span>${o.img ? `<img src="${o.img}" alt="" class="pmx-img" draggable="false">` : '<span class="pmx-stake"></span>'}${o.sub ? `<span class="pmx-sub">${o.sub}</span>` : ''}</div>`; }
+        function localMarkerHtml(small) { const a = s.localChasse && s.localChasse.adresse ? String(s.localChasse.adresse) : ''; return pmxHtml({ label: small ? '🏠' : '🏠 Local de chasse', img: MAP_IMG.local, col: '#7c4a1e', small, sub: small ? '' : E(a.slice(0, 40)) }); }
+        function hasLocal() { const l = s.localChasse; return Boolean(l && Number.isFinite(Number(l.lat)) && Number.isFinite(Number(l.lng))); }
+        function pmxZoomSize() { try { const zz = map.getZoom ? map.getZoom() : 15, w = Math.round(Math.max(26, Math.min(86, 70 * Math.pow(1.32, zz - 15.5)))), ct = map.getContainer(); ct.style.setProperty('--pmx-w', w + 'px'); ct.style.setProperty('--pmx-ws', Math.max(24, Math.round(w * 0.8)) + 'px'); } catch (e) {} }
+        // v303 : prélèvements de la battue affichés sur la carte, au poste (ou chez le traqueur) où ils ont été faits
+        function killImg(sp) { const x = stripAccents(sp || ''); if (/sanglier|laie|marcassin|verrat/.test(x)) return 'sanglier'; if (/brocard|chevrette|chevrillard|chevreuil/.test(x)) return 'chevreuil'; if (/daguet|daim/.test(x)) return 'daguet'; if (/biche|faon/.test(x)) return 'biche'; if (/cerf/.test(x)) return 'cerf'; if (/mouflon/.test(x)) return 'mouflon'; if (/isard|chamois/.test(x)) return 'isard'; return 'sanglier'; }
+        function drawKillMarkers(layer, small) {
+            try {
+                const sd = getSessionData(D, SESS), list = (s.kills || []).filter(k => k && k.date === D && String(k.session || '1') === String(SESS));
+                const spots = new Map();
+                list.forEach(k => {
+                    let lat = null, lng = null, key = '';
+                    const p = k.posteId ? (s.postes || []).find(x => String(x.id) === String(k.posteId)) : null;
+                    if (p && Number.isFinite(Number(p.lat))) { lat = Number(p.lat); lng = Number(p.lng); key = 'p' + p.id; }
+                    else { const tr = (sd.trackers || []).find(x => x && String(x.hunterId) === String(k.hunterId || '') && Number.isFinite(Number(x.lat))); if (tr) { lat = Number(tr.lat); lng = Number(tr.lng); key = 't' + (tr.id || tr.hunterId); } }
+                    if (lat === null) return;
+                    if (!spots.has(key)) spots.set(key, { lat, lng, l: [] }); spots.get(key).l.push(k);
+                });
+                spots.forEach(sp => {
+                    const cnt = {}; sp.l.forEach(k => { const i = killImg(k.sp); cnt[i] = (cnt[i] || 0) + 1; });
+                    const kinds = Object.entries(cnt).sort((a, b) => b[1] - a[1]), n = sp.l.length;
+                    const imgs = `<img src="images/carte/prelev/${kinds[0][0]}.webp" alt="" class="pkx-img" draggable="false">`;
+                    const txt = sp.l.map(k => k.sp).reduce((m, x) => { m[x] = (m[x] || 0) + 1; return m; }, {});
+                    const det = Object.entries(txt).map(([x, c]) => x + (c > 1 ? ' ×' + c : '')).join(' · ');
+                    L.marker([sp.lat, sp.lng], { interactive: false, zIndexOffset: 600, icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="pkx${small ? ' pkx-s' : ''}"><div class="pkx-row">${imgs}${n > 1 ? `<b class="pkx-n">×${n}</b>` : ''}</div>${small ? '' : `<span class="pkx-sub">${E(det)}</span>`}</div>` }) }).addTo(layer);
+                });
+            } catch (e) {}
         }
         function goToGibierSource(srcMode) {
             window._gibierSourceView = gSrcId(srcMode);
@@ -5021,7 +5067,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             'seasonLabel', 'season', 'seasonEnd', 'mossetPts',
             'deletedChiefAccounts', 'deletedPresetChiefs', 'deletedBattues',
             'deletedBattueSessions', 'deletedKillIds', 'deletedHunterIds',
-            'chiefPresetOverrides', 'gibierSources'
+            'chiefPresetOverrides', 'gibierSources', 'localChasse'
         ];
 
         const HUNTER_SAFE_FB_KEYS = ['hunterNotifications'];
@@ -7611,6 +7657,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             // les noms n'apparaissent qu'en zoomant : on redessine quand le niveau de zoom change
             let _zoomBucket = map.getZoom() >= 15;
             map.on('zoomend', () => {
+                pmxZoomSize();
                 const nowBucket = map.getZoom() >= 13.5;
                 if (nowBucket !== _zoomBucket) { _zoomBucket = nowBucket; try { syncMapLayers(); } catch (e) {} }
             });
@@ -7930,6 +7977,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
 
             ZL.clearLayers();
+            pmxZoomSize(); // v303 : les icônes suivent le zoom
+            drawKillMarkers(ZL, !(map.getZoom && map.getZoom() >= 13.5));
+            if (hasLocal()) { const lm = L.marker([Number(s.localChasse.lat), Number(s.localChasse.lng)], { interactive: false, zIndexOffset: 500, icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: localMarkerHtml(!(map.getZoom && map.getZoom() >= 13.5)) }) }).addTo(ZL); } // v303 : le local, toujours affiché
             TL.clearLayers();
             ML.clearLayers();
 
@@ -8065,7 +8115,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     icon: L.divIcon({
                         className: 'lf',
                         iconSize: [0, 0],
-                        html: `<div class="pm" style="cursor:${isSelectedTrackerToMove ? 'grab' : 'pointer'};${isSelectedTrackerToMove ? 'outline:3px solid #facc15;border-radius:999px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : ''}" title="${isSelectedTrackerToMove ? 'Glisser-déposer pour déplacer ce traqueur' : 'Cliquer : déplacer, prélèvement, modifier ou supprimer'}"><b style="background:${trackerCol}">🐕${showNames ? ' ' + trLabel : ''}${isSelectedTrackerToMove ? ' · 📍' : ''}</b>${showNames ? `<i>${rad} m</i>` : ''}</div>`
+                        html: pmxHtml({ col: trackerCol, small: !showNames, style: 'cursor:' + (isSelectedTrackerToMove ? 'grab' : 'pointer') + ';' + (isSelectedTrackerToMove ? 'outline:3px solid #facc15;border-radius:14px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : ''), title: isSelectedTrackerToMove ? 'Glisser-déposer pour déplacer ce traqueur' : 'Cliquer : déplacer, prélèvement, modifier ou supprimer', label: (showNames ? trLabel : 'Traqueur') + (isSelectedTrackerToMove ? ' · 📍' : ''), img: MAP_IMG.traqueur, sub: showNames ? rad + ' m' : '' })
+
                     })
                 }).addTo(TL);
                 if (chiefNow) {
@@ -8148,7 +8199,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     icon: L.divIcon({
                         className: 'lf',
                         iconSize: [0, 0],
-                        html: `<div class="pm" style="${isSelectedToMove ? 'outline:3px solid #facc15;border-radius:999px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : ''}"><b style="background:${bg}">${E(showNames ? p.numero : (String(p.numero).replace(/^\s*poste\s*(n\s*[°o]?\s*)?/i, '').trim() || p.numero))}${isMe ? ' · MOI' : ''}${isSelectedToMove ? ' · DÉPLACER' : ''}</b>${(h && showNames) ? `<i>🎯 ${E(hn(h))}</i>` : ''}</div>`
+                        html: pmxHtml({ col: bg, small: !showNames, style: isSelectedToMove ? 'outline:3px solid #facc15;border-radius:14px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : '', label: E(showNames ? p.numero : (String(p.numero).replace(/^\s*poste\s*(n\s*[°o]?\s*)?/i, '').trim() || p.numero)) + (isMe ? ' · MOI' : '') + (isSelectedToMove ? ' · DÉPLACER' : ''), img: h ? MAP_IMG.poste : MAP_IMG.mirador, sub: (h && showNames) ? E(hn(h)) : '' })
+
                     })
                 });
                 if (canDragPosts) {
@@ -8813,6 +8865,31 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     renderAll();
                     if (panel) panel.innerHTML = `✓ <b>${E(numero)}</b> ajouté sur la carte.`;
                 };
+                map.on('click', mapToolListener);
+            } else if (kind === 'local') { // v303 : le chef place le local de chasse (adresse ou point sur la carte)
+                const setLocal = (lat, lng, adresse) => {
+                    s.localChasse = { lat: +Number(lat).toFixed(6), lng: +Number(lng).toFixed(6), adresse: String(adresse || '').slice(0, 120), at: Date.now() };
+                    saveState({ immediate: true }); syncMapLayers();
+                    if (panel) panel.innerHTML = '✓ Local de chasse placé' + (adresse ? ' : <b>' + E(adresse) + '</b>' : '') + '. Visible par tous les chasseurs.';
+                };
+                window._localSearch = async () => {
+                    const q = ($('mt-local-adr')?.value || '').trim(); if (!q) return;
+                    const out = $('mt-local-res'); if (out) out.textContent = '⏳ Recherche…';
+                    try {
+                        const j = await (await fetch('https://api-adresse.data.gouv.fr/search/?limit=1&q=' + encodeURIComponent(q))).json();
+                        const f = j && j.features && j.features[0];
+                        if (!f) { if (out) out.textContent = 'Adresse introuvable : touchez plutôt la carte.'; return; }
+                        const [lng, lat] = f.geometry.coordinates; setLocal(lat, lng, f.properties.label); map.setView([lat, lng], 16);
+                    } catch (e) { if (out) out.textContent = 'Pas de réseau : touchez plutôt la carte.'; }
+                };
+                window._localRemove = () => { if (!confirm('Retirer le local de chasse de la carte ?')) return; s.localChasse = null; saveState({ immediate: true }); syncMapLayers(); if (panel) panel.innerHTML = 'Local retiré.'; };
+                if (panel) panel.innerHTML = `<div class="space-y-1.5">
+                    <div class="font-bold text-white">🏠 Local de chasse : tapez l’adresse, ou touchez la carte à l’endroit exact.</div>
+                    <div class="flex gap-1.5"><input id="mt-local-adr" class="in !py-1.5 !px-2 !text-xs text-slate-900 flex-1" placeholder="Adresse (ex. 2 rue de l’Église, Mosset)" value="${E((s.localChasse && s.localChasse.adresse) || '')}"><button type="button" onclick="window._localSearch()" class="px-2.5 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">Chercher</button></div>
+                    <div id="mt-local-res" class="text-[11px] text-emerald-100"></div>
+                    ${hasLocal() ? '<button type="button" onclick="window._localRemove()" class="px-2 py-1 rounded-lg bg-red-600 text-white text-[11px] font-extrabold">Retirer le local</button>' : ''}
+                </div>`;
+                mapToolListener = ev => setLocal(ev.latlng.lat, ev.latlng.lng, ($('mt-local-adr')?.value || '').trim());
                 map.on('click', mapToolListener);
             } else if (kind === 'tracker') {
                 const allPresent = (s.hunters || []).filter(h => h && h.id && isHunterPresentForDate(h, D, SESS));
@@ -12351,7 +12428,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v302 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v303 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -13159,6 +13236,8 @@ return {
                 hunterPreviewLayer = L.layerGroup().addTo(hunterPreviewMap);
             }
             hunterPreviewLayer.clearLayers();
+            if (hasLocal()) L.marker([Number(s.localChasse.lat), Number(s.localChasse.lng)], { interactive: false, icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: localMarkerHtml(true) }) }).addTo(hunterPreviewLayer);
+            drawKillMarkers(hunterPreviewLayer, true);
             const bounds = [];
 
             const targetZone = zObj || ((s.zones || []).find(z => stripAccents(z.nom) === stripAccents((sd && sd.secteur) || '')) || null);
@@ -13207,7 +13286,7 @@ return {
                         icon: L.divIcon({
                             className: 'lf',
                             iconSize: [0, 0],
-                            html: `<div class="pm"><b style="background:${col}">${E(pNum)}${isMine ? ' · MOI' : ''}</b>${occH ? `<i>🎯 ${E(hn(occH))}</i>` : ''}</div>`
+                            html: pmxHtml({ col, small: true, label: E(pNum) + (isMine ? ' · MOI' : ''), img: occH ? MAP_IMG.poste : MAP_IMG.mirador, sub: occH ? E(hn(occH)) : '' })
                         })
                     }).addTo(hunterPreviewLayer);
                     bounds.push([Number(p.lat), Number(p.lng)]);
@@ -13220,7 +13299,7 @@ return {
                     L.circle([tr.lat, tr.lng], { radius: rad, color: _pt, weight: 2, dashArray: '5 4', fillColor: _pt, fillOpacity: 0.14, interactive: false }).addTo(hunterPreviewLayer);
                     L.marker([tr.lat, tr.lng], {
                         interactive: false,
-                        icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="pm"><b style="background:${_pt}">🐕 ${E(hn(th) || 'Traqueur')}${tr.label ? ' · ' + E(tr.label) : ''}</b></div>` })
+                        icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: pmxHtml({ col: _pt, small: true, label: E(hn(th) || 'Traqueur') + (tr.label ? ' · ' + E(tr.label) : ''), img: MAP_IMG.traqueur }) })
                     }).addTo(hunterPreviewLayer);
                 });
             } else {
@@ -15195,7 +15274,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v302 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v303 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
