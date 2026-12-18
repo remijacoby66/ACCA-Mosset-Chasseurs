@@ -707,7 +707,7 @@
 
 .pmx img,.pkx img,.leaflet-marker-icon img,.maplibregl-marker img{-webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important;pointer-events:none!important;-webkit-user-drag:none!important}
 .pmx,.pkx{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.vent-lbl{background:none!important;border:0!important;overflow:visible!important}.e3min .pmx-lbl,.e3min .pmx-sub{display:none!important}.e3off{visibility:hidden!important;pointer-events:none!important}</style>
+body.big-ui button,body.big-ui .btn{min-height:50px}body.big-ui .btn{font-size:15px!important}body.big-ui .leaflet-container button,body.big-ui .maplibregl-ctrl button,body.big-ui #cdo-pad button{min-height:0}body.big-ui input.in,body.big-ui select.in,body.big-ui textarea.in,body.big-ui select,body.big-ui input[type=text],body.big-ui input[type=date],body.big-ui input[type=time]{font-size:17px!important;min-height:52px}body.big-ui input[type=checkbox],body.big-ui input[type=radio]{width:24px!important;height:24px!important}body.big-ui .text-xs{font-size:14px!important;line-height:1.35!important}body.big-ui .text-\[11px\],body.big-ui .text-\[10px\],body.big-ui .text-\[10\.5px\],body.big-ui .text-\[11\.5px\]{font-size:13.5px!important}body.big-ui .text-sm{font-size:16px!important}body.big-ui #nav button{font-size:12.5px!important}body.big-ui #nav button *{font-size:inherit}body.big-ui #nav svg{width:27px!important;height:27px!important}.vent-lbl{background:none!important;border:0!important;overflow:visible!important}.e3min .pmx-lbl,.e3min .pmx-sub{display:none!important}.e3off{visibility:hidden!important;pointer-events:none!important}</style>
 <style>
 #v-chef{background:linear-gradient(180deg,#eef2e8,#f8f5ee)}
 #v-chef .sheet{border-radius:18px;border:1px solid #d5ddcb;box-shadow:0 4px 14px rgba(21,59,46,.10);background:#fff}
@@ -1262,7 +1262,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.315';
+        const APP_BUILD_VERSION = '2026.12.18.316';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -3601,6 +3601,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             const fontSize = ['small', 'normal', 'large'].includes(effFont) ? effFont : 'normal';
             body.style.zoom = fontSize === 'large' ? '1.07' : (fontSize === 'small' ? '0.93' : '1');
             body.classList.toggle('ui-compact', effCompact);
+            let gros = false; try { gros = localStorage.getItem('acca_gros_boutons_v1') === '1'; } catch (e) {} body.classList.toggle('big-ui', gros); // v316 : mode gros boutons (réglage de ce téléphone)
             body.classList.remove('theme-forest', 'theme-slate', 'theme-autumn', 'theme-dark');
             body.classList.add('theme-' + theme);
             if (typeof V2 !== 'undefined' && V2.paint) setTimeout(V2.paint, 0);
@@ -12099,7 +12100,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                             ${[['forest','🌲 Carnet d’Or'],['autumn','🍂 Automne'],['slate','⛰ Ardoise'],['dark','🌙 Nuit']].map(([k,lbl]) => `<button type="button" data-theme-btn="${k}" onclick="setAppThemeFast('${k}')" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border-2 cursor-pointer ${(s.uiTheme||'forest')===k?'bg-[#153b2e] text-white border-[#153b2e]':'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]'}">${lbl}</button>`).join('')}
                                         </div>
                                     ${(() => { const cf = hunterPrefs.fontSize || s.uiFontSize || 'normal', cc = hunterPrefs.compactCards !== null ? Boolean(hunterPrefs.compactCards) : Boolean(s.uiCompactCards), cm = hunterPrefs.mapLayer || s.defaultMapLayer || 'hyb', cs = hunterPrefs.defaultStartTab || 'accueil', bt = (on, js, lbl) => `<button type="button" onclick="${js}" class="py-2 px-2 rounded-xl text-xs font-extrabold border cursor-pointer ${on ? 'bg-[#153b2e] text-white border-[#153b2e]' : 'bg-[#f9f6ef] text-[#13251e] border-[#d9d1c1]'}">${lbl}</button>`;
-                                        return `<div><label class="!mt-0"><strong>Taille du texte</strong></label><div class="grid grid-cols-3 gap-1.5">${[['small', 'Compacte'], ['normal', 'Normale'], ['large', 'Grande (+7%)']].map(([k, l]) => bt(cf === k, `saveHunterPrefs({fontSize:'${k}'})`, l)).join('')}</div></div>
+                                        return `<div><label class="!mt-0"><strong>Taille du texte</strong></label><div class="grid grid-cols-3 gap-1.5">${[['small', 'Compacte'], ['normal', 'Normale'], ['large', 'Grande (+7%)']].map(([k, l]) => bt(cf === k, `saveHunterPrefs({fontSize:'${k}'})`, l)).join('')}</div></div>${typeof V2 !== 'undefined' && V2.grosHtml ? V2.grosHtml() : ''}
                                         <label class="flex items-center justify-between gap-2 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e] !m-0"><span>Cartes compactes (afficher plus d’infos à l’écran)</span><input type="checkbox" ${cc ? 'checked' : ''} onchange="saveHunterPrefs({compactCards:this.checked})" class="w-4 h-4 rounded"></label>
                                         <div><label class="!mt-0"><strong>Fond de carte par défaut</strong></label><div class="grid grid-cols-3 gap-1.5">${[['hyb', '🛰 Hybride'], ['sat', '🌍 Satellite'], ['topo', '🗻 Topo IGN/OSM']].map(([k, l]) => bt(cm === k, `saveHunterPrefs({mapLayer:'${k}'});setBaseLayer('${k}')`, l)).join('')}</div></div>
                                         <div><label class="!mt-0"><strong>Écran affiché au démarrage</strong></label><div class="grid grid-cols-2 gap-1.5">${[['accueil', '🏠 Accueil (Rubriques)'], ['territoire', '🗺 Carte directe']].map(([k, l]) => bt(cs === k, `saveHunterPrefs({defaultStartTab:'${k}'})`, l)).join('')}</div></div>`; })()}
@@ -12451,7 +12452,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v315 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v316 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15146,6 +15147,7 @@ return {
                                     return `<button type="button" onclick="saveHunterPrefs({fontSize:'${k}'})" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
                                 }).join('')}
                             </div>
+                            <div class="mt-2">${typeof V2 !== 'undefined' && V2.grosHtml ? V2.grosHtml() : ''}</div>
 
                             <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
                                 <span>Cartes compactes (afficher plus d’infos à l’écran)</span>
@@ -15291,7 +15293,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v315 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v316 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -17943,6 +17945,10 @@ V2.ventOuvrir = async () => { if (typeof L === 'undefined') return alert('La car
 document.addEventListener('click', ev => { const v = ev.target.closest && ev.target.closest('[data-vent],[data-vent-dir]'); if (!v || !document.getElementById('v2-vent')) return; const V = V2.vent;
   if (v.hasAttribute('data-vent-dir')) { V.dir = Number(v.getAttribute('data-vent-dir')); if (V.kmh == null) V.kmh = 10; V.src = 'Direction choisie à la main.'; const c = document.getElementById('vent-corr'); if (c) c.innerHTML = ''; return V2.ventDraw(); }
   const a = v.getAttribute('data-vent'); if (a === 'fermer') V2.ventFermer(); else if (a === 'maj') { V.dir = null; V2.ventMaj(); } else if (a === 'corriger') { const c = document.getElementById('vent-corr'); if (c) c.innerHTML = c.innerHTML ? '' : '<div style="font-size:12px;color:#4B5B54;margin-top:6px">D’où vient le vent ?</div>' + V2.ventChoix(); } });
+// ===== v316 : mode « gros boutons » =====
+V2.grosOn = () => { try { return localStorage.getItem('acca_gros_boutons_v1') === '1'; } catch (e) { return false; } };
+V2.grosSet = v => { try { localStorage.setItem('acca_gros_boutons_v1', v ? '1' : '0'); } catch (e) {} try { applyVisualPreferences(); } catch (e) {} V2.toast(v ? '✓ Gros boutons activés' : 'Gros boutons désactivés'); };
+V2.grosHtml = () => `<label class="flex items-center justify-between gap-3 cursor-pointer !normal-case !tracking-normal !m-0" style="background:#FFF7E8;border:2px solid #D9A441;border-radius:14px;padding:10px 12px"><span><b style="font-size:14px;color:#13251e">👆 Gros boutons</b><br><span style="font-size:12px;color:#4B5B54;font-weight:600">Boutons, cases et textes plus grands, plus faciles à toucher.</span></span><input type="checkbox" ${V2.grosOn() ? 'checked' : ''} onchange="V2.grosSet(this.checked)" style="width:26px;height:26px;flex:none"></label>`;
 setTimeout(V2.apLoad, 300); setInterval(() => { try { const me = getCurrentHunter(), k = me ? V2.apKeyOf(me.id) : ''; if (k !== V2.ap.key) { V2.apClose(); V2.apLoad(); } } catch (e) {} }, 2000);
 // ===== v268 : paysage d'accueil (dessin original), il suit l'heure du jour =====
 V2.sun = () => { // lever et coucher approximatifs pour la commune, en heures locales
