@@ -1269,6 +1269,19 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script>
+    // v324 : économie de batterie — les minuteries d'affichage se mettent en pause quand l'appli n'est pas à l'écran.
+    // Celles marquées _bg (synchro, alertes, partage de position) continuent.
+    (function () {
+        var orig = window.setInterval.bind(window);
+        window.cdoBg = function (fn) { if (typeof fn === 'function') fn._bg = true; return fn; };
+        window.setInterval = function (fn, ms) {
+            if (typeof fn !== 'function' || fn._bg) return orig.apply(window, arguments);
+            var rest = Array.prototype.slice.call(arguments, 2);
+            return orig(function () { if (document.hidden) return; return fn.apply(this, rest); }, ms);
+        };
+    })();
+    </script>
+    <script>
         const firebaseConfig = {
             apiKey: "AIzaSyBEI7Iy5cLlb3A7j4TalMH9QkDMf89JbPM",
             authDomain: "acca-mosset.firebaseapp.com",
@@ -1302,7 +1315,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.323';
+        const APP_BUILD_VERSION = '2026.12.18.324';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -2445,16 +2458,6 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
                 return `"${str.replace(/"/g, '""')}"`;
             }
             return str;
-        }
-
-        function getPostDisplayTitle(p) {
-            if (!p) return 'Poste';
-            const num = String(p.numero || '').trim();
-            const nom = String(p.nom || '').trim();
-            if (num && nom && stripAccents(nom) !== stripAccents(num)) {
-                return `${num} – ${nom}`;
-            }
-            return num || nom || 'Poste';
         }
 
         function getPostDisplayTitle(p) {
@@ -9676,67 +9679,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             function setCarnetSection(sec) {
                 syncCarnetDraftInputsToSession();
                 carnetSection = ['zone', 'terrain', 'horaires', 'emargement'].includes(sec) ? sec : 'zone';
-                render();
-            }
-
-            function startNewFreshBattueSession() {
-                const targetLabel = `${fd(D)} (${sessLabel(SESS)})`;
-                if (!confirm(`Réinitialiser uniquement la feuille vierge du ${targetLabel} pour démarrer une nouvelle battue ?\n(Les zones, postes et chasseurs de l’ACCA sont conservés.)`)) {
-                    return;
-                }
-                window._manualSessionOverride = true;
-                if (!s.battues || typeof s.battues !== 'object') s.battues = {};
-                if (!s.battues[D]) s.battues[D] = { activeSession: SESS, sessions: {} };
-                if (!s.battues[D].sessions) s.battues[D].sessions = {};
-                const nowReset = Date.now();
-                s.battues[D].activeSession = SESS;
-                s.battues[D]._activeSessionUpdatedAt = nowReset;
-                s.battues[D].sessions[SESS] = {
-                    zoneId: '',
-                    secteur: '',
-                    chefBattue: loggedHunterName || '',
-                    secretaireBattue: '',
-                    heureDebutTraque: '',
-                    heureFinTraque: '',
-                    heureCloture: '',
-                    signalPose: false,
-                    signalRetire: false,
-                    signalNotes: '',
-                    consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste',
-                    as: {},
-                    trackers: [],
-                    incidents: [],
-                    consignesAck: {},
-                    consignesSent: {},
-                    _zoneUpdatedAt: nowReset,
-                    _asUpdatedAt: nowReset,
-                    _trackersUpdatedAt: nowReset,
-                    _ackUpdatedAt: nowReset,
-                    _carnetSavedAt: nowReset
-                };
-                selectedZoneFilter = '';
-                carnetSection = 'zone';
-                bannerMsg = `Nouvelle feuille vierge prête pour le ${targetLabel}.`;
-                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
-                if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['battues']);
-                saveState({ immediate: true });
-                syncMapLayers();
-                renderAll();
-                render();
-            }
-
-            function setCarnetTimeNow(fieldId, fieldName) {
-                const hhmm = new Date().toTimeString().slice(0, 5);
-                const el = $(fieldId);
-                if (el) el.value = hhmm;
-                draftCarnetField(fieldName, hhmm, true);
-                render();
-            }
-
-            function setCarnetSection(sec) {
-                syncCarnetDraftInputsToSession();
-                carnetSection = ['zone', 'terrain', 'horaires', 'emargement'].includes(sec) ? sec : 'zone';
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 render();
             }
@@ -12526,7 +12468,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v323 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v324 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15374,7 +15316,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v323 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v324 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15667,7 +15609,7 @@ SY_DB.then(d => new Promise(res => { if (!d) return res(); const q = d.transacti
     syncNow();
   });
 });
-setInterval(() => { if (syReady) syncNow(); }, 15000);
+setInterval(cdoBg(() => { if (syReady) syncNow(); }), 15000);
 
 // Les rubriques restent ouvertes ou fermées comme tu les as laissées, même après un réaffichage
 (() => {
@@ -16035,7 +15977,7 @@ V2.liveChiefDraw = fit => {
   const b = document.getElementById('btn-live-chief'); if (b) b.innerHTML = '👥 En direct (' + Object.keys(seen).length + ')';
 };
 function L_icon(html) { return window.L.divIcon({ html, className: '', iconSize: [30, 30], iconAnchor: [15, 15] }); }
-setInterval(() => { try { if (V2.liveOn() && V2._lw == null) V2.liveStart(); } catch (e) {} }, 15000);
+setInterval(cdoBg(() => { try { if (V2.liveOn() && V2._lw == null) V2.liveStart(); } catch (e) {} }), 15000);
 setTimeout(() => { try { V2.liveStart(); } catch (e) {} }, 4000);
 // ===== v249 : vue 3D (relief + photo IGN + zones/postes) =====
 V2.DEM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
@@ -16431,7 +16373,7 @@ V2.watchAlerts = () => {
     V2.showAlert(al);
   } catch (e) {}
 };
-setInterval(V2.watchAlerts, 3000);
+setInterval(cdoBg(() => V2.watchAlerts()), 3000);
 V2.sendAlert = async function (level) {
   const T = { stop: ['STOP TIR', 'Arrêtez tout tir immédiatement. Armes déchargées.'], traque: ['TRAQUE EN COURS', 'La traque commence. Restez à votre poste, tirs fichants uniquement.'], fin: ['FIN DE TRAQUE', 'La traque est terminée. Déchargez vos armes avant de quitter le poste.'] };
   let title, msg;
@@ -16809,7 +16751,7 @@ V2.pushScanKills = async () => {
     if (add || first) localStorage.setItem(V2.killSeenKey, JSON.stringify([...seen].slice(-600)));
   } catch (e) {}
 };
-setInterval(V2.pushScanKills, 4000);
+setInterval(cdoBg(() => V2.pushScanKills()), 4000);
 // l'abonné met à jour son identité (changement de compte) et le service worker est enregistré au démarrage
 V2.pushBoot = async () => { try { if (V2.pushSupported() && Notification.permission === 'granted') { const reg = await V2.pushReg(); const sub = await reg.pushManager.getSubscription(); if (sub) { const me = (typeof getCurrentHunter === 'function') ? getCurrentHunter() : null; const sig = String(sub.endpoint || '').slice(-40) + '|' + (me ? me.id : '') + '|' + (isChiefAuthenticated() ? 'c' : 'h'); let old = {}; try { old = JSON.parse(localStorage.getItem('acca_push_saved_v1') || '{}'); } catch (e) {} if (old.sig !== sig || Date.now() - (old.t || 0) > 7 * 864e5) { await V2.pushSave(sub); try { localStorage.setItem('acca_push_saved_v1', JSON.stringify({ sig, t: Date.now() })); } catch (e) {} } } } } catch (e) {} };
 setTimeout(V2.pushBoot, 5000);
@@ -17043,7 +16985,6 @@ V2.apGroupes = (bt, pr) => { const m = {}; bt.forEach(k => { const f = V2.apFam(
     return { g, rows, b: rows.reduce((n, x) => n + x[1], 0), p: rows.reduce((n, x) => n + x[2], 0) }; }).filter(x => x.rows.length); };
 V2.ap = { key: '', list: [], bag: [], bd: null, ready: false, err: false, view: 'bilan', draft: null };
 V2.apDb = () => V2._apDb || (V2._apDb = new Promise((ok, no) => { const r = indexedDB.open('carnet_approche', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
-V2.apKeyOf = hid => ROOT_NAME + '|' + String(hid);
 V2.apRead = async key => { const d = await V2.apDb(); return new Promise((ok, no) => { const q = d.transaction('c').objectStore('c').get(key); q.onsuccess = () => ok(Array.isArray(q.result) ? q.result : []); q.onerror = () => no(q.error); }); };
 V2.apWrite = async (key, list) => { const d = await V2.apDb(); return new Promise((ok, no) => { const x = d.transaction('c', 'readwrite'); x.objectStore('c').put(list, key); x.oncomplete = () => ok(true); x.onerror = x.onabort = () => no(x.error); }); };
 V2.apLoad = async () => { // recharge quand un autre chasseur se connecte sur ce téléphone
@@ -17056,7 +16997,6 @@ V2.apLoad = async () => { // recharge quand un autre chasseur se connecte sur ce
 V2.apSeason = iso => { const [y, m] = String(iso).split('-').map(Number); return m >= 6 ? y : y - 1; }; // l'approche commence en juin
 V2.apToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 V2.apDebut = () => V2.apSeason(V2.apToday()) + '-06-01'; // une saison à la fois : les précédentes ne sont plus affichées
-V2.apCur = () => V2.ap.list.filter(x => V2.apSeason(x.date) === V2.apSeason(V2.apToday()));
 // bagues personnelles : sans lien avec les bagues ACCA / ONF de la battue
 V2.apBagCur = () => V2.ap.bag.filter(b => b.saison === V2.apSeason(V2.apToday()));
 V2.apPrises = () => V2.apCur().flatMap(x => x.prises);
@@ -18058,6 +17998,8 @@ V2.compte = root => { try { if (matchMedia('(prefers-reduced-motion: reduce)').m
 V2.prelevCarteOn = () => { try { return localStorage.getItem('acca_carte_prelev_v1') !== '0'; } catch (e) { return true; } };
 V2.prelevCarteSet = v => { try { localStorage.setItem('acca_carte_prelev_v1', v ? '1' : '0'); } catch (e) {} try { syncMapLayers(); } catch (e) {} V2.toast(v ? '✓ Prélèvements affichés sur la carte' : 'Prélèvements masqués sur la carte'); };
 V2.prelevCarteHtml = () => `<label class="flex items-center justify-between gap-3 cursor-pointer !normal-case !tracking-normal !m-0" style="background:#FFF7E8;border:2px solid #D9A441;border-radius:14px;padding:10px 12px"><span><b style="font-size:14px;color:#13251e">🦌 Prélèvements sur la carte</b><br><span style="font-size:12px;color:#4B5B54;font-weight:600">Affiche les animaux tués à côté des chasseurs pendant la battue. Décoche si la carte est trop chargée.</span></span><input type="checkbox" ${V2.prelevCarteOn() ? 'checked' : ''} onchange="V2.prelevCarteSet(this.checked)" style="width:26px;height:26px;flex:none"></label>`;
+// v324 : au retour à l'écran, tout se remet à jour tout de suite
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; setTimeout(() => { try { if (typeof syReady !== 'undefined' && syReady) syncNow(); } catch (e) {} try { V2.syncPaint && V2.syncPaint(); V2.liveTick && V2.liveTick(); V2.teamChip && V2.teamChip(); V2.seenPaint && V2.seenPaint(); } catch (e) {} }, 300); });
 setTimeout(V2.apLoad, 300); setInterval(() => { try { const me = getCurrentHunter(), k = me ? V2.apKeyOf(me.id) : ''; if (k !== V2.ap.key) { V2.apClose(); V2.apLoad(); } } catch (e) {} }, 2000);
 // ===== v268 : paysage d'accueil (dessin original), il suit l'heure du jour =====
 V2.sun = () => { // lever et coucher approximatifs pour la commune, en heures locales
@@ -18144,7 +18086,7 @@ V2.adminGo = insee => { // ouvre une commune comme chef, sans y créer de compte
   try { localStorage.setItem(ACTIVE_COMMUNE_KEY, insee); } catch (e) {} location.reload();
 };
 V2.adminQuit = () => { try { const f = sessionStorage.getItem('acca_admin_from'); sessionStorage.removeItem(V2.adminKey); sessionStorage.removeItem('acca_admin_from'); if (f) localStorage.setItem(ACTIVE_COMMUNE_KEY, f); } catch (e) {} location.reload(); };
-V2.adminInsee = root => root === 'acca_mosset_chasseur_autonome_v1' ? '66119' : (String(root).match(/^acca_c(66\d{3})_v1$/) || [])[1] || '';
+// v324 : V2.adminInsee défini plus haut (gère aussi les équipes supplémentaires)
 V2.adminOpen = async () => {
   const head = '<div class="flex items-start justify-between gap-2"><h3 class="font-display font-extrabold text-lg text-[#13251e]">🛡️ Administration</h3><button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>';
   if (!V2.adminOn) { // appareil déjà utilisé par l'admin : on redemande le code, sans fermer la session personnelle
@@ -18243,7 +18185,7 @@ V2.onbCheck = () => {
     V2.onbShow(role);
   } catch (e) {}
 };
-setInterval(V2.onbCheck, 1500);
+setInterval(V2.onbCheck, 4000);
 setInterval(() => { V2.seenPing(); V2.seenPaint(); }, 10000);
 
 </script>
@@ -18255,7 +18197,7 @@ var COL={ok:['#15803D','#DCFCE7','#14532D','Données synchronisées'],wait:['#B4
 window.V2=window.V2||{};
 V2.syncCard=function(){setTimeout(V2.syncPaint,0);return '<div class="sheet !py-3" style="margin-top:10px"><div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">☁️ Synchronisation</div><div data-sync-pill style="display:flex;align-items:center;gap:8px;margin-top:6px;padding:10px 12px;border-radius:12px;font-weight:800;font-size:14px"></div><button type="button" onclick="V2.syncInfo()" class="btn btn-soft w-full py-2.5 text-xs" style="margin-top:8px">Vérifier que tout est passé</button></div>';};
 V2.syncPaint=function(){var x=st(),k=COL[x.c];document.querySelectorAll('[data-sync-pill]').forEach(function(e){e.style.background=k[1];e.style.color=k[2];e.innerHTML='<span style="width:12px;height:12px;border-radius:50%;flex:none;background:'+k[0]+'"></span>'+k[3];e.title=x.t;});};
-setInterval(V2.syncPaint,2000);
+setInterval(V2.syncPaint,3000);
 try{fbRef.root.child('.info/connected').on('value',function(x){window._fbConn=x.val()===true;});}catch(e){}
 V2.syncInfo=function(){var hm=function(ts){return ts?new Date(ts).toTimeString().slice(0,8):'jamais'};
 var msg='SYNCHRO\nVersion : '+APP_BUILD_VERSION+'\nServeur joignable : '+(window._fbConn===true?'oui':'non')+'\nPrêt : '+(syReady?'oui':'non')+'\nDernière réception : '+hm(window._syRecv)+'\nÉtat : '+(window._lastSyncStatus||'?')+(window._syBad?'\nDonnée trop longue ignorée : '+window._syBad:'')+'\nJour/séance affichés : '+D+' / '+SESS+'\n\nOK = forcer la synchro maintenant';
