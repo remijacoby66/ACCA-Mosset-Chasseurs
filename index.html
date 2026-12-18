@@ -1026,7 +1026,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
                     <input id="reg-email" type="email" required class="in" placeholder="exemple@mail.fr" autocomplete="email">
 
                     <label>Créer un mot de passe</label>
-                    <input id="reg-pass" type="password" required minlength="4" class="in" placeholder="Mot de passe (4 car. min.)" autocomplete="new-password">
+                    <input id="reg-pass" type="password" required minlength="4" inputmode="numeric" pattern="[0-9]*" maxlength="8" class="in" placeholder="Code PIN (4 à 8 chiffres)" autocomplete="new-password">
 
                     <label>Téléphone portable (pour SMS)</label>
                     <input id="reg-tel" type="tel" class="in" placeholder="06 12 34 56 78" autocomplete="tel">
@@ -1217,7 +1217,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.288';
+        const APP_BUILD_VERSION = '2026.12.18.289';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -1766,6 +1766,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
             if (!me) return alert('Connectez-vous pour modifier votre identifiant ou mot de passe.');
             const nextId = ($('regl-new-login')?.value || '').trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '.').replace(/^\.+|\.+$/g, '');
             const nextPinOrPass = ($('regl-new-pin')?.value || '').trim();
+            if (nextPinOrPass && !/^\d{4,8}$/.test(nextPinOrPass)) return alert('Le code PIN doit faire de 4 à 8 chiffres (chiffres uniquement).');
             if (!nextId && !nextPinOrPass) {
                 alert('Saisissez un nouvel identifiant et/ou un nouveau mot de passe / code PIN.');
                 return;
@@ -1874,6 +1875,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
             const rawIdent = ($('chief-add-id')?.value || '').trim();
             const identifiant = (rawIdent || `${stripAccents(prenom)}.${stripAccents(nom)}`.replace(/^\.+|\.+$/g, '')).toLowerCase().replace(/[^a-z0-9._-]+/g, '.').replace(/^\.+|\.+$/g, '');
             const secretVal = ($('chief-add-secret')?.value || '').trim();
+            if (secretVal && !/^\d{4,8}$/.test(secretVal)) return alert('Le code PIN doit faire de 4 à 8 chiffres (chiffres uniquement).');
             const telephone = ($('chief-add-tel')?.value || '').trim();
             const email = ($('chief-add-email')?.value || '').trim();
             const role = ($('chief-add-role')?.value || '').trim() || 'Chef de battue';
@@ -2041,6 +2043,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
             const nextNom = ($('chief-acc-nom')?.value || '').trim();
             const nextIdentifiant = ($('chief-acc-identifiant')?.value || '').trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '.').replace(/^\.+|\.+$/g, '');
             const nextPinOrPass = ($('chief-acc-pin')?.value || '').trim();
+            if (nextPinOrPass && !/^\d{4,8}$/.test(nextPinOrPass)) return alert('Le code PIN doit faire de 4 à 8 chiffres (chiffres uniquement).');
             if (!nextPrenom && !nextNom && !nextIdentifiant) {
                 alert('Renseignez au moins le prénom, le nom ou l’identifiant.');
                 return;
@@ -5800,8 +5803,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const telephone = ($('reg-tel')?.value || '').trim();
             const errEl = $('reg-err');
 
-            if (!prenom || !nom || !email || password.length < 4) {
-                if (errEl) errEl.textContent = 'Renseignez prénom, nom, adresse mail et un mot de passe (4 car. min.).';
+            if (!prenom || !nom || !email || !/^\d{4,8}$/.test(password)) {
+                if (errEl) errEl.textContent = 'Renseignez prénom, nom, adresse mail et un code PIN de 4 à 8 chiffres.';
                 return;
             }
 
@@ -12101,7 +12104,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                             </div>
                                             <div>
                                                 <label class="!mt-0">Mot de passe / PIN</label>
-                                                <input id="chief-add-secret" type="text" class="in !py-1.5 !px-2 text-xs font-extrabold" placeholder="Mot de passe ou PIN">
+                                                <input id="chief-add-secret" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" class="in !py-1.5 !px-2 text-xs font-extrabold" placeholder="Code PIN (chiffres)">
                                             </div>
                                         </div>
                                         <div class="grid grid-cols-2 gap-1.5">
@@ -12283,7 +12286,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 </summary>
                                 <form onsubmit="updateAccountCredentialsFromSettings(event)" class="pt-3 space-y-2.5">
                                     <div><label>Nouvel identifiant</label><input id="regl-new-login" class="in text-xs" value="${E(getHunterLoginId(meObj) || '')}"></div>
-                                    <div><label>Nouveau mot de passe ou code PIN</label><input id="regl-new-pin" type="password" class="in text-xs" placeholder="Laisser vide pour ne pas changer"></div>
+                                    <div><label>Nouveau mot de passe ou code PIN</label><input id="regl-new-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" class="in text-xs" placeholder="Laisser vide pour ne pas changer"></div>
                                     <button type="submit" class="btn btn-accent w-full text-xs py-2">Enregistrer mon identifiant et mot de passe / PIN</button>
                                 </form>
                             </details>` : ''}
@@ -12296,7 +12299,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v288 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v289 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -14875,7 +14878,7 @@ return {
                                     </div>
                                     <div>
                                         <label>Code PIN / Mot de passe</label>
-                                        <input id="chief-acc-pin" type="password" class="in" value="" placeholder="Laisser vide si inchangé">
+                                        <input id="chief-acc-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" class="in" value="" placeholder="Laisser vide si inchangé">
                                     </div>
                                 </div>
                                 <button type="submit" class="btn w-full py-2 text-xs">Enregistrer mon identifiant &amp; profil</button>
@@ -15013,7 +15016,7 @@ return {
                                 </div>
                                 <div>
                                     <label>Nouveau mot de passe ou code PIN</label>
-                                    <input id="regl-new-pin" type="password" class="in text-xs" value="" placeholder="Laisser vide pour ne pas changer">
+                                    <input id="regl-new-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" class="in text-xs" value="" placeholder="Laisser vide pour ne pas changer">
                                 </div>
                                 <button type="submit" class="btn btn-accent w-full text-xs py-2">Enregistrer mon identifiant et mot de passe / PIN</button>
                             </form>
@@ -15188,7 +15191,7 @@ return {
                             </div>
                             <div>
                                 <label>Nouveau mot de passe ou code PIN</label>
-                                <input id="regl-new-pin" type="password" class="in text-xs" value="" placeholder="Laisser vide pour ne pas changer">
+                                <input id="regl-new-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" class="in text-xs" value="" placeholder="Laisser vide pour ne pas changer">
                             </div>
                             <button type="submit" class="btn btn-accent w-full text-xs py-2">Enregistrer mon identifiant et mot de passe / PIN</button>
                         </form>
@@ -15205,7 +15208,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v288 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v289 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -16753,7 +16756,7 @@ handleUserSignup = async function (e) {
   const v = i => (($(i) && $(i).value) || '').trim(), err = $('reg-err'), say = x => { if (err) err.textContent = x; };
   const role = v('reg-role') === 'Chef de battue' ? 'Chef de battue' : 'Chasseur';
   const q = { prenom: v('reg-pre').slice(0, 60), nom: v('reg-nom').toUpperCase().slice(0, 60), email: v('reg-email').toLowerCase().slice(0, 120), password: v('reg-pass').slice(0, 64), telephone: v('reg-tel').slice(0, 25), role };
-  if (!q.prenom || !q.nom || !q.email || q.password.length < 4) return say('Renseignez prénom, nom, adresse mail et un mot de passe (4 car. min.).');
+  if (!q.prenom || !q.nom || !q.email || !/^\d{4,8}$/.test(q.password)) return say('Renseignez prénom, nom, adresse mail et un code PIN de 4 à 8 chiffres.');
   const btn = e.target && e.target.querySelector && e.target.querySelector('button[type="submit"]'); if (btn && btn.disabled) return; if (btn) btn.disabled = true;
   try {
     say('⏳ Envoi de la demande…');
