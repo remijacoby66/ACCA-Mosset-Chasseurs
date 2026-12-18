@@ -1214,7 +1214,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.275';
+        const APP_BUILD_VERSION = '2026.12.18.276';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12286,7 +12286,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v275 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v276 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15209,7 +15209,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v275 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v276 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -16904,7 +16904,7 @@ V2.apDraw = () => {
   else if (A.view === 'papiers') corps = V2.papHtml();
   else if (A.view === 'liste') {
     const l = cur.slice().sort((a, b) => (b.date + b.heure).localeCompare(a.date + a.heure));
-    corps = (l.map(x => `<button type="button" data-ap="voir" data-id="${e(x.id)}" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid #E3DCC8;border-radius:16px;padding:10px;margin-bottom:8px">${x.photo ? `<img src="${e(x.photo)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:12px;flex:none">` : `<span style="width:56px;height:56px;border-radius:12px;background:${x.prises.length ? '#dcfce7' : '#EDE9DD'};display:flex;align-items:center;justify-content:center;font-size:24px;flex:none">${x.prises.length ? '🎯' : '👣'}</span>`}<span style="flex:1;min-width:0"><b style="display:block;font-size:14px;color:#13251e">${e(V2.apTitre(x))}${x.prises.some(a => a.bague || a.bracelet) ? ' 🏷' : ''}</b><span style="display:block;font-size:12px;color:#4B5B54">${e(fd(x.date))}${x.heure ? ' à ' + e(x.heure) : ''} · ${e(x.mode)}${x.lieu ? ' · 📍 ' + e(x.lieu) : ''}</span><span style="display:block;font-size:11.5px;color:#6b7a72;margin-top:2px">${e(V2.apCond(x))}</span></span><span style="color:#153b2e;font-weight:800">›</span></button>`).join('') || '<div class="sheet text-sm text-slate-600 text-center">Aucune sortie notée pour le moment.</div>');;
+    corps = (l.map(x => `<button type="button" data-ap="voir" data-id="${e(x.id)}" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid #E3DCC8;border-radius:16px;padding:10px;margin-bottom:8px">${x.photo ? `<img src="${e(x.photo)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:12px;flex:none">` : `<span style="width:56px;height:56px;border-radius:12px;background:${x.prises.length ? '#dcfce7' : '#EDE9DD'};display:flex;align-items:center;justify-content:center;font-size:24px;flex:none">${x.prises.length ? '🎯' : '👣'}</span>`}<span style="flex:1;min-width:0"><b style="display:block;font-size:14px;color:#13251e">${e(V2.apTitre(x))}${x.prises.some(a => a.bague || a.bracelet) ? ' 🏷' : ''}</b><span style="display:block;font-size:12px;color:#4B5B54">${e(fd(x.date))}${x.heure ? ' à ' + e(x.heure) : ''} · ${e(x.mode)}${x.lieu ? ' · 📍 ' + e(x.lieu) : ''}</span>${x.trace ? `<span style="display:block;font-size:11.5px;font-weight:800;color:#9A3412;margin-top:2px">〰 ${e(V2.gpxResume(x.trace))}</span>` : ''}<span style="display:block;font-size:11.5px;color:#6b7a72;margin-top:2px">${e(V2.apCond(x))}</span></span><span style="color:#153b2e;font-weight:800">›</span></button>`).join('') || '<div class="sheet text-sm text-slate-600 text-center">Aucune sortie notée pour le moment.</div>');;
   } else {
     const G = V2.apGroupes(bt, pr), td = (v, c = '') => `<td style="text-align:center;padding:9px 4px;font-size:15px;font-weight:800;color:${v ? '#13251e' : '#9aa59f'};${c}">${v}</td>`, th = (x, al) => `<th scope="col" style="text-align:${al};padding:6px 4px;font-size:11px;font-weight:800;color:#4B5B54">${x}</th>`, g = 'background:#FBF3DF;';
     const ico = { 'Sangliers': '🐗', 'Cervidés': '🦌', 'Isards & mouflons': '🐐🐏', 'Autres': '•' };
@@ -16952,12 +16952,14 @@ V2.apForm = d => {
     <div><label>Lieu</label><input class="in text-sm" data-ap-f="lieu" maxlength="80" placeholder="Ex. Col de Jau, lisière nord" value="${e(x.lieu)}"></div>
     ${x.prise ? `<div class="font-display font-extrabold text-sm text-[#13251e]">Animaux prélevés (${x.prises.length})</div>` + an : ''}
     <div><label>Note</label><textarea class="in text-sm" rows="3" data-ap-f="note" maxlength="600" placeholder="Vent, distance, ce que tu as vu…">${e(x.note)}</textarea></div>
+    ${V2.gpxBloc(x)}
     ${x.photo ? `<img src="${e(x.photo)}" alt="Photo" style="width:100%;border-radius:14px">` : ''}
     <div class="flex gap-2"><label class="btn btn-soft text-xs py-2.5 flex-1 text-center cursor-pointer !m-0 !normal-case">📷 ${x.photo ? 'Changer la photo' : 'Ajouter une photo'}<input type="file" accept="image/*" class="hidden" id="ap-photo"></label>${x.photo ? '<button type="button" class="btn btn-soft text-xs py-2.5" data-ap="sansphoto">Retirer</button>' : ''}</div>
     <div id="ap-err" class="text-xs font-bold text-[#b91c1c]"></div>
     <button type="button" class="btn btn-accent w-full py-3" data-ap="enregistrer">Enregistrer</button>
     ${x.id ? '<button type="button" class="btn btn-danger w-full text-xs py-2.5" data-ap="supprimer">Supprimer cette sortie</button>' : ''}</div>`, true);
   document.getElementById('ap-box').scrollTop = top;
+  if (x.trace) setTimeout(() => V2.gpxCarte('ap-trace-map', x.trace), 30);
 };
 V2.apKeep = () => { try { const x = V2.ap.draft; if (x && !x.id) localStorage.setItem(V2.apDraftKey(), JSON.stringify({ ...x, photo: '' })); } catch (e) {} };
 V2.apDropDraft = () => { try { localStorage.removeItem(V2.apDraftKey()); } catch (e) {} };
@@ -16967,7 +16969,7 @@ V2.apAnClean = a => { const c = (v, n) => String(v == null ? '' : v).slice(0, n)
 V2.apClean = x => { // sauvegarde ou ancienne version : on ne garde que des champs connus
   if (!x || typeof x !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return null; const c = (v, n) => String(v == null ? '' : v).slice(0, n);
   const l = Array.isArray(x.prises) ? x.prises.filter(a => a && typeof a === 'object') : x.prise ? [x] : [];
-  return { id: /^ap_[\w]{6,40}$/.test(x.id) ? x.id : 'ap_' + Date.now() + Math.random().toString(36).slice(2, 8), date: x.date, heure: /^\d{2}:\d{2}$/.test(x.heure) ? x.heure : '', mode: ['Affût', 'Autre chasse'].includes(x.mode) ? x.mode : 'Approche', prises: l.slice(0, 30).map(V2.apAnClean), lieu: c(x.lieu, 80), note: c(x.note, 600), photo: /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.photo || '') ? x.photo : '', meteo: V2.apMeteoClean(x.meteo), maj: Number(x.maj) || 0 };
+  return { id: /^ap_[\w]{6,40}$/.test(x.id) ? x.id : 'ap_' + Date.now() + Math.random().toString(36).slice(2, 8), date: x.date, heure: /^\d{2}:\d{2}$/.test(x.heure) ? x.heure : '', mode: ['Affût', 'Autre chasse'].includes(x.mode) ? x.mode : 'Approche', prises: l.slice(0, 30).map(V2.apAnClean), lieu: c(x.lieu, 80), note: c(x.note, 600), photo: /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.photo || '') ? x.photo : '', meteo: V2.apMeteoClean(x.meteo), trace: V2.gpxClean(x.trace), maj: Number(x.maj) || 0 };
 };
 V2.apStore = async list => { await V2.apWrite(V2.ap.key, list); V2.ap.list = list; V2.apHomePaint(); };
 V2.apSave = async () => {
@@ -17056,6 +17058,8 @@ document.addEventListener('click', async ev => {
   else if (a === 'enregistrer') { b.disabled = true; await V2.apSave(); b.disabled = false; }
   else if (a === 'supprimer') { if (!confirm('Supprimer cette sortie de ton carnet ?')) return; try { await V2.apStore(A.list.filter(y => y.id !== A.draft.id)); A.view = 'liste'; A.draft = null; V2.apDraw(); } catch (e) { alert('Suppression impossible.'); } }
   else if (a === 'sauver') V2.apExport();
+  else if (a === 'gpx-sup') { if (!confirm('Retirer la trace GPX de cette sortie ?')) return; A.draft.trace = null; V2.apKeep(); V2.apDraw(); }
+  else if (a === 'gpx-3d') V2.gpx3d(A.draft.trace);
   else if (a === 'pap-voir') V2.papVoir(b.getAttribute('data-k'));
   else if (a === 'pap-sup') { const k = b.getAttribute('data-k'); if (!confirm('Retirer cette photo de ton téléphone ?')) return; const ph = { ...V2.ap.pap.ph }; delete ph[k]; try { await V2.papStore({ ...V2.ap.pap, ph }); V2.apRedraw(); } catch (e) {} }
   else if (a === 'pdf') { try { await V2.apShare(V2.apPdf()); } catch (x) { alert('Le PDF n’a pas pu être créé. Réessaie.'); } }
@@ -17070,6 +17074,10 @@ document.addEventListener('change', async ev => {
   const x = ev.target; if (!x.closest || !x.closest('#v2-ap')) return;
   if (x.id === 'ap-lieux') { V2.ap.lieux = x.checked; return; }
   if (x.id === 'ap-rest' && x.files[0]) { const f = x.files[0]; x.value = ''; return V2.apImport(f); }
+  if (x.id === 'ap-gpx' && x.files[0]) { const f = x.files[0], dr = V2.ap.draft; x.value = ''; let t; try { t = V2.gpxLire(await f.text()); } catch (er) { const b = document.getElementById('ap-err'); if (b) b.textContent = 'Fichier GPX illisible. Exporte bien ta sortie en GPX depuis l’appli de ta montre.'; return; }
+    if (V2.ap.draft !== dr) return; dr.trace = t; const dd = t.deb ? V2.gpxLocal(t.deb) : null;
+    if (dd && (!dr.id ? true : (dd.date !== dr.date && confirm('Ta trace date du ' + fd(dd.date) + ' à ' + dd.heure + '. Mettre cette date et cette heure à la sortie ?')))) { dr.date = dd.date; dr.heure = dd.heure; }
+    V2.apKeep(); V2.apDraw(); V2.toast('✓ Trace ajoutée : ' + V2.gpxResume(t)); return; }
   const pf = x.getAttribute('data-pap-ph'); if (pf && x.files && x.files[0]) { const f = x.files[0]; x.value = ''; try { const im = await V2.apImg(f); await V2.papStore({ ...V2.ap.pap, ph: { ...V2.ap.pap.ph, [pf]: im } }); V2.apRedraw(); V2.toast('✓ Photo gardée dans ton téléphone'); } catch (e) { alert('Photo illisible ou mémoire pleine.'); } return; }
   const pc = x.getAttribute('data-pap'); if (pc) { const P = { ...V2.ap.pap }; if (pc === 'valide') { P.valide = x.checked; P.saison = V2.apSeason(V2.apToday()); if (x.checked && !P.valDate) P.valDate = V2.apToday(); } else P[pc] = x.value; try { await V2.papStore(P); V2.apRedraw(); } catch (e) { alert('Enregistrement impossible.'); } return; }
   if (x.id === 'ap-photo' && x.files[0]) { const dr = V2.ap.draft; try { const p = await V2.apImg(x.files[0]); if (V2.ap.draft === dr) { dr.photo = p; V2.apDraw(); } } catch (e) { const b = document.getElementById('ap-err'); if (b) b.textContent = 'Photo illisible.'; } }
@@ -17130,7 +17138,7 @@ V2.apCondStats = cur => { const l = cur.filter(x => x.prises.length); if (!l.len
   return `<div class="sheet" style="margin-bottom:10px"><div class="font-display font-extrabold text-sm text-[#13251e]" style="margin-bottom:4px">Mes meilleures conditions</div>${li('Moment', mo)}${li('Lune', lu)}${li('Vent', ve)}${nm < l.length ? `<div style="font-size:11px;color:#6b7a72;padding-top:6px">La météo s’ajoute toute seule quand le téléphone a du réseau.</div>` : ''}</div>`; };
 // ===== v273 : les emojis 🐗 🦌 🐐 🐏 deviennent les images des animaux, partout dans l'appli =====
 V2.spIco = sp => { const w = String(sp || '').split(/[\s·,()-]+/).find(x => /sanglier|laie|marcassin|cerf|biche|daguet|faon|chevreuil|brocard|chevrette|chevrillard|daim|isard|chamois|mouflon/i.test(stripAccents(x))), f = w ? V2.apFam(w) : '';
-  const k = { 'Sanglier': 'sanglier', 'Cerf': 'cerf', 'Cerf sika': 'cerf', 'Cerf indéterminé': 'cerf', 'Daim': 'cerf', 'Biche': 'biche', 'Faon': 'biche', 'Daguet': 'daguet', 'Chevreuil': 'chevreuil', 'Isard': 'isard', 'Chamois': 'isard', 'Mouflon': 'mouflon' }[f];
+  const k = { 'Sanglier': 'sanglier', 'Cerf': 'cerf', 'Cerf sika': 'cerf', 'Cerf indéterminé': 'cerf', 'Daim': 'daim', 'Biche': 'biche', 'Faon': 'biche', 'Daguet': 'daguet', 'Chevreuil': 'chevreuil', 'Isard': 'isard', 'Chamois': 'isard', 'Mouflon': 'mouflon' }[f];
   return k ? V2.aniImg(k) + ' ' : ''; };
 V2.aniImg = k => '<img class="ani" src="images/animaux/' + k + '.webp" alt="" aria-hidden="true" decoding="async">';
 V2.ANI = { '🐗': 'sanglier', '🦌': 'cerf', '🐐': 'isard', '🐏': 'mouflon' };
@@ -17145,6 +17153,49 @@ V2.aniFix = root => { try {
 V2._aniT = 0;
 new MutationObserver(() => { if (V2._aniT) return; V2._aniT = requestAnimationFrame(() => { V2._aniT = 0; V2.aniFix(document.body); }); }).observe(document.body, { childList: true, subtree: true, characterData: true });
 V2.aniFix(document.body);
+// ===== v276 : trace GPX d'une sortie (montre Coros, Garmin…), gardée dans ce téléphone =====
+V2.gpxDist = (a, b) => { const R = 6371000, r = Math.PI / 180, dl = (b[0] - a[0]) * r, dg = (b[1] - a[1]) * r, x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+V2.gpxLire = txt => {
+  const doc = new DOMParser().parseFromString(String(txt).slice(0, 15e6), 'application/xml'); if (doc.getElementsByTagName('parsererror').length) throw new Error('xml');
+  let n = [...doc.getElementsByTagName('trkpt')]; if (!n.length) n = [...doc.getElementsByTagName('rtept')]; if (n.length < 2) throw new Error('vide');
+  const P = n.map(e => { const t = e.getElementsByTagName('time')[0], el = e.getElementsByTagName('ele')[0]; return [Number(e.getAttribute('lat')), Number(e.getAttribute('lon')), el ? Number(el.textContent) : NaN, t ? Date.parse(t.textContent) : NaN]; }).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180);
+  if (P.length < 2) throw new Error('vide');
+  let km = 0, dp = 0, ref = Number.isFinite(P[0][2]) ? P[0][2] : null; for (let i = 1; i < P.length; i++) { km += V2.gpxDist(P[i - 1], P[i]); const z = P[i][2]; if (Number.isFinite(z)) { if (ref === null) ref = z; else if (z - ref > 3) { dp += z - ref; ref = z; } else if (ref - z > 3) ref = z; } }
+  const ts = P.map(p => p[3]).filter(Number.isFinite), deb = ts.length ? Math.min(...ts) : NaN, fin = ts.length ? Math.max(...ts) : NaN;
+  // allègement (Douglas-Peucker ~6 m, 900 points au plus)
+  const dp2 = (pts, tol) => { const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1; const st = [[0, pts.length - 1]]; const k = Math.cos(pts[0][0] * Math.PI / 180) * 111320;
+    while (st.length) { const [a, b] = st.pop(); let m = 0, mi = -1; const ax = pts[a][1] * k, ay = pts[a][0] * 111320, bx = pts[b][1] * k, by = pts[b][0] * 111320, dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1;
+      for (let i = a + 1; i < b; i++) { const d = Math.abs(dy * (pts[i][1] * k - ax) - dx * (pts[i][0] * 111320 - ay)) / L; if (d > m) { m = d; mi = i; } } if (m > tol && mi > 0) { keep[mi] = 1; st.push([a, mi], [mi, b]); } }
+    return pts.filter((p, i) => keep[i]); };
+  let S = dp2(P, 6), tol = 6; while (S.length > 900) { tol *= 1.6; S = dp2(P, tol); }
+  return V2.gpxClean({ p: S.map(q => [Math.round(q[0] * 1e5) / 1e5, Math.round(q[1] * 1e5) / 1e5, Number.isFinite(q[2]) ? Math.round(q[2]) : null]), km: km / 1000, dp, deb: Number.isFinite(deb) ? new Date(deb).toISOString() : '', fin: Number.isFinite(fin) ? new Date(fin).toISOString() : '' });
+};
+V2.gpxClean = t => { if (!t || typeof t !== 'object' || !Array.isArray(t.p)) return null; const p = t.p.slice(0, 1500).filter(q => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1]) && Math.abs(q[0]) <= 90 && Math.abs(q[1]) <= 180).map(q => [+q[0], +q[1], Number.isFinite(+q[2]) && q[2] !== null ? Math.round(+q[2]) : null]); if (p.length < 2) return null;
+  const iso = v => /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v || '') ? v : ''; return { p, km: Math.max(0, Math.min(500, Number(t.km) || 0)), dp: Math.max(0, Math.min(20000, Math.round(Number(t.dp) || 0))), deb: iso(t.deb), fin: iso(t.fin) }; };
+V2.gpxLocal = iso => { const d = new Date(iso); if (isNaN(d)) return null; const z = n => String(n).padStart(2, '0'); return { date: d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()), heure: z(d.getHours()) + ':' + z(d.getMinutes()) }; };
+V2.gpxDuree = t => { if (!t.deb || !t.fin) return ''; const m = Math.round((Date.parse(t.fin) - Date.parse(t.deb)) / 60000); return m > 0 ? (m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min') : ''; };
+V2.gpxResume = t => [String(Math.round(t.km * 10) / 10).replace('.', ',') + ' km', V2.gpxDuree(t), t.dp ? '↗ ' + t.dp + ' m' : ''].filter(Boolean).join(' · ');
+V2.gpxBloc = x => { const e = V2.esc, t = x.trace;
+  if (!t) return `<label style="display:flex;gap:10px;align-items:center;background:#fff;border:1px dashed #C9BE9F;border-radius:14px;padding:12px;cursor:pointer;margin:0;text-transform:none;letter-spacing:0"><span style="font-size:20px">〰</span><span style="flex:1"><b style="display:block;font-size:13.5px;color:#13251e">Ajouter ma trace GPX</b><span style="font-size:12px;color:#4B5B54">Depuis ta montre (Coros, Garmin…) : exporte la sortie en GPX</span></span><input type="file" id="ap-gpx" accept=".gpx,application/gpx+xml,application/xml,text/xml,application/octet-stream" class="hidden"></label>`;
+  return `<div style="background:#fff;border:1px solid #E3DCC8;border-radius:16px;overflow:hidden"><div id="ap-trace-map" style="height:220px;background:#e8e4d8"></div><div style="padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:14px;color:#13251e">〰 Ma trace</b><span style="font-size:13px;font-weight:800;color:#9A3412">${e(V2.gpxResume(t))}</span></div>
+    ${t.deb ? `<div style="font-size:12px;color:#4B5B54;margin-top:2px">${e(fd(V2.gpxLocal(t.deb).date))} · départ ${e(V2.gpxLocal(t.deb).heure)}${t.fin ? ' · arrivée ' + e(V2.gpxLocal(t.fin).heure) : ''}</div>` : ''}
+    <div class="grid grid-cols-3 gap-2" style="margin-top:8px"><button type="button" class="btn text-xs py-2" data-ap="gpx-3d">⛰ En 3D</button><label class="btn btn-soft text-xs py-2 text-center cursor-pointer !m-0 !normal-case">Changer<input type="file" id="ap-gpx" accept=".gpx,application/gpx+xml,application/xml,text/xml,application/octet-stream" class="hidden"></label><button type="button" class="btn btn-soft text-xs py-2" data-ap="gpx-sup">Retirer</button></div></div></div>`; };
+V2.gpxCarte = (id, t) => { try { const el = document.getElementById(id); if (!el || typeof L === 'undefined') return; if (V2._gm) { try { V2._gm.remove(); } catch (e) {} V2._gm = null; }
+  const m = L.map(el, { zoomControl: false, attributionControl: false, dragging: true, scrollWheelZoom: false }); V2._gm = m;
+  L.tileLayer(IGN_PLAN_URL, { maxZoom: 18 }).addTo(m); const ll = t.p.map(q => [q[0], q[1]]);
+  L.polyline(ll, { color: '#fff', weight: 7, opacity: .9 }).addTo(m); const pl = L.polyline(ll, { color: '#C2410C', weight: 4 }).addTo(m);
+  L.circleMarker(ll[0], { radius: 7, color: '#fff', weight: 2, fillColor: '#16a34a', fillOpacity: 1 }).addTo(m); L.circleMarker(ll[ll.length - 1], { radius: 7, color: '#fff', weight: 2, fillColor: '#b91c1c', fillOpacity: 1 }).addTo(m);
+  m.fitBounds(pl.getBounds(), { padding: [18, 18] }); } catch (e) {} };
+V2.gpx3d = async t => { if (!t) return; try { await V2.loadML(); } catch (e) { return alert('Vue 3D indisponible : elle a besoin d’être ouverte au moins une fois avec du réseau.'); }
+  const d = document.createElement('div'); d.id = 'v2-gpx3d'; d.style.cssText = 'position:fixed;inset:0;z-index:3500;background:#0f2e24';
+  d.innerHTML = '<div id="v2-gpx3d-map" style="position:absolute;inset:0"></div><button type="button" id="v2-gpx3d-x" style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:2;border:0;border-radius:99px;background:#fff;padding:10px 16px;font-weight:800;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)">✕ Fermer</button><div style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:2;background:rgba(15,46,36,.85);color:#fff;border-radius:14px;padding:8px 12px;font-size:13px;font-weight:800">' + V2.esc(V2.gpxResume(t)) + '</div>';
+  document.body.appendChild(d); const co = t.p.map(q => [q[1], q[0]]), b = co.reduce((a, p) => [[Math.min(a[0][0], p[0]), Math.min(a[0][1], p[1])], [Math.max(a[1][0], p[0]), Math.max(a[1][1], p[1])]], [[180, 90], [-180, -90]]);
+  const style = { version: 8, sources: { ortho: { type: 'raster', tiles: [IGN_ORTHO_URL], tileSize: 256, maxzoom: 18, attribution: '© IGN' }, dem: { type: 'raster-dem', tiles: [V2.DEM_URL], tileSize: 256, maxzoom: 14, encoding: 'terrarium' },
+    tr: { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: co } } }, pts: { type: 'geojson', data: { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { c: '#16a34a' }, geometry: { type: 'Point', coordinates: co[0] } }, { type: 'Feature', properties: { c: '#b91c1c' }, geometry: { type: 'Point', coordinates: co[co.length - 1] } }] } } },
+    layers: [{ id: 'ortho', type: 'raster', source: 'ortho' }, { id: 'hill', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.3 } }, { id: 'tr-b', type: 'line', source: 'tr', paint: { 'line-color': '#fff', 'line-width': 7, 'line-opacity': .85 } }, { id: 'tr', type: 'line', source: 'tr', paint: { 'line-color': '#ea580c', 'line-width': 4 } }, { id: 'pts', type: 'circle', source: 'pts', paint: { 'circle-radius': 7, 'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } }],
+    terrain: { source: 'dem', exaggeration: 1.4 } };
+  let m; try { m = new maplibregl.Map({ container: 'v2-gpx3d-map', style, bounds: b, fitBoundsOptions: { padding: 60, pitch: 60, bearing: -25 }, pitch: 60, bearing: -25, maxPitch: 80, attributionControl: { compact: true } }); m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right'); } catch (e) { d.remove(); return alert('Vue 3D indisponible sur ce téléphone.'); }
+  document.getElementById('v2-gpx3d-x').onclick = () => { try { m.remove(); } catch (e) {} d.remove(); }; };
 setTimeout(V2.apLoad, 300); setInterval(() => { try { const me = getCurrentHunter(), k = me ? V2.apKeyOf(me.id) : ''; if (k !== V2.ap.key) { V2.apClose(); V2.apLoad(); } } catch (e) {} }, 2000);
 // ===== v268 : paysage d'accueil (dessin original), il suit l'heure du jour =====
 V2.sun = () => { // lever et coucher approximatifs pour la commune, en heures locales
