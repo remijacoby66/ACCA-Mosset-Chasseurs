@@ -690,11 +690,11 @@
 
 /* v303 : marqueurs illustrés */
 .pmx{transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;width:max-content;pointer-events:auto}
-.pmx-lbl{padding:3px 9px;border-radius:99px;color:#fff;border:2px solid #fff;font:800 11.5px 'Plus Jakarta Sans',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);white-space:nowrap;position:relative;z-index:1}
+.pmx-lbl{padding:1px 6px;border-radius:99px;color:#fff;border:1.5px solid #fff;letter-spacing:-.1px;font:800 10.5px 'Plus Jakarta Sans',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);white-space:nowrap;position:relative;z-index:1}
 .pmx-img{width:var(--pmx-w,70px)!important;max-width:var(--pmx-w,70px)!important;transition:width .15s;height:auto!important;margin-top:-3px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));-webkit-user-drag:none;user-select:none}
-.pmx-s .pmx-img{width:var(--pmx-ws,40px)!important;max-width:var(--pmx-ws,40px)!important}.pmx-s .pmx-lbl{font-size:10.5px;padding:2px 7px}
+.pmx-s .pmx-img{width:var(--pmx-ws,40px)!important;max-width:var(--pmx-ws,40px)!important}.pmx-s .pmx-lbl{font-size:9.5px;padding:1px 5px}
 .pmx-stake{width:4px;height:14px;background:linear-gradient(#fff,#e7dcc4);border-radius:0 0 2px 2px;box-shadow:0 1px 3px rgba(0,0,0,.45)}
-.pmx-sub{margin-top:-2px;background:rgba(15,46,36,.92);color:#f3ead8;font:700 10px 'Plus Jakarta Sans',sans-serif;padding:2px 7px;border-radius:7px;white-space:nowrap;position:relative;z-index:1}
+.pmx-sub{margin-top:-3px;background:rgba(15,46,36,.92);color:#fff;font:800 9.5px 'Plus Jakarta Sans',sans-serif;padding:1px 5px;border-radius:6px;white-space:nowrap;position:relative;z-index:1}
 
 .pkx{transform:translate(calc(var(--pmx-w,70px) * .38),calc(-100% - var(--pmx-w,70px) * .42));display:flex;flex-direction:column;align-items:flex-start;width:max-content;pointer-events:none}
 .pkx-row{display:flex;align-items:flex-end;gap:2px;position:relative}.pkx-one{position:relative;display:block}
@@ -707,7 +707,7 @@
 
 .pmx img,.pkx img,.leaflet-marker-icon img,.maplibregl-marker img{-webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important;pointer-events:none!important;-webkit-user-drag:none!important}
 .pmx,.pkx{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-</style>
+.e3min .pmx-lbl,.e3min .pmx-sub{display:none!important}.e3off{visibility:hidden!important;pointer-events:none!important}</style>
 <style>
 #v-chef{background:linear-gradient(180deg,#eef2e8,#f8f5ee)}
 #v-chef .sheet{border-radius:18px;border:1px solid #d5ddcb;box-shadow:0 4px 14px rgba(21,59,46,.10);background:#fff}
@@ -1262,7 +1262,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.311';
+        const APP_BUILD_VERSION = '2026.12.18.313';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -1540,10 +1540,12 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         // v303 : icônes illustrées sur la carte (poste, poste avec chasseur, traqueur, local de chasse)
         const IMG_V = '?v=' + String(APP_BUILD_VERSION).split('.').pop(); // v306 : nouvelle adresse à chaque version, le téléphone ne garde pas les anciennes images
         const MAP_IMG = { mirador: 'images/carte/mirador.webp' + IMG_V, poste: 'images/carte/mirador-occupe.webp' + IMG_V, traqueur: 'images/carte/traqueur.webp' + IMG_V, local: 'images/carte/local.webp' + IMG_V };
+        function hnCourt(h) { const n = String(hn(h) || '').trim().split(/\s+/); return n.length > 1 ? n[0].charAt(0).toUpperCase() + '. ' + n.slice(1).join(' ') : n.join(''); }
+        function posteCourt(t) { const v = String(t || ''); return /^\s*poste\s*n\s*[°o]/i.test(v) ? v.replace(/^\s*poste\s*/i, '').trim() : v; }
         function pmxHtml(o) { return `<div class="pmx${o.small ? ' pmx-s' : ''}" style="${o.style || ''}"${o.title ? ` title="${o.title}"` : ''}><span class="pmx-lbl" style="background:${o.col || '#153b2e'}">${o.label}</span>${o.img ? `<img src="${o.img}" alt="" class="pmx-img${o.img.includes('mirador') ? ' pmx-mir' : ''}" draggable="false">` : '<span class="pmx-stake"></span>'}${o.sub ? `<span class="pmx-sub">${o.sub}</span>` : ''}</div>`; }
         function localMarkerHtml(small) { const a = s.localChasse && s.localChasse.adresse ? String(s.localChasse.adresse) : ''; return pmxHtml({ label: small ? '🏠' : '🏠 Local de chasse', img: MAP_IMG.local, col: '#7c4a1e', small, sub: small ? '' : E(a.slice(0, 40)) }); }
         function hasLocal() { const l = s.localChasse; return Boolean(l && Number.isFinite(Number(l.lat)) && Number.isFinite(Number(l.lng))); }
-        function pmxZoomSize() { try { const zz = map.getZoom ? map.getZoom() : 15, w = Math.round(Math.max(26, Math.min(86, 70 * Math.pow(1.32, zz - 15.5)))), ct = map.getContainer(); ct.style.setProperty('--pmx-w', w + 'px'); ct.style.setProperty('--pmx-ws', Math.max(24, Math.round(w * 0.8)) + 'px'); } catch (e) {} }
+        function pmxZoomSize() { clearTimeout(window._dcT); window._dcT = setTimeout(() => { try { V2.declut2d(); } catch (e) {} }, 90); try { const zz = map.getZoom ? map.getZoom() : 15, w = Math.round(Math.max(26, Math.min(86, 70 * Math.pow(1.32, zz - 15.5)))), ct = map.getContainer(); ct.style.setProperty('--pmx-w', w + 'px'); ct.style.setProperty('--pmx-ws', Math.max(24, Math.round(w * 0.8)) + 'px'); } catch (e) {} }
         // v303 : prélèvements de la battue affichés sur la carte, au poste (ou chez le traqueur) où ils ont été faits
         function killImg(sp) { const x = stripAccents(sp || ''); if (/sanglier|laie|marcassin|verrat/.test(x)) return 'sanglier'; if (/brocard|chevrette|chevrillard|chevreuil/.test(x)) return 'chevreuil'; if (/daguet|daim/.test(x)) return 'daguet'; if (/biche|faon/.test(x)) return 'biche'; if (/cerf/.test(x)) return 'cerf'; if (/mouflon/.test(x)) return 'mouflon'; if (/isard|chamois/.test(x)) return 'isard'; return 'sanglier'; }
         function drawKillMarkers(layer, small) {
@@ -7676,6 +7678,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             ML = L.layerGroup().addTo(map);
             // les noms n'apparaissent qu'en zoomant : on redessine quand le niveau de zoom change
             let _zoomBucket = map.getZoom() >= 15;
+            map.on('moveend', () => { clearTimeout(window._dcT); window._dcT = setTimeout(() => { try { V2.declut2d(); } catch (e) {} }, 90); });
             map.on('zoomend', () => {
                 pmxZoomSize();
                 const nowBucket = map.getZoom() >= 13.5;
@@ -8117,7 +8120,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const sameHunterTrackers = (sd.trackers || []).filter(x => String(x.hunterId) === String(tr.hunterId));
                 const multiIdx = sameHunterTrackers.length > 1 ? (sameHunterTrackers.findIndex(x => String(x.id) === trId) + 1) : 0;
                 const trTag = tr.label ? ` · ${E(tr.label)}` : (multiIdx > 0 ? ` #${multiIdx}` : '');
-                const trLabel = `${E(hn(h) || 'Traqueur')}${trTag}`;
+                const trLabel = `${E(hnCourt(h) || 'Traqueur')}${trTag}`;
                 const isMoveAllMode = chiefNow && activeMapToolMode === 'move-tracker';
                 const isSelectedTrackerToMove = chiefNow && (isMoveAllMode || String(window._selectedMovableTrackerId) === trId);
                 const radCircle = L.circle([tr.lat, tr.lng], {
@@ -8135,7 +8138,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     icon: L.divIcon({
                         className: 'lf',
                         iconSize: [0, 0],
-                        html: pmxHtml({ col: trackerCol, small: !showNames, style: 'cursor:' + (isSelectedTrackerToMove ? 'grab' : 'pointer') + ';' + (isSelectedTrackerToMove ? 'outline:3px solid #facc15;border-radius:14px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : ''), title: isSelectedTrackerToMove ? 'Glisser-déposer pour déplacer ce traqueur' : 'Cliquer : déplacer, prélèvement, modifier ou supprimer', label: (showNames ? trLabel : 'Traqueur') + (isSelectedTrackerToMove ? ' · 📍' : ''), img: MAP_IMG.traqueur, sub: showNames ? rad + ' m' : '' })
+                        html: pmxHtml({ col: trackerCol, small: !showNames, style: 'cursor:' + (isSelectedTrackerToMove ? 'grab' : 'pointer') + ';' + (isSelectedTrackerToMove ? 'outline:3px solid #facc15;border-radius:14px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : ''), title: isSelectedTrackerToMove ? 'Glisser-déposer pour déplacer ce traqueur' : 'Cliquer : déplacer, prélèvement, modifier ou supprimer', label: (showNames ? trLabel : 'Traqueur') + (isSelectedTrackerToMove ? ' · 📍' : ''), img: MAP_IMG.traqueur, sub: '' })
 
                     })
                 }).addTo(TL);
@@ -8219,7 +8222,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     icon: L.divIcon({
                         className: 'lf',
                         iconSize: [0, 0],
-                        html: pmxHtml({ col: bg, small: !showNames, style: isSelectedToMove ? 'outline:3px solid #facc15;border-radius:14px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : '', label: E(showNames ? p.numero : (String(p.numero).replace(/^\s*poste\s*(n\s*[°o]?\s*)?/i, '').trim() || p.numero)) + (isMe ? ' · MOI' : '') + (isSelectedToMove ? ' · DÉPLACER' : ''), img: h ? MAP_IMG.poste : MAP_IMG.mirador, sub: (h && showNames) ? E(hn(h)) : '' })
+                        html: pmxHtml({ col: bg, small: !showNames, style: isSelectedToMove ? 'outline:3px solid #facc15;border-radius:14px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : '', label: E(showNames ? posteCourt(p.numero) : (String(p.numero).replace(/^\s*poste\s*(n\s*[°o]?\s*)?/i, '').trim() || p.numero)) + (isMe ? ' · MOI' : '') + (isSelectedToMove ? ' · DÉPLACER' : ''), img: h ? MAP_IMG.poste : MAP_IMG.mirador, sub: (h && showNames) ? E(hnCourt(h)) : '' })
 
                     })
                 });
@@ -12448,7 +12451,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v311 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v313 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -13306,7 +13309,7 @@ return {
                         icon: L.divIcon({
                             className: 'lf',
                             iconSize: [0, 0],
-                            html: pmxHtml({ col, small: true, label: E(pNum) + (isMine ? ' · MOI' : ''), img: occH ? MAP_IMG.poste : MAP_IMG.mirador, sub: occH ? E(hn(occH)) : '' })
+                            html: pmxHtml({ col, small: true, label: E(posteCourt(pNum)) + (isMine ? ' · MOI' : ''), img: occH ? MAP_IMG.poste : MAP_IMG.mirador, sub: occH ? E(hnCourt(occH)) : '' })
                         })
                     }).addTo(hunterPreviewLayer);
                     bounds.push([Number(p.lat), Number(p.lng)]);
@@ -13319,7 +13322,7 @@ return {
                     L.circle([tr.lat, tr.lng], { radius: rad, color: _pt, weight: 2, dashArray: '5 4', fillColor: _pt, fillOpacity: 0.14, interactive: false }).addTo(hunterPreviewLayer);
                     L.marker([tr.lat, tr.lng], {
                         interactive: false,
-                        icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: pmxHtml({ col: _pt, small: true, label: E(hn(th) || 'Traqueur') + (tr.label ? ' · ' + E(tr.label) : ''), img: MAP_IMG.traqueur }) })
+                        icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: pmxHtml({ col: _pt, small: true, label: E(hnCourt(th) || 'Traqueur') + (tr.label ? ' · ' + E(tr.label) : ''), img: MAP_IMG.traqueur }) })
                     }).addTo(hunterPreviewLayer);
                 });
             } else {
@@ -15294,7 +15297,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v311 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v313 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -16084,7 +16087,28 @@ V2.e3dom = () => {
     mm.addTo(E3.m); have.set(k, mm);
   });
   have.forEach(mm => { const i = mm.getElement().firstChild; if (i && i.style) i.style.transform = sc === 1 ? '' : 'scale(' + sc + ')'; });
+  try { V2.e3declut(); } catch (e) {}
 };
+// v312 : carte lisible — quand des repères se chevauchent, les moins importants perdent d'abord leurs noms (icône seule), puis sont masqués ; on les retrouve en zoomant
+V2.declut = (all, setZ) => {
+  const rank = h => /mirador-occupe/.test(h) ? 1 : /traqueur/.test(h) ? 2 : /pkx/.test(h) ? 3 : /local/.test(h) ? 4 : /pmx/.test(h) ? 5 : 6;
+  const box = (el, sel) => { let r = null; el.querySelectorAll(sel).forEach(n => { if (getComputedStyle(n).display === 'none') return; const b = n.getBoundingClientRect(); if (b.width < 2 || b.height < 2) return; r = r ? { l: Math.min(r.l, b.left), t: Math.min(r.t, b.top), r: Math.max(r.r, b.right), b: Math.max(r.b, b.bottom) } : { l: b.left, t: b.top, r: b.right, b: b.bottom }; }); return r; };
+  const hit = (a, L) => L.some(b => a.l + 3 < b.r && a.r - 3 > b.l && a.t + 3 < b.b && a.b - 3 > b.t);
+  all.forEach(o => { o.el.classList.remove('e3min', 'e3off'); o.rk = o.drag ? 0 : rank(o.html || ''); });
+  all.sort((a, b) => a.rk - b.rk);
+  const kept = [];
+  all.forEach((o, i) => {
+    if (setZ) o.el.style.zIndex = String(500 - i);
+    let r = box(o.el, '*'); if (!r) return;
+    if (o.drag || !hit(r, kept)) { kept.push(r); return; }
+    o.el.classList.add('e3min'); r = box(o.el, 'img,.pkx-n');
+    if (r && (!hit(r, kept) || o.rk <= 4)) { kept.push(r); return; } // chasseurs postés, traqueurs, prélèvements et local restent toujours visibles (icône seule au besoin)
+    o.el.classList.add('e3off');
+  });
+};
+V2.e3declut = () => { const E3 = V2.e3; if (!E3.on || !E3.dom) return; V2.declut([...E3.dom.values()].map(mm => ({ el: mm.getElement(), html: (mm._x && mm._x.html) || mm.getElement().innerHTML, drag: !!(mm._x && mm._x.drag) })), true); };
+V2.declut2d = () => { const ct = document.getElementById('map'); if (!ct || !ct.offsetWidth) return; V2.declut([...ct.querySelectorAll('.leaflet-marker-pane .leaflet-marker-icon')].map(el => ({ el, html: el.innerHTML, drag: el.classList.contains('leaflet-marker-draggable') })), false); };
+
 V2.e3style = () => ({ version: 8, sources: {
   ortho: { type: 'raster', tiles: [IGN_ORTHO_URL], tileSize: 256, maxzoom: 18, attribution: '© IGN' },
   plan: { type: 'raster', tiles: [IGN_PLAN_URL], tileSize: 256, maxzoom: 18, attribution: '© IGN' },
