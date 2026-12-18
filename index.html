@@ -1214,7 +1214,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.276';
+        const APP_BUILD_VERSION = '2026.12.18.277';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12286,7 +12286,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v276 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v277 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15209,7 +15209,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v276 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v277 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -16882,7 +16882,7 @@ V2.apBilan = (hid, battues) => { // dans « Mon bilan », seulement pour le chas
   const p = V2.apPrises(), m = {}; p.forEach(x => { m[x.sp] = (m[x.sp] || 0) + 1; });
   return `<div style="margin-top:14px;border:1px solid #cfe3d8;background:#f4fbf7;border-radius:16px;padding:12px"><div style="font-size:12px;font-weight:800;color:#153b2e;text-transform:uppercase">📖 Prélèvements personnels · ${p.length}</div><div style="margin-top:4px">${Object.keys(m).map(n => `<span style="display:inline-block;background:#fff;color:#153b2e;border-radius:99px;padding:5px 11px;font-weight:800;font-size:13px;margin:2px">${m[n]} ${V2.esc(n)}</span>`).join('') || '<span style="color:#64748b;font-size:13px">Rien pour le moment</span>'}</div><div style="margin-top:8px;font-size:15px;font-weight:800;color:#13251e">Mon total : ${battues + p.length} <span style="font-size:12px;font-weight:700;color:#64748b">(${battues} en battue + ${p.length} perso)</span></div><div style="font-size:11px;color:#64748b;margin-top:2px">🔒 Visible par toi seul. Ne compte pas dans le tableau de chasse.</div></div>`;
 };
-V2.apClose = () => { const d = document.getElementById('v2-ap'); if (d) d.remove(); V2.apHomePaint(); };
+V2.apClose = () => { if (V2._gm) { try { V2._gm.remove(); } catch (e) {} V2._gm = null; } const d = document.getElementById('v2-ap'); if (d) d.remove(); V2.apHomePaint(); };
 V2.apOpen = async () => {
   if (!getCurrentHunter()) return; await V2.apLoad(); V2.ap.view = 'bilan'; V2.ap.bd = null;
   let d = document.getElementById('v2-ap'); if (!d) { d = document.createElement('div'); d.id = 'v2-ap'; d.style.cssText = 'position:fixed;inset:0;z-index:2450;background:rgba(15,23,20,.55);display:flex;align-items:flex-end;justify-content:center'; document.body.appendChild(d); }
@@ -17180,22 +17180,38 @@ V2.gpxBloc = x => { const e = V2.esc, t = x.trace;
   return `<div style="background:#fff;border:1px solid #E3DCC8;border-radius:16px;overflow:hidden"><div id="ap-trace-map" style="height:220px;background:#e8e4d8"></div><div style="padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:14px;color:#13251e">〰 Ma trace</b><span style="font-size:13px;font-weight:800;color:#9A3412">${e(V2.gpxResume(t))}</span></div>
     ${t.deb ? `<div style="font-size:12px;color:#4B5B54;margin-top:2px">${e(fd(V2.gpxLocal(t.deb).date))} · départ ${e(V2.gpxLocal(t.deb).heure)}${t.fin ? ' · arrivée ' + e(V2.gpxLocal(t.fin).heure) : ''}</div>` : ''}
     <div class="grid grid-cols-3 gap-2" style="margin-top:8px"><button type="button" class="btn text-xs py-2" data-ap="gpx-3d">⛰ En 3D</button><label class="btn btn-soft text-xs py-2 text-center cursor-pointer !m-0 !normal-case">Changer<input type="file" id="ap-gpx" accept=".gpx,application/gpx+xml,application/xml,text/xml,application/octet-stream" class="hidden"></label><button type="button" class="btn btn-soft text-xs py-2" data-ap="gpx-sup">Retirer</button></div></div></div>`; };
-V2.gpxCarte = (id, t) => { try { const el = document.getElementById(id); if (!el || typeof L === 'undefined') return; if (V2._gm) { try { V2._gm.remove(); } catch (e) {} V2._gm = null; }
-  const m = L.map(el, { zoomControl: false, attributionControl: false, dragging: true, scrollWheelZoom: false }); V2._gm = m;
-  L.tileLayer(IGN_PLAN_URL, { maxZoom: 18 }).addTo(m); const ll = t.p.map(q => [q[0], q[1]]);
-  L.polyline(ll, { color: '#fff', weight: 7, opacity: .9 }).addTo(m); const pl = L.polyline(ll, { color: '#C2410C', weight: 4 }).addTo(m);
-  L.circleMarker(ll[0], { radius: 7, color: '#fff', weight: 2, fillColor: '#16a34a', fillOpacity: 1 }).addTo(m); L.circleMarker(ll[ll.length - 1], { radius: 7, color: '#fff', weight: 2, fillColor: '#b91c1c', fillOpacity: 1 }).addTo(m);
-  m.fitBounds(pl.getBounds(), { padding: [18, 18] }); } catch (e) {} };
-V2.gpx3d = async t => { if (!t) return; try { await V2.loadML(); } catch (e) { return alert('Vue 3D indisponible : elle a besoin d’être ouverte au moins une fois avec du réseau.'); }
-  const d = document.createElement('div'); d.id = 'v2-gpx3d'; d.style.cssText = 'position:fixed;inset:0;z-index:3500;background:#0f2e24';
-  d.innerHTML = '<div id="v2-gpx3d-map" style="position:absolute;inset:0"></div><button type="button" id="v2-gpx3d-x" style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:2;border:0;border-radius:99px;background:#fff;padding:10px 16px;font-weight:800;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)">✕ Fermer</button><div style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:2;background:rgba(15,46,36,.85);color:#fff;border-radius:14px;padding:8px 12px;font-size:13px;font-weight:800">' + V2.esc(V2.gpxResume(t)) + '</div>';
-  document.body.appendChild(d); const co = t.p.map(q => [q[1], q[0]]), b = co.reduce((a, p) => [[Math.min(a[0][0], p[0]), Math.min(a[0][1], p[1])], [Math.max(a[1][0], p[0]), Math.max(a[1][1], p[1])]], [[180, 90], [-180, -90]]);
-  const style = { version: 8, sources: { ortho: { type: 'raster', tiles: [IGN_ORTHO_URL], tileSize: 256, maxzoom: 18, attribution: '© IGN' }, dem: { type: 'raster-dem', tiles: [V2.DEM_URL], tileSize: 256, maxzoom: 14, encoding: 'terrarium' },
+V2.gpxGeo = t => { const co = t.p.map(q => [q[1], q[0]]); return { co, b: co.reduce((a, p) => [[Math.min(a[0][0], p[0]), Math.min(a[0][1], p[1])], [Math.max(a[1][0], p[0]), Math.max(a[1][1], p[1])]], [[180, 90], [-180, -90]]) }; };
+V2.gpxStyle = co => ({ version: 8, sources: { ortho: { type: 'raster', tiles: [IGN_ORTHO_URL], tileSize: 256, maxzoom: 18, attribution: '© IGN' }, plan: { type: 'raster', tiles: [IGN_PLAN_URL], tileSize: 256, maxzoom: 18, attribution: '© IGN' }, dem: { type: 'raster-dem', tiles: [V2.DEM_URL], tileSize: 256, maxzoom: 14, encoding: 'terrarium' },
     tr: { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: co } } }, pts: { type: 'geojson', data: { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { c: '#16a34a' }, geometry: { type: 'Point', coordinates: co[0] } }, { type: 'Feature', properties: { c: '#b91c1c' }, geometry: { type: 'Point', coordinates: co[co.length - 1] } }] } } },
-    layers: [{ id: 'ortho', type: 'raster', source: 'ortho' }, { id: 'hill', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.3 } }, { id: 'tr-b', type: 'line', source: 'tr', paint: { 'line-color': '#fff', 'line-width': 7, 'line-opacity': .85 } }, { id: 'tr', type: 'line', source: 'tr', paint: { 'line-color': '#ea580c', 'line-width': 4 } }, { id: 'pts', type: 'circle', source: 'pts', paint: { 'circle-radius': 7, 'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } }],
-    terrain: { source: 'dem', exaggeration: 1.4 } };
-  let m; try { m = new maplibregl.Map({ container: 'v2-gpx3d-map', style, bounds: b, fitBoundsOptions: { padding: 60, pitch: 60, bearing: -25 }, pitch: 60, bearing: -25, maxPitch: 80, attributionControl: { compact: true } }); m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right'); } catch (e) { d.remove(); return alert('Vue 3D indisponible sur ce téléphone.'); }
-  document.getElementById('v2-gpx3d-x').onclick = () => { try { m.remove(); } catch (e) {} d.remove(); }; };
+  layers: [{ id: 'plan', type: 'raster', source: 'plan', layout: { visibility: 'none' } }, { id: 'ortho', type: 'raster', source: 'ortho' }, { id: 'hill', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.3 } }, { id: 'tr-b', type: 'line', source: 'tr', paint: { 'line-color': '#fff', 'line-width': 7, 'line-opacity': .85 } }, { id: 'tr', type: 'line', source: 'tr', paint: { 'line-color': '#ea580c', 'line-width': 4 } }, { id: 'pts', type: 'circle', source: 'pts', paint: { 'circle-radius': 7, 'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } }],
+  terrain: { source: 'dem', exaggeration: 1.4 } });
+// aperçu dans la fiche : satellite IGN en relief ; un appui ouvre la vue 3D complète
+V2.gpxCarte = async (id, t) => { const el = document.getElementById(id); if (!el) return;
+  if (V2._gm) { try { V2._gm.remove(); } catch (e) {} V2._gm = null; }
+  el.style.position = 'relative'; el.style.cursor = 'pointer'; el.onclick = () => V2.gpx3d(t);
+  const tag = () => { if (el.querySelector('.gpx-tag')) return; const g = document.createElement('div'); g.className = 'gpx-tag'; g.style.cssText = 'position:absolute;left:10px;bottom:10px;z-index:500;background:rgba(15,46,36,.85);color:#fff;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:800;pointer-events:none'; g.textContent = '👆 Toucher pour explorer en 3D'; el.appendChild(g); };
+  const { co, b } = V2.gpxGeo(t);
+  try { if (!V2.e3webgl || !V2.e3webgl()) throw 0; await V2.loadML(); if (!document.body.contains(el)) return;
+    const m = new maplibregl.Map({ container: el, style: V2.gpxStyle(co), bounds: b, fitBoundsOptions: { padding: 30, pitch: 55, bearing: -20 }, pitch: 55, bearing: -20, interactive: false, attributionControl: false });
+    V2._gm = m; m.once('load', () => { try { const c = m.cameraForBounds(b, { padding: 30, pitch: 55, bearing: -20 }); if (c) m.jumpTo({ center: c.center, zoom: Math.min(c.zoom, 16), pitch: 55, bearing: -20 }); } catch (e) {} }); tag(); return;
+  } catch (e) {}
+  try { if (typeof L === 'undefined') return; const m = L.map(el, { zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false }); V2._gm = m;
+    L.tileLayer(IGN_ORTHO_URL, { maxZoom: 18 }).addTo(m); const ll = t.p.map(q => [q[0], q[1]]);
+    L.polyline(ll, { color: '#fff', weight: 7, opacity: .9 }).addTo(m); const pl = L.polyline(ll, { color: '#ea580c', weight: 4 }).addTo(m);
+    L.circleMarker(ll[0], { radius: 7, color: '#fff', weight: 2, fillColor: '#16a34a', fillOpacity: 1 }).addTo(m); L.circleMarker(ll[ll.length - 1], { radius: 7, color: '#fff', weight: 2, fillColor: '#b91c1c', fillOpacity: 1 }).addTo(m);
+    m.fitBounds(pl.getBounds(), { padding: [18, 18] }); tag(); } catch (e) {} };
+V2.gpx3d = async t => { if (!t || document.getElementById('v2-gpx3d')) return; try { await V2.loadML(); } catch (e) { return alert('Vue 3D indisponible : elle a besoin d’être ouverte au moins une fois avec du réseau.'); }
+  const d = document.createElement('div'); d.id = 'v2-gpx3d'; d.style.cssText = 'position:fixed;inset:0;z-index:3500;background:#0f2e24';
+  const bt = 'border:0;border-radius:99px;background:#fff;padding:10px 14px;font-weight:800;font-size:13.5px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:auto';
+  d.innerHTML = `<div id="v2-gpx3d-map" style="position:absolute;inset:0"></div><div style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;z-index:2;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none"><button type="button" id="v2-gpx3d-x" style="${bt}">✕ Fermer</button><button type="button" id="v2-gpx3d-t" style="${bt}">🗺 Plan</button><button type="button" id="v2-gpx3d-r" style="${bt}">↻ Tourner</button><span style="margin-left:auto;background:rgba(15,46,36,.85);color:#fff;border-radius:14px;padding:9px 12px;font-size:13px;font-weight:800">${V2.esc(V2.gpxResume(t))}</span></div><div style="position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:12px;z-index:2;background:rgba(15,46,36,.8);color:#fff;border-radius:12px;padding:7px 10px;font-size:11.5px;font-weight:700;max-width:60%">Un doigt : déplacer · Deux doigts : zoomer, tourner, incliner</div>`;
+  document.body.appendChild(d); const { co, b } = V2.gpxGeo(t);
+  let m; try { m = new maplibregl.Map({ container: 'v2-gpx3d-map', style: V2.gpxStyle(co), bounds: b, fitBoundsOptions: { padding: 60, pitch: 60, bearing: -25 }, pitch: 60, bearing: -25, maxPitch: 85, attributionControl: { compact: true } }); m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right'); } catch (e) { d.remove(); return alert('Vue 3D indisponible sur ce téléphone.'); }
+  m.once('load', () => { try { const c = m.cameraForBounds(b, { padding: 50, pitch: 60, bearing: -25 }); if (c) m.jumpTo({ center: c.center, zoom: Math.min(c.zoom + 0.5, 16.5), pitch: 60, bearing: -25 }); } catch (e) {} });
+  let photo = true, spin = null;
+  document.getElementById('v2-gpx3d-x').onclick = () => { clearInterval(spin); try { m.remove(); } catch (e) {} d.remove(); };
+  document.getElementById('v2-gpx3d-t').onclick = ev => { photo = !photo; m.setLayoutProperty('ortho', 'visibility', photo ? 'visible' : 'none'); m.setLayoutProperty('plan', 'visibility', photo ? 'none' : 'visible'); ev.currentTarget.textContent = photo ? '🗺 Plan' : '🛰 Satellite'; };
+  document.getElementById('v2-gpx3d-r').onclick = ev => { if (spin) { clearInterval(spin); spin = null; ev.currentTarget.textContent = '↻ Tourner'; return; } spin = setInterval(() => m.setBearing(m.getBearing() + 0.5), 40); ev.currentTarget.textContent = '⏸ Arrêter'; };
+  m.on('mousedown', () => { if (spin) document.getElementById('v2-gpx3d-r').click(); }); m.on('touchstart', () => { if (spin) document.getElementById('v2-gpx3d-r').click(); }); };
 setTimeout(V2.apLoad, 300); setInterval(() => { try { const me = getCurrentHunter(), k = me ? V2.apKeyOf(me.id) : ''; if (k !== V2.ap.key) { V2.apClose(); V2.apLoad(); } } catch (e) {} }, 2000);
 // ===== v268 : paysage d'accueil (dessin original), il suit l'heure du jour =====
 V2.sun = () => { // lever et coucher approximatifs pour la commune, en heures locales
