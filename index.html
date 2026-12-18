@@ -1217,7 +1217,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.283';
+        const APP_BUILD_VERSION = '2026.12.18.284';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12291,7 +12291,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v283 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v284 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15200,7 +15200,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v283 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v284 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -16525,6 +16525,9 @@ V2.pushAuth = () => { try { if (!isChiefAuthenticated()) return null; const me =
 V2.pushReady = () => { const c = V2.pushCfg(); return Boolean((c.url && c.key) || V2.pushAuth()); };
 // v283 : un chasseur supprimé ne reçoit plus de notifications
 V2.pushStale = x => { const hid = String((x && x.hunterId) || ''); const live = new Set((s.hunters || []).filter(Boolean).map(h => String(h.id))); const del = (s.deletedHunterIds && typeof s.deletedHunterIds === 'object') ? s.deletedHunterIds : {}; if (!hid) return x.role !== 'chief'; return Boolean(del[hid]) || (live.size > 0 && !live.has(hid)); };
+// v284 : effaçable pour de bon (sans risque d'effacer un chasseur tout juste ajouté pas encore arrivé sur ce téléphone)
+V2.pushGone = x => { if (!V2.pushStale(x)) return false; const hid = String((x && x.hunterId) || ''), del = (s.deletedHunterIds && typeof s.deletedHunterIds === 'object') ? s.deletedHunterIds : {}; return !hid || Boolean(del[hid]) || (Date.now() - (Number(x.at) || 0) > 864e5); };
+V2.pushClean = list => { try { if (!(s.hunters || []).length || typeof isChiefAuthenticated !== 'function' || !isChiefAuthenticated()) return; list.filter(x => x && x.did && V2.pushGone(x)).forEach(x => fbRef.child('pushSubs').child(x.did).remove().catch(() => {})); } catch (e) {} };
 V2.pushDropHunter = async hid => { try { hid = String(hid || ''); if (!hid || !fbRef || typeof fbRef.child !== 'function') return; const v = (await fbRef.child('pushSubs').once('value')).val() || {}; Object.entries(v).forEach(([did, x]) => { if (x && String(x.hunterId || '') === hid) fbRef.child('pushSubs').child(did).remove().catch(() => {}); }); } catch (e) {} };
 V2.push = async o => {
   const c = V2.pushCfg(), keyed = Boolean(c.url && c.key), au = keyed ? null : V2.pushAuth(); if (!keyed && !au) return { skipped: true };
@@ -16532,7 +16535,7 @@ V2.push = async o => {
   try { const snap = await fbRef.child('pushSubs').once('value'); const v = snap.val() || {}; subs = Object.entries(v).map(([did, x]) => ({ did, ...(x || {}) })); } catch (e) { return { err: 'lecture des abonnés impossible' }; }
   const me = String(getOrCreateDeviceId());
   subs = subs.filter(x => x && x.sub && x.sub.endpoint && x.did !== me);
-  subs.filter(x => x.hunterId && V2.pushStale(x)).forEach(x => fbRef.child('pushSubs').child(x.did).remove().catch(() => {}));
+  subs.filter(x => V2.pushGone(x)).forEach(x => fbRef.child('pushSubs').child(x.did).remove().catch(() => {}));
   subs = subs.filter(x => !V2.pushStale(x));
   if (o.audience === 'concerned') { const sd = getSessionData(D, SESS); const ids = new Set((s.hunters || []).filter(h => h && isHunterPresentForDate(h, D, SESS)).map(h => String(h.id)).concat(Object.values(sd.as || {}).filter(Boolean).map(String), (sd.trackers || []).map(x => String(x.hunterId)))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
   if (o.audience === 'posted') { const sd = getSessionData(D, SESS); const ids = new Set(Object.values(sd.as || {}).filter(Boolean).map(String).concat((sd.trackers || []).map(x => String(x.hunterId)))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
@@ -16713,7 +16716,7 @@ V2.notifHtml = id => `<div class="text-[11px] text-slate-600 mt-0.5">🔔 Notifi
 V2.notifTotal = () => {
   if (V2._subs === null) return 'Notifications : lecture en cours…';
   const ids = new Set((s.hunters || []).filter(Boolean).map(h => String(h.id)));
-  const on = [...ids].filter(V2.notifOn).length, other = V2._subs.filter(x => !ids.has(String(x.hunterId || ''))).length;
+  const on = [...ids].filter(V2.notifOn).length, other = V2._subs.filter(x => x.role !== 'chief' && !ids.has(String(x.hunterId || ''))).length;
   return 'Notifications activées : ' + on + ' chasseur' + (on > 1 ? 's' : '') + ' sur ' + ids.size + (other ? ' (+ ' + other + ' téléphone' + (other > 1 ? 's' : '') + ' non rattaché' + (other > 1 ? 's' : '') + ' à un chasseur)' : '');
 };
 V2.notifTotalHtml = () => `<div class="text-xs font-bold text-[#153b2e]">🔔 <span data-notif-total>${V2.notifTotal()}</span></div>`;
@@ -16721,7 +16724,7 @@ V2.notifPaint = () => {
   document.querySelectorAll('[data-notif]').forEach(e => { const x = V2.notifText(e.dataset.notif); if (e.textContent !== x) e.textContent = x; e.style.color = V2.notifCol(e.dataset.notif); });
   document.querySelectorAll('[data-notif-total]').forEach(e => { const x = V2.notifTotal(); if (e.textContent !== x) e.textContent = x; });
 };
-try { fbRef.child('pushSubs').on('value', sn => { V2._subs = Object.values(sn.val() || {}).filter(x => x && x.sub); V2.notifPaint(); }, () => {}); } catch (e) {}
+try { fbRef.child('pushSubs').on('value', sn => { const all = Object.entries(sn.val() || {}).map(([did, x]) => ({ did, ...(x || {}) })).filter(x => x.sub); V2._subs = all; V2.notifPaint(); V2.pushClean(all); }, () => {}); } catch (e) {}
 // ===== v261 : inscription validée par le chef de battue =====
 // La demande est rangée à part (pendingSignups/<id>) : tant qu'elle n'est pas acceptée, la personne n'existe pas dans l'équipe et ne peut pas entrer.
 V2._pend = {}; V2._pendHide = '';
