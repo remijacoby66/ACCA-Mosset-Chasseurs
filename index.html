@@ -1302,7 +1302,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.318';
+        const APP_BUILD_VERSION = '2026.12.18.319';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -6899,6 +6899,25 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             go('accueil');
         }
 
+        // v319 : un poste peut appartenir à plusieurs zones qui se superposent
+        function zonesAuPoint(lat, lng) {
+            const out = []; lat = Number(lat); lng = Number(lng); if (!isFinite(lat) || !isFinite(lng)) return out;
+            (s.zones || []).forEach(z => { const r = Array.isArray(z && z.pts) ? z.pts : []; if (r.length < 3) return; let inn = false;
+                for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const yi = +r[i][0], xi = +r[i][1], yj = +r[j][0], xj = +r[j][1]; if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi)) inn = !inn; }
+                if (inn) out.push(String(z.id)); });
+            return out;
+        }
+        function posteSetZones(p, ids) {
+            const l = []; (ids || []).forEach(id => { id = String(id || ''); if (id && !l.includes(id) && (s.zones || []).some(z => String(z.id) === id)) l.push(id); });
+            p.zoneIds = l; p.zoneId = l[0] || ''; p.zone2Id = l[1] || '';
+        }
+        // ajoute au poste toutes les zones dessinées qui le contiennent (sans retirer celles choisies à la main)
+        function posteAutoZones(p, remplacer) {
+            if (!p) return false; const auto = zonesAuPoint(p.lat, p.lng), avant = posteZones(p).map(String);
+            const sansContour = avant.filter(id => { const z = (s.zones || []).find(x => String(x.id) === id); return !(z && Array.isArray(z.pts) && z.pts.length >= 3); });
+            const l = remplacer ? [...avant.filter(id => auto.includes(id) || sansContour.includes(id)), ...auto] : [...avant, ...auto];
+            posteSetZones(p, l); return JSON.stringify(avant) !== JSON.stringify(posteZones(p).map(String));
+        }
         function posteZones(p) {
             if (!p) return [];
             const arr = [];
@@ -8299,6 +8318,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         const pos = ev.target.getLatLng();
                         p.lat = +pos.lat.toFixed(6);
                         p.lng = +pos.lng.toFixed(6);
+                        posteAutoZones(p, true); // v319 : les zones suivent le poste déplacé
                         window._selectedMovablePostId = '';
                         saveState();
                         syncMapLayers();
@@ -8917,6 +8937,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         lat,
                         lng
                     });
+                    posteAutoZones(s.postes[s.postes.length - 1]);
                     if (hid) {
                         for (const k in sess.as) {
                             if (String(sess.as[k]) === String(hid)) delete sess.as[k];
@@ -9233,6 +9254,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                             lat,
                             lng
                         });
+                        posteAutoZones(s.postes[s.postes.length - 1]);
                         saveState();
                         syncMapLayers();
                         go('chef');
@@ -9312,6 +9334,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 lng,
                 notes
             });
+            posteAutoZones(s.postes[s.postes.length - 1]);
             saveState();
             syncMapLayers();
             renderAll();
@@ -9365,8 +9388,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             p.numero = ($('ep-num')?.value || '').trim() || p.numero;
             p.nom = ($('ep-nom')?.value || '').trim();
             const zid = String($('ep-zone')?.value || '').trim();
-            p.zoneId = zid;
-            p.zoneIds = zid ? [zid] : [];
+            const _autres = posteZones(p).map(String).slice(1);
+            posteSetZones(p, [zid, ..._autres]); // v319 : garde les autres zones du poste
             p.lat = parseFloat($('ep-lat')?.value) || p.lat;
             p.lng = parseFloat($('ep-lng')?.value) || p.lng;
             p.notes = ($('ep-notes')?.value || '').trim();
@@ -10400,11 +10423,23 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     lat: +ctr.lat.toFixed(6), lng: +ctr.lng.toFixed(6),
                     notes
                 });
+                posteAutoZones(s.postes[s.postes.length - 1]);
                 saveState();
                 syncMapLayers();
                 render();
             }
 
+            function togglePostZone(pid, zid) {
+                const p = (s.postes || []).find(x => String(x.id) === String(pid)); if (!p) return;
+                const l = posteZones(p).map(String), z = String(zid);
+                posteSetZones(p, l.includes(z) ? l.filter(x => x !== z) : [...l, z]);
+                saveState(); syncMapLayers(); render();
+            }
+            function autoZonesTous() {
+                let n = 0; (s.postes || []).forEach(p => { if (posteAutoZones(p)) n++; });
+                saveState(); syncMapLayers(); render();
+                V2.toast(n ? '✓ ' + n + ' poste(s) rattaché(s) à toutes leurs zones' : 'Tous les postes sont déjà dans leurs zones');
+            }
             function setPostZone(pid, slot, zid) {
                 const p = (s.postes || []).find(x => String(x.id) === String(pid));
                 if (!p) return;
@@ -11536,6 +11571,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <button type="button" onclick="ChiefConsole.setPostFilter('all')" class="flex-1 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${postFilter === 'all' ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">Tous (${(s.postes || []).length})</button>
                                     <button type="button" onclick="ChiefConsole.setPostFilter('unassigned')" class="flex-1 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${postFilter === 'unassigned' ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">Sans zone</button>
                                 </div>
+                                <button type="button" onclick="ChiefConsole.autoZonesTous()" class="btn btn-soft w-full text-xs py-2">📍 Rattacher chaque poste à toutes les zones où il se trouve</button>
                                 <div class="space-y-1.5 max-h-96 overflow-y-auto">
                                     ${pList.map(p => {
                                         const zl = posteZones(p);
@@ -11545,10 +11581,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                                 <b>${E(p.numero)} ${p.nom ? '· ' + E(p.nom) : ''}</b>
                                                 <button type="button" onclick="ChiefConsole.delPost('${E(p.id)}')" class="btn btn-danger text-[11px] py-0.5 px-2">✕</button>
                                             </div>
-                                            <div class="grid grid-cols-2 gap-1.5">
-                                                <select class="in text-xs py-1" onchange="ChiefConsole.setPostZone('${E(p.id)}',1,this.value)">${zOpts(zl[0] || '')}</select>
-                                                <select class="in text-xs py-1" onchange="ChiefConsole.setPostZone('${E(p.id)}',2,this.value)">${zOpts(zl[1] || '')}</select>
-                                            </div>
+                                            <div><div class="text-[11px] font-bold text-[#4B5B54] mb-1">Zones du poste (plusieurs possibles)</div><div class="flex flex-wrap gap-1.5">${(s.zones || []).length ? (s.zones || []).map(z => { const on = zl.map(String).includes(String(z.id)); return `<button type="button" onclick="ChiefConsole.togglePostZone('${E(p.id)}','${E(z.id)}')" class="btn ${on ? '' : 'btn-soft'} text-[11px] py-1 px-2.5" style="${on ? '' : 'opacity:.85'}">${on ? '✓ ' : ''}${E(z.nom || 'Zone')}</button>`; }).join('') : '<span class="text-[11px] text-slate-500">Aucune zone créée</span>'}</div></div>
                                             <select class="in text-xs py-1" onchange="ChiefConsole.assignPost('${E(p.id)}',this.value)">
                                                 <option value="">— Libre —</option>
                                                 ${(() => {
@@ -12494,7 +12527,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v318 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v319 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -13164,7 +13197,7 @@ return {
                 setSess, setZone, draftCarnetField, saveCarnet, toggleAck, ackAllPresent, sendAckRequest,
                 addIncident, delIncident, exportCsv, addZone, renameZone, delZone, editZoneColor, recenterZoneOnMap, openZonePointsModal, addZonePointRow, saveZonePointsModal,
                 startEditChiefAccount, saveChiefAccountEdit, toggleChiefRoleOnCommune, createChiefAccountOnCommune,
-                addPost, setPostZone, assignPost, delPost, openGuestModal, saveGuest,
+                addPost, setPostZone, togglePostZone, autoZonesTous, assignPost, delPost, openGuestModal, saveGuest,
                 addHunter, toggleAddHunterPanel, togglePresence, setAllPresence, delHunter, adjustBoar, setBoarSeasonManual, addZoneTrackerFromPresent, addSecondNamedTrackerInDraft, renameTrackerInDraft, removeTrackerFromSession, syncCarnetDraftInputsToSession, setCarnetSection, startNewFreshBattueSession, setCarnetTimeNow, saveCarnet,
                 setQuota, addAdmin, delAdmin, deleteBattueHistory, sess,
                 setPostFilter: v => { postFilter = v; render(); },
@@ -15335,7 +15368,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v318 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v319 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
