@@ -1214,7 +1214,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.273';
+        const APP_BUILD_VERSION = '2026.12.18.274';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12286,7 +12286,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v273 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v274 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15209,7 +15209,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v273 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v274 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -16890,7 +16890,7 @@ V2.apDraw = () => {
     const ico = { 'Sangliers': '🐗', 'Cervidés': '🦌', 'Isards & mouflons': '🐐🐏', 'Autres': '•' };
     const bloc = x => { const seul = x.rows.length === 1 && (x.g === 'Sangliers' || x.g === 'Autres');
       const tete = `<tr style="border-top:2px solid #D9C9A0;background:#F3EEDF"><td style="padding:10px 6px;font-size:14.5px;font-weight:800;color:#153b2e"><span style="display:flex;align-items:center;gap:8px"><span style="font-size:21px;line-height:1;white-space:nowrap;flex:none">${ico[x.g]}</span><span>${e(seul ? x.rows[0][0] === 'Sanglier' ? 'Sangliers' : x.rows[0][0] : x.g)}</span></span></td>${td(x.b, 'color:#153b2e')}${td(x.p, 'color:#153b2e')}${td(x.b + x.p, g + 'color:#153b2e;font-size:16px')}</tr>`;
-      return tete + (seul ? '' : x.rows.map(([f, b, p]) => `<tr style="border-top:1px solid #EAE3D2"><td style="padding:8px 6px 8px 26px;font-size:13.5px;font-weight:700;color:#4B5B54">${e(f)}</td>${td(b, 'font-size:14px;font-weight:700')}${td(p, 'font-size:14px;font-weight:700')}${td(b + p, g + 'font-size:14px')}</tr>`).join('')); };
+      return tete + (seul ? '' : x.rows.map(([f, b, p]) => `<tr style="border-top:1px solid #EAE3D2"><td style="padding:8px 6px 8px 22px;font-size:13.5px;font-weight:700;color:#4B5B54">${V2.spIco(f)}${e(f)}</td>${td(b, 'font-size:14px;font-weight:700')}${td(p, 'font-size:14px;font-weight:700')}${td(b + p, g + 'font-size:14px')}</tr>`).join('')); };
     corps = `<div class="sheet"><div class="font-display font-extrabold text-sm text-[#13251e]" style="margin-bottom:4px">Par espèce</div>${G.length ? `<table style="width:100%;border-collapse:collapse"><thead><tr>${th('Espèce', 'left')}${th('Battue', 'center')}${th('Perso', 'center')}${th('Total', 'center')}</tr></thead><tbody>${G.map(bloc).join('')}<tr style="border-top:2px solid #153b2e"><td style="padding:10px 6px;font-size:14px;font-weight:800;color:#153b2e">Total général</td>${td(bt.length)}${td(pr.length)}${td(tot, g + 'font-size:17px;color:#153b2e')}</tr></tbody></table>` : '<div class="text-sm text-slate-600">Rien pour le moment. Tes tirs déclarés en battue s’ajouteront ici tout seuls.</div>'}</div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0">${[[cur.length, 'Sorties perso'], [cur.filter(x => x.mode === 'Approche').length, 'Approche'], [cur.filter(x => x.mode === 'Affût').length, 'Affût']].map(([n, x]) => `<div style="background:#fff;border:1px solid #E3DCC8;border-radius:14px;padding:10px 4px;text-align:center"><div style="font-size:20px;font-weight:800;color:#13251e;line-height:1">${n}</div><div style="font-size:11px;font-weight:800;color:#4B5B54;margin-top:4px">${x}</div></div>`).join('')}</div>
     ${(() => { const ds = pr.map(a => Number(a.dist)).filter(n => n > 0); return ds.length ? `<div class="sheet" style="display:flex;justify-content:space-between;gap:8px;margin-bottom:10px"><span style="font-size:13px;font-weight:800;color:#13251e">Distance de tir moyenne</span><span style="font-size:13px;font-weight:800;color:#153b2e">${Math.round(ds.reduce((x, n) => x + n, 0) / ds.length)} m <span style="color:#4B5B54;font-weight:700">(max ${Math.max(...ds)} m)</span></span></div>` : ''; })()}
@@ -17110,7 +17110,9 @@ V2.apCondStats = cur => { const l = cur.filter(x => x.prises.length); if (!l.len
   return `<div class="sheet" style="margin-bottom:10px"><div class="font-display font-extrabold text-sm text-[#13251e]" style="margin-bottom:4px">Mes meilleures conditions</div>${li('Moment', mo)}${li('Lune', lu)}${li('Vent', ve)}${nm < l.length ? `<div style="font-size:11px;color:#6b7a72;padding-top:6px">La météo s’ajoute toute seule quand le téléphone a du réseau.</div>` : ''}</div>`; };
 // ===== v273 : les emojis 🐗 🦌 🐐 🐏 deviennent les images des animaux, partout dans l'appli =====
 V2.spIco = sp => { const w = String(sp || '').split(/[\s·,()-]+/).find(x => /sanglier|laie|marcassin|cerf|biche|daguet|faon|chevreuil|brocard|chevrette|chevrillard|daim|isard|chamois|mouflon/i.test(stripAccents(x))), f = w ? V2.apFam(w) : '';
-  return f === 'Sanglier' ? '🐗 ' : /^(Cerf|Biche|Daguet|Faon|Chevreuil|Daim|Cerf sika|Cerf indéterminé)$/.test(f) ? '🦌 ' : /^(Isard|Chamois)$/.test(f) ? '🐐 ' : f === 'Mouflon' ? '🐏 ' : ''; };
+  const k = { 'Sanglier': 'sanglier', 'Cerf': 'cerf', 'Cerf sika': 'cerf', 'Cerf indéterminé': 'cerf', 'Daim': 'cerf', 'Biche': 'biche', 'Faon': 'biche', 'Daguet': 'daguet', 'Chevreuil': 'chevreuil', 'Isard': 'isard', 'Chamois': 'isard', 'Mouflon': 'mouflon' }[f];
+  return k ? V2.aniImg(k) + ' ' : ''; };
+V2.aniImg = k => '<img class="ani" src="images/animaux/' + k + '.webp" alt="" aria-hidden="true" decoding="async">';
 V2.ANI = { '🐗': 'sanglier', '🦌': 'cerf', '🐐': 'isard', '🐏': 'mouflon' };
 V2.aniRe = /(🐗|🦌|🐐|🐏)/u;
 V2.aniFix = root => { try {
