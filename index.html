@@ -1315,7 +1315,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.327';
+        const APP_BUILD_VERSION = '2026.12.18.328';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -7141,9 +7141,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             $('modal').classList.remove('hidden');
         }
 
+        // v328 : les chasseurs déjà postés ne sont plus proposés sur les autres postes (ils se décomptent)
+        function huntersDejaPostes() { const as = (getSessionData(D, SESS) || {}).as || {}; return new Set(Object.values(as).filter(Boolean).map(String)); }
+        function nbChasseursAPlacer() { const pris = huntersDejaPostes(); return (s.hunters || []).filter(h => isHunterPresentForDate(h, D, SESS) && !pris.has(String(h.id))).length; }
         function getPresentHuntersForAssign(curHid = '') {
-            const all = s.hunters || [];
-            const present = all.filter(h => isHunterPresentForDate(h, D, SESS));
+            const all = s.hunters || [], pris = huntersDejaPostes();
+            const present = all.filter(h => isHunterPresentForDate(h, D, SESS) && (!pris.has(String(h.id)) || String(h.id) === String(curHid)));
             if (curHid && !present.some(h => String(h.id) === String(curHid))) {
                 const curH = all.find(h => String(h.id) === String(curHid));
                 if (curH) return [curH, ...present];
@@ -7172,9 +7175,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     ${isChiefAuthenticated() ? (() => {
                         const presList = getPresentHuntersForAssign(hid || '');
                         return `<div class="pt-1">
-                            <label class="!mt-0 !mb-1">Affecter un chasseur présent (${presList.length})</label>
+                            <label class="!mt-0 !mb-1">Affecter un chasseur présent (${nbChasseursAPlacer()} à placer)</label>
                             <select class="in text-xs py-1.5 font-bold" onchange="ChiefConsole.assignPost('${E(p.id)}',this.value);openPostInfoModal('${E(p.id)}')">
-                                <option value="">— Libre —</option>
+                                <option value="">— Libre — (${nbChasseursAPlacer()} à placer)</option>
                                 ${presList.length
                                     ? presList.map(ch => `<option value="${E(ch.id)}" ${String(ch.id) === String(hid || '') ? 'selected' : ''}>${E(hn(ch))} (${E(ch.role || 'Posté')})</option>`).join('')
                                     : '<option value="" disabled>Aucun chasseur coché présent</option>'}
@@ -9364,7 +9367,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         const presList = getPresentHuntersForAssign(curHid);
                         return `<label>Chasseur affecté — présents uniquement (${presList.length}) · ${fd(D)} (${sessLabel(SESS)})</label>
                     <select id="ep-h" class="in">
-                        <option value="">— Libre —</option>
+                        <option value="">— Libre — (${nbChasseursAPlacer()} à placer)</option>
                         ${presList.length
                             ? presList.map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))} (${E(h.role || 'Posté')})</option>`).join('')
                             : '<option value="" disabled>Aucun chasseur coché présent</option>'}
@@ -11050,7 +11053,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                                 <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isFree ? 'bg-emerald-100 text-[#153b2e]' : 'bg-amber-100 text-[#9a470e]'}">${isFree ? 'Libre' : 'Posté'}</span>
                                             </div>
                                             <select class="in !py-1.5 !px-2 text-xs font-bold" onchange="ChiefConsole.assignPost('${E(p.id)}',this.value)">
-                                                <option value="">— Libre —</option>
+                                                <option value="">— Libre — (${nbChasseursAPlacer()} à placer)</option>
                                                 ${opts.map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))} (${E(h.role || 'Posté')})</option>`).join('')}
                                             </select>
                                         </div>`;
@@ -11292,7 +11295,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                        return `<div class="p-2 rounded-xl bg-white border-2 ${curHid ? 'border-amber-300' : 'border-emerald-200'} space-y-1">
                                            <div class="text-xs font-extrabold text-[#13251e] truncate">${E(p.numero)}${p.nom ? ' · ' + E(p.nom) : ''}</div>
                                            <select class="in !py-1.5 !px-2 text-xs font-bold" onchange="ChiefConsole.assignPost('${E(p.id)}',this.value)">
-                                               <option value="">— Libre —</option>
+                                               <option value="">— Libre — (${nbChasseursAPlacer()} à placer)</option>
                                                ${opts.map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))}</option>`).join('')}
                                            </select></div>`;
                                    }).join('') || '<div class="text-xs text-slate-500 py-2">Aucun poste à afficher.</div>'}
@@ -11524,7 +11527,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                             </div>
                                             <div><div class="text-[11px] font-bold text-[#4B5B54] mb-1">Zones du poste (plusieurs possibles)</div><div class="flex flex-wrap gap-1.5">${(s.zones || []).length ? (s.zones || []).map(z => { const on = zl.map(String).includes(String(z.id)); return `<button type="button" onclick="ChiefConsole.togglePostZone('${E(p.id)}','${E(z.id)}')" class="btn ${on ? '' : 'btn-soft'} text-[11px] py-1 px-2.5" style="${on ? '' : 'opacity:.85'}">${on ? '✓ ' : ''}${E(z.nom || 'Zone')}</button>`; }).join('') : '<span class="text-[11px] text-slate-500">Aucune zone créée</span>'}</div></div>
                                             <select class="in text-xs py-1" onchange="ChiefConsole.assignPost('${E(p.id)}',this.value)">
-                                                <option value="">— Libre —</option>
+                                                <option value="">— Libre — (${nbChasseursAPlacer()} à placer)</option>
                                                 ${(() => {
                                                     const presOpts = getPresentHuntersForAssign(curHid);
                                                     return presOpts.length
@@ -14013,7 +14016,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v327 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v328 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
