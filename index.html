@@ -900,6 +900,9 @@ body.cdo-vallee .home-mega-tab{border-radius:22px!important;box-shadow:0 8px 24p
 body.cdo-vallee #nav{border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 10px 30px rgba(10,25,18,.16)!important}
 body.cdo-vallee #nav .nvb span{font-weight:600!important}
 body.cdo-vallee .cdo-hero .ch>*{border-radius:16px}
+/* animaux : vraies images à la place des emojis */
+img.ani{height:1.35em;width:1.45em;display:inline-block;vertical-align:-.32em;margin:0 .12em 0 0;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
+img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
 /* prise enregistrée */
 .cdo-ok{position:fixed;inset:0;z-index:3500;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:cdoF 1.5s ease forwards}
 .cdo-ok div{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#F9E3AE,#D9A94A 60%,#B8892F);color:#153B2E;display:flex;align-items:center;justify-content:center;box-shadow:0 18px 50px rgba(0,0,0,.35),0 0 0 8px rgba(246,213,142,.35);animation:cdoP .5s cubic-bezier(.2,1.5,.5,1) both}
@@ -1211,7 +1214,7 @@ body.cdo-vallee .cdo-hero .ch>*{border-radius:16px}
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.272';
+        const APP_BUILD_VERSION = '2026.12.18.273';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -6897,7 +6900,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 </div>
                 <div class="flex gap-1.5 overflow-x-auto pb-1">
                     <button type="button" onclick="openSeasonBoardModal('')" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 ${!filterSp ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">Tout (${allSeason.length})</button>
-                    ${speciesList.map(sp => `<button type="button" onclick="openSeasonBoardModal('${E(sp)}')" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 ${filterSp === sp ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">${E(sp)} (${allSeason.filter(x => x.sp === sp).length})</button>`).join('')}
+                    ${speciesList.map(sp => `<button type="button" onclick="openSeasonBoardModal('${E(sp)}')" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 ${filterSp === sp ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(sp) : ''}${E(sp)} (${allSeason.filter(x => x.sp === sp).length})</button>`).join('')}
                 </div>
                 <div class="space-y-1.5 max-h-72 overflow-y-auto pt-1">
                     ${list.length ? list.map(k => {
@@ -8563,7 +8566,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         <div class="sheet-alt space-y-1.5">
                             <div class="text-[11px] font-extrabold text-[#153b2e]">🦌 Détail des cervidés prélevés</div>
                             <div class="flex flex-wrap gap-1.5">
-                                ${cervEntries.map(([sp, cnt]) => `<span class="px-2.5 py-1 rounded-xl bg-white border border-[#d9d1c1] text-xs font-extrabold text-[#13251e]">${E(sp)} : <b class="text-[#153b2e]">${cnt}</b></span>`).join('')}
+                                ${cervEntries.map(([sp, cnt]) => `<span class="px-2.5 py-1 rounded-xl bg-white border border-[#d9d1c1] text-xs font-extrabold text-[#13251e]">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(sp) : ''}${E(sp)} : <b class="text-[#153b2e]">${cnt}</b></span>`).join('')}
                             </div>
                         </div>
                     ` : ''}
@@ -11567,7 +11570,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         const remAcca = Math.max(0, attrAcca - usedAcca);
                         return `<div class="p-2.5 rounded-xl bg-white border border-[#b7decb] flex items-center justify-between gap-2 text-xs">
                             <div class="min-w-0">
-                                <div class="font-extrabold text-[#13251e]">${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-600">· ${E(t.l)}</span>` : ''}</div>
+                                <div class="font-extrabold text-[#13251e]">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco((t.l || '') + ' ' + (t.c || '')) : ''}${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-600">· ${E(t.l)}</span>` : ''}</div>
                                 <div class="text-[11px] text-slate-500 mt-0.5">Tirs ACCA : <b>${usedAcca}</b> · Attribués : <b>${attrAcca}</b></div>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
@@ -11584,7 +11587,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         const remOnf = Math.max(0, attrOnf - usedOnf);
                         return `<div class="p-2.5 rounded-xl bg-white border border-[#f2cfa8] flex items-center justify-between gap-2 text-xs">
                             <div class="min-w-0">
-                                <div class="font-extrabold text-[#13251e]">${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-600">· ${E(t.l)}</span>` : ''}</div>
+                                <div class="font-extrabold text-[#13251e]">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco((t.l || '') + ' ' + (t.c || '')) : ''}${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-600">· ${E(t.l)}</span>` : ''}</div>
                                 <div class="text-[11px] text-slate-500 mt-0.5">Tirs ONF : <b>${usedOnf}</b> · Attribués : <b>${attrOnf}</b></div>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
@@ -11805,7 +11808,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </div>
                                     ${(selArchive.kills || []).length ? `<div class="space-y-1 max-h-48 overflow-y-auto pt-1">
                                         <div class="text-[11px] font-extrabold text-[#153b2e]">Prélèvements enregistrés (${selArchive.kills.length}) :</div>
-                                        ${selArchive.kills.map(k => `<div class="px-2.5 py-1 rounded-lg bg-white border border-[#d9d1c1] text-[11px]"><b>${fd(k.date)}</b> · <b>${E(k.sp)}</b>${k.br ? ' · Bague ' + E(k.br) : ''}${k.tireur ? ' · ' + E(k.tireur) : ''}</div>`).join('')}
+                                        ${selArchive.kills.map(k => `<div class="px-2.5 py-1 rounded-lg bg-white border border-[#d9d1c1] text-[11px]"><b>${fd(k.date)}</b> · <b>${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(k.sp) : ''}${E(k.sp)}</b>${k.br ? ' · Bague ' + E(k.br) : ''}${k.tireur ? ' · ' + E(k.tireur) : ''}</div>`).join('')}
                                     </div>` : '<div class="text-[11px] text-slate-500">Aucun prélèvement détaillé dans cette archive.</div>'}
                                 </div>
                             ` : ''}
@@ -12283,7 +12286,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v272 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v273 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -14179,7 +14182,7 @@ return {
                                 : 'bg-red-100 text-[#b91c1c]';
                             return `<div class="p-2.5 rounded-xl bg-white border ${borderCls} flex items-center justify-between gap-2 text-xs">
                                 <div class="min-w-0">
-                                    <div class="font-extrabold text-[#13251e]">${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-600">· ${E(t.l)}</span>` : ''}</div>
+                                    <div class="font-extrabold text-[#13251e]">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco((t.l || '') + ' ' + (t.c || '')) : ''}${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-600">· ${E(t.l)}</span>` : ''}</div>
                                     <div class="text-[11px] text-slate-500 mt-0.5">Tirs ${E(homeBattueSrc)} : <b>${usedVal}</b> · Attribués : <b>${attrVal}</b></div>
                                 </div>
                                 <span class="px-2.5 py-1 rounded-lg font-extrabold text-[11px] shrink-0 ${badgeCls}">Reste : ${remVal}</span>
@@ -14517,7 +14520,7 @@ return {
                                 <div class="flex items-center gap-2 min-w-0 flex-1">
                                     ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg shrink-0 cursor-pointer">` : ''}
                                     <div class="min-w-0">
-                                        <div class="font-extrabold text-[#13251e] truncate">${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors bague' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
+                                        <div class="font-extrabold text-[#13251e] truncate">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(k.sp) : ''}${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors bague' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
                                         <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
                                     </div>
                                 </div>
@@ -14591,7 +14594,7 @@ return {
                         <div class="flex items-center gap-2 min-w-0 flex-1">
                             ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-11 h-11 object-cover rounded-lg shrink-0 cursor-pointer">` : ''}
                             <div class="min-w-0 flex-1">
-                                <div class="font-extrabold text-[#13251e]">${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors ACCA / ONF' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
+                                <div class="font-extrabold text-[#13251e]">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(k.sp) : ''}${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors ACCA / ONF' : ` (${E(k.src === 'O' ? 'ONF' : 'ACCA')}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
                                 <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
                             </div>
                         </div>
@@ -15206,7 +15209,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v272 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v273 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -16815,6 +16818,11 @@ V2.apSp = [...Object.keys(V2.apCat), 'Autre'];
 V2.apCats = [...new Set(['Mâle', 'Femelle', 'Jeune', ...Object.values(V2.apCat).flat()])];
 // noms déclarés en battue ramenés aux mêmes noms que le carnet (« Brocard » → Chevreuil, « Laie » → Sanglier…)
 V2.apFam = sp => { const x = stripAccents(sp || ''); return /sanglier|laie|marcassin/.test(x) ? 'Sanglier' : /chevreuil|brocard|chevrette|chevrillard/.test(x) ? 'Chevreuil' : /sika/.test(x) ? 'Cerf sika' : /daim|daine/.test(x) ? 'Daim' : /indetermine/.test(x) ? 'Cerf indéterminé' : /daguet/.test(x) ? 'Daguet' : /faon|bichette/.test(x) ? 'Faon' : /biche/.test(x) ? 'Biche' : /cerf/.test(x) ? 'Cerf' : /isard/.test(x) ? 'Isard' : /chamois/.test(x) ? 'Chamois' : /mouflon/.test(x) ? 'Mouflon' : String(sp || 'Autre').trim() || 'Autre'; };
+V2.apGrp = f => f === 'Sanglier' ? 'Sangliers' : /^(Chevreuil|Cerf|Biche|Daguet|Faon|Daim|Cerf sika|Cerf indéterminé)$/.test(f) ? 'Cervidés' : /^(Isard|Chamois|Mouflon)$/.test(f) ? 'Isards & mouflons' : 'Autres';
+V2.apGroupes = (bt, pr) => { const m = {}; bt.forEach(k => { const f = V2.apFam(k.sp); (m[f] = m[f] || [0, 0])[0]++; }); pr.forEach(a => { const f = V2.apFam(a.sp); (m[f] = m[f] || [0, 0])[1]++; });
+  const ordre = ['Sangliers', 'Cervidés', 'Isards & mouflons', 'Autres'], ordC = ['Cerf', 'Biche', 'Daguet', 'Faon', 'Cerf indéterminé', 'Cerf sika', 'Chevreuil', 'Daim', 'Isard', 'Chamois', 'Mouflon'];
+  return ordre.map(g => { const rows = Object.keys(m).filter(f => V2.apGrp(f) === g).sort((a, b) => (ordC.indexOf(a) + 1 || 99) - (ordC.indexOf(b) + 1 || 99) || a.localeCompare(b)).map(f => [f, m[f][0], m[f][1]]);
+    return { g, rows, b: rows.reduce((n, x) => n + x[1], 0), p: rows.reduce((n, x) => n + x[2], 0) }; }).filter(x => x.rows.length); };
 V2.ap = { key: '', list: [], bag: [], bd: null, ready: false, err: false, view: 'bilan', draft: null };
 V2.apDb = () => V2._apDb || (V2._apDb = new Promise((ok, no) => { const r = indexedDB.open('carnet_approche', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
 V2.apKeyOf = hid => ROOT_NAME + '|' + String(hid);
@@ -16823,8 +16831,8 @@ V2.apWrite = async (key, list) => { const d = await V2.apDb(); return new Promis
 V2.apLoad = async () => { // recharge quand un autre chasseur se connecte sur ce téléphone
   const me = getCurrentHunter(), key = me ? V2.apKeyOf(me.id) : '';
   if (key === V2.ap.key && V2.ap.ready) return;
-  V2.ap.key = key; V2.ap.bd = null; V2.ap.draft = null; V2.ap.list = []; V2.ap.bag = []; V2.ap.ready = false; V2.ap.err = false; if (!key) return;
-  try { const [l, g] = await Promise.all([V2.apRead(key), V2.apRead(key + '|bagues')]); if (V2.ap.key !== key) return; V2.ap.list = l.map(V2.apClean).filter(Boolean); V2.ap.bag = g; } catch (e) { if (V2.ap.key !== key) return; V2.ap.err = true; }
+  V2.ap.key = key; V2.ap.bd = null; V2.ap.draft = null; V2.ap.list = []; V2.ap.bag = []; V2.ap.pap = V2.papClean(null); V2.ap.ready = false; V2.ap.err = false; if (!key) return;
+  try { const [l, g] = await Promise.all([V2.apRead(key), V2.apRead(key + '|bagues')]); if (V2.ap.key !== key) return; V2.ap.list = l.map(V2.apClean).filter(Boolean); V2.ap.bag = g; try { const pp = await V2.apRead(key + '|papiers'); if (V2.ap.key === key) V2.ap.pap = V2.papClean(pp[0]); } catch (e) {} } catch (e) { if (V2.ap.key !== key) return; V2.ap.err = true; }
   V2.ap.ready = true; V2.apHomePaint();
 };
 V2.apSeason = iso => { const [y, m] = String(iso).split('-').map(Number); return m >= 6 ? y : y - 1; }; // l'approche commence en juin
@@ -16859,7 +16867,7 @@ V2.apOpen = async () => {
   if (!getCurrentHunter()) return; await V2.apLoad(); V2.ap.view = 'bilan'; V2.ap.bd = null;
   let d = document.getElementById('v2-ap'); if (!d) { d = document.createElement('div'); d.id = 'v2-ap'; d.style.cssText = 'position:fixed;inset:0;z-index:2450;background:rgba(15,23,20,.55);display:flex;align-items:flex-end;justify-content:center'; document.body.appendChild(d); }
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
-  V2.apDraw();
+  V2.apDraw(); setTimeout(V2.apMeteoRattrape, 800);
 };
 V2.apShell = (titre, corps, retour) => `<div id="ap-box" style="background:#F6F2E8;width:100%;max-width:560px;height:94dvh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 14px calc(28px + env(safe-area-inset-bottom,0px))"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">${retour ? '<button type="button" class="btn btn-soft text-xs py-2 px-3" data-ap="liste">← Retour</button>' : ''}<div class="font-display font-extrabold text-lg text-[#13251e]" style="flex:1">${titre}</div><button type="button" data-ap="fermer" aria-label="Fermer" style="border:0;background:#fff;border-radius:99px;width:40px;height:40px;font-size:18px">✕</button></div>${corps}</div>`;
 V2.apAnTxt = a => a.sp + (a.sexe ? ' · ' + a.sexe : '') + (a.poids ? ' · ' + a.poids + ' kg' : '') + (a.dist ? ' · tir à ' + a.dist + ' m' : '');
@@ -16873,24 +16881,30 @@ V2.apDraw = () => {
   const hero = `<div style="background:linear-gradient(135deg,#153B2E,#235946);color:#fff;border-radius:20px;padding:16px;border:2px solid #D9C9A0"><div style="display:flex;align-items:center;gap:14px"><div style="font-size:46px;font-weight:800;line-height:1;color:#F6D58E">${tot}</div><div style="flex:1"><div style="font-size:15px;font-weight:800">Prélèvement${tot > 1 ? 's' : ''} au total</div><div style="font-size:12px;color:#BFD8CC">Saison ${y}-${y + 1}</div></div></div>${tot ? `<div style="display:flex;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.18);margin:12px 0 8px"><span style="width:${pct}%;background:#E8A04C"></span><span style="flex:1;background:#7CC7A0"></span></div>` : '<div style="height:10px"></div>'}<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800"><span><span style="color:#E8A04C">●</span> ${bt.length} en battue</span><span><span style="color:#7CC7A0">●</span> ${pr.length} personnel${pr.length > 1 ? 's' : ''}</span></div></div>`;
   let corps = '';
   if (A.view === 'bagues') corps = V2.apBagHtml();
+  else if (A.view === 'papiers') corps = V2.papHtml();
   else if (A.view === 'liste') {
     const l = cur.slice().sort((a, b) => (b.date + b.heure).localeCompare(a.date + a.heure));
-    corps = (l.map(x => `<button type="button" data-ap="voir" data-id="${e(x.id)}" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid #E3DCC8;border-radius:16px;padding:10px;margin-bottom:8px">${x.photo ? `<img src="${e(x.photo)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:12px;flex:none">` : `<span style="width:56px;height:56px;border-radius:12px;background:${x.prises.length ? '#dcfce7' : '#EDE9DD'};display:flex;align-items:center;justify-content:center;font-size:24px;flex:none">${x.prises.length ? '🎯' : '👣'}</span>`}<span style="flex:1;min-width:0"><b style="display:block;font-size:14px;color:#13251e">${e(V2.apTitre(x))}${x.prises.some(a => a.bague || a.bracelet) ? ' 🏷' : ''}</b><span style="display:block;font-size:12px;color:#4B5B54">${e(fd(x.date))}${x.heure ? ' à ' + e(x.heure) : ''} · ${e(x.mode)}${x.lieu ? ' · 📍 ' + e(x.lieu) : ''}</span></span><span style="color:#153b2e;font-weight:800">›</span></button>`).join('') || '<div class="sheet text-sm text-slate-600 text-center">Aucune sortie notée pour le moment.</div>');;
+    corps = (l.map(x => `<button type="button" data-ap="voir" data-id="${e(x.id)}" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid #E3DCC8;border-radius:16px;padding:10px;margin-bottom:8px">${x.photo ? `<img src="${e(x.photo)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:12px;flex:none">` : `<span style="width:56px;height:56px;border-radius:12px;background:${x.prises.length ? '#dcfce7' : '#EDE9DD'};display:flex;align-items:center;justify-content:center;font-size:24px;flex:none">${x.prises.length ? '🎯' : '👣'}</span>`}<span style="flex:1;min-width:0"><b style="display:block;font-size:14px;color:#13251e">${e(V2.apTitre(x))}${x.prises.some(a => a.bague || a.bracelet) ? ' 🏷' : ''}</b><span style="display:block;font-size:12px;color:#4B5B54">${e(fd(x.date))}${x.heure ? ' à ' + e(x.heure) : ''} · ${e(x.mode)}${x.lieu ? ' · 📍 ' + e(x.lieu) : ''}</span><span style="display:block;font-size:11.5px;color:#6b7a72;margin-top:2px">${e(V2.apCond(x))}</span></span><span style="color:#153b2e;font-weight:800">›</span></button>`).join('') || '<div class="sheet text-sm text-slate-600 text-center">Aucune sortie notée pour le moment.</div>');;
   } else {
-    const m = {}; bt.forEach(k => { const f = V2.apFam(k.sp); (m[f] = m[f] || [0, 0])[0]++; }); pr.forEach(x => { const f = V2.apFam(x.sp); (m[f] = m[f] || [0, 0])[1]++; });
-    const ks = Object.keys(m).sort((a, b) => m[b][0] + m[b][1] - m[a][0] - m[a][1] || a.localeCompare(b)), td = (v, c = '') => `<td style="text-align:center;padding:10px 4px;font-size:15px;font-weight:800;color:${v ? '#13251e' : '#9aa59f'};${c}">${v}</td>`, th = (x, al) => `<th scope="col" style="text-align:${al};padding:6px 4px;font-size:11px;font-weight:800;color:#4B5B54">${x}</th>`, g = 'background:#FBF3DF;';
-    corps = `<div class="sheet"><div class="font-display font-extrabold text-sm text-[#13251e]" style="margin-bottom:4px">Par espèce</div>${ks.length ? `<table style="width:100%;border-collapse:collapse"><thead><tr>${th('Espèce', 'left')}${th('Battue', 'center')}${th('Perso', 'center')}${th('Total', 'center')}</tr></thead><tbody>${ks.map(k => `<tr style="border-top:1px solid #E3DCC8"><td style="padding:10px 4px;font-size:14px;font-weight:800;color:#13251e">${e(k)}</td>${td(m[k][0])}${td(m[k][1])}${td(m[k][0] + m[k][1], g)}</tr>`).join('')}<tr style="border-top:2px solid #153b2e"><td style="padding:10px 4px;font-size:14px;font-weight:800;color:#153b2e">Total</td>${td(bt.length)}${td(pr.length)}${td(tot, g + 'font-size:17px;color:#153b2e')}</tr></tbody></table>` : '<div class="text-sm text-slate-600">Rien pour le moment. Tes tirs déclarés en battue s’ajouteront ici tout seuls.</div>'}</div>
+    const G = V2.apGroupes(bt, pr), td = (v, c = '') => `<td style="text-align:center;padding:9px 4px;font-size:15px;font-weight:800;color:${v ? '#13251e' : '#9aa59f'};${c}">${v}</td>`, th = (x, al) => `<th scope="col" style="text-align:${al};padding:6px 4px;font-size:11px;font-weight:800;color:#4B5B54">${x}</th>`, g = 'background:#FBF3DF;';
+    const ico = { 'Sangliers': '🐗', 'Cervidés': '🦌', 'Isards & mouflons': '🐐🐏', 'Autres': '•' };
+    const bloc = x => { const seul = x.rows.length === 1 && (x.g === 'Sangliers' || x.g === 'Autres');
+      const tete = `<tr style="border-top:2px solid #D9C9A0;background:#F3EEDF"><td style="padding:10px 6px;font-size:14.5px;font-weight:800;color:#153b2e"><span style="display:flex;align-items:center;gap:8px"><span style="font-size:21px;line-height:1;white-space:nowrap;flex:none">${ico[x.g]}</span><span>${e(seul ? x.rows[0][0] === 'Sanglier' ? 'Sangliers' : x.rows[0][0] : x.g)}</span></span></td>${td(x.b, 'color:#153b2e')}${td(x.p, 'color:#153b2e')}${td(x.b + x.p, g + 'color:#153b2e;font-size:16px')}</tr>`;
+      return tete + (seul ? '' : x.rows.map(([f, b, p]) => `<tr style="border-top:1px solid #EAE3D2"><td style="padding:8px 6px 8px 26px;font-size:13.5px;font-weight:700;color:#4B5B54">${e(f)}</td>${td(b, 'font-size:14px;font-weight:700')}${td(p, 'font-size:14px;font-weight:700')}${td(b + p, g + 'font-size:14px')}</tr>`).join('')); };
+    corps = `<div class="sheet"><div class="font-display font-extrabold text-sm text-[#13251e]" style="margin-bottom:4px">Par espèce</div>${G.length ? `<table style="width:100%;border-collapse:collapse"><thead><tr>${th('Espèce', 'left')}${th('Battue', 'center')}${th('Perso', 'center')}${th('Total', 'center')}</tr></thead><tbody>${G.map(bloc).join('')}<tr style="border-top:2px solid #153b2e"><td style="padding:10px 6px;font-size:14px;font-weight:800;color:#153b2e">Total général</td>${td(bt.length)}${td(pr.length)}${td(tot, g + 'font-size:17px;color:#153b2e')}</tr></tbody></table>` : '<div class="text-sm text-slate-600">Rien pour le moment. Tes tirs déclarés en battue s’ajouteront ici tout seuls.</div>'}</div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0">${[[cur.length, 'Sorties perso'], [cur.filter(x => x.mode === 'Approche').length, 'Approche'], [cur.filter(x => x.mode === 'Affût').length, 'Affût']].map(([n, x]) => `<div style="background:#fff;border:1px solid #E3DCC8;border-radius:14px;padding:10px 4px;text-align:center"><div style="font-size:20px;font-weight:800;color:#13251e;line-height:1">${n}</div><div style="font-size:11px;font-weight:800;color:#4B5B54;margin-top:4px">${x}</div></div>`).join('')}</div>
     ${(() => { const ds = pr.map(a => Number(a.dist)).filter(n => n > 0); return ds.length ? `<div class="sheet" style="display:flex;justify-content:space-between;gap:8px;margin-bottom:10px"><span style="font-size:13px;font-weight:800;color:#13251e">Distance de tir moyenne</span><span style="font-size:13px;font-weight:800;color:#153b2e">${Math.round(ds.reduce((x, n) => x + n, 0) / ds.length)} m <span style="color:#4B5B54;font-weight:700">(max ${Math.max(...ds)} m)</span></span></div>` : ''; })()}
     <div class="sheet space-y-2" style="margin-bottom:10px"><div class="font-display font-extrabold text-sm text-[#13251e]">Mon bilan de saison en PDF</div><label class="flex items-center gap-2 !m-0 !normal-case !tracking-normal" style="font-size:12px;font-weight:700;color:#4B5B54"><input type="checkbox" id="ap-lieux" ${A.lieux ? 'checked' : ''}> Afficher mes lieux de chasse</label><button type="button" class="btn w-full text-xs py-2.5" data-ap="pdf" ${tot || cur.length ? '' : 'disabled'}>📄 Créer mon bilan PDF</button></div>
+    ${V2.apCondStats(cur)}
     <button type="button" class="btn btn-soft w-full text-xs py-2.5" data-ap="detail">Voir le détail de mes battues</button>
     <div class="sheet text-[11px] text-slate-600 space-y-2" style="margin-top:12px"><div>🔒 Tes prélèvements personnels et tes bagues restent dans <b>ce téléphone</b>. Ils ne touchent ni la battue, ni le tableau de chasse. Si tu changes de téléphone ou effaces l’application, ils sont perdus : fais une sauvegarde de temps en temps.</div>
     <div class="flex gap-2"><button type="button" class="btn btn-soft text-xs py-2 flex-1" data-ap="sauver" ${A.list.length || A.bag.length ? '' : 'disabled'}>💾 Sauvegarder</button><label class="btn btn-soft text-xs py-2 flex-1 text-center cursor-pointer !m-0 !normal-case">📂 Restaurer<input type="file" accept=".json,application/json" class="hidden" id="ap-rest"></label></div>
     <div><b>Rappel :</b> ce carnet ne remplace pas les déclarations obligatoires (plan de chasse, bracelet, demandes de ta société ou de la fédération).</div></div>`;
   }
   d.innerHTML = V2.apShell('📖 Mon Carnet d’Or', `${A.err ? '<div class="sheet text-xs font-bold text-[#b91c1c]">La mémoire de ce téléphone n’est pas accessible (navigation privée ?). Rien ne peut être enregistré.</div>' : ''}${hero}
+    ${V2.papRappel()}
     <button type="button" class="btn btn-accent w-full py-3" style="margin:12px 0" data-ap="nouveau" ${A.err ? 'disabled' : ''}>＋ Ajouter un prélèvement ou une sortie</button>
-    <div style="display:flex;gap:4px;background:#EDE9DD;border-radius:15px;padding:4px;margin-bottom:10px">${tab('bilan', 'Bilan')}${tab('liste', 'Sorties (' + cur.length + ')')}${tab('bagues', 'Mes bagues')}</div>${corps}`);
+    <div style="display:flex;gap:4px;background:#EDE9DD;border-radius:15px;padding:4px;margin-bottom:10px">${tab('bilan', 'Bilan')}${tab('liste', 'Sorties (' + cur.length + ')')}${tab('bagues', 'Bagues')}${tab('papiers', 'Fédération')}</div>${corps}`);
 };
 V2.apRedraw = () => { const b = document.getElementById('ap-box'), y = b ? b.scrollTop : 0; V2.apDraw(); const c = document.getElementById('ap-box'); if (c) c.scrollTop = y; };
 V2.apDraftKey = () => 'acca_ap_draft|' + V2.ap.key;
@@ -16900,7 +16914,7 @@ V2.apFree = (b, i) => { const x = V2.ap.draft; return b.nb - V2.ap.list.filter(y
 V2.apAnForm = (a, i) => {
   const x = V2.ap.draft, e = V2.esc, spx = V2.apSp.includes(a.sp) ? a.sp : 'Autre', cats = V2.apCat[spx] || ['Mâle', 'Femelle', 'Jeune'], bs = V2.ap.bag.filter(b => b.id === a.bague || (b.saison === V2.apSeason(x.date) && V2.apFree(b, i) > 0));
   return `<div class="space-y-3" style="border:2px solid #153b2e;border-radius:16px;padding:12px;background:#fff"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:14px;color:#153b2e">Animal ${i + 1}</b>${x.prises.length > 1 ? '<button type="button" class="btn btn-soft text-xs py-2 px-3" data-ap="an-moins">Retirer</button>' : ''}</div>
-    <div><label>Espèce</label><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${V2.apSp.map(v => `<button type="button" data-ap-sp="${e(v)}" aria-pressed="${v === spx}" style="min-height:44px;border-radius:12px;padding:4px;font-weight:800;font-size:13px;border:2px solid ${v === spx ? '#C2410C' : '#d9d1c1'};background:${v === spx ? '#FFF1E6' : '#fff'};color:${v === spx ? '#9A3412' : '#13251e'}">${e(v)}</button>`).join('')}</div>${spx === 'Autre' ? `<input class="in text-sm mt-2" data-an="sp" maxlength="40" placeholder="Quelle espèce ?" value="${e(a.sp === 'Autre' ? '' : a.sp)}">` : ''}</div>
+    <div><label>Espèce</label><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${V2.apSp.map(v => `<button type="button" data-ap-sp="${e(v)}" aria-pressed="${v === spx}" style="min-height:44px;border-radius:12px;padding:4px;font-weight:800;font-size:13px;border:2px solid ${v === spx ? '#C2410C' : '#d9d1c1'};background:${v === spx ? '#FFF1E6' : '#fff'};color:${v === spx ? '#9A3412' : '#13251e'}">${V2.spIco(v)}${e(v)}</button>`).join('')}</div>${spx === 'Autre' ? `<input class="in text-sm mt-2" data-an="sp" maxlength="40" placeholder="Quelle espèce ?" value="${e(a.sp === 'Autre' ? '' : a.sp)}">` : ''}</div>
     ${cats.length ? `<div><label>Animal</label><div style="display:flex;gap:6px">${cats.map(v => `<button type="button" data-ap-sx="${e(v)}" aria-pressed="${a.sexe === v}" style="flex:1;min-height:44px;border-radius:12px;font-weight:800;font-size:13px;border:2px solid ${a.sexe === v ? '#153b2e' : '#d9d1c1'};background:${a.sexe === v ? '#153b2e' : '#fff'};color:${a.sexe === v ? '#fff' : '#13251e'}">${e(v)}</button>`).join('')}</div></div>` : ''}
     ${bs.length ? `<div><label>Ma bague utilisée</label><select class="in text-sm" data-an="bague"><option value="">Aucune</option>${bs.map(b => `<option value="${e(b.id)}" ${b.id === a.bague ? 'selected' : ''}>${e(V2.apBagName(b))} (reste ${Math.max(0, V2.apFree(b, i))})</option>`).join('')}</select></div>` : ''}
     <div class="grid grid-cols-2 gap-2"><div><label>Poids (kg)</label><input class="in text-sm" inputmode="decimal" data-an="poids" maxlength="6" value="${e(a.poids)}"></div><div><label>Distance de tir (m)</label><input class="in text-sm" inputmode="numeric" data-an="dist" maxlength="4" placeholder="Ex. 120" value="${e(a.dist || '')}"></div></div><div><label>N° de bague</label><input class="in text-sm" data-an="bracelet" maxlength="30" value="${e(a.bracelet)}"></div></div>`;
@@ -16913,6 +16927,7 @@ V2.apForm = d => {
     ${seg('prise', [['true', '🎯 Prélèvement'], ['false', '👣 Sortie sans prise']])}
     ${seg('mode', [['Approche', 'Approche'], ['Affût', 'Affût'], ['Autre chasse', 'Autre']])}
     <div class="grid grid-cols-2 gap-2"><div><label>Date</label><input type="date" class="in text-sm" data-ap-f="date" min="${V2.apDebut()}" max="${V2.apToday()}" value="${e(x.date)}"></div><div><label>Heure</label><input type="time" class="in text-sm" data-ap-f="heure" value="${e(x.heure)}"></div></div>
+    <div style="font-size:12.5px;font-weight:700;color:#153b2e;background:#EEF3EC;border-radius:10px;padding:8px 10px">${e(V2.apCond(x))}${x.meteo ? '' : ' · la météo s’ajoute à l’enregistrement'}</div>
     <div style="font-size:12px;line-height:1.4;color:#4B5B54;background:#F6F2E8;border-radius:10px;padding:8px 10px;margin-top:10px">📅 Date passée possible, à partir du <b style="white-space:nowrap">${fd(V2.apDebut())}</b></div>
     <div><label>Lieu</label><input class="in text-sm" data-ap-f="lieu" maxlength="80" placeholder="Ex. Col de Jau, lisière nord" value="${e(x.lieu)}"></div>
     ${x.prise ? `<div class="font-display font-extrabold text-sm text-[#13251e]">Animaux prélevés (${x.prises.length})</div>` + an : ''}
@@ -16932,7 +16947,7 @@ V2.apAnClean = a => { const c = (v, n) => String(v == null ? '' : v).slice(0, n)
 V2.apClean = x => { // sauvegarde ou ancienne version : on ne garde que des champs connus
   if (!x || typeof x !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return null; const c = (v, n) => String(v == null ? '' : v).slice(0, n);
   const l = Array.isArray(x.prises) ? x.prises.filter(a => a && typeof a === 'object') : x.prise ? [x] : [];
-  return { id: /^ap_[\w]{6,40}$/.test(x.id) ? x.id : 'ap_' + Date.now() + Math.random().toString(36).slice(2, 8), date: x.date, heure: /^\d{2}:\d{2}$/.test(x.heure) ? x.heure : '', mode: ['Affût', 'Autre chasse'].includes(x.mode) ? x.mode : 'Approche', prises: l.slice(0, 30).map(V2.apAnClean), lieu: c(x.lieu, 80), note: c(x.note, 600), photo: /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.photo || '') ? x.photo : '', maj: Number(x.maj) || 0 };
+  return { id: /^ap_[\w]{6,40}$/.test(x.id) ? x.id : 'ap_' + Date.now() + Math.random().toString(36).slice(2, 8), date: x.date, heure: /^\d{2}:\d{2}$/.test(x.heure) ? x.heure : '', mode: ['Affût', 'Autre chasse'].includes(x.mode) ? x.mode : 'Approche', prises: l.slice(0, 30).map(V2.apAnClean), lieu: c(x.lieu, 80), note: c(x.note, 600), photo: /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.photo || '') ? x.photo : '', meteo: V2.apMeteoClean(x.meteo), maj: Number(x.maj) || 0 };
 };
 V2.apStore = async list => { await V2.apWrite(V2.ap.key, list); V2.ap.list = list; V2.apHomePaint(); };
 V2.apSave = async () => {
@@ -16944,6 +16959,7 @@ V2.apSave = async () => {
   const c = V2.apClean({ ...x, prises: l, maj: Date.now() });
   try { await V2.apStore(V2.ap.list.filter(y => y.id !== c.id).concat(c)); } catch (e) { return say('Enregistrement impossible : mémoire du téléphone pleine ou bloquée.'); }
   if (!x.id) V2.apDropDraft(); V2.ap.draft = null; V2.ap.view = 'liste'; V2.apDraw(); if (c.prises.length && !x.id) V2.bravo(); V2.toast('✓ Enregistré dans ton carnet');
+  if (!c.meteo || (x.date0 && x.date0 !== c.date) || (x.heure0 !== undefined && x.heure0 !== c.heure)) V2.apMeteoFill(c.id, true);
 };
 V2.apShare = async f => {
   try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: f.name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -16973,9 +16989,9 @@ V2.apPdf = () => {
   let tx = M; const logo = document.querySelector('img[alt="Logo Carnet d’Or"]'); try { if (logo && logo.complete && logo.naturalWidth) { g.save(); g.beginPath(); g.arc(M + 80, 125, 80, 0, 7); g.clip(); g.drawImage(logo, M, 45, 160, 160); g.restore(); tx = M + 200; } } catch (e) {}
   T('Mon Carnet d’Or', tx, 100, { s: 50, w: 800, c: '#F6D58E' }); T('Bilan de chasse · Saison ' + sais, tx, 150, { s: 30, w: 700, c: '#fff' }); T((me ? hn(me) : '') + ' · ' + getHeaderCommuneName(), tx, 196, { s: 26, w: 500, c: '#BFD8CC', m: W - tx - M }); y = 310;
   [[tot, 'Prélèvements'], [bt.length, 'En battue'], [pr.length, 'Personnels'], [cur.length, 'Sorties perso']].forEach(([n, l], i) => { const w = (W - 2 * M - 60) / 4, x = M + i * (w + 20); box(x, y, w, 150, 22, i ? '#F6F2E8' : '#FBF3DF'); T(n, x + w / 2, y + 82, { s: 60, w: 800, a: 'center', c: '#153b2e' }); T(l, x + w / 2, y + 124, { s: 23, w: 700, a: 'center', c: '#4B5B54' }); }); y += 175;
-  const m = {}; bt.forEach(k => { const f = V2.apFam(k.sp); (m[f] = m[f] || [0, 0])[0]++; }); pr.forEach(a => { const f = V2.apFam(a.sp); (m[f] = m[f] || [0, 0])[1]++; }); const ks = Object.keys(m).sort((a, b) => m[b][0] + m[b][1] - m[a][0] - m[a][1] || a.localeCompare(b));
+  const G = V2.apGroupes(bt, pr);
   const col = [760, 930, 1100], row = (a, o = {}) => { need(56); if (o.bg) box(M, y - 34, W - 2 * M, 52, 10, o.bg); T(a[0], M + 16, y, { s: 27, w: o.w || 700, m: 560 }); a.slice(1).forEach((v, i) => T(v, col[i], y, { s: 27, w: o.w || 700, a: 'center', c: o.c || (v ? '#13251e' : '#9aa59f') })); y += 56; };
-  titre('Par espèce'); row(['Espèce', 'Battue', 'Perso', 'Total'], { w: 800, c: '#4B5B54' }); ks.forEach((k, i) => row([k, m[k][0], m[k][1], m[k][0] + m[k][1]], { bg: i % 2 ? '' : '#F6F2E8' })); row(['Total', bt.length, pr.length, tot], { w: 800, bg: '#FBF3DF', c: '#153b2e' });
+  titre('Par espèce'); row(['Espèce', 'Battue', 'Perso', 'Total'], { w: 800, c: '#4B5B54' }); G.forEach(x => { const seul = x.rows.length === 1 && (x.g === 'Sangliers' || x.g === 'Autres'); row([seul && x.rows[0][0] === 'Sanglier' ? 'Sangliers' : seul ? x.rows[0][0] : x.g, x.b, x.p, x.b + x.p], { w: 800, bg: '#EFE8D6', c: '#153b2e' }); if (!seul) x.rows.forEach(([f, b, p]) => row(['     ' + f, b, p, b + p], { w: 500 })); }); row(['Total général', bt.length, pr.length, tot], { w: 800, bg: '#FBF3DF', c: '#153b2e' });
   const ds = pr.map(a => Number(a.dist)).filter(n => n > 0), pw = pr.map(a => Number(String(a.poids).replace(',', '.'))).filter(n => n > 0);
   if (ds.length || pw.length) { need(50); y += 8; T([ds.length ? 'Distance de tir moyenne : ' + Math.round(ds.reduce((x, n) => x + n, 0) / ds.length) + ' m (max ' + Math.max(...ds) + ' m)' : '', pw.length ? 'Plus lourd : ' + String(Math.max(...pw)).replace('.', ',') + ' kg' : ''].filter(Boolean).join('   ·   '), M + 16, y, { s: 25, w: 700, c: '#4B5B54' }); y += 40; }
   if (cur.length) { titre('Mes sorties personnelles'); cur.forEach(x => {
@@ -16988,7 +17004,7 @@ V2.apPdf = () => {
   return V2.apPdfFile(pages, 'bilan-chasse-' + sais + '.pdf');
 };
 V2.apExport = async () => {
-  const me = getCurrentHunter(), nom = 'mon-carnet-dor-' + V2.apToday() + '.json', f = new File([JSON.stringify({ type: 'carnet-approche', version: 1, chasseur: me ? hn(me) : '', fait: new Date().toISOString(), sorties: V2.ap.list, bagues: V2.ap.bag })], nom, { type: 'application/json' });
+  const me = getCurrentHunter(), nom = 'mon-carnet-dor-' + V2.apToday() + '.json', f = new File([JSON.stringify({ type: 'carnet-approche', version: 1, chasseur: me ? hn(me) : '', fait: new Date().toISOString(), sorties: V2.ap.list, bagues: V2.ap.bag, papiers: V2.ap.pap })], nom, { type: 'application/json' });
   await V2.apShare(f);
 };
 V2.apImport = async f => {
@@ -16997,9 +17013,10 @@ V2.apImport = async f => {
   l.forEach(x => { const o = m.get(x.id); if (!o || (o.maj || 0) < x.maj) { m.set(x.id, x); n++; } });
   const bm = new Map(V2.ap.bag.map(x => [x.id, x])), bl = (Array.isArray(j.bagues) ? j.bagues : []).map(V2.apBagClean).filter(Boolean); let nb = 0;
   bl.forEach(x => { const o = bm.get(x.id); if (!o || (o.maj || 0) < x.maj) { bm.set(x.id, x); nb++; } });
-  if (!l.length && !bl.length) return alert('Cette sauvegarde est vide.');
+  const pj = j.papiers ? V2.papClean(j.papiers) : null, pn = pj && pj.maj > (V2.ap.pap.maj || 0);
+  if (!l.length && !bl.length && !pn) return alert('Cette sauvegarde est vide.');
   if (!confirm((j.chasseur ? 'Sauvegarde de ' + String(j.chasseur).slice(0, 60) + '. ' : '') + n + ' sortie(s) et ' + nb + ' ligne(s) de bagues à ajouter ou mettre à jour dans ton carnet. Continuer ?')) return;
-  try { await V2.apStore([...m.values()]); await V2.apBagStore([...bm.values()]); V2.apDraw(); V2.toast('✓ ' + n + ' sortie(s) restaurée(s)'); } catch (e) { alert('Restauration impossible : mémoire du téléphone pleine ou bloquée.'); }
+  try { await V2.apStore([...m.values()]); await V2.apBagStore([...bm.values()]); if (pn) await V2.papStore(pj); V2.apDraw(); V2.toast('✓ ' + n + ' sortie(s) restaurée(s)'); } catch (e) { alert('Restauration impossible : mémoire du téléphone pleine ou bloquée.'); }
 };
 document.addEventListener('click', async ev => {
   const d = document.getElementById('v2-ap'); if (!d || !d.contains(ev.target)) return; const A = V2.ap;
@@ -17009,16 +17026,18 @@ document.addEventListener('click', async ev => {
   const ac = ev.target.closest('[data-ap-act]'); if (ac) { A.draft.act = Number(ac.getAttribute('data-ap-act')); return V2.apDraw(); }
   const b = ev.target.closest('[data-ap]'), a = b ? b.getAttribute('data-ap') : ''; if (!a) return;
   if (a === 'fermer') V2.apClose();
-  else if (a === 'bilan' || a === 'liste' || a === 'bagues') { A.view = a; A.bd = null; V2.apRedraw(); }
+  else if (a === 'bilan' || a === 'liste' || a === 'bagues' || a === 'papiers') { A.view = a; A.bd = null; V2.apRedraw(); }
   else if (a === 'detail') V2.monBilan(String(getCurrentHunter().id));
   else if (a === 'nouveau') { let x = null; try { x = JSON.parse(localStorage.getItem(V2.apDraftKey()) || 'null'); } catch (e) {} const cl = x && V2.apClean(x); A.draft = cl ? { ...V2.apNew(), ...cl, prise: x.prise !== false, prises: cl.prises.length ? cl.prises : [V2.apAnimal()], act: 0, id: '' } : V2.apNew(); A.view = 'form'; V2.apDraw(); document.getElementById('ap-box').scrollTop = 0; }
-  else if (a === 'voir') { const x = A.list.find(y => y.id === b.getAttribute('data-id')); if (x) { A.draft = { ...x, prise: x.prises.length > 0, prises: x.prises.map(a => ({ ...a })), act: x.prises.length === 1 ? 0 : -1 }; A.view = 'form'; V2.apDraw(); document.getElementById('ap-box').scrollTop = 0; } }
+  else if (a === 'voir') { const x = A.list.find(y => y.id === b.getAttribute('data-id')); if (x) { A.draft = { ...x, date0: x.date, heure0: x.heure, prise: x.prises.length > 0, prises: x.prises.map(a => ({ ...a })), act: x.prises.length === 1 ? 0 : -1 }; A.view = 'form'; V2.apDraw(); document.getElementById('ap-box').scrollTop = 0; } }
   else if (a === 'an-plus') { if (A.draft.prises.length >= 30) return; A.draft.prises.push({ ...V2.apAnimal(), sp: A.draft.prises.length ? A.draft.prises[A.draft.prises.length - 1].sp : 'Sanglier' }); A.draft.act = A.draft.prises.length - 1; V2.apKeep(); V2.apDraw(); }
   else if (a === 'an-moins') { A.draft.prises.splice(A.draft.act, 1); A.draft.act = A.draft.prises.length === 1 ? 0 : -1; V2.apKeep(); V2.apDraw(); }
   else if (a === 'sansphoto') { A.draft.photo = ''; V2.apDraw(); }
   else if (a === 'enregistrer') { b.disabled = true; await V2.apSave(); b.disabled = false; }
   else if (a === 'supprimer') { if (!confirm('Supprimer cette sortie de ton carnet ?')) return; try { await V2.apStore(A.list.filter(y => y.id !== A.draft.id)); A.view = 'liste'; A.draft = null; V2.apDraw(); } catch (e) { alert('Suppression impossible.'); } }
   else if (a === 'sauver') V2.apExport();
+  else if (a === 'pap-voir') V2.papVoir(b.getAttribute('data-k'));
+  else if (a === 'pap-sup') { const k = b.getAttribute('data-k'); if (!confirm('Retirer cette photo de ton téléphone ?')) return; const ph = { ...V2.ap.pap.ph }; delete ph[k]; try { await V2.papStore({ ...V2.ap.pap, ph }); V2.apRedraw(); } catch (e) {} }
   else if (a === 'pdf') { try { await V2.apShare(V2.apPdf()); } catch (x) { alert('Le PDF n’a pas pu être créé. Réessaie.'); } }
   else if (a === 'bag-plus') { A.bd = { id: '', sp: 'Chevreuil', nb: '1', nom: '', saison: V2.apSeason(V2.apToday()) }; V2.apRedraw(); }
   else if (a === 'bag-voir') { const g = A.bag.find(y => y.id === b.getAttribute('data-id')); if (g) { A.bd = { ...g }; V2.apRedraw(); } }
@@ -17031,8 +17050,79 @@ document.addEventListener('change', async ev => {
   const x = ev.target; if (!x.closest || !x.closest('#v2-ap')) return;
   if (x.id === 'ap-lieux') { V2.ap.lieux = x.checked; return; }
   if (x.id === 'ap-rest' && x.files[0]) { const f = x.files[0]; x.value = ''; return V2.apImport(f); }
+  const pf = x.getAttribute('data-pap-ph'); if (pf && x.files && x.files[0]) { const f = x.files[0]; x.value = ''; try { const im = await V2.apImg(f); await V2.papStore({ ...V2.ap.pap, ph: { ...V2.ap.pap.ph, [pf]: im } }); V2.apRedraw(); V2.toast('✓ Photo gardée dans ton téléphone'); } catch (e) { alert('Photo illisible ou mémoire pleine.'); } return; }
+  const pc = x.getAttribute('data-pap'); if (pc) { const P = { ...V2.ap.pap }; if (pc === 'valide') { P.valide = x.checked; P.saison = V2.apSeason(V2.apToday()); if (x.checked && !P.valDate) P.valDate = V2.apToday(); } else P[pc] = x.value; try { await V2.papStore(P); V2.apRedraw(); } catch (e) { alert('Enregistrement impossible.'); } return; }
   if (x.id === 'ap-photo' && x.files[0]) { const dr = V2.ap.draft; try { const p = await V2.apImg(x.files[0]); if (V2.ap.draft === dr) { dr.photo = p; V2.apDraw(); } } catch (e) { const b = document.getElementById('ap-err'); if (b) b.textContent = 'Photo illisible.'; } }
 });
+// ===== v273 : Fédération, papiers du chasseur, météo et lune des sorties (tout reste dans ce téléphone) =====
+V2.FDC = { nom: 'Fédération des Chasseurs des Pyrénées-Orientales', court: 'FDC 66', adr: '47 avenue Giraudoux, 66101 Perpignan Cedex', tel: '0468082141', telTxt: '04 68 08 21 41', horaires: 'Lun, mar, jeu, ven : 9h-12h et 14h-18h (fermé le mercredi)',
+  enLigne: 'https://validationpermischasser.chasseurdefrance.com/?federation=FDC_66', papier: 'https://www.fdc66.fr/valider-son-permis/par-papier/', site: 'https://www.fdc66.fr/', faq: 'https://www.fdc66.fr/faq/' };
+V2.PAP = [['permis', 'Permis de chasser'], ['validation', 'Validation de la saison'], ['assurance', 'Attestation d’assurance']];
+V2.papClean = o => { o = o && typeof o === 'object' ? o : {}; const d = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '', ph = {};
+  V2.PAP.forEach(([k]) => { const v = o.ph && o.ph[k]; if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v || '')) ph[k] = v; });
+  return { saison: Math.floor(Number(o.saison)) || 0, valide: o.valide === true, valDate: d(o.valDate), assur: d(o.assur), ph, maj: Number(o.maj) || 0 }; };
+V2.papStore = async P => { const c = V2.papClean({ ...P, maj: Date.now() }); await V2.apWrite(V2.ap.key + '|papiers', [c]); V2.ap.pap = c; };
+V2.papSaisonTxt = () => { const y = V2.apSeason(V2.apToday()); return y + '-' + (y + 1); };
+V2.papOk = () => { const P = V2.ap.pap || {}; return P.valide && P.saison === V2.apSeason(V2.apToday()); };
+V2.papAssur = () => { const a = (V2.ap.pap || {}).assur; if (!a) return ''; const j = Math.round((new Date(a + 'T12:00') - new Date(V2.apToday() + 'T12:00')) / 864e5); return j < 0 ? 'expiree' : j <= 30 ? 'bientot' : 'ok'; };
+V2.papRappel = () => { if (V2.ap.err) return ''; const v = V2.papOk(), as = V2.papAssur(), m = [];
+  if (!v) m.push('Valide ton permis pour la saison ' + V2.papSaisonTxt());
+  if (as === 'expiree') m.push('Ton assurance chasse est expirée'); else if (as === 'bientot') m.push('Ton assurance chasse expire bientôt');
+  return m.length ? `<button type="button" data-ap="papiers" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin-top:10px;background:#FFF7E6;border:1px solid #F0D29A;border-radius:14px;padding:10px 12px"><span style="font-size:20px">⚠️</span><span style="flex:1;font-size:13px;font-weight:800;color:#7a4a0c">${m.map(V2.esc).join('<br>')}</span><span style="color:#7a4a0c;font-weight:800">›</span></button>` : ''; };
+V2.papHtml = () => { const P = V2.ap.pap || V2.papClean(null), e = V2.esc, F = V2.FDC, ok = V2.papOk(), as = V2.papAssur();
+  const lien = (u, t, plein) => `<a href="${e(u)}" target="_blank" rel="noopener" class="btn ${plein ? '' : 'btn-soft'} text-xs py-2.5 text-center" style="display:block;text-decoration:none${plein ? ';background:#153b2e;color:#fff' : ''}">${t}</a>`;
+  const ph = ([k, n]) => P.ph[k] ? `<div style="display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #E3DCC8;border-radius:14px;padding:8px"><button type="button" data-ap="pap-voir" data-k="${k}" style="border:0;padding:0;background:none;flex:none"><img src="${e(P.ph[k])}" alt="" style="width:64px;height:46px;object-fit:cover;border-radius:8px"></button><span style="flex:1;font-size:13px;font-weight:800;color:#13251e">${n}</span><label class="btn btn-soft text-[11px] py-1.5 px-2 cursor-pointer !m-0 !normal-case">Changer<input type="file" accept="image/*" class="hidden" data-pap-ph="${k}"></label><button type="button" data-ap="pap-sup" data-k="${k}" class="btn btn-soft text-[11px] py-1.5 px-2" aria-label="Retirer">✕</button></div>`
+    : `<label style="display:flex;gap:10px;align-items:center;background:#fff;border:1px dashed #C9BE9F;border-radius:14px;padding:12px;cursor:pointer;margin:0;text-transform:none;letter-spacing:0"><span style="font-size:20px">📷</span><span style="flex:1;font-size:13px;font-weight:800;color:#13251e">${n}</span><span style="font-size:12px;font-weight:700;color:#153b2e">Ajouter</span><input type="file" accept="image/*" class="hidden" data-pap-ph="${k}"></label>`;
+  return `<div class="sheet space-y-2" style="margin-bottom:10px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:26px">${ok ? '✅' : '⏳'}</span><div style="flex:1"><div class="font-display" style="font-size:16px;color:#13251e">Saison ${V2.papSaisonTxt()}</div><div style="font-size:12.5px;font-weight:700;color:${ok ? '#166534' : '#9a470e'}">${ok ? 'Permis validé' + (P.valDate ? ' le ' + e(fd(P.valDate)) : '') : 'Permis pas encore validé'}</div></div></div>
+    <label style="display:flex;gap:10px;align-items:center;margin:0;text-transform:none;letter-spacing:0;font-size:13px;font-weight:700;color:#13251e"><input type="checkbox" data-pap="valide" ${ok ? 'checked' : ''} style="width:20px;height:20px"> C’est fait, j’ai validé mon permis</label>
+    <div><label>Mon assurance chasse finit le</label><input type="date" class="in text-sm" data-pap="assur" value="${e(P.assur)}"></div>
+    ${as === 'expiree' ? '<div style="font-size:12.5px;font-weight:800;color:#b91c1c">⚠️ Ton assurance est expirée.</div>' : as === 'bientot' ? '<div style="font-size:12.5px;font-weight:800;color:#9a470e">⚠️ Ton assurance expire dans moins d’un mois.</div>' : ''}</div>
+  <div class="sheet space-y-2" style="margin-bottom:10px"><div class="font-display" style="font-size:16px;color:#13251e">Ma fédération · FDC 66</div>
+    <div style="font-size:12.5px;color:#4B5B54">${e(F.nom)}</div>
+    ${lien(F.enLigne, 'Valider mon permis en ligne', true)}
+    <div class="grid grid-cols-2 gap-2"><a href="tel:${F.tel}" class="btn btn-soft text-xs py-2.5 text-center" style="display:block;text-decoration:none">📞 Appeler</a>${lien(F.site, '🌐 Leur site')}</div></div>
+  <div class="sheet space-y-2" style="margin-bottom:10px"><div class="font-display" style="font-size:16px;color:#13251e">Mes papiers</div>
+    ${V2.PAP.map(ph).join('')}
+    <div style="font-size:11.5px;color:#6b7a72">🔒 Visibles par toi seul, gardées dans ce téléphone.</div></div>`; };
+V2.papVoir = k => { const u = (V2.ap.pap.ph || {})[k]; if (!u) return; const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:2600;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:12px'; o.innerHTML = `<img src="${V2.esc(u)}" alt="" style="max-width:100%;max-height:100%;border-radius:10px">`; o.onclick = () => o.remove(); document.body.appendChild(o); };
+// lune : calcul local, sans réseau
+V2.lune = (date, heure) => { const t = new Date((date || V2.apToday()) + 'T' + (/^\d{2}:\d{2}$/.test(heure || '') ? heure : '12:00') + ':00'); const j = ((t.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % 29.530588853, a = (j + 29.530588853) % 29.530588853;
+  const i = Math.floor((a / 29.530588853) * 8 + 0.5) % 8; return { i, nom: ['Nouvelle lune', 'Premier croissant', 'Premier quartier', 'Lune gibbeuse croissante', 'Pleine lune', 'Lune gibbeuse décroissante', 'Dernier quartier', 'Dernier croissant'][i], ico: ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'][i] }; };
+V2.dirTxt = d => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(((Number(d) % 360) + 360) % 360 / 45) % 8];
+V2.ciel = c => c === 0 ? 'Ciel clair' : c <= 2 ? 'Peu nuageux' : c === 3 ? 'Couvert' : c === 45 || c === 48 ? 'Brouillard' : c <= 57 ? 'Bruine' : c <= 67 ? 'Pluie' : c <= 77 ? 'Neige' : c <= 82 ? 'Averses' : c <= 86 ? 'Averses de neige' : 'Orage';
+V2.apMeteoClean = m => { if (!m || typeof m !== 'object') return null; const n = (v, a, b) => { v = Number(v); return Number.isFinite(v) && v >= a && v <= b ? Math.round(v * 10) / 10 : null; }; const o = { t: n(m.t, -50, 60), v: n(m.v, 0, 300), dir: n(m.dir, 0, 360), code: n(m.code, 0, 99) }; return o.t === null && o.v === null ? null : o; };
+V2.apCond = x => { const l = V2.lune(x.date, x.heure), m = x.meteo, p = []; if (m) { if (m.code !== null) p.push(V2.ciel(m.code)); if (m.t !== null) p.push(Math.round(m.t) + ' °C'); if (m.v !== null) p.push('vent ' + (m.dir !== null ? V2.dirTxt(m.dir) + ' ' : '') + Math.round(m.v) + ' km/h'); } p.push(l.ico + ' ' + l.nom); return p.join(' · '); };
+V2.apMeteoGet = async (date, heure) => { const la = Number(s.weatherLat) || 42.67, lo = Number(s.weatherLng) || 2.35, h = /^\d{2}:\d{2}$/.test(heure || '') ? Number(heure.slice(0, 2)) : 12;
+  const ago = Math.round((new Date(V2.apToday() + 'T12:00') - new Date(date + 'T12:00')) / 864e5); if (ago < 0) return null;
+  const q = `?latitude=${la}&longitude=${lo}&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,weather_code&start_date=${date}&end_date=${date}&timezone=Europe%2FParis`;
+  const url = (ago <= 80 ? 'https://api.open-meteo.com/v1/forecast' : 'https://archive-api.open-meteo.com/v1/archive') + q;
+  const r = await fetch(url); if (!r.ok) return null; const j = await r.json(), H = j && j.hourly; if (!H || !Array.isArray(H.time)) return null;
+  const i = Math.min(h, H.time.length - 1); return V2.apMeteoClean({ t: H.temperature_2m[i], v: H.wind_speed_10m[i], dir: H.wind_direction_10m[i], code: H.weather_code[i] }); };
+V2.apMeteoFill = async (id, force) => { try { if (!navigator.onLine) return; const x = V2.ap.list.find(y => y.id === id); if (!x || (x.meteo && !force)) return; const m = await V2.apMeteoGet(x.date, x.heure); if (!m) return;
+  const y = V2.ap.list.find(z => z.id === id); if (!y) return; await V2.apStore(V2.ap.list.map(z => z.id === id ? { ...z, meteo: m } : z)); if (document.getElementById('v2-ap') && V2.ap.view !== 'form') V2.apRedraw(); } catch (e) {} };
+V2.apMeteoRattrape = async () => { const l = V2.apCur().filter(x => !x.meteo).slice(0, 6); for (const x of l) await V2.apMeteoFill(x.id); };
+V2.apCondStats = cur => { const l = cur.filter(x => x.prises.length); if (!l.length) return ''; const e = V2.esc;
+  const lu = {}, ve = {}, mo = {}; let nm = 0;
+  l.forEach(x => { const n = x.prises.length, g = ['Nouvelle lune', 'Lune croissante', 'Lune croissante', 'Lune croissante', 'Pleine lune', 'Lune décroissante', 'Lune décroissante', 'Lune décroissante'][V2.lune(x.date, x.heure).i]; lu[g] = (lu[g] || 0) + n;
+    const h = /^\d{2}/.test(x.heure || '') ? Number(x.heure.slice(0, 2)) : -1, sl = h < 0 ? '' : h < 10 ? 'Matin' : h < 16 ? 'Journée' : 'Soir'; if (sl) mo[sl] = (mo[sl] || 0) + n;
+    if (x.meteo && x.meteo.dir !== null) { const d = 'Vent ' + V2.dirTxt(x.meteo.dir); ve[d] = (ve[d] || 0) + n; nm++; } });
+  const top = o => Object.keys(o).sort((a, b) => o[b] - o[a])[0], li = (t, o) => { const k = Object.keys(o); if (!k.length) return ''; const b = top(o); return `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #E3DCC8"><span style="font-size:12.5px;color:#4B5B54">${t}</span><span style="font-size:13px;font-weight:800;color:#153b2e">${e(b)} <span style="font-weight:600;color:#6b7a72">(${o[b]} prise${o[b] > 1 ? 's' : ''})</span></span></div>`; };
+  return `<div class="sheet" style="margin-bottom:10px"><div class="font-display font-extrabold text-sm text-[#13251e]" style="margin-bottom:4px">Mes meilleures conditions</div>${li('Moment', mo)}${li('Lune', lu)}${li('Vent', ve)}${nm < l.length ? `<div style="font-size:11px;color:#6b7a72;padding-top:6px">La météo s’ajoute toute seule quand le téléphone a du réseau.</div>` : ''}</div>`; };
+// ===== v273 : les emojis 🐗 🦌 🐐 🐏 deviennent les images des animaux, partout dans l'appli =====
+V2.spIco = sp => { const w = String(sp || '').split(/[\s·,()-]+/).find(x => /sanglier|laie|marcassin|cerf|biche|daguet|faon|chevreuil|brocard|chevrette|chevrillard|daim|isard|chamois|mouflon/i.test(stripAccents(x))), f = w ? V2.apFam(w) : '';
+  return f === 'Sanglier' ? '🐗 ' : /^(Cerf|Biche|Daguet|Faon|Chevreuil|Daim|Cerf sika|Cerf indéterminé)$/.test(f) ? '🦌 ' : /^(Isard|Chamois)$/.test(f) ? '🐐 ' : f === 'Mouflon' ? '🐏 ' : ''; };
+V2.ANI = { '🐗': 'sanglier', '🦌': 'cerf', '🐐': 'isard', '🐏': 'mouflon' };
+V2.aniRe = /(🐗|🦌|🐐|🐏)/u;
+V2.aniFix = root => { try {
+  const w = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, { acceptNode: n => V2.aniRe.test(n.nodeValue) && n.parentNode && !/^(OPTION|TEXTAREA|SCRIPT|STYLE|TITLE|INPUT)$/.test(n.parentNode.nodeName) && !(n.parentNode.closest && n.parentNode.closest('svg')) ? 1 : 3 });
+  const l = []; while (w.nextNode()) l.push(w.currentNode);
+  l.forEach(n => { const parts = n.nodeValue.split(V2.aniRe), seul = n.nodeValue.trim().length <= 2 && n.parentNode.childNodes.length === 1, f = document.createDocumentFragment();
+    parts.forEach(t => { if (!t) return; const k = V2.ANI[t]; if (k) { const i = document.createElement('img'); i.className = 'ani' + (seul ? ' seul' : ''); i.src = 'images/animaux/' + k + '.webp'; i.alt = ''; i.setAttribute('aria-hidden', 'true'); i.decoding = 'async'; f.appendChild(i); } else f.appendChild(document.createTextNode(t)); });
+    n.parentNode.replaceChild(f, n); });
+} catch (e) {} };
+V2._aniT = 0;
+new MutationObserver(() => { if (V2._aniT) return; V2._aniT = requestAnimationFrame(() => { V2._aniT = 0; V2.aniFix(document.body); }); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+V2.aniFix(document.body);
 setTimeout(V2.apLoad, 300); setInterval(() => { try { const me = getCurrentHunter(), k = me ? V2.apKeyOf(me.id) : ''; if (k !== V2.ap.key) { V2.apClose(); V2.apLoad(); } } catch (e) {} }, 2000);
 // ===== v268 : paysage d'accueil (dessin original), il suit l'heure du jour =====
 V2.sun = () => { // lever et coucher approximatifs pour la commune, en heures locales
