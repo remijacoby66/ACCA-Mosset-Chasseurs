@@ -1216,7 +1216,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.279';
+        const APP_BUILD_VERSION = '2026.12.18.280';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12288,7 +12288,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v279 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v280 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -14011,7 +14011,7 @@ return {
             `;
             $('v-accueil').innerHTML = ((typeof V2 !== 'undefined' && V2.hero) ? V2.hero(me) : '') + (isChefNow ? `
                 ${fieldStatusBanner}
-                ${(me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : ''}
+                ${(me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : ''}${(typeof V2 !== 'undefined' && V2.calHome) ? V2.calHome() : ''}
                 <div class="sheet space-y-3" style="border-top:4px solid #153b2e">
                     <div class="rubrique-hdr">
                         <div class="min-w-0">
@@ -14258,7 +14258,7 @@ return {
                             </div>
                         </div>`;
                     })()}
-                    ${(me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : ''}
+                    ${(me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : ''}${(typeof V2 !== 'undefined' && V2.calHome) ? V2.calHome() : ''}
                     <!-- En-tête Chasseur + Gros boutons principaux en haut -->
                     <div class="sheet space-y-3" style="border-top:4px solid #d97706;border-color:#fcd34d;background:linear-gradient(180deg,#ffffff 0%,#fffbeb 100%)">
                         <div class="flex items-start justify-between gap-2 flex-wrap">
@@ -15211,7 +15211,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v279 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v280 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -16918,6 +16918,7 @@ V2.apDraw = () => {
     ${(() => { const ds = pr.map(a => Number(a.dist)).filter(n => n > 0); return ds.length ? `<div class="sheet" style="display:flex;justify-content:space-between;gap:8px;margin-bottom:10px"><span style="font-size:13px;font-weight:800;color:#13251e">Distance de tir moyenne</span><span style="font-size:13px;font-weight:800;color:#153b2e">${Math.round(ds.reduce((x, n) => x + n, 0) / ds.length)} m <span style="color:#4B5B54;font-weight:700">(max ${Math.max(...ds)} m)</span></span></div>` : ''; })()}
     <div class="sheet space-y-2" style="margin-bottom:10px"><div class="font-display font-extrabold text-sm text-[#13251e]">Mon bilan de saison en PDF</div><label class="flex items-center gap-2 !m-0 !normal-case !tracking-normal" style="font-size:12px;font-weight:700;color:#4B5B54"><input type="checkbox" id="ap-lieux" ${A.lieux ? 'checked' : ''}> Afficher mes lieux de chasse</label><button type="button" class="btn w-full text-xs py-2.5" data-ap="pdf" ${tot || cur.length ? '' : 'disabled'}>📄 Créer mon bilan PDF</button></div>
     ${V2.apCondStats(cur)}
+    <button type="button" class="btn btn-soft w-full text-xs py-2.5" data-ap="cal" style="margin-bottom:8px">📅 Mon calendrier : sorties et battues</button>
     <button type="button" class="btn btn-soft w-full text-xs py-2.5" data-ap="detail">Voir le détail de mes battues</button>
     <div class="sheet text-[11px] text-slate-600 space-y-2" style="margin-top:12px"><div>🔒 Tes prélèvements personnels et tes bagues restent dans <b>ce téléphone</b>. Ils ne touchent ni la battue, ni le tableau de chasse. Si tu changes de téléphone ou effaces l’application, ils sont perdus : fais une sauvegarde de temps en temps.</div>
     <div class="flex gap-2"><button type="button" class="btn btn-soft text-xs py-2 flex-1" data-ap="sauver" ${A.list.length || A.bag.length ? '' : 'disabled'}>💾 Sauvegarder</button><label class="btn btn-soft text-xs py-2 flex-1 text-center cursor-pointer !m-0 !normal-case">📂 Restaurer<input type="file" accept=".json,application/json" class="hidden" id="ap-rest"></label></div>
@@ -16926,7 +16927,7 @@ V2.apDraw = () => {
   d.innerHTML = V2.apShell('📖 Mon Carnet d’Or', `${A.err ? '<div class="sheet text-xs font-bold text-[#b91c1c]">La mémoire de ce téléphone n’est pas accessible (navigation privée ?). Rien ne peut être enregistré.</div>' : ''}${hero}
     ${V2.papRappel()}
     <button type="button" class="btn btn-accent w-full py-3" style="margin:12px 0" data-ap="nouveau" ${A.err ? 'disabled' : ''}>＋ Ajouter un prélèvement ou une sortie</button>
-    <div style="display:flex;gap:4px;background:#EDE9DD;border-radius:15px;padding:4px;margin-bottom:10px">${tab('bilan', 'Bilan')}${tab('liste', 'Sorties (' + cur.length + ')')}${tab('bagues', 'Bagues')}${tab('papiers', 'Fédération')}</div>${corps}`);
+    <div style="display:flex;gap:4px;background:#EDE9DD;border-radius:15px;padding:4px;margin-bottom:10px">${tab('bilan', 'Bilan')}${tab('liste', 'Sorties (' + cur.length + ')')}${tab('bagues', 'Bagues')}${tab('papiers', 'Fédération')}</div>${A.view === 'liste' ? '<button type="button" class="btn btn-soft w-full text-sm py-2.5" style="margin-bottom:10px" data-ap="cal">📅 Voir mes sorties et battues sur le calendrier</button>' : ''}${corps}`);
 };
 V2.apRedraw = () => { const b = document.getElementById('ap-box'), y = b ? b.scrollTop : 0; V2.apDraw(); const c = document.getElementById('ap-box'); if (c) c.scrollTop = y; };
 V2.apDraftKey = () => 'acca_ap_draft|' + V2.ap.key;
@@ -17060,6 +17061,7 @@ document.addEventListener('click', async ev => {
   else if (a === 'enregistrer') { b.disabled = true; await V2.apSave(); b.disabled = false; }
   else if (a === 'supprimer') { if (!confirm('Supprimer cette sortie de ton carnet ?')) return; try { await V2.apStore(A.list.filter(y => y.id !== A.draft.id)); A.view = 'liste'; A.draft = null; V2.apDraw(); } catch (e) { alert('Suppression impossible.'); } }
   else if (a === 'sauver') V2.apExport();
+  else if (a === 'cal') V2.calOpen('carnet');
   else if (a === 'gpx-sup') { if (!confirm('Retirer la trace GPX de cette sortie ?')) return; A.draft.trace = null; V2.apKeep(); V2.apDraw(); }
   else if (a === 'gpx-3d') V2.gpx3d(A.draft.trace);
   else if (a === 'pap-voir') V2.papVoir(b.getAttribute('data-k'));
@@ -17222,6 +17224,93 @@ V2.gpx3d = async t => { if (!t || document.getElementById('v2-gpx3d')) return; t
   document.getElementById('v2-gpx3d-t').onclick = ev => { photo = !photo; m.setLayoutProperty('ortho', 'visibility', photo ? 'visible' : 'none'); m.setLayoutProperty('plan', 'visibility', photo ? 'none' : 'visible'); ev.currentTarget.textContent = photo ? '🗺 Plan' : '🛰 Satellite'; };
   document.getElementById('v2-gpx3d-r').onclick = ev => { if (spin) { clearInterval(spin); spin = null; ev.currentTarget.textContent = '↻ Tourner'; return; } spin = setInterval(() => m.setBearing(m.getBearing() + 0.5), 40); ev.currentTarget.textContent = '⏸ Arrêter'; };
   m.on('mousedown', () => { if (spin) document.getElementById('v2-gpx3d-r').click(); }); m.on('touchstart', () => { if (spin) document.getElementById('v2-gpx3d-r').click(); }); };
+// ===== v280 : calendrier de la saison (chef et chasseurs), à partir des battues déjà partagées =====
+V2.cal = { m: '', sel: '', mode: 'saison' };
+V2.apVoir = id => { const A = V2.ap, x = A.list.find(y => y.id === id); if (!x) return; A.draft = { ...x, date0: x.date, heure0: x.heure, prise: x.prises.length > 0, prises: x.prises.map(a => ({ ...a })), act: x.prises.length === 1 ? 0 : -1 }; A.view = 'form'; V2.apDraw(); const bx = document.getElementById('ap-box'); if (bx) bx.scrollTop = 0; };
+V2.apNouveau = date => { const A = V2.ap; A.draft = { ...V2.apNew(), ...(date ? { date } : {}) }; A.view = 'form'; V2.apDraw(); const bx = document.getElementById('ap-box'); if (bx) bx.scrollTop = 0; };
+
+V2.calIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+V2.calBornes = () => { const y = V2.apSeason(V2.apToday()), ok = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+  let a = ok(s.season) ? s.season : y + '-08-15', b = ok(s.seasonEnd) ? s.seasonEnd : (y + 1) + '-02-28'; if (b < a) b = (y + 1) + '-02-28';
+  if (V2.cal && V2.cal.mode === 'carnet') { a = V2.apDebut(); const t = V2.apToday(); if (t > b) b = t; } return [a, b]; };
+V2.calJour = iso => { // ce qui s'est passé ce jour-là
+  const rec = s.battues && s.battues[iso], ses = [], me = getCurrentHunter();
+  ['1', '2'].forEach(sn => { const o = rec && rec.sessions && rec.sessions[sn]; if (!o) return; const pub = Boolean(o.published || o.savedAt || o._carnetSavedAt || o.heureDebutTraque || o.heureFinTraque || o.heureCloture);
+    const as = Object.values(o.as || {}).filter(Boolean), z = (s.zones || []).find(x => String(x.id) === String(o.zoneId || ''));
+    if (pub || as.length || (o.trackers || []).length) ses.push({ sn, pub, zone: (z && z.nom) || o.secteur || '', postes: as.length, traq: (o.trackers || []).length }); });
+  const kills = (s.kills || []).filter(k => k && k.date === iso), pres = (s.hunters || []).filter(h => h && h.presentByDate && h.presentByDate[iso]);
+  const chasse = ses.some(x => x.pub || x.postes) || kills.length > 0 || pres.length > 1;
+  const moi = me ? { present: !!(me.presentByDate && me.presentByDate[iso]), kills: kills.filter(k => String(k.hunterId) === String(me.id)) } : null;
+  const perso = (V2.ap && V2.ap.ready && me && V2.ap.key === V2.apKeyOf(me.id)) ? V2.ap.list.filter(x => x.date === iso) : [];
+  return { iso, ses, kills, pres, chasse, moi, perso, prevu: getHuntDayInfo(iso).isHuntDay };
+};
+V2.calStats = () => { const [a, b] = V2.calBornes(), t = V2.apToday(), jours = new Set(); (s.kills || []).forEach(k => { if (k && k.date >= a && k.date <= b) jours.add(k.date); });
+  Object.keys(s.battues || {}).forEach(d => { if (d >= a && d <= b && d <= t && V2.calJour(d).chasse) jours.add(d); });
+  const nx = getUpcomingHuntDays(t > a ? t : a, 1)[0]; return { n: jours.size, nx: nx && nx.iso <= b ? nx.iso : '' }; };
+V2.calHome = () => { const st = V2.calStats(), nx = st.nx ? (st.nx === V2.apToday() ? 'aujourd’hui' : fd(st.nx)) : '';
+  return `<button type="button" onclick="V2.calOpen()" class="w-full text-left flex items-center gap-3 cursor-pointer" style="background:rgba(255,253,248,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.7);border-radius:20px;padding:13px 16px;margin-top:10px;box-shadow:0 8px 22px rgba(10,25,18,.08)"><span style="width:44px;height:44px;border-radius:14px;background:#153b2e;color:#F6D58E;display:flex;align-items:center;justify-content:center;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/></svg></span><span style="flex:1;min-width:0"><span class="font-display" style="display:block;font-size:17px;color:#13251e">Calendrier de la saison</span><span style="display:block;font-size:12.5px;font-weight:700;color:#4B5B54">${st.n} jour${st.n > 1 ? 's' : ''} de chasse${nx ? ' · prochain : ' + V2.esc(nx) : ''}</span></span><span style="color:#153b2e;font-weight:800;font-size:18px">›</span></button>`; };
+V2.calOpen = mode => { V2.cal.mode = mode === 'carnet' ? 'carnet' : 'saison'; const [a, b] = V2.calBornes(), t = V2.apToday(); let m = (t < a ? a : t > b ? b : t).slice(0, 7); V2.cal.m = m; V2.cal.sel = t >= a && t <= b ? t : '';
+  let d = document.getElementById('v2-cal'); if (!d) { d = document.createElement('div'); d.id = 'v2-cal'; d.style.cssText = 'position:fixed;inset:0;z-index:2460;background:rgba(15,23,20,.55);display:flex;align-items:flex-end;justify-content:center'; d.addEventListener('click', V2.calClic); document.body.appendChild(d); }
+  try { if (V2.apLoad) V2.apLoad().then(() => V2.calDraw()); } catch (e) {} V2.calDraw(); };
+V2.calClose = () => { const d = document.getElementById('v2-cal'); if (d) d.remove(); };
+V2.calClic = ev => { const d = document.getElementById('v2-cal'); if (ev.target === d) return V2.calClose(); const b = ev.target.closest('[data-cal]'); if (!b) return; const a = b.getAttribute('data-cal'), [d0, d1] = V2.calBornes();
+  if (a === 'x') return V2.calClose();
+  if (a === 'prev' || a === 'next') { const [y, mo] = V2.cal.m.split('-').map(Number), n = new Date(y, mo - 1 + (a === 'next' ? 1 : -1), 1), k = V2.calIso(n).slice(0, 7); if (k >= d0.slice(0, 7) && k <= d1.slice(0, 7)) { V2.cal.m = k; V2.calDraw(); } return; }
+  if (a === 'jour') { V2.cal.sel = b.getAttribute('data-d'); V2.calDraw(); const z = document.getElementById('cal-detail'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
+  if (a === 'sortie') { V2.calClose(); return V2.apVoir(b.getAttribute('data-id')); }
+  if (a === 'ajout') { V2.calClose(); return V2.apNouveau(b.getAttribute('data-d')); }
+  if (a === 'ouvrir') { const iso = b.getAttribute('data-d'); V2.calClose(); try { const i = $('dt'); i.value = iso; i.onchange({ target: i }); } catch (e) {} if (isChiefAuthenticated()) { ChiefConsole.setTab('carnet'); go('carnet'); } else go('accueil'); } };
+V2.calDraw = () => { const d = document.getElementById('v2-cal'); if (!d) return; const e = V2.esc, [a, b] = V2.calBornes(), t = V2.apToday(), [y, mo] = V2.cal.m.split('-').map(Number);
+  const first = new Date(y, mo - 1, 1), nbj = new Date(y, mo, 0).getDate(), dec = (first.getDay() + 6) % 7, mois = first.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  let cells = ''; for (let i = 0; i < dec; i++) cells += '<span></span>';
+  for (let j = 1; j <= nbj; j++) { const iso = V2.calIso(new Date(y, mo - 1, j)), J = V2.calJour(iso), hors = iso < a || iso > b, passe = iso < t, sel = iso === V2.cal.sel;
+    let bg = 'transparent', col = '#13251e', bd = '1.5px solid transparent', fw = 700;
+    const C = V2.cal.mode === 'carnet', mineB = J.chasse && J.moi && (J.moi.present || J.moi.kills.length);
+    if (C ? mineB : J.chasse) { bg = '#1f6b4f'; col = '#fff'; fw = 800; }
+    else if (C && J.perso.length) { bg = '#C2410C'; col = '#fff'; fw = 800; }
+    else if (J.prevu && !hors && !passe) { bd = '1.5px dashed #C9A24A'; col = '#7a5a12'; fw = 800; bg = 'rgba(246,213,142,.18)'; }
+    else if (hors) col = '#b8b2a2';
+    else if (J.prevu && passe) col = '#6b7a72';
+    const nbk = C ? (J.moi ? J.moi.kills.length : 0) + J.perso.reduce((n, x) => n + x.prises.length, 0) : J.kills.length;
+    const dots = (nbk ? `<span style="position:absolute;top:3px;right:4px;min-width:15px;height:15px;border-radius:99px;background:#D9A441;color:#13251e;font-size:9.5px;font-weight:800;line-height:15px;text-align:center;padding:0 3px">${nbk}</span>` : '') + (!C && J.moi && J.moi.present && J.chasse ? '<span style="position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:99px;background:#F6D58E"></span>' : '') + (J.perso.length && (!C || mineB) ? '<span style="position:absolute;bottom:3px;right:5px;width:6px;height:6px;border-radius:99px;background:' + (C ? '#F6D58E' : '#C2410C') + '"></span>' : '');
+    cells += `<button type="button" data-cal="jour" data-d="${iso}" aria-label="${e(fd(iso))}" style="position:relative;aspect-ratio:1;border-radius:13px;border:${bd};background:${bg};color:${col};font-size:15px;font-weight:${fw};${iso === t ? 'box-shadow:inset 0 0 0 2px #C2410C;' : ''}${sel ? 'outline:3px solid #153b2e;outline-offset:1px;' : ''}">${j}${dots}</button>`; }
+  const st = V2.calStats(), leg = (c, t2) => `<span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#4B5B54">${c}${t2}</span>`;
+  const legend = V2.cal.mode === 'carnet' ? `<div style="display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px">${leg('<span style="width:14px;height:14px;border-radius:5px;background:#1f6b4f"></span>', 'Mes battues')}${leg('<span style="width:14px;height:14px;border-radius:5px;background:#C2410C"></span>', 'Mes sorties perso')}${leg('<span style="width:15px;height:15px;border-radius:99px;background:#D9A441;font-size:9px;font-weight:800;text-align:center;line-height:15px">2</span>', 'Mes prélèvements')}</div>` : `<div style="display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px">${leg('<span style="width:14px;height:14px;border-radius:5px;background:#1f6b4f"></span>', 'Battue faite')}${leg('<span style="width:14px;height:14px;border-radius:5px;border:1.5px dashed #C9A24A;background:rgba(246,213,142,.18)"></span>', 'Jour de chasse à venir')}${leg('<span style="width:15px;height:15px;border-radius:99px;background:#D9A441;font-size:9px;font-weight:800;text-align:center;line-height:15px">2</span>', 'Prélèvements')}${getCurrentHunter() ? leg('<span style="width:7px;height:7px;border-radius:99px;background:#F6D58E;outline:2px solid #1f6b4f"></span>', 'J’y étais') : ''}${V2.ap && V2.ap.list && V2.ap.list.length ? leg('<span style="width:7px;height:7px;border-radius:99px;background:#C2410C"></span>', 'Sortie perso') : ''}</div>`;
+  const dd = V2.cal.sel ? V2.calDetail(V2.cal.sel) : '<div style="font-size:13px;color:#6b7a72;padding:10px 2px">Touche un jour pour voir ce qui s’est passé.</div>';
+  const pv = V2.cal.m > a.slice(0, 7), nx = V2.cal.m < b.slice(0, 7), nav = (k, ok, t2) => `<button type="button" data-cal="${k}" ${ok ? '' : 'disabled'} aria-label="${t2}" style="width:40px;height:40px;border-radius:99px;border:0;background:${ok ? '#fff' : 'transparent'};color:${ok ? '#153b2e' : '#c9c2b0'};font-size:20px;font-weight:800">${k === 'prev' ? '‹' : '›'}</button>`;
+  d.innerHTML = `<div style="background:#F6F2E8;width:100%;max-width:560px;max-height:94dvh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 14px calc(26px + env(safe-area-inset-bottom,0px))">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div class="font-display" style="font-size:23px;color:#13251e">${V2.cal.mode === 'carnet' ? 'Mon calendrier' : 'Calendrier de la saison'}</div><button type="button" data-cal="x" aria-label="Fermer" style="border:0;background:#fff;border-radius:99px;width:38px;height:38px;font-size:18px">✕</button></div>
+    <div style="font-size:13px;font-weight:700;color:#4B5B54;margin-top:2px">${V2.cal.mode === 'carnet' ? V2.calMoi() : `${st.n} jour${st.n > 1 ? 's' : ''} de chasse cette saison`}${V2.cal.mode !== 'carnet' && st.nx ? ' · prochain : ' + e(st.nx === t ? 'aujourd’hui' : fd(st.nx)) : ''}</div>
+    <div style="background:#FBF8F1;border:1px solid #EDE6D4;border-radius:20px;padding:12px;margin-top:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between">${nav('prev', pv, 'Mois précédent')}<div class="font-display" style="font-size:19px;color:#13251e;text-transform:capitalize">${e(mois)}</div>${nav('next', nx, 'Mois suivant')}</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px;text-align:center;font-size:11px;font-weight:800;color:#7a6a45">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:5px">${cells}</div>${legend}</div>
+    <div id="cal-detail" style="margin-top:12px">${dd}</div></div>`; };
+V2.calMoi = () => { const [a, b] = V2.calBornes(), me = getCurrentHunter(); if (!me) return ''; let nb = 0; Object.keys(s.battues || {}).forEach(d => { if (d >= a && d <= b) { const J = V2.calJour(d); if (J.chasse && J.moi && (J.moi.present || J.moi.kills.length)) nb++; } });
+  const np = V2.apCur().length; return nb + ' battue' + (nb > 1 ? 's' : '') + ' · ' + np + ' sortie' + (np > 1 ? 's' : '') + ' perso cette saison'; };
+V2.calDetailCarnet = iso => { const e = V2.esc, J = V2.calJour(iso), t = V2.apToday(), card = c => `<div style="background:#fff;border:1px solid #E9E2D0;border-radius:18px;padding:13px 14px;margin-top:8px">${c}</div>`;
+  const lib = new Date(iso + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); let h = `<div class="font-display" style="font-size:20px;color:#13251e">${e(lib.charAt(0).toUpperCase() + lib.slice(1))}</div>`;
+  const mine = J.chasse && J.moi && (J.moi.present || J.moi.kills.length);
+  if (mine) h += card(`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14.5px;color:#13251e">Battue</b>${J.ses[0] && J.ses[0].zone ? `<span style="font-size:12px;font-weight:800;color:#153b2e;background:#EEF3EC;border-radius:99px;padding:3px 9px">📍 ${e(J.ses[0].zone)}</span>` : ''}</div><div style="font-size:12.5px;color:#4B5B54;margin-top:4px">${J.moi.present ? '✅ J’étais présent' : ''}${J.moi.kills.length ? '' : ' · pas de prélèvement à mon nom'}</div>${J.moi.kills.map(k => `<div style="display:flex;align-items:center;gap:10px;padding-top:8px"><span style="font-size:22px;width:34px;text-align:center">${V2.spIco(k.sp) || '🎯'}</span><span style="font-size:13.5px;font-weight:800;color:#13251e">${e(k.sp)}${k.w ? ' · ' + e(k.w) + ' kg' : ''}${k.br ? ' · bague n° ' + e(k.br) : ''}</span></div>`).join('')}`);
+  J.perso.forEach(x => { h += `<button type="button" data-cal="sortie" data-id="${e(x.id)}" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid #F0D7C4;border-left:5px solid #C2410C;border-radius:16px;padding:11px 12px;margin-top:8px"><span style="flex:1;min-width:0"><b style="display:block;font-size:14px;color:#13251e">${x.prises.length ? x.prises.map(a => V2.spIco(a.sp)).join('') : ''}${e(V2.apTitre(x))}</b><span style="display:block;font-size:12px;color:#4B5B54">${e(x.mode)}${x.heure ? ' · ' + e(x.heure) : ''}${x.lieu ? ' · 📍 ' + e(x.lieu) : ''}${x.trace ? ' · 〰 ' + e(V2.gpxResume(x.trace)) : ''}</span></span><span style="color:#9A3412;font-weight:800;font-size:13px;white-space:nowrap">Ouvrir ›</span></button>`; });
+  if (!mine && !J.perso.length) h += card(`<span style="font-size:13.5px;color:#4B5B54">${J.chasse ? 'Battue ce jour-là, mais tu n’y étais pas noté.' : 'Rien de noté ce jour-là.'}</span>`);
+  if (iso >= V2.apDebut() && iso <= t) h += `<button type="button" data-cal="ajout" data-d="${iso}" class="btn btn-accent w-full py-3" style="margin-top:10px">＋ Ajouter une sortie ce jour</button>`;
+  return h; };
+V2.calDetail = iso => { if (V2.cal.mode === 'carnet') return V2.calDetailCarnet(iso); const e = V2.esc, J = V2.calJour(iso), t = V2.apToday(), chef = isChiefAuthenticated();
+  const card = c => `<div style="background:#fff;border:1px solid #E9E2D0;border-radius:18px;padding:13px 14px;margin-top:8px">${c}</div>`;
+  const lib = new Date(iso + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  let h = `<div class="font-display" style="font-size:20px;color:#13251e">${e(lib.charAt(0).toUpperCase() + lib.slice(1))}</div>`;
+  if (!J.chasse) {
+    h += card(iso >= t ? (J.prevu ? `<b style="color:#7a5a12">Jour de chasse prévu</b><div style="font-size:12.5px;color:#4B5B54;margin-top:3px">${e(getHuntDayInfo(iso).label)}. Le chef publiera la battue dans le carnet.</div>` : '<span style="font-size:13.5px;color:#4B5B54">Pas un jour de chasse.</span>') : `<span style="font-size:13.5px;color:#4B5B54">Pas de battue ce jour-là.</span>`);
+  } else {
+    J.ses.forEach(x => { h += card(`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14.5px;color:#13251e">${x.sn === '2' ? 'Après-midi' : 'Matin'}</b>${x.zone ? `<span style="font-size:12px;font-weight:800;color:#153b2e;background:#EEF3EC;border-radius:99px;padding:3px 9px">📍 ${e(x.zone)}</span>` : ''}</div><div style="font-size:12.5px;color:#4B5B54;margin-top:4px">${[x.postes ? x.postes + ' poste' + (x.postes > 1 ? 's' : '') + ' occupé' + (x.postes > 1 ? 's' : '') : '', x.traq ? x.traq + ' traqueur' + (x.traq > 1 ? 's' : '') : ''].filter(Boolean).join(' · ') || 'Battue publiée'}</div>`); });
+    h += card(`<div style="display:flex;justify-content:space-between"><b style="font-size:14.5px;color:#13251e">Chasseurs présents</b><b style="color:#153b2e">${J.pres.length}</b></div>${J.pres.length ? `<div style="font-size:12.5px;color:#4B5B54;margin-top:4px;line-height:1.5">${J.pres.map(x => e(hn(x))).join(' · ')}</div>` : ''}`);
+    h += card(`<div style="display:flex;justify-content:space-between"><b style="font-size:14.5px;color:#13251e">Prélèvements</b><b style="color:#153b2e">${J.kills.length}</b></div>${J.kills.map(k => `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #F0EADB;margin-top:6px"><span style="font-size:22px;width:34px;text-align:center;flex:none">${V2.spIco(k.sp) || '🎯'}</span><div style="flex:1;min-width:0"><b style="font-size:14px;color:#13251e">${e(k.sp || '')}</b><div style="font-size:12px;color:#4B5B54">${[k.session === '2' ? 'Après-midi' : 'Matin', k.tireur || '', k.w ? k.w + ' kg' : '', k.br ? 'bague n° ' + k.br : '', k.validated ? '' : 'à valider'].filter(Boolean).map(e).join(' · ')}</div></div></div>`).join('') || '<div style="font-size:12.5px;color:#6b7a72;margin-top:4px">Aucun prélèvement.</div>'}`);
+    if (J.moi && !chef) h += card(`<b style="font-size:14.5px;color:#13251e">Ma journée</b><div style="font-size:13px;color:#4B5B54;margin-top:4px">${J.moi.present ? '✅ J’étais présent' : 'Je n’étais pas noté présent'}${J.moi.kills.length ? ' · ' + J.moi.kills.length + ' prélèvement' + (J.moi.kills.length > 1 ? 's' : '') + ' à mon nom' : ''}</div>`);
+  }
+  if (J.perso.length) h += card(`<b style="font-size:14.5px;color:#9A3412">📖 Mes sorties perso</b><div style="font-size:12.5px;color:#4B5B54;margin-top:4px">${J.perso.map(x => e(x.mode + ' · ' + V2.apTitre(x))).join('<br>')}</div><div style="font-size:11px;color:#6b7a72;margin-top:4px">🔒 Visible par toi seul</div>`);
+  if (J.chasse || chef) h += `<button type="button" data-cal="ouvrir" data-d="${iso}" class="btn w-full py-3" style="margin-top:10px">${chef ? 'Ouvrir le carnet de ce jour' : 'Voir cette journée'}</button>`;
+  return h; };
 setTimeout(V2.apLoad, 300); setInterval(() => { try { const me = getCurrentHunter(), k = me ? V2.apKeyOf(me.id) : ''; if (k !== V2.ap.key) { V2.apClose(); V2.apLoad(); } } catch (e) {} }, 2000);
 // ===== v268 : paysage d'accueil (dessin original), il suit l'heure du jour =====
 V2.sun = () => { // lever et coucher approximatifs pour la commune, en heures locales
