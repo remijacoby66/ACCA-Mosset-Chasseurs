@@ -943,6 +943,10 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
                         <input id="login-custom-commune-in" type="text" class="in text-xs flex-1" placeholder="Nom de la commune ou code postal (ex. Vinça ou 66320)">
                         <button type="button" onclick="applyCustomLoginCommune()" class="btn text-xs py-1.5 px-3 shrink-0">OK</button>
                     </div>
+                    <div id="login-team-wrap" class="hidden mt-1.5">
+                        <label class="!mt-0 !mb-0.5 !text-[10.5px]">Équipe de chasse</label>
+                        <select id="login-team-sel" class="in text-xs font-bold" onchange="V2.teamPick(this.value, 'login')"></select>
+                    </div>
                 </div>
                 <div class="seg-bar !p-1 mb-1.5">
                     <button type="button" id="role-btn-hunter" onclick="setLoginRole('hunter')" class="seg-btn !py-1.5 !text-xs active">🎯 Chasseur</button>
@@ -1005,6 +1009,14 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
                         </div>
                     </div>
 
+                    <label>Équipe de chasse</label>
+                    <select id="reg-team-sel" class="in text-xs font-bold" onchange="V2.teamPick(this.value, 'signup')"></select>
+                    <div id="reg-team-new-wrap" class="hidden">
+                        <input id="reg-team-new" type="text" maxlength="40" class="in mt-1.5" placeholder="Nom de la nouvelle équipe (ex. Battue du Col)">
+                        <div class="text-[11px] text-slate-600 mt-1">Vous en serez le chef de battue. L’équipe démarre vierge : vous ajouterez ensuite vos chasseurs.</div>
+                    </div>
+                    <div class="text-[11px] text-slate-600 -mt-0.5">Déjà inscrit dans une autre équipe ? Utilisez la même adresse mail et le même code PIN.</div>
+
                     <label>Je suis (votre rôle)</label>
                     <select id="reg-role" class="in font-bold">
                         <option value="Chasseur">🎯 Chasseur</option>
@@ -1048,6 +1060,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
             <div class="min-w-0">
                 <h1 id="ttl" class="font-display font-extrabold text-xl sm:text-3xl leading-tight tracking-tight truncate">Mousset</h1>
                 <div id="sub-info" class="text-xs sm:text-sm font-bold text-emerald-100/90 truncate mt-0.5">Espace Chasseur</div>
+                <button type="button" id="hdr-team" onclick="V2.teamsOpen()" class="hidden mt-1 max-w-full truncate text-[11px] font-extrabold rounded-full px-2.5 py-0.5" style="background:rgba(246,213,142,.22);color:#F6D58E;border:1px solid rgba(246,213,142,.45)"></button>
             </div>
         </div>
         <div class="flex flex-col items-end gap-1.5 shrink-0">
@@ -1187,6 +1200,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
 
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script>
         const firebaseConfig = {
             apiKey: "AIzaSyBEI7Iy5cLlb3A7j4TalMH9QkDMf89JbPM",
@@ -1212,14 +1226,18 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const _communeLabel = c => c[1] + ' (' + c[2] + ')';
         const findCommuneByLabel = lab => { const k = String(lab || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); return COMMUNES_66.find(c => _communeLabel(c).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === k) || null; };
         const ACTIVE_INSEE = (() => { try { const v = localStorage.getItem(ACTIVE_COMMUNE_KEY); return COMMUNES_66.some(c => c[0] === v) ? v : MOSSET_INSEE; } catch (e) { return MOSSET_INSEE; } })();
-        const IS_MOSSET_ROOT = ACTIVE_INSEE === MOSSET_INSEE;
+        // v291 : plusieurs équipes par commune. Équipe 1 = la base historique de la commune ; équipes 2, 3… = bases à part, vierges au départ
+        const ACTIVE_TEAM_KEY = 'acca_active_equipe_v1';
+        const ACTIVE_TEAM = (() => { try { const m = JSON.parse(localStorage.getItem(ACTIVE_TEAM_KEY) || '{}') || {}, e = String(m[ACTIVE_INSEE] || ''); return /^e([2-9]|[12]\d|30)$/.test(e) ? e : ''; } catch (e) { return ''; } })();
+        const IS_MOSSET_PLACE = ACTIVE_INSEE === MOSSET_INSEE; // carte, blason, météo
+        const IS_MOSSET_ROOT = IS_MOSSET_PLACE && !ACTIVE_TEAM; // données historiques de Mosset
         // Mosset garde exactement ses données actuelles ; chaque autre commune a sa propre base, vierge
-        const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
+        const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.290';
+        const APP_BUILD_VERSION = '2026.12.18.291';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
-        const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
+        const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
         const BIOMETRIC_CREDS_KEY = 'acca_mosset_biometric_v1';
         const DISMISSED_ALERTS_KEY = 'acca_mosset_hunter_dismissed_alerts_v1';
@@ -1232,7 +1250,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         }[c]));
         const stripAccents = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
-        const MOS = !IS_MOSSET_ROOT ? [[42.62, 2.47], [42.62, 2.53], [42.58, 2.53], [42.58, 2.47]] : [
+        const MOS = !IS_MOSSET_PLACE ? [[42.62, 2.47], [42.62, 2.53], [42.58, 2.53], [42.58, 2.47]] : [
             [42.6948, 2.3155], [42.7075, 2.3010], [42.7115, 2.2740], [42.6960, 2.2510],
             [42.6730, 2.2440], [42.6515, 2.2535], [42.6415, 2.2810], [42.6425, 2.3160],
             [42.6475, 2.3480], [42.6530, 2.3755], [42.6675, 2.3845], [42.6845, 2.3760],
@@ -1346,10 +1364,11 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
             const local = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
             window._noLocalState = !(local && typeof local === 'object');
             if (local && typeof local === 'object') s = { ...s, ...local };
-            else if (!IS_MOSSET_ROOT) { // v242 : commune vierge
+            else if (!IS_MOSSET_ROOT) { // v242 : commune vierge (v291 : ou nouvelle équipe)
                 const cc = COMMUNES_66.find(c => c[0] === ACTIVE_INSEE);
                 s = { ...s, name: 'ACCA ' + cc[1].toUpperCase(), departement: 'Pyrénées-Orientales (66)', commune: _communeLabel(cc), weatherCityLabel: _communeLabel(cc), weatherLat: 42.6, weatherLng: 2.5, weatherElevation: 300, meteoFranceUrl: '',
                     mossetPts: [], zones: [], postes: [], hunters: [], battues: {}, tags: [], kills: [], hunterAlerts: [], hunterNotifications: {}, boarSeasonTotal: 0, seasonArchives: [], chiefPresetOverrides: {}, deletedChiefAccounts: [], deletedPresetChiefs: [], deletedBattues: [], deletedBattueSessions: [], deletedKillIds: [], deletedHunterIds: [], avisAcca: '', defaultConsigneText: '' };
+                if (IS_MOSSET_PLACE) { s.weatherLat = 42.6692; s.weatherLng = 2.3489; }
             }
         } catch (e) {}
 
@@ -1433,6 +1452,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
             const loginComm = ($('login-commune-sel')?.value || '').trim();
             const curComm = String(s.commune || s.weatherCityLabel || '').trim();
             const targetComm = loginComm || curComm;
+            if (ACTIVE_TEAM) return true; // v291 : une nouvelle équipe ne reçoit jamais les comptes historiques de Mosset
             if (!targetComm) return false;
             return !isMossetLabel(targetComm);
         }
@@ -1786,7 +1806,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
             saveState();
             renderLoginSelect();
             renderAll();
-            alert('Identifiant et/ou mot de passe / code PIN mis à jour.');
+            alert('Identifiant et/ou mot de passe / code PIN mis à jour.'); if (nextPinOrPass && typeof V2 !== 'undefined' && V2.codePartout) V2.codePartout(nextPinOrPass);
         }
 
         
@@ -4157,7 +4177,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
         let _localSaveTimer = null;
 
         // === SÉCURISATION SILENCIEUSE DES DONNÉES (SAUVEGARDE LOCALE DE SECOURS & INTÉGRITÉ) ===
-        const RECOVERY_SNAPSHOTS_KEY = IS_MOSSET_ROOT ? 'acca_mosset_recovery_snapshots_v1' : 'acca_recovery_c' + ACTIVE_INSEE + '_v1'; // v263 : une copie de secours par commune
+        const RECOVERY_SNAPSHOTS_KEY = IS_MOSSET_ROOT ? 'acca_mosset_recovery_snapshots_v1' : 'acca_recovery_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1'; // v263 : une copie de secours par commune
 
         function isValidStateObject(cand) {
             return Boolean(cand && typeof cand === 'object' && !Array.isArray(cand));
@@ -7408,7 +7428,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     const isCenterHome = k === 'accueil';
                     const cls = isCenterHome ? ('home ' + (on ? 'map-tab-center is-active-map' : 'map-tab-center')) : (on ? 'on' : '');
                     const ik = k === 'territoire' ? 'carte' : k;
-                    return `<button type="button" onclick="go('${k}')" title="${E(lbl || k)}" class="nvb ${cls}">${isCenterHome && IS_MOSSET_ROOT ? '<img class="nav-blason" src="images/blason-mosset.webp" alt="">' : navSvg(ik)}<span class="nav-lbl">${E(lbl || k)}</span></button>`;
+                    return `<button type="button" onclick="go('${k}')" title="${E(lbl || k)}" class="nvb ${cls}">${isCenterHome && IS_MOSSET_PLACE ? '<img class="nav-blason" src="images/blason-mosset.webp" alt="">' : navSvg(ik)}<span class="nav-lbl">${E(lbl || k)}</span></button>`;
                 }).join('');
             }
             renderAll();
@@ -7480,7 +7500,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         fillOpacity: 0.06,
                         interactive: false
                     });
-                    if (!IS_MOSSET_ROOT && Number(s.weatherLat) === 42.6 && Number(s.weatherLng) === 2.5) { // v242 : météo centrée sur la commune
+                    if (!IS_MOSSET_PLACE && Number(s.weatherLat) === 42.6 && Number(s.weatherLng) === 2.5) { // v242 : météo centrée sur la commune
                         try { const cb = L.polygon(rings).getBounds().getCenter(); s.weatherLat = Math.round(cb.lat * 10000) / 10000; s.weatherLng = Math.round(cb.lng * 10000) / 10000; } catch (e) {}
                     }
                     if (rings[0] && rings[0].length >= 3) {
@@ -7510,14 +7530,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         function initMap() {
             if (typeof L === 'undefined') return;
             // v263 : la carte n'est bloquée sur Mosset que pour Mosset ; ailleurs elle se cale sur le contour de la commune
-            const mossetBoundsLock = IS_MOSSET_ROOT ? L.latLngBounds([[42.615, 2.215], [42.740, 2.415]]) : undefined;
+            const mossetBoundsLock = IS_MOSSET_PLACE ? L.latLngBounds([[42.615, 2.215], [42.740, 2.415]]) : undefined;
             map = L.map('map', {
                 zoomControl: false,
                 maxBounds: mossetBoundsLock,
                 maxBoundsViscosity: 1.0,
                 minZoom: 11
-            }).setView(IS_MOSSET_ROOT ? [42.675, 2.314] : [Number(s.weatherLat) || 42.6, Number(s.weatherLng) || 2.5], 12);
-            if (!IS_MOSSET_ROOT) { // cadrage sur la commune, une seule fois, quand la carte est vraiment affichée et le contour connu
+            }).setView(IS_MOSSET_PLACE ? [42.675, 2.314] : [Number(s.weatherLat) || 42.6, Number(s.weatherLng) || 2.5], 12);
+            if (!IS_MOSSET_PLACE) { // cadrage sur la commune, une seule fois, quand la carte est vraiment affichée et le contour connu
                 let framed = false;
                 const frame = () => {
                     if (framed || !Array.isArray(s.mossetPts) || s.mossetPts.length < 3) return;
@@ -12299,10 +12319,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v290 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v291 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
-                                    ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
+                                    ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
                                 </div>
                             </details>
                         </div>
@@ -13025,7 +13045,7 @@ return {
                 const on = (mappedActive === k);
                 const cls = isHomeHighlight ? ('home ' + (on ? 'map-tab-center is-active-map' : 'map-tab-center')) : ((k === 'carnet' ? 'carnet ' : '') + (on ? 'on' : ''));
                 const actionExpr = k === 'accueil' ? "go('accueil')" : (k === 'carnet' ? "ChiefConsole.setTab('carnet');go('carnet')" : (k === 'territoire' ? "go('territoire')" : `ChiefConsole.setTab('${k}')`));
-                return `<button type="button" onclick="${actionExpr}" title="${E(lbl)}" class="nvb ${cls}">${isHomeHighlight && IS_MOSSET_ROOT ? '<img class="nav-blason" src="images/blason-mosset.webp" alt="">' : navSvg(ico)}<span class="nav-lbl">${E(lbl === 'Zones/Postes' ? 'Zones' : lbl)}</span></button>`;
+                return `<button type="button" onclick="${actionExpr}" title="${E(lbl)}" class="nvb ${cls}">${isHomeHighlight && IS_MOSSET_PLACE ? '<img class="nav-blason" src="images/blason-mosset.webp" alt="">' : navSvg(ico)}<span class="nav-lbl">${E(lbl === 'Zones/Postes' ? 'Zones' : lbl)}</span></button>`;
             }).join('');
             if (navEl.__h !== _navHtml) { navEl.innerHTML = _navHtml; navEl.__h = _navHtml; }
         }
@@ -13211,7 +13231,7 @@ return {
                 } else if (bounds.length) {
                     hunterPreviewMap.fitBounds(bounds, { padding: [18, 18], maxZoom: hasActiveZone ? 15 : 13 });
                 } else {
-                    hunterPreviewMap.setView(IS_MOSSET_ROOT ? [42.675, 2.31] : [Number(s.weatherLat) || 42.6, Number(s.weatherLng) || 2.5], 12);
+                    hunterPreviewMap.setView(IS_MOSSET_PLACE ? [42.675, 2.31] : [Number(s.weatherLat) || 42.6, Number(s.weatherLng) || 2.5], 12);
                 }
             };
             requestAnimationFrame(fitPreview);
@@ -15208,10 +15228,10 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v290 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v291 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
-                                ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
+                                ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
                             </div>
                         </div>
                     ` : ''}
@@ -16760,9 +16780,9 @@ handleUserSignup = async function (e) {
   const btn = e.target && e.target.querySelector && e.target.querySelector('button[type="submit"]'); if (btn && btn.disabled) return; if (btn) btn.disabled = true;
   try {
     say('⏳ Envoi de la demande…');
-    if (navigator.onLine === false || !(await V2.fetchRemote().then(ok => ok || (window._fbConn === true && syReady)))) return say('Pas de connexion au serveur : réessayez avec du réseau.');
+    if (navigator.onLine === false || (!V2.denied && !(await V2.fetchRemote().then(ok => ok || (window._fbConn === true && syReady))))) return say('Pas de connexion au serveur : réessayez avec du réseau.');
     const team = (s.hunters || []).filter(Boolean);
-    if (!team.length && role === 'Chef de battue') { say(''); return V2.signupDirect.call(this, e); }
+    if (!team.length && role === 'Chef de battue' && !V2.denied) { say(''); return V2.signupDirect.call(this, e); }
     if (team.some(h => h.email && stripAccents(h.email) === stripAccents(q.email))) return say('Un compte existe déjà avec cette adresse mail. Allez dans « Se connecter », ou « Mot de passe oublié ».');
     if (Object.values(V2._pend).some(x => x && stripAccents(x.email) === stripAccents(q.email))) return say('Une demande est déjà en attente avec cette adresse mail.');
     const id = 'u_' + Date.now() + Math.random().toString(36).slice(2, 6);
@@ -16911,7 +16931,7 @@ V2.apDraw = () => {
   const cur = V2.apCur(), pr = V2.apPrises(), bt = V2.apBattue(), tot = pr.length + bt.length, y = V2.apSeason(V2.apToday());
   const tab = (k, n) => `<button type="button" data-ap="${k}" aria-pressed="${A.view === k}" style="flex:1;min-height:42px;border:0;border-radius:12px;font-weight:800;font-size:13px;background:${A.view === k ? '#153b2e' : 'transparent'};color:${A.view === k ? '#fff' : '#4B5B54'}">${n}</button>`;
   const pct = tot ? Math.round(bt.length / tot * 100) : 0;
-  const hero = `<div style="background:linear-gradient(135deg,#153B2E,#235946);color:#fff;border-radius:20px;padding:16px;border:2px solid #D9C9A0"><div style="display:flex;align-items:center;gap:14px"><div style="font-size:46px;font-weight:800;line-height:1;color:#F6D58E">${tot}</div><div style="flex:1"><div style="font-size:15px;font-weight:800">Prélèvement${tot > 1 ? 's' : ''} au total</div><div style="font-size:12px;color:#BFD8CC">Saison ${y}-${y + 1}</div></div></div>${tot ? `<div style="display:flex;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.18);margin:12px 0 8px"><span style="width:${pct}%;background:#E8A04C"></span><span style="flex:1;background:#7CC7A0"></span></div>` : '<div style="height:10px"></div>'}<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800"><span><span style="color:#E8A04C">●</span> ${bt.length} en battue</span><span><span style="color:#7CC7A0">●</span> ${pr.length} personnel${pr.length > 1 ? 's' : ''}</span></div></div>`;
+  const hero = `${V2.apFiltreHtml ? V2.apFiltreHtml() : ''}<div style="background:linear-gradient(135deg,#153B2E,#235946);color:#fff;border-radius:20px;padding:16px;border:2px solid #D9C9A0"><div style="display:flex;align-items:center;gap:14px"><div style="font-size:46px;font-weight:800;line-height:1;color:#F6D58E">${tot}</div><div style="flex:1"><div style="font-size:15px;font-weight:800">Prélèvement${tot > 1 ? 's' : ''} au total</div><div style="font-size:12px;color:#BFD8CC">Saison ${y}-${y + 1}</div></div></div>${tot ? `<div style="display:flex;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.18);margin:12px 0 8px"><span style="width:${pct}%;background:#E8A04C"></span><span style="flex:1;background:#7CC7A0"></span></div>` : '<div style="height:10px"></div>'}<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800"><span><span style="color:#E8A04C">●</span> ${bt.length} en battue</span><span><span style="color:#7CC7A0">●</span> ${pr.length} personnel${pr.length > 1 ? 's' : ''}</span></div></div>`;
   let corps = '';
   if (A.view === 'bagues') corps = V2.apBagHtml();
   else if (A.view === 'papiers') corps = V2.papHtml();
@@ -17252,7 +17272,7 @@ V2.calJour = iso => { // ce qui s'est passé ce jour-là
   const kills = (s.kills || []).filter(k => k && k.date === iso), pres = (s.hunters || []).filter(h => h && h.presentByDate && h.presentByDate[iso]);
   const chasse = ses.some(x => x.pub || x.postes) || kills.length > 0 || pres.length > 1;
   const moi = me ? { present: !!(me.presentByDate && me.presentByDate[iso]), kills: kills.filter(k => String(k.hunterId) === String(me.id)) } : null;
-  const perso = (V2.ap && V2.ap.ready && me && V2.ap.key === V2.apKeyOf(me.id)) ? V2.ap.list.filter(x => x.date === iso) : [];
+  const perso = (V2.ap && V2.ap.ready && me && V2.ap.key === V2.apKeyOf(me.id)) ? V2.apVis().filter(x => x.date === iso) : [];
   return { iso, ses, kills, pres, chasse, moi, perso, prevu: getHuntDayInfo(iso).isHuntDay };
 };
 V2.calStats = () => { const [a, b] = V2.calBornes(), t = V2.apToday(), jours = new Set(); (s.kills || []).forEach(k => { if (k && k.date >= a && k.date <= b) jours.add(k.date); });
@@ -17383,6 +17403,367 @@ document.addEventListener('keydown', e => { const i = V2.pad.inp; if (!i) return
 #cdo-pad .pad-ok{margin-top:12px;width:100%;height:50px;border-radius:16px;background:#b85d19;color:#fff;font-weight:800;font-size:16px;letter-spacing:.02em}
 input[data-pad="1"]{caret-color:transparent;cursor:pointer}
 input.pad-on{outline:2px solid #b85d19;outline-offset:1px}`; document.head.appendChild(st); })();
+/* v291 : plusieurs équipes par commune ; une connexion (adresse mail + code PIN) pour toutes ses équipes */
+V2.MES_KEY = 'acca_mes_equipes_v1'; V2.EQC_KEY = 'acca_equipes_cache_v1';
+V2.curE = ACTIVE_TEAM || 'e1';
+V2.teamRoot = (insee, e) => (!e || e === 'e1') ? (insee === MOSSET_INSEE ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + insee + '_v1') : 'acca_c' + insee + '_' + e + '_v1';
+V2.rootTeam = root => { if (root === 'acca_mosset_chasseur_autonome_v1') return { insee: MOSSET_INSEE, e: 'e1' }; const m = /^acca_c(66\d{3})(?:_(e\d{1,2}))?_v1$/.exec(String(root || '')) || []; return { insee: m[1] || '', e: m[2] || 'e1' }; };
+V2.okRoot = r => /^(acca_mosset_chasseur_autonome_v1|acca_c66\d{3}(_e\d{1,2})?_v1)$/.test(String(r || ''));
+V2.wcall = async (p, o) => { const r = await fetch(V2.WORKER_URL + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }); let j = {}; try { j = await r.json(); } catch (e) {} if (!j || typeof j !== 'object') j = {}; j.status = r.status; return j; };
+V2.mes = () => { try { const m = JSON.parse(localStorage.getItem(V2.MES_KEY) || 'null'); return m && Array.isArray(m.equipes) ? m : null; } catch (e) { return null; } };
+V2.mesSave = (r, merge) => {
+  const old = V2.mes(), same = old && r.uid && old.uid === r.uid, base = (merge && same) ? old.equipes : [], byRoot = new Map(base.map(x => [x.root, x]));
+  (r.equipes || []).filter(x => x && V2.okRoot(x.root)).forEach(x => byRoot.set(x.root, x));
+  const m = { uid: r.uid || '', s: r.s || (same ? old.s : '') || '', equipes: [...byRoot.values()], at: Date.now() };
+  try { localStorage.setItem(V2.MES_KEY, JSON.stringify(m)); } catch (e) {} V2.teamChip(); return m;
+};
+V2.eqCache = () => { try { return JSON.parse(localStorage.getItem(V2.EQC_KEY) || '{}') || {}; } catch (e) { return {}; } };
+V2.communeName = insee => { const c = COMMUNES_66.find(x => x[0] === insee); return c ? c[1] : insee; };
+V2.teamName = (insee = ACTIVE_INSEE, e = V2.curE) => { const x = (V2.eqCache()[insee] || []).find(q => q.e === e); if (x && x.nom) return x.nom; const m = V2.mes(), y = m && m.equipes.find(q => q.insee === insee && q.e === e); return (y && y.nom) || ''; };
+V2.teamLabel = (insee, e) => V2.teamName(insee, e) || (e === 'e1' ? 'Équipe principale' : 'Équipe ' + e.slice(1));
+V2.teamsFetch = async insee => {
+  const j = await V2.wcall('/equipes', { insee }); if (!j.ok || !Array.isArray(j.equipes)) throw new Error('equipes');
+  const c = V2.eqCache(); c[insee] = j.equipes.filter(x => x && /^e\d{1,2}$/.test(x.e)).map(x => ({ e: x.e, nom: String(x.nom || '').slice(0, 40) })); try { localStorage.setItem(V2.EQC_KEY, JSON.stringify(c)); } catch (e) {} return c[insee];
+};
+V2.teamSelPaint = () => {
+  const l = (V2.eqCache()[ACTIVE_INSEE] || []).slice(); if (!l.some(x => x.e === 'e1')) l.unshift({ e: 'e1', nom: '' }); if (!l.some(x => x.e === V2.curE)) l.push({ e: V2.curE, nom: '' });
+  l.sort((a, b) => Number(a.e.slice(1)) - Number(b.e.slice(1)));
+  const opt = l.map(x => `<option value="${x.e}"${x.e === V2.curE ? ' selected' : ''}>${V2.esc(x.nom || (x.e === 'e1' ? 'Équipe principale' : 'Équipe ' + x.e.slice(1)))}</option>`).join('');
+  const ls = $('login-team-sel'), lw = $('login-team-wrap'), rs = $('reg-team-sel');
+  if (ls) { ls.innerHTML = opt; if (lw) lw.classList.toggle('hidden', l.length < 2); }
+  if (rs) { const keep = rs.value === '__new__'; rs.innerHTML = opt + '<option value="__new__">＋ Créer une nouvelle équipe…</option>'; if (keep) rs.value = '__new__'; }
+};
+V2.teamPick = (v, tab) => {
+  const nw = $('reg-team-new-wrap');
+  if (v === '__new__') { if (nw) nw.classList.remove('hidden'); const r = $('reg-role'); if (r) r.value = 'Chef de battue'; setTimeout(() => { const i = $('reg-team-new'); if (i) i.focus(); }, 30); return; }
+  if (nw) nw.classList.add('hidden');
+  if (v && v !== V2.curE) V2.teamSwitchTo(ACTIVE_INSEE, v, tab);
+};
+V2.teamSwitchTo = (insee, e, tab) => {
+  try { persistLocalStateNow(); } catch (x) {}
+  try { const m = JSON.parse(localStorage.getItem(ACTIVE_TEAM_KEY) || '{}') || {}; if (e && e !== 'e1') m[insee] = e; else delete m[insee]; localStorage.setItem(ACTIVE_TEAM_KEY, JSON.stringify(m)); localStorage.setItem(ACTIVE_COMMUNE_KEY, insee); if (tab) sessionStorage.setItem('acca_reopen_tab', tab); } catch (x) {}
+  location.reload();
+};
+// entrer dans une équipe : la session est écrite pour la base de cette équipe, puis l'appli recharge sur cette base
+V2.teamEnter = eq => {
+  if (!eq || !V2.okRoot(eq.root)) return;
+  const tm = V2.rootTeam(eq.root), cc = COMMUNES_66.find(c => c[0] === tm.insee), label = cc ? _communeLabel(cc) : '';
+  const sess = { root: eq.root, deviceId: getOrCreateDeviceId(), hunterId: String(eq.id), login: '', fullName: stripAccents(((eq.prenom || '') + ' ' + (eq.nomFam || '')).trim()), roleMode: eq.chef ? 'chief' : 'hunter', commune: label, remembered: true, updatedAt: Date.now() };
+  if (eq.root === ROOT_NAME && String(loggedHunterId) === String(eq.id) && !forceWelcomeGate) { V2.teamsClose(); return; }
+  const p = JSON.stringify(sess), write = () => {
+    try { localStorage.setItem(SESSION_HUNTER_KEY, p); localStorage.setItem('acca_mosset_android_last_user_v1', p); sessionStorage.setItem(SESSION_HUNTER_KEY, p); } catch (x) {}
+    try { const b = String(window.name || '').replace(/ACCA_MOSSET_SESS:\{.*?\}(\||$)/g, ''); window.name = (b ? b + '|' : '') + 'ACCA_MOSSET_SESS:' + p; document.cookie = 'acca_mosset_sess=' + encodeURIComponent(p) + '; max-age=2592000; path=/; SameSite=Lax'; } catch (x) {}
+  };
+  try { persistLocalStateNow(); } catch (x) {}
+  V2._switching = true; write(); // rien ne doit réécrire l'ancienne session avant le rechargement
+  window.addEventListener('pagehide', write); window.addEventListener('beforeunload', write);
+  V2.teamSwitchTo(tm.insee, tm.e, '');
+};
+(() => { const prev = persistHunterSession; persistHunterSession = function () { if (V2._switching) return; return prev.apply(this, arguments); }; })();
+V2.teamsClose = () => { const d = document.getElementById('cdo-teams'); if (d) d.remove(); };
+V2.teamsOpen = choose => {
+  V2.teamsClose(); const m = V2.mes(), l = (m && m.equipes) || [], logged = Boolean(loggedHunterId) && !forceWelcomeGate;
+  const d = document.createElement('div'); d.id = 'cdo-teams';
+  d.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(10,20,16,.35);display:flex;align-items:flex-end;justify-content:center';
+  const row = (x, i) => { const cur = logged && x.root === ROOT_NAME; return `<button type="button" data-i="${i}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px;margin-bottom:8px;background:${cur ? '#153b2e' : '#fff'};color:${cur ? '#fff' : '#13251e'};border:1px solid ${cur ? '#153b2e' : 'rgba(19,37,30,.1)'}">
+      <span style="flex:1;min-width:0"><span style="display:block;font-family:'EB Garamond',Georgia,serif;font-size:19px;font-weight:600;line-height:1.15">${V2.esc(V2.communeName(x.insee))}</span><span style="display:block;font-size:12.5px;font-weight:700;opacity:.8;margin-top:2px">${V2.esc(x.nom || (x.e === 'e1' ? 'Équipe principale' : 'Équipe ' + String(x.e).slice(1)))}</span></span>
+      <span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;background:${x.chef ? '#b85d19' : (cur ? 'rgba(255,255,255,.18)' : '#eef2ef')};color:${x.chef ? '#fff' : (cur ? '#fff' : '#355447')}">${x.chef ? 'Chef de battue' : 'Chasseur'}</span>${cur ? '<span style="font-size:11px;font-weight:800;color:#F6D58E">actuelle</span>' : ''}</button>`; };
+  d.innerHTML = `<div style="width:100%;max-width:460px;max-height:86dvh;overflow:auto;background:rgba(250,247,240,.98);border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.2)">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><div style="font-family:'EB Garamond',Georgia,serif;font-size:24px;font-weight:600;color:#13251e">Mes équipes</div><button type="button" data-x="1" aria-label="Fermer" style="width:36px;height:36px;border-radius:50%;color:#5b6b63">✕</button></div>
+    <div style="font-size:12.5px;color:#5b6b63;margin-bottom:12px">${choose ? 'Choisissez où vous chassez aujourd’hui.' : 'Touchez une équipe pour y aller. Le code n’est pas redemandé.'}</div>
+    ${l.length ? l.map(row).join('') : '<div style="font-size:13px;color:#5b6b63;padding:8px 0 14px">Connectez-vous une fois avec votre <b>adresse mail</b> et votre code PIN : toutes vos équipes apparaîtront ici.</div>'}
+    <div id="teams-msg" style="font-size:12px;font-weight:700;color:#b85d19;min-height:16px;margin:4px 0"></div>
+    ${m && m.s ? '<button type="button" data-r="1" style="width:100%;height:44px;border-radius:14px;background:#fff;border:1px solid rgba(19,37,30,.12);font-weight:800;font-size:13.5px;color:#153b2e;margin-bottom:8px">↻ Actualiser mes équipes</button>' : ''}
+    <div style="font-size:11.5px;color:#6b7a73;line-height:1.45">Pour rejoindre une autre équipe : créez un compte dans cette équipe avec la <b>même adresse mail</b> et le <b>même code PIN</b>. Dès que son chef vous accepte, elle s’ajoute ici.</div></div>`;
+  d.addEventListener('click', ev => {
+    if (ev.target === d || ev.target.closest('[data-x]')) return V2.teamsClose();
+    const b = ev.target.closest('[data-i]'); if (b) return V2.teamEnter(l[Number(b.dataset.i)]);
+    if (ev.target.closest('[data-r]')) V2.teamsRefresh(true);
+  });
+  document.body.appendChild(d);
+};
+V2.teamsRefresh = async show => {
+  const m = V2.mes(), say = x => { const e = document.getElementById('teams-msg'); if (e) e.textContent = x; };
+  if (!m || !m.s) return; if (show) say('⏳ Mise à jour…');
+  let x; try { x = await V2.wcall('/mes-equipes', { s: m.s }); } catch (e) { return show && say('Pas de réseau : réessayez plus tard.'); }
+  if (!x.ok) { if (x.status === 403) { V2.mesSave({ uid: m.uid, s: '', equipes: m.equipes }); } return show && say(x.status === 403 ? 'Session expirée : reconnectez-vous avec votre adresse mail.' : 'Serveur indisponible.'); }
+  V2.mesSave({ uid: x.uid, s: m.s, equipes: x.equipes });
+  try { const u = V2.fbUser && V2.fbUser(); if (x.token && V2.fbAuth && (!u || u.uid !== x.uid)) await V2.fbAuth(x.token); } catch (e) {}
+  try { localStorage.setItem('acca_mes_equipes_maj', String(Date.now())); } catch (e) {}
+  if (show) V2.teamsOpen();
+};
+V2.teamChip = () => {
+  const b = $('hdr-team'); if (!b) return; const m = V2.mes(), n = m ? m.equipes.length : 0, nom = V2.teamName(), logged = Boolean(loggedHunterId) && !forceWelcomeGate;
+  const txt = nom ? (n > 1 ? nom + ' ▾' : nom) : (n > 1 ? 'Mes équipes ▾' : '');
+  b.textContent = txt; b.classList.toggle('hidden', !(logged && txt));
+};
+V2.teamCard = () => {
+  try {
+    const me = getCurrentHunter(); if (!me) return '';
+    const m = V2.mes(), n = m ? m.equipes.length : 0, chef = activeRoleMode === 'chief' && /chef/i.test(String(me.role || '')), nom = V2.teamName();
+    return `<div class="sheet"><div class="font-display font-extrabold text-base text-[#13251e] mb-1">Mon équipe</div>
+      <div class="text-xs text-slate-600 mb-2">${V2.esc(V2.communeName(ACTIVE_INSEE))} · <b>${V2.esc(nom || (V2.curE === 'e1' ? 'Équipe principale' : 'Équipe ' + V2.curE.slice(1)))}</b></div>
+      ${chef || V2.adminOn ? `<label class="!mt-0">Nom de l’équipe</label><div class="flex gap-1.5"><input id="team-nom-in" type="text" maxlength="40" class="in text-xs flex-1" value="${V2.esc(nom)}" placeholder="Ex. Battue du Col"><button type="button" onclick="V2.teamRename()" class="btn text-xs py-1.5 px-3 shrink-0">Enregistrer</button></div><div id="team-nom-msg" class="text-[11px] font-bold mt-1 min-h-[14px]"></div>` : ''}
+      <button type="button" onclick="V2.teamsOpen()" class="btn btn-soft w-full text-xs py-2 mt-1">${n > 1 ? 'Changer d’équipe (' + n + ')' : 'Mes équipes'}</button></div>`;
+  } catch (e) { return ''; }
+};
+V2.teamRename = async () => {
+  const i = $('team-nom-in'), say = (x, ok) => { const e = $('team-nom-msg'); if (e) { e.textContent = x; e.style.color = ok ? '#15803d' : '#b91c1c'; } }, nom = String(i ? i.value : '').trim();
+  if (!nom) return say('Saisissez un nom.');
+  let m = V2.mes(); const admin = V2.adminOn && V2.adminSess ? V2.adminSess() : '';
+  if (!admin && !(m && m.s)) {
+    const me = getCurrentHunter(), code = window.prompt('Pour confirmer, tapez votre code PIN :'); if (!code) return;
+    say('⏳ Vérification…'); const x = await V2.wcall('/login', { root: ROOT_NAME, login: String(me.email || getHunterLoginId(me) || ''), code: code.trim() }).catch(() => ({}));
+    if (!x.ok) return say(x.status === 403 ? 'Code PIN incorrect.' : 'Serveur indisponible : réessayez plus tard.');
+    m = V2.mesSave(x, true);
+  }
+  say('⏳ Enregistrement…');
+  let x; try { x = await V2.wcall('/equipe-nom', admin ? { admin, root: ROOT_NAME, nom } : { s: m.s, root: ROOT_NAME, nom }); } catch (e) { return say('Pas de réseau : réessayez plus tard.'); }
+  if (!x.ok) return say(x.error ? x.error.charAt(0).toUpperCase() + x.error.slice(1) + '.' : 'Serveur indisponible.');
+  const c = V2.eqCache(), l = c[ACTIVE_INSEE] || []; const y = l.find(q => q.e === V2.curE); if (y) y.nom = x.nom; else l.push({ e: V2.curE, nom: x.nom }); c[ACTIVE_INSEE] = l; try { localStorage.setItem(V2.EQC_KEY, JSON.stringify(c)); } catch (e) {}
+  const mm = V2.mes(); if (mm) { mm.equipes.forEach(q => { if (q.root === ROOT_NAME) q.nom = x.nom; }); try { localStorage.setItem(V2.MES_KEY, JSON.stringify(mm)); } catch (e) {} }
+  V2.teamChip(); V2.teamSelPaint(); say('✓ Équipe renommée : ' + x.nom, true);
+};
+V2.codePartout = async code => {
+  const m = V2.mes(); if (!m || !m.s || !/^\d{4,8}$/.test(String(code || ''))) return;
+  try { const x = await V2.wcall('/code-partout', { s: m.s, code: String(code) }); if (x.ok && x.equipes > 1) V2.toast('✓ Nouveau code PIN valable dans vos ' + x.equipes + ' équipes'); } catch (e) {}
+};
+// connexion : avec une adresse mail, le serveur trouve toutes les équipes ; sinon connexion habituelle
+(() => {
+  const prev = handleLogin;
+  handleLogin = function (e) {
+    const id = String(($('login-id') && $('login-id').value) || '').trim(), pin = String(($('login-pin') && $('login-pin').value) || '').trim(), self = this, args = arguments;
+    if (!/@/.test(id) || !pin) { const r = prev.apply(self, args); V2.silentLogin(id, pin); return r; }
+    if (e && e.preventDefault) e.preventDefault();
+    const err = $('login-err'); if (err) err.textContent = '⏳ Recherche de vos équipes…';
+    const local = () => { if (err) err.textContent = ''; prev.apply(self, args); V2.silentLogin(id, pin); };
+    V2.wcall('/login', { login: id, code: pin }).then(async x => {
+      if (x.ok && Array.isArray(x.equipes) && x.equipes.length) {
+        if (err) err.textContent = ''; V2.mesSave(x); if (V2.fbAuth) await V2.fbAuth(x.token); try { localStorage.setItem('acca_mes_equipes_maj', String(Date.now())); } catch (z) {}
+        const ici = x.equipes.find(q => q.root === ROOT_NAME);
+        if (x.equipes.length === 1) return V2.teamEnter(x.equipes[0]);
+        if ($('login-pin')) $('login-pin').value = '';
+        return V2.teamsOpen(true);
+      }
+      if (x.status === 403 || x.status === 429) { if (err) err.textContent = x.status === 429 ? 'Trop d’essais : attendez 15 minutes.' : 'Adresse mail ou code PIN incorrect.'; return; }
+      local(); // serveur pas encore à jour ou injoignable : comme avant
+    }, local);
+  };
+})();
+// connexion habituelle réussie : on récupère aussi, sans rien demander, l'accès au serveur (renommer l'équipe, changer d'équipe)
+V2.silentLogin = (id, pin) => {
+  if (!id || !pin || stripAccents(id) === 'admin') return;
+  setTimeout(() => {
+    if (!loggedHunterId || forceWelcomeGate || V2.adminOn) return;
+    V2.wcall('/login', { root: ROOT_NAME, login: id, code: pin }).then(async x => { if (x.ok && x.uid) { V2.mesSave(x, true); if (V2.fbAuth) await V2.fbAuth(x.token); V2.teamsRefresh(false); } }, () => {});
+  }, 2500);
+};
+(() => { const out = logoutHunter; logoutHunter = function () { try { localStorage.removeItem(V2.MES_KEY); } catch (e) {} return out.apply(this, arguments); }; })();
+// création d'une nouvelle équipe depuis « Créer un compte »
+(() => {
+  const prev = handleUserSignup;
+  handleUserSignup = async function (e) {
+    const v = i => String(($(i) && $(i).value) || '').trim(), say = x => { const el = $('reg-err'); if (el) el.textContent = x; }, self = this, args = arguments;
+    const sel = $('reg-team-sel'), l = V2.eqCache()[ACTIVE_INSEE];
+    const vierge = ACTIVE_INSEE !== MOSSET_INSEE && Array.isArray(l) && !l.length && v('reg-role') === 'Chef de battue'; // commune sans aucune équipe : le serveur crée la première
+    if ((!sel || sel.value !== '__new__') && !vierge) return prev.apply(this, arguments);
+    if (e && e.preventDefault) e.preventDefault();
+    const cc = COMMUNES_66.find(c => c[0] === ACTIVE_INSEE);
+    const q = { insee: ACTIVE_INSEE, equipe: (v('reg-team-new') || (vierge ? 'Équipe principale' : '')).slice(0, 40), prenom: v('reg-pre'), nom: v('reg-nom'), email: v('reg-email').toLowerCase(), telephone: v('reg-tel'), code: v('reg-pass'), commune: cc ? _communeLabel(cc) : '' };
+    if (!q.equipe) return say('Donnez un nom à la nouvelle équipe.');
+    if (!q.prenom || !q.nom || !q.email || !/^\d{4,8}$/.test(q.code)) return say('Renseignez prénom, nom, adresse mail et un code PIN de 4 à 8 chiffres.');
+    const btn = e && e.target && e.target.querySelector && e.target.querySelector('button[type="submit"]'); if (btn) btn.disabled = true;
+    say('⏳ Création de l’équipe…');
+    let x; try { x = await V2.wcall('/equipe-creer', q); } catch (z) { x = { status: 0 }; }
+    if (btn) btn.disabled = false;
+    if (!x.ok && vierge && (x.status === 404 || x.status === 405 || x.status === 503)) { say(''); return prev.apply(self, args); } // serveur pas encore à jour : création comme avant
+    if (!x.ok) return say(x.status === 0 ? 'Pas de réseau : réessayez.' : x.status === 404 || x.status === 405 ? 'Création d’équipe pas encore installée sur le serveur.' : (x.error ? x.error.charAt(0).toUpperCase() + x.error.slice(1) + '.' : 'Serveur indisponible.'));
+    say(''); const old = V2.mes(); V2.mesSave({ uid: x.uid, s: x.s, equipes: (old && old.uid === x.uid ? old.equipes : []).concat(x.equipes) });
+    const c = V2.eqCache(); (c[ACTIVE_INSEE] = c[ACTIVE_INSEE] || []).push({ e: x.e, nom: q.equipe }); try { localStorage.setItem(V2.EQC_KEY, JSON.stringify(c)); } catch (z) {}
+    if (V2.fbAuth) await V2.fbAuth(x.token);
+    V2.teamEnter(x.equipes[0]);
+  };
+})();
+V2.teamSelPaint(); V2.teamChip();
+V2.teamsFetch(ACTIVE_INSEE).then(V2.teamSelPaint, () => {});
+setTimeout(() => { V2.teamChip(); const m = V2.mes(), t = Number(localStorage.getItem('acca_mes_equipes_maj')) || 0; if (m && m.s && Date.now() - t > 6 * 3600000 && navigator.onLine) V2.teamsRefresh(false); }, 3000);
+setInterval(V2.teamChip, 4000);
+
+/* v291 : Mon Carnet d'Or commun à toutes ses équipes, avec un filtre commune / équipe / tout */
+V2.apKeyOf = hid => { const m = V2.mes(), eq = m && /^m_/.test(m.uid || '') && m.equipes.find(q => q.root === ROOT_NAME && String(q.id) === String(hid)); return eq ? 'perso|' + m.uid : ROOT_NAME + '|' + String(hid); };
+(() => {
+  const load = V2.apLoad;
+  V2.apLoad = async () => {
+    const me = getCurrentHunter(), key = me ? V2.apKeyOf(me.id) : '';
+    if (key && key.startsWith('perso|') && key !== V2.ap.key) { // une seule fois par équipe : on reprend l'ancien carnet de cette équipe
+      const old = ROOT_NAME + '|' + String(me.id), flag = 'acca_ap_mig|' + key + '|' + ROOT_NAME;
+      try { if (!localStorage.getItem(flag)) {
+        const [a, b, ga, gb, pa, pb] = await Promise.all([V2.apRead(key), V2.apRead(old), V2.apRead(key + '|bagues'), V2.apRead(old + '|bagues'), V2.apRead(key + '|papiers'), V2.apRead(old + '|papiers')]);
+        const ids = new Set(a.map(x => x && x.id)), add = b.filter(x => x && !ids.has(x.id)).map(x => ({ ...x, root: x.root || ROOT_NAME }));
+        if (add.length) await V2.apWrite(key, a.concat(add));
+        const gi = new Set(ga.map(x => x && x.id)), gadd = gb.filter(x => x && !gi.has(x.id)); if (gadd.length) await V2.apWrite(key + '|bagues', ga.concat(gadd));
+        if (!pa.length && pb.length) await V2.apWrite(key + '|papiers', pb);
+        localStorage.setItem(flag, String(Date.now()));
+      } } catch (e) {}
+    }
+    await load();
+    V2.apAutresLoad();
+  };
+  const clean = V2.apClean;
+  V2.apClean = x => { const c = clean(x); if (c) c.root = V2.okRoot(x && x.root) ? x.root : ROOT_NAME; return c; };
+})();
+V2.apFiltreGet = () => { try { return localStorage.getItem('acca_ap_filtre_v1') || 'tout'; } catch (e) { return 'tout'; } };
+V2.apMatch = root => { const f = V2.apFiltreGet(); if (f === 'tout') return true; const r = root || ROOT_NAME; if (f.startsWith('c:')) return V2.rootTeam(r).insee === f.slice(2); if (f.startsWith('r:')) return r === f.slice(2); return true; };
+V2.apVis = () => V2.ap.list.filter(x => V2.apMatch(x.root));
+V2.apCur = () => V2.apVis().filter(x => V2.apSeason(x.date) === V2.apSeason(V2.apToday()));
+V2.apAutres = {};
+try { V2.apAutres = JSON.parse(localStorage.getItem('acca_ap_autres_v1') || '{}') || {}; } catch (e) {}
+V2.apAutresLoad = async force => {
+  const m = V2.mes(); if (!m || !m.equipes || m.equipes.length < 2 || !navigator.onLine) return;
+  if (!force && Date.now() - (V2.apAutres._at || 0) < 10 * 60000 && V2.apAutres._uid === m.uid) return;
+  const out = { _at: Date.now(), _uid: m.uid };
+  await Promise.all(m.equipes.filter(q => q.root !== ROOT_NAME).map(async q => {
+    try { const v = (await db.ref(q.root + '/kills').once('value')).val(), l = Array.isArray(v) ? v : Object.values(v || {}), nom = stripAccents(((q.prenom || '') + ' ' + (q.nomFam || '')).trim());
+      out[q.root] = l.filter(k => k && typeof k === 'object' && (String(k.hunterId || '') === String(q.id) || (!k.hunterId && k.tireur && stripAccents(k.tireur) === nom))).slice(0, 300); } catch (e) { if (V2.apAutres[q.root]) out[q.root] = V2.apAutres[q.root]; }
+  }));
+  V2.apAutres = out; try { localStorage.setItem('acca_ap_autres_v1', JSON.stringify(out)); } catch (e) {}
+  if (document.getElementById('v2-ap') && V2.apRedraw) V2.apRedraw(); V2.apHomePaint();
+};
+(() => {
+  const ici = V2.apBattue;
+  V2.apBattue = () => {
+    const m = V2.mes(), mine = ici().map(k => ({ ...k, _root: ROOT_NAME })), autres = [];
+    if (m && m.uid === V2.apAutres._uid) m.equipes.forEach(q => { if (q.root !== ROOT_NAME && Array.isArray(V2.apAutres[q.root])) V2.apAutres[q.root].forEach(k => autres.push({ ...k, _root: q.root })); });
+    return mine.concat(autres).filter(k => V2.apMatch(k._root));
+  };
+})();
+V2.apFiltreHtml = () => {
+  const m = V2.mes(), roots = new Set([ROOT_NAME]); (m ? m.equipes : []).forEach(q => roots.add(q.root)); V2.ap.list.forEach(x => x.root && roots.add(x.root));
+  if (roots.size < 2) return '';
+  const l = [...roots].map(r => ({ r, ...V2.rootTeam(r) })), communes = [...new Set(l.map(x => x.insee))], f = V2.apFiltreGet();
+  const o = (v, t) => `<option value="${V2.esc(v)}"${f === v ? ' selected' : ''}>${V2.esc(t)}</option>`;
+  const teamTxt = x => { const q = m && m.equipes.find(y => y.root === x.r); const nom = (q && q.nom) || V2.teamName(x.insee, x.e); return V2.communeName(x.insee) + ' · ' + (nom || (x.e === 'e1' ? 'Équipe principale' : 'Équipe ' + x.e.slice(1))); };
+  const opts = o('tout', 'Toutes mes communes') + (communes.length > 1 ? communes.map(i => o('c:' + i, V2.communeName(i) + ' (toutes les équipes)')).join('') : '') + l.map(x => o('r:' + x.r, teamTxt(x))).join('');
+  return `<div style="margin-bottom:10px"><select onchange="V2.apFiltre(this.value)" aria-label="Afficher" style="width:100%;height:42px;border-radius:12px;border:1px solid #D9C9A0;background:#fff;padding:0 12px;font-weight:800;font-size:13.5px;color:#153b2e">${opts}</select></div>`;
+};
+V2.apFiltre = v => { try { localStorage.setItem('acca_ap_filtre_v1', v); } catch (e) {} if (V2.apRedraw) V2.apRedraw(); V2.apHomePaint(); };
+/* v291 : accès à la base avec un jeton délivré par le serveur (prépare la fermeture de la base aux inconnus) */
+V2.encKey = k => String(k).replace(/[.#$\/\[\]~\x00-\x1f\x7f]/g, c => '~' + c.charCodeAt(0) + '~');
+V2.fbUser = () => { try { return firebase.auth ? firebase.auth().currentUser : null; } catch (e) { return null; } };
+V2.fbAuth = async token => { if (!token) return false; try { if (!firebase.auth) return false; await Promise.race([firebase.auth().signInWithCustomToken(token), new Promise((_, no) => setTimeout(() => no(new Error('délai')), 7000))]); return true; } catch (e) { return false; } };
+V2.authReady = new Promise(ok => { try { if (!firebase.auth) return ok(null); const u = firebase.auth().onAuthStateChanged(x => { try { u(); } catch (e) {} ok(x); }); setTimeout(() => ok(V2.fbUser()), 5000); } catch (e) { ok(null); } });
+V2.denied = false;
+// session ouverte avant la sécurisation : on récupère un jeton sans rien demander
+V2.silentAuth = async () => {
+  try {
+    const m = V2.mes();
+    if (m && m.s) { const x = await V2.wcall('/mes-equipes', { s: m.s }); if (x.ok) { V2.mesSave({ uid: x.uid, s: m.s, equipes: x.equipes }); if (await V2.fbAuth(x.token)) return true; } }
+    const me = getCurrentHunter(); let rem = null; try { rem = JSON.parse(localStorage.getItem('acca_mosset_remembered_id_v1') || 'null'); } catch (e) {}
+    const essais = [];
+    if (rem && rem.pin && (!me || String(rem.hunterId) === String(me.id))) essais.push([rem.login || (me && (me.email || getHunterLoginId(me))), rem.pin]);
+    if (me && (me.pin || me.password)) essais.push([me.email || getHunterLoginId(me), String(me.pin || me.password)]);
+    for (const [login, code] of essais) { if (!login || !code) continue; const x = await V2.wcall('/login', { root: ROOT_NAME, login: String(login), code: String(code) }); if (x.ok) { V2.mesSave(x, true); return V2.fbAuth(x.token); } }
+  } catch (e) {}
+  return false;
+};
+V2.canRead = async () => { try { await Promise.race([db.ref(ROOT_NAME + '/updatedAt').once('value'), new Promise((_, no) => setTimeout(() => no(new Error('délai')), 8000))]); return true; } catch (e) { return !/permission|denied/i.test(String((e && (e.code || e.message)) || '')); } };
+V2.authBoot = async () => {
+  if (typeof firebase === 'undefined' || !firebase.auth) return;
+  const u = await V2.authReady;
+  if (!u && loggedHunterId && !V2.adminOn) await V2.silentAuth();
+  if (await V2.canRead()) { V2.denied = false; return; }
+  V2.denied = true;
+  if (V2.fbUser() && loggedHunterId && !sessionStorage.getItem('acca_auth_reload')) { try { sessionStorage.setItem('acca_auth_reload', '1'); } catch (e) {} location.reload(); return; }
+  if (loggedHunterId || !forceWelcomeGate) { forceWelcomeGate = true; try { updateLoginVisibility(); } catch (e) {} }
+  const err = $('login-err'); if (err) err.textContent = 'Pour protéger vos données, reconnectez-vous une fois avec votre adresse mail (ou identifiant) et votre code PIN.';
+};
+setTimeout(() => { V2.authBoot().then(() => { try { sessionStorage.removeItem('acca_auth_reload'); } catch (e) {} }); }, 1200);
+(() => { const out = logoutHunter; logoutHunter = function () { try { if (firebase.auth) firebase.auth().signOut().catch(() => {}); } catch (e) {} return out.apply(this, arguments); }; })();
+// base fermée (ou téléphone sans droit de lecture) : la connexion passe par le serveur, qui ouvre l'équipe
+(() => {
+  const prev = handleLogin;
+  handleLogin = function (e) {
+    const id = String(($('login-id') && $('login-id').value) || '').trim(), pin = String(($('login-pin') && $('login-pin').value) || '').trim();
+    if (!V2.denied || /@/.test(id) || !id || !pin || stripAccents(id) === 'admin') return prev.apply(this, arguments);
+    if (e && e.preventDefault) e.preventDefault();
+    const err = $('login-err'); if (err) err.textContent = '⏳ Vérification…';
+    V2.wcall('/login', { root: ROOT_NAME, login: id, code: pin, mode: activeRoleMode === 'chief' ? 'chef' : '' }).then(async x => {
+      if (!x.ok) { if (err) err.textContent = x.status === 429 ? 'Trop d’essais : attendez 15 minutes.' : x.status === 403 ? (/chasseur/.test(x.error || '') ? 'Ce compte est un compte chasseur : choisissez « Chasseur ».' : 'Identifiant ou code PIN incorrect.') : 'Serveur injoignable : vérifiez votre connexion.'; return; }
+      V2.mesSave(x, true); await V2.fbAuth(x.token); if (err) err.textContent = '';
+      const eq = x.equipes && x.equipes[0]; if (eq) V2.teamEnter({ ...eq, chef: eq.chef && activeRoleMode === 'chief' });
+    }, () => { if (err) err.textContent = 'Serveur injoignable : vérifiez votre connexion.'; });
+  };
+})();
+// le chef tient à jour, sans rien faire, qui a accès à son équipe et les codes rangés à part
+V2.accesSync = async () => {
+  try {
+    if (V2._accBusy || !V2.fbUser() || V2.adminOn || !isChiefAuthenticated() || !navigator.onLine) return;
+    const me = getCurrentHunter(), m = V2.mes(); if (!me || !/chef/i.test(String(me.role || '')) || !m || !m.equipes.some(q => q.root === ROOT_NAME && q.chef)) return;
+    const hs = (s.hunters || []).filter(h => h && h.id); if (!hs.some(h => String(h.id) === String(me.id))) return;
+    V2._accBusy = true;
+    const [acc, cod, ferme] = await Promise.all(['acces/' + ROOT_NAME, 'codes/' + ROOT_NAME, 'securite/ferme'].map(p => db.ref(p).once('value').then(x => x.val(), () => undefined)));
+    if (acc === undefined || cod === undefined) return;
+    const A = acc || {}, C = cod || {}, up = {}, strip = [];
+    hs.forEach(h => {
+      const k = V2.encKey(h.id), want = /chef/i.test(String(h.role || '')) ? 'chef' : 'chasseur';
+      if (A[k] !== want) up['acces/' + ROOT_NAME + '/' + k] = want;
+      const pin = String(h.pin || h.password || '').trim(), pw = String(h.password || h.pin || '').trim();
+      if (pin && pin.length >= 4) { const c = C[k] || {}; if (c.pin !== pin || c.password !== pw) up['codes/' + ROOT_NAME + '/' + k] = { pin, password: pw }; if (ferme) strip.push(String(h.id)); }
+    });
+    const del = s.deletedHunterIds && typeof s.deletedHunterIds === 'object' ? Object.keys(s.deletedHunterIds) : [];
+    del.forEach(id => { const k = V2.encKey(id); if (A[k] && !hs.some(h => String(h.id) === String(id))) { up['acces/' + ROOT_NAME + '/' + k] = null; if (C[k]) up['codes/' + ROOT_NAME + '/' + k] = null; } });
+    if (Object.keys(up).length) await db.ref().update(up);
+    if (strip.length) { // base fermée : les codes ne restent plus dans les fiches que tout le monde lit
+      s.hunters.forEach(h => { if (h && strip.includes(String(h.id))) { delete h.pin; delete h.password; delete h.accessCode; } });
+      saveState({ immediate: true });
+    }
+  } catch (e) {} finally { V2._accBusy = false; }
+};
+setTimeout(V2.accesSync, 9000); setInterval(V2.accesSync, 45000);
+// changer son propre code : rangé à part tout de suite (et dans toutes ses équipes)
+V2.selfCode = async code => {
+  try {
+    const me = getCurrentHunter(); if (!me || !/^\d{4,8}$/.test(String(code)) || !V2.fbUser()) return;
+    await db.ref('codes/' + ROOT_NAME + '/' + V2.encKey(me.id)).set({ pin: String(code), password: String(code) });
+    const ferme = await db.ref('securite/ferme').once('value').then(x => x.val(), () => null);
+    if (ferme) { const h = (s.hunters || []).find(x => x && String(x.id) === String(me.id)); if (h) { delete h.pin; delete h.password; delete h.accessCode; saveState({ immediate: true }); } }
+  } catch (e) {}
+};
+(() => { const prev = V2.codePartout; V2.codePartout = async code => { await V2.selfCode(code); return prev(code); }; })();
+// notifications envoyées par le chef : sa session suffit, plus besoin de son code dans la fiche
+(() => { const prev = V2.pushAuth; V2.pushAuth = () => { const a = prev(); if (a) return a; try { const m = V2.mes(); if (m && m.s && isChiefAuthenticated() && m.equipes.some(q => q.root === ROOT_NAME && q.chef)) return { root: ROOT_NAME, s: m.s }; } catch (e) {} return null; }; })();
+// demandeur d'inscription : quand la base est fermée, le serveur dit où en est la demande
+(() => {
+  const prev = V2.signupPaint;
+  V2.signupPaint = () => {
+    if (!V2.denied) return prev();
+    const b = $('signup-state'), me = V2.pendMine(); if (!b) return; if (!me) return b.classList.add('hidden');
+    const show = (txt, bg, col) => { if (b.textContent !== txt) b.textContent = txt; b.style.background = bg; b.style.color = col; b.classList.remove('hidden'); };
+    const e = V2._etat; if (e === 'attente' || !e) show('⏳ Votre demande est envoyée. Le chef de battue doit la valider avant votre première connexion.', '#fef3c7', '#7c2d12');
+    else if (e === 'acceptee') show('✅ Votre demande est acceptée. Connectez-vous avec votre adresse mail et votre code PIN.', '#dcfce7', '#14532d');
+    else show('Votre demande n’a pas été acceptée. Contactez le chef de battue.', '#fee2e2', '#7f1d1d');
+    if (Date.now() - (V2._etatAt || 0) > 20000 && navigator.onLine) { V2._etatAt = Date.now(); V2.wcall('/demande-etat', { root: me.root || ROOT_NAME, id: me.id, email: me.email }).then(x => { if (x.etat) V2._etat = x.etat; }, () => {}); }
+  };
+})();
+// admin : les équipes apparaissent dans la liste ; ouvrir une équipe précise
+V2.adminInsee = root => V2.rootTeam(root).insee;
+V2.adminGoRoot = root => { const t = V2.rootTeam(root); if (!t.insee) return; if (root === ROOT_NAME) { closeModal(); go('chef'); return; } V2.teamSwitchTo(t.insee, t.e, ''); };
+// admin : fermeture de la base en deux temps (le code admin est redemandé à chaque étape)
+V2.lockHtml = () => `<div class="sheet-alt mt-3 space-y-1.5"><div class="font-extrabold text-sm text-[#13251e]">🔒 Sécurité de la base</div>
+  <div class="text-[11px] text-slate-600">1. Copier les codes à part (rien n’est retiré). 2. Publier les règles finales dans Firebase. 3. Retirer les codes des fiches.</div>
+  <input id="lock-code" type="password" class="in text-sm" placeholder="Code admin" autocomplete="off">
+  <div class="flex gap-1.5"><button type="button" class="btn btn-soft text-[11px] py-2 flex-1" onclick="V2.lockRun('copier')">1 · Copier les codes</button><button type="button" class="btn btn-danger text-[11px] py-2 flex-1" onclick="V2.lockRun('nettoyer')">3 · Retirer des fiches</button></div>
+  <div id="lock-msg" class="text-[11px] font-bold" style="overflow-wrap:anywhere"></div></div>`;
+V2.lockRun = async etape => {
+  const code = String(($('lock-code') && $('lock-code').value) || '').trim(), say = x => { const d = $('lock-msg'); if (d) d.textContent = x; };
+  if (!code) return say('Tapez votre code admin.');
+  if (etape === 'nettoyer' && !confirm('Les règles finales sont-elles bien publiées dans Firebase ? Cette étape retire les codes des fiches et ferme la base.')) return;
+  say('⏳ En cours…'); let x; try { x = await V2.wcall('/migrer', { code, etape, max: 30 }); } catch (e) { return say('Serveur injoignable.'); }
+  if ($('lock-code')) $('lock-code').value = '';
+  if (!x.ok) return say('Refusé : ' + (x.error || 'erreur ' + x.status));
+  const l = Object.entries(x.communes || {}).map(([r, c]) => { const t = V2.rootTeam(r); return V2.communeName(t.insee) + (t.e !== 'e1' ? ' (' + t.e + ')' : '') + ' : ' + c.chasseurs + ' chasseurs, ' + c.codes + ' codes' + (c.sansCode ? ', ' + c.sansCode + ' sans code' : ''); });
+  say('✓ ' + (etape === 'copier' ? 'Codes copiés. ' : 'Base fermée. ') + l.join(' · '));
+};
 setTimeout(V2.apLoad, 300); setInterval(() => { try { const me = getCurrentHunter(), k = me ? V2.apKeyOf(me.id) : ''; if (k !== V2.ap.key) { V2.apClose(); V2.apLoad(); } } catch (e) {} }, 2000);
 // ===== v268 : paysage d'accueil (dessin original), il suit l'heure du jour =====
 V2.sun = () => { // lever et coucher approximatifs pour la commune, en heures locales
@@ -17441,6 +17822,7 @@ V2.adminLogin = async (code, say) => {
   if (!code) return say('Saisissez votre code admin.');
   say('⏳ Vérification…');
   let x; try { x = await V2.adminCall('/login', { login: 'admin', code }); } catch (e) { return say('Serveur injoignable : vérifiez votre connexion.'); }
+  if (x.ok && x.token && V2.fbAuth) await V2.fbAuth(x.token);
   if (x.status === 401 || x.status === 503) return say('Accès admin pas encore installé sur le serveur Cloudflare.');
   if (!x.ok || !x.admin || !x.s) return say(x.status === 429 ? 'Trop d’essais : attendez 15 minutes.' : 'Code admin incorrect.');
   try { sessionStorage.setItem(V2.adminKey, x.s); sessionStorage.setItem('acca_admin_from', ACTIVE_INSEE); localStorage.setItem(V2.adminFlag, '1'); } catch (e) {}
@@ -17477,10 +17859,10 @@ V2.adminOpen = async () => {
   if (!x.ok) { d.textContent = 'Serveur injoignable. Réessayez.'; return; }
   const name = i => (COMMUNES_66.find(c => c[0] === i) || [])[1] || i, e = V2.esc;
   const rows = x.communes.map(c => ({ ...c, i: V2.adminInsee(c.root) })).filter(c => c.i).sort((a, b) => b.demandes - a.demandes || b.chasseurs - a.chasseurs);
-  d.innerHTML = '<div class="space-y-2 overflow-y-auto" style="max-height:48vh">' + rows.map(c => `<div class="sheet-alt flex items-center gap-2"><div class="flex-1 min-w-0"><b class="text-sm text-[#13251e]">${e(name(c.i))}</b>${c.i === ACTIVE_INSEE ? ' <b class="text-[#15803d]">· ouverte</b>' : ''}<div>${Number(c.chasseurs)} chasseur${c.chasseurs > 1 ? 's' : ''}${c.demandes ? ` · <b class="text-[#9a3412]">${Number(c.demandes)} demande${c.demandes > 1 ? 's' : ''} en attente</b>` : ''}</div><div class="text-[11px]">Chef : ${e((c.chefs || []).join(', ') || 'aucun')}</div>${c.at ? `<div class="text-[11px]">Dernière activité : ${new Date(c.at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>` : ''}</div><button type="button" class="btn text-xs py-2 px-3" onclick="V2.adminGo('${e(c.i)}')">Entrer</button></div>`).join('') + '</div>'
+  d.innerHTML = '<div class="space-y-2 overflow-y-auto" style="max-height:48vh">' + rows.map(c => `<div class="sheet-alt flex items-center gap-2"><div class="flex-1 min-w-0"><b class="text-sm text-[#13251e]">${e(name(c.i))}</b>${c.e && c.e !== 'e1' || c.equipe ? ' · ' + e(c.equipe || ('Équipe ' + String(c.e).slice(1))) : ''}${c.root === ROOT_NAME ? ' <b class="text-[#15803d]">· ouverte</b>' : ''}<div>${Number(c.chasseurs)} chasseur${c.chasseurs > 1 ? 's' : ''}${c.demandes ? ` · <b class="text-[#9a3412]">${Number(c.demandes)} demande${c.demandes > 1 ? 's' : ''} en attente</b>` : ''}</div><div class="text-[11px]">Chef : ${e((c.chefs || []).join(', ') || 'aucun')}</div>${c.at ? `<div class="text-[11px]">Dernière activité : ${new Date(c.at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>` : ''}</div><button type="button" class="btn text-xs py-2 px-3" onclick="V2.adminGoRoot('${e(c.root)}')">Entrer</button></div>`).join('') + '</div>'
     + (x.autres && x.autres.length ? `<div class="mt-2">Autres communes ouvertes : ${e(x.autres.map(r => name(V2.adminInsee(r))).join(', '))}</div>` : '')
     + `<label class="mt-3">Ouvrir une autre commune</label><select class="in text-sm" onchange="if(this.value)V2.adminGo(this.value)"><option value="">Choisir…</option>${COMMUNES_66.map(c => `<option value="${c[0]}">${e(c[1])}</option>`).join('')}</select>`
-    + '<button type="button" class="btn btn-danger w-full text-xs py-2.5 mt-3" onclick="V2.adminQuit()">Quitter le mode admin</button>';
+    + (V2.lockHtml ? V2.lockHtml() : '') + '<button type="button" class="btn btn-danger w-full text-xs py-2.5 mt-3" onclick="V2.adminQuit()">Quitter le mode admin</button>';
 };
 // entrée pour l'admin dans les Réglages, seulement sur un appareil où il s'est déjà identifié
 V2.adminCard = () => { try { return localStorage.getItem(V2.adminFlag) ? '<div class="sheet"><button type="button" class="btn btn-soft w-full text-xs py-2.5" onclick="V2.adminOpen()">🛡️ Administration</button></div>' : ''; } catch (e) { return ''; } };
