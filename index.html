@@ -843,7 +843,7 @@ body:not(.theme-dark) .home-mega-tab.is-active .mega-sub{color:#DCE9E1!important
 #nav .nvb.on .nav-lbl,#nav .nvb.is-active-map .nav-lbl{color:#fff!important}
 body.theme-dark #nav .nvb:not(.on):not(.is-active-map){color:#98AFA5!important}body.theme-dark #nav{background:#14221d!important}
 /* paysage d'accueil */
-.cdo-hero{position:relative;margin:-12px -12px 12px;height:196px;overflow:hidden;border-radius:0 0 26px 26px;color:#fff;box-shadow:0 8px 24px rgba(19,37,30,.16)}
+.cdo-hero{position:relative;margin:-12px -12px 12px;overflow:hidden;border-radius:0 0 26px 26px;color:#fff;box-shadow:0 8px 24px rgba(19,37,30,.16)}
 .cdo-hero{background:#235946}
 .cdo-hero>.bg,.cdo-hero>.fx{position:absolute;inset:0}
 .cdo-hero>.bg{background-image:linear-gradient(180deg,rgba(6,20,15,.26),rgba(6,20,15,0) 40%,rgba(6,20,15,.30)),var(--cdo-img);background-repeat:no-repeat}
@@ -859,7 +859,7 @@ body.theme-dark #nav .nvb:not(.on):not(.is-active-map){color:#98AFA5!important}b
 .cdo-hero .tx{position:relative;padding:18px 18px 0;text-shadow:0 1px 8px rgba(0,0,0,.45)}
 .cdo-hero .bj{font:800 25px/1.15 'Plus Jakarta Sans','DM Sans',sans-serif;letter-spacing:-.01em}
 .cdo-hero .dt{font-size:14px;font-weight:700;margin-top:3px}
-.cdo-hero .ch{position:absolute;left:14px;right:14px;bottom:14px;display:flex;gap:8px}
+.cdo-hero .ch{position:relative;margin:12px 14px 14px;display:flex;gap:8px}
 .cdo-hero .ch>*{flex:1;min-width:0;background:rgba(9,28,21,.72);border:1px solid rgba(246,213,142,.45);border-radius:15px;padding:8px 11px;font-size:12px;font-weight:700;line-height:1.3;text-align:left;color:#fff}
 .cdo-hero .ch b{display:block;color:#F6D58E;font-size:14px;font-weight:800}
 /* fond vallée (thème Carnet d'Or) : image fixe, météo par-dessus, rubriques en verre */
@@ -1217,7 +1217,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.281';
+        const APP_BUILD_VERSION = '2026.12.18.282';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12289,7 +12289,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v281 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v282 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15198,7 +15198,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v281 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v282 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
