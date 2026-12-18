@@ -1235,7 +1235,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.291';
+        const APP_BUILD_VERSION = '2026.12.18.292';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -12319,7 +12319,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v291 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v292 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15056,6 +15056,7 @@ return {
             const curBio = me ? hasBiometricForHunter(me.id) : false;
 
             $('v-reglages').innerHTML = `
+                ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}
                 <div id="regl-sec-affichage" class="sheet space-y-2" style="border-top:4px solid #153b2e">
                     <button type="button" onclick="toggleHunterRegSection('affichage')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
@@ -15228,10 +15229,10 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v291 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v292 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
-                                ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
+                                ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
                             </div>
                         </div>
                     ` : ''}
@@ -17430,7 +17431,7 @@ V2.teamSelPaint = () => {
   l.sort((a, b) => Number(a.e.slice(1)) - Number(b.e.slice(1)));
   const opt = l.map(x => `<option value="${x.e}"${x.e === V2.curE ? ' selected' : ''}>${V2.esc(x.nom || (x.e === 'e1' ? 'Équipe principale' : 'Équipe ' + x.e.slice(1)))}</option>`).join('');
   const ls = $('login-team-sel'), lw = $('login-team-wrap'), rs = $('reg-team-sel');
-  if (ls) { ls.innerHTML = opt; if (lw) lw.classList.toggle('hidden', l.length < 2); }
+  if (ls) { ls.innerHTML = opt; if (lw) lw.classList.remove('hidden'); } // v292 : toujours visible, avec l'équipe de la dernière connexion déjà choisie
   if (rs) { const keep = rs.value === '__new__'; rs.innerHTML = opt + '<option value="__new__">＋ Créer une nouvelle équipe…</option>'; if (keep) rs.value = '__new__'; }
 };
 V2.teamPick = (v, tab) => {
@@ -17504,8 +17505,23 @@ V2.teamCard = () => {
     return `<div class="sheet"><div class="font-display font-extrabold text-base text-[#13251e] mb-1">Mon équipe</div>
       <div class="text-xs text-slate-600 mb-2">${V2.esc(V2.communeName(ACTIVE_INSEE))} · <b>${V2.esc(nom || (V2.curE === 'e1' ? 'Équipe principale' : 'Équipe ' + V2.curE.slice(1)))}</b></div>
       ${chef || V2.adminOn ? `<label class="!mt-0">Nom de l’équipe</label><div class="flex gap-1.5"><input id="team-nom-in" type="text" maxlength="40" class="in text-xs flex-1" value="${V2.esc(nom)}" placeholder="Ex. Battue du Col"><button type="button" onclick="V2.teamRename()" class="btn text-xs py-1.5 px-3 shrink-0">Enregistrer</button></div><div id="team-nom-msg" class="text-[11px] font-bold mt-1 min-h-[14px]"></div>` : ''}
-      <button type="button" onclick="V2.teamsOpen()" class="btn btn-soft w-full text-xs py-2 mt-1">${n > 1 ? 'Changer d’équipe (' + n + ')' : 'Mes équipes'}</button></div>`;
+      <button type="button" onclick="V2.teamsOpen()" class="btn btn-soft w-full text-xs py-2 mt-1">${n > 1 ? 'Changer d’équipe (' + n + ')' : 'Mes équipes'}</button></div>` + V2.secuCard();
   } catch (e) { return ''; }
+};
+// v292 : état réel de la protection, affiché dans Réglages (lu dans la base, jamais affirmé à l'avance)
+V2.secu = null;
+V2.secuLoad = () => { try { db.ref('securite/ferme').once('value').then(x => { V2.secu = { ferme: Boolean(x.val()), at: Number(x.val()) || 0 }; }, () => {}); } catch (e) {} };
+setTimeout(V2.secuLoad, 2500); setInterval(V2.secuLoad, 10 * 60000);
+V2.secuCard = () => {
+  const f = V2.secu && V2.secu.ferme, u = V2.fbUser && V2.fbUser();
+  const ok = (txt) => `<div class="flex gap-2 items-start text-xs text-slate-700"><span style="color:#15803d;font-weight:800">✓</span><span>${txt}</span></div>`;
+  const wait = (txt) => `<div class="flex gap-2 items-start text-xs text-slate-700"><span style="color:#b85d19;font-weight:800">…</span><span>${txt}</span></div>`;
+  return `<div class="sheet"><div class="font-display font-extrabold text-base text-[#13251e] mb-1.5">Sécurité des données</div><div class="space-y-1.5">
+    ${ok('Mon Carnet d’Or (sorties, photos, papiers, traces) reste uniquement sur ce téléphone.')}
+    ${ok('Codes PIN vérifiés par le serveur, essais limités (15 minutes d’attente après trop d’erreurs).')}
+    ${u ? ok('Ce téléphone est reconnu par la base (accès réservé à vos équipes).') : wait('Ce téléphone n’est pas encore reconnu par la base : reconnectez-vous une fois avec votre code PIN.')}
+    ${f ? ok('Base fermée : seuls les membres de chaque équipe peuvent lire ses données ; les codes ne sont plus dans les fiches.') : wait('Fermeture de la base en préparation : elle se fera quand tous les chasseurs auront la dernière version.')}
+  </div></div>`;
 };
 V2.teamRename = async () => {
   const i = $('team-nom-in'), say = (x, ok) => { const e = $('team-nom-msg'); if (e) { e.textContent = x; e.style.color = ok ? '#15803d' : '#b91c1c'; } }, nom = String(i ? i.value : '').trim();
