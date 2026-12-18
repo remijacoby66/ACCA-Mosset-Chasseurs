@@ -697,10 +697,10 @@
 .pmx-sub{margin-top:-2px;background:rgba(15,46,36,.92);color:#f3ead8;font:700 10px 'Plus Jakarta Sans',sans-serif;padding:2px 7px;border-radius:7px;white-space:nowrap;position:relative;z-index:1}
 
 .pkx{transform:translate(18%,-88%);display:flex;flex-direction:column;align-items:flex-start;width:max-content;pointer-events:none}
-.pkx-row{display:flex;align-items:flex-end;position:relative}
-.pkx-img{width:calc(var(--pmx-w,70px) * .8)!important;max-width:none!important;height:auto!important;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));position:relative}
-.pkx-s .pkx-img{width:calc(var(--pmx-ws,40px) * .8)!important}
-.pkx-n{position:absolute;right:-6px;top:-4px;z-index:9;background:#b91c1c;color:#fff;border:2px solid #fff;border-radius:99px;font:800 11px 'Plus Jakarta Sans',sans-serif;padding:1px 6px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.pkx-row{display:flex;align-items:flex-end;gap:2px;position:relative}.pkx-one{position:relative;display:block}
+.pkx-img{width:calc(var(--pmx-w,70px) * .66)!important;max-width:none!important;height:auto!important;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));position:relative}
+.pkx-s .pkx-img{width:calc(var(--pmx-ws,40px) * .7)!important}
+.pkx-n{position:absolute;right:-4px;top:-6px;z-index:9;background:#b91c1c;color:#fff;border:2px solid #fff;border-radius:99px;font:800 11px 'Plus Jakarta Sans',sans-serif;padding:1px 6px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .pkx-sub{margin-top:-4px;margin-left:6px;background:rgba(127,29,29,.92);color:#fff;font:700 10px 'Plus Jakarta Sans',sans-serif;padding:2px 7px;border-radius:7px;white-space:nowrap;position:relative;z-index:9}
 </style>
 <style>
@@ -1257,7 +1257,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.304';
+        const APP_BUILD_VERSION = '2026.12.18.305';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -1547,7 +1547,8 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
                 list.forEach(k => {
                     let lat = null, lng = null, key = '';
                     const p = k.posteId ? (s.postes || []).find(x => String(x.id) === String(k.posteId)) : null;
-                    if (p && Number.isFinite(Number(p.lat))) { lat = Number(p.lat); lng = Number(p.lng); key = 'p' + p.id; }
+                    const pa = p || (() => { const pid = Object.keys(sd.as || {}).find(x => String((sd.as || {})[x]) === String(k.hunterId || '')); return pid ? (s.postes || []).find(x => String(x.id) === String(pid)) : null; })(); // v305 : sans poste noté, le poste où le tireur était placé
+                    if (pa && Number.isFinite(Number(pa.lat))) { lat = Number(pa.lat); lng = Number(pa.lng); key = 'p' + pa.id; }
                     else { const tr = (sd.trackers || []).find(x => x && String(x.hunterId) === String(k.hunterId || '') && Number.isFinite(Number(x.lat))); if (tr) { lat = Number(tr.lat); lng = Number(tr.lng); key = 't' + (tr.id || tr.hunterId); } }
                     if (lat === null) return;
                     if (!spots.has(key)) spots.set(key, { lat, lng, l: [] }); spots.get(key).l.push(k);
@@ -1555,10 +1556,10 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
                 spots.forEach(sp => {
                     const cnt = {}; sp.l.forEach(k => { const i = killImg(k.sp); cnt[i] = (cnt[i] || 0) + 1; });
                     const kinds = Object.entries(cnt).sort((a, b) => b[1] - a[1]), n = sp.l.length;
-                    const imgs = `<img src="images/carte/prelev/${kinds[0][0]}.webp" alt="" class="pkx-img" draggable="false">`;
+                    const imgs = kinds.map(([i, c]) => `<span class="pkx-one"><img src="images/carte/prelev/${i}.webp" alt="" class="pkx-img" draggable="false">${c > 1 ? `<b class="pkx-n">×${c}</b>` : ''}</span>`).join(''); // v305 : chaque espèce côte à côte
                     const txt = sp.l.map(k => k.sp).reduce((m, x) => { m[x] = (m[x] || 0) + 1; return m; }, {});
                     const det = Object.entries(txt).map(([x, c]) => x + (c > 1 ? ' ×' + c : '')).join(' · ');
-                    L.marker([sp.lat, sp.lng], { interactive: false, zIndexOffset: 600, icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="pkx${small ? ' pkx-s' : ''}"><div class="pkx-row">${imgs}${n > 1 ? `<b class="pkx-n">×${n}</b>` : ''}</div></div>` }) }).addTo(layer);
+                    L.marker([sp.lat, sp.lng], { interactive: false, zIndexOffset: 600, icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="pkx${small ? ' pkx-s' : ''}"><div class="pkx-row">${imgs}</div></div>` }) }).addTo(layer);
                 });
             } catch (e) {}
         }
@@ -12428,7 +12429,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v304 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v305 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15274,7 +15275,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v304 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v305 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
