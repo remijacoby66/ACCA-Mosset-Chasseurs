@@ -55,7 +55,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=Plus+Jakarta+Sans:wght@600;700;800&family=EB+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-main: #f3efe6;
@@ -878,9 +878,28 @@ body.cdo-vallee .cdo-hero .ch>*{background:rgba(8,24,18,.45);-webkit-backdrop-fi
 body.cdo-vallee .sheet,body.cdo-vallee .rubrique-card,body.cdo-vallee #v-chef .sheet,body.cdo-vallee .td-card,body.cdo-vallee .home-mega-tab:not(.is-active){background:rgba(255,253,248,.56)!important;-webkit-backdrop-filter:blur(18px) saturate(1.25);backdrop-filter:blur(18px) saturate(1.25);border-color:rgba(255,255,255,.7)!important}
 body.cdo-vallee #v-chef,body.cdo-vallee #v-carnet,body.cdo-vallee #v-accueil,body.cdo-vallee #v-saison,body.cdo-vallee #v-compte,body.cdo-vallee #v-reglages{background:transparent!important}
 body.cdo-vallee .cdo-titre{background:rgba(255,253,248,.62);-webkit-backdrop-filter:blur(18px) saturate(1.25);backdrop-filter:blur(18px) saturate(1.25);border:1px solid rgba(255,255,255,.7);border-radius:18px;padding:10px 12px!important}
-body.cdo-vallee .sheet-alt{background:rgba(251,248,241,.50)!important}
+body.cdo-vallee .sheet-alt{background:rgba(251,248,241,.74)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:16px!important}
 body.cdo-vallee #nav{background:rgba(255,253,248,.66)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 body.cdo-vallee .home-mega-tab .mega-sub,body.cdo-vallee .sheet .text-gray-500,body.cdo-vallee .sheet .text-gray-400{color:#3f4d46!important}
+/* police des titres, plus élégante */
+body.cdo-vallee{--cdo-titre:'EB Garamond'}
+body.cdo-vallee .font-display,body.cdo-vallee h1,body.cdo-vallee h2,body.cdo-vallee h3,body.cdo-vallee #ttl,body.cdo-vallee .cdo-hero .bj,body.cdo-vallee .mega-title{font-family:var(--cdo-titre),'DM Sans',Georgia,serif!important;font-weight:600!important;letter-spacing:-.005em!important}
+body.cdo-vallee #ttl{font-size:22px!important}
+body.cdo-vallee .cdo-hero .bj{font-size:30px!important;font-weight:600!important}
+/* style aéré : plus d'espace, moins de traits, typographie plus légère */
+body.cdo-vallee section[id^="v-"]:not(#v-territoire){padding:16px 16px 22px!important}
+body.cdo-vallee section[id^="v-"] .space-y-3>:not([hidden])~:not([hidden]),body.cdo-vallee section[id^="v-"].space-y-3>:not([hidden])~:not([hidden]){margin-top:16px!important}
+body.cdo-vallee .sheet,body.cdo-vallee #v-chef .sheet,body.cdo-vallee .rubrique-card{border-radius:24px!important;border:1px solid rgba(255,255,255,.55)!important;box-shadow:0 10px 30px rgba(10,25,18,.10)!important;padding:18px!important}
+body.cdo-vallee .font-extrabold{font-weight:700!important}
+body.cdo-vallee .font-black{font-weight:800!important}
+body.cdo-vallee .uppercase{letter-spacing:.13em!important;font-weight:600!important}
+body.cdo-vallee .btn{font-weight:700!important;box-shadow:none!important;border-radius:999px!important;letter-spacing:.01em}
+body.cdo-vallee .btn-soft{background:rgba(255,255,255,.66)!important;border:1px solid rgba(19,37,30,.10)!important}
+body.cdo-vallee .btn-accent{background:#b4571a!important}
+body.cdo-vallee .home-mega-tab{border-radius:22px!important;box-shadow:0 8px 24px rgba(10,25,18,.08)!important;border:1px solid rgba(255,255,255,.55)!important}
+body.cdo-vallee #nav{border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 10px 30px rgba(10,25,18,.16)!important}
+body.cdo-vallee #nav .nvb span{font-weight:600!important}
+body.cdo-vallee .cdo-hero .ch>*{border-radius:16px}
 /* prise enregistrée */
 .cdo-ok{position:fixed;inset:0;z-index:3500;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:cdoF 1.5s ease forwards}
 .cdo-ok div{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#F9E3AE,#D9A94A 60%,#B8892F);color:#153B2E;display:flex;align-items:center;justify-content:center;box-shadow:0 18px 50px rgba(0,0,0,.35),0 0 0 8px rgba(246,213,142,.35);animation:cdoP .5s cubic-bezier(.2,1.5,.5,1) both}
@@ -1192,7 +1211,7 @@ body.cdo-vallee .home-mega-tab .mega-sub,body.cdo-vallee .sheet .text-gray-500,b
         const ROOT_NAME = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.271';
+        const APP_BUILD_VERSION = '2026.12.18.272';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -3431,7 +3450,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
 
         function V2hdr(me, chef) { // « Rémi JACOBY · Chef de battue » plutôt que deux fois le même nom
             const n = me ? hn(me) : '';
-            return n && stripAccents(chef || '') === stripAccents(n) ? n + ' · Chef de battue' : (n ? n + ' · ' : '') + 'Chef : ' + (chef || '—');
+            return n; // seulement la personne connectée
         }
 
         function applyVisualPreferences() {
@@ -11611,7 +11630,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                         <h2 class="font-display font-extrabold text-base text-[#13251e] truncate">Gibier · ${E(gibierSource)}</h2>
                                     </div>
                                 </div>
-                                <button type="button" onclick="openKillModal()" class="btn btn-accent text-xs py-1.5 px-2.5 shrink-0">+ Déclarer tir</button>
                             </div>
                             ${(() => {
                                 const totAccaRem = allTags.reduce((acc, t) => acc + Math.max(0, (Number(t.q) || 0) - seasonKills.filter(k => k && k.code === t.c && (k.src || 'A') !== 'O' && k.sp !== 'Sanglier').length), 0);
@@ -12265,7 +12283,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Ouvrir ▾</span>
                                 </summary>
-                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v271 (${E(APP_BUILD_VERSION)})</b></div>
+                                <div class="text-[11px] text-slate-500 pt-2">Version : <b class="text-[#153b2e]">v272 (${E(APP_BUILD_VERSION)})</b></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                     ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15188,7 +15206,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v271 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v272 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
