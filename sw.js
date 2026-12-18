@@ -54,7 +54,7 @@ self.addEventListener('fetch', e => {
     })());
     return;
   }
-  if (u.origin === self.location.origin && (u.pathname.includes('/paysages/') || u.pathname.includes('/images/'))) { // images de fond : gardées pour le hors-ligne
+  if (u.origin === self.location.origin && (u.pathname.includes('/paysages/') || u.pathname.includes('/images/') || u.pathname.includes('/assets/'))) { // images de fond : gardées pour le hors-ligne
     e.respondWith((async () => {
       const c = await caches.open(SHELL);
       const hit = await c.match(req.url);

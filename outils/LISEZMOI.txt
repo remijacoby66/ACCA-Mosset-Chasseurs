@@ -1,0 +1,7 @@
+Style de l'appli (assets/tw.css)
+
+Le fichier assets/tw.css est fabriqué à partir de index.html.
+Après chaque modification de index.html qui ajoute de nouvelles classes,
+il faut le refabriquer :
+
+  npx tailwindcss@3 -i outils/styles-source.css -o assets/tw.css --content index.html --minify
