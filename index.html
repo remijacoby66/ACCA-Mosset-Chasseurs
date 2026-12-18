@@ -1558,7 +1558,7 @@ img.ani.seul{height:1.9em;width:2.05em;vertical-align:middle;margin:0}
                     const imgs = `<img src="images/carte/prelev/${kinds[0][0]}.webp" alt="" class="pkx-img" draggable="false">`;
                     const txt = sp.l.map(k => k.sp).reduce((m, x) => { m[x] = (m[x] || 0) + 1; return m; }, {});
                     const det = Object.entries(txt).map(([x, c]) => x + (c > 1 ? ' ×' + c : '')).join(' · ');
-                    L.marker([sp.lat, sp.lng], { interactive: false, zIndexOffset: 600, icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="pkx${small ? ' pkx-s' : ''}"><div class="pkx-row">${imgs}${n > 1 ? `<b class="pkx-n">×${n}</b>` : ''}</div>${small ? '' : `<span class="pkx-sub">${E(det)}</span>`}</div>` }) }).addTo(layer);
+                    L.marker([sp.lat, sp.lng], { interactive: false, zIndexOffset: 600, icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="pkx${small ? ' pkx-s' : ''}"><div class="pkx-row">${imgs}${n > 1 ? `<b class="pkx-n">×${n}</b>` : ''}</div></div>` }) }).addTo(layer);
                 });
             } catch (e) {}
         }
