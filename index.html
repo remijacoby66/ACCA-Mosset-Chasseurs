@@ -1321,7 +1321,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.19.343';
+        const APP_BUILD_VERSION = '2026.12.19.344';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -7891,6 +7891,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (centerMap) {
                 map.setView(userGpsLatLng, Math.max(map.getZoom(), 16));
             }
+            // v344 : en 3D, ma position (le chasseur) suit aussi
+            try { if (typeof V2 !== 'undefined' && V2.e3 && V2.e3.on && V2.e3draw && Date.now() - (window._gps3d || 0) > 2500) { window._gps3d = Date.now(); V2.e3draw(); } } catch (e) {}
         }
 
         function startContinuousGpsTracking(centerOnNext = false) {
@@ -8278,8 +8280,13 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
             const canDragPosts = isChiefAuthenticated();
             if (!window._selectedMovablePostId) window._selectedMovablePostId = '';
+            // v344 : une fois la battue enregistrée et publiée, les postes libres ne s'affichent plus (carte allégée) — sauf quand le chef utilise un outil de la carte
+            const _rs = (((s.battues || {})[D] || {}).sessions || {})[SESS] || {};
+            const _pub = Boolean(_rs.published || _rs.savedAt || _rs._carnetSavedAt), _outil = typeof activeMapToolMode !== 'undefined' && activeMapToolMode;
+            const _cacheLibres = _pub && !_outil && Object.values(sd.as || {}).some(Boolean);
             postsToShow.forEach(p => {
                 const hid = (sd.as || {})[p.id];
+                if (_cacheLibres && !hid && String(window._selectedMovablePostId) !== String(p.id)) return;
                 const h = (s.hunters || []).find(x => String(x.id) === String(hid));
                 const isMe = loggedHunterId && String(hid) === String(loggedHunterId);
                 const isSelectedToMove = canDragPosts && String(window._selectedMovablePostId) === String(p.id);
@@ -14028,7 +14035,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v343 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v344 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
