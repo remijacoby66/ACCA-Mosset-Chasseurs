@@ -829,7 +829,7 @@ V2.e3gps = () => { try {
   const E3 = V2.e3; if (!E3 || !E3.on || !E3.m || typeof maplibregl === 'undefined') return;
   const ll = (typeof userGpsLatLng !== 'undefined' && userGpsLatLng) ? userGpsLatLng : null;
   if (!ll) { if (E3.gpsMk) { E3.gpsMk.remove(); E3.gpsMk = null; } return; }
-  if (!E3.gpsMk) { const el = document.createElement('div'); el.className = 'e3-gps'; el.innerHTML = `<img src="images/carte/moi.webp${typeof IMG_V !== 'undefined' ? IMG_V : ''}" alt="" draggable="false"><div class="e3-gps-halo"></div>`; E3.gpsMk = new maplibregl.Marker({ element: el, anchor: 'bottom', opacityWhenCovered: '1' }).setLngLat([ll[1], ll[0]]).addTo(E3.m); }
+  if (!E3.gpsMk) { const el = document.createElement('div'); el.className = 'e3-gps'; el.addEventListener('click', ev => { ev.stopPropagation(); try { V2.gpsMenu(); } catch (x) {} }); el.innerHTML = `<img src="images/carte/moi.webp${typeof IMG_V !== 'undefined' ? IMG_V : ''}" alt="" draggable="false"><div class="e3-gps-halo"></div>`; E3.gpsMk = new maplibregl.Marker({ element: el, anchor: 'bottom', opacityWhenCovered: '1' }).setLngLat([ll[1], ll[0]]).addTo(E3.m); }
   else E3.gpsMk.setLngLat([ll[1], ll[0]]);
 } catch (e) {} };
 V2.e3off = () => {

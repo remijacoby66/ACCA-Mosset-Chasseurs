@@ -459,7 +459,7 @@
 
         function updateUserGpsMarker(lat, lng, accuracy = 0, centerMap = false) {
             if (!map || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
-            userGpsLatLng = [lat, lng];
+            userGpsLatLng = [lat, lng]; window._gpsAcc = Number(accuracy) || 0;
             if (userGpsAccuracyCircle) {
                 userGpsAccuracyCircle.setLatLng(userGpsLatLng);
                 if (accuracy > 0) userGpsAccuracyCircle.setRadius(Math.min(accuracy, 120));
@@ -480,6 +480,7 @@
                     interactive: true
                 }).addTo(map);
                 userGpsMarker.bindTooltip('Moi (GPS)', { direction: 'top', offset: [0, -14] });
+                userGpsMarker.on('click', () => { try { V2.gpsMenu(); } catch (e) {} }); // v379 : toucher son bonhomme GPS → poser / déplacer un poste ici
             } else {
                 userGpsMarker.setLatLng(userGpsLatLng);
                 if (!map.hasLayer(userGpsMarker)) userGpsMarker.addTo(map);

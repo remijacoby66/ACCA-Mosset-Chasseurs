@@ -6580,7 +6580,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
 
         function updateUserGpsMarker(lat, lng, accuracy = 0, centerMap = false) {
             if (!map || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
-            userGpsLatLng = [lat, lng];
+            userGpsLatLng = [lat, lng]; window._gpsAcc = Number(accuracy) || 0;
             if (userGpsAccuracyCircle) {
                 userGpsAccuracyCircle.setLatLng(userGpsLatLng);
                 if (accuracy > 0) userGpsAccuracyCircle.setRadius(Math.min(accuracy, 120));
@@ -6601,6 +6601,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     interactive: true
                 }).addTo(map);
                 userGpsMarker.bindTooltip('Moi (GPS)', { direction: 'top', offset: [0, -14] });
+                userGpsMarker.on('click', () => { try { V2.gpsMenu(); } catch (e) {} }); // v379 : toucher son bonhomme GPS → poser / déplacer un poste ici
             } else {
                 userGpsMarker.setLatLng(userGpsLatLng);
                 if (!map.hasLayer(userGpsMarker)) userGpsMarker.addTo(map);
@@ -14823,7 +14824,7 @@ V2.e3gps = () => { try {
   const E3 = V2.e3; if (!E3 || !E3.on || !E3.m || typeof maplibregl === 'undefined') return;
   const ll = (typeof userGpsLatLng !== 'undefined' && userGpsLatLng) ? userGpsLatLng : null;
   if (!ll) { if (E3.gpsMk) { E3.gpsMk.remove(); E3.gpsMk = null; } return; }
-  if (!E3.gpsMk) { const el = document.createElement('div'); el.className = 'e3-gps'; el.innerHTML = `<img src="images/carte/moi.webp${typeof IMG_V !== 'undefined' ? IMG_V : ''}" alt="" draggable="false"><div class="e3-gps-halo"></div>`; E3.gpsMk = new maplibregl.Marker({ element: el, anchor: 'bottom', opacityWhenCovered: '1' }).setLngLat([ll[1], ll[0]]).addTo(E3.m); }
+  if (!E3.gpsMk) { const el = document.createElement('div'); el.className = 'e3-gps'; el.addEventListener('click', ev => { ev.stopPropagation(); try { V2.gpsMenu(); } catch (x) {} }); el.innerHTML = `<img src="images/carte/moi.webp${typeof IMG_V !== 'undefined' ? IMG_V : ''}" alt="" draggable="false"><div class="e3-gps-halo"></div>`; E3.gpsMk = new maplibregl.Marker({ element: el, anchor: 'bottom', opacityWhenCovered: '1' }).setLngLat([ll[1], ll[0]]).addTo(E3.m); }
   else E3.gpsMk.setLngLat([ll[1], ll[0]]);
 } catch (e) {} };
 V2.e3off = () => {
@@ -17272,3 +17273,27 @@ V2.livret = () => { const html = V2.livretHtml(), w = window.open('', '_blank');
 V2.poiList = () => { const L0 = (s.pois || []).filter(Boolean); if (!L0.length) return ''; const op = Boolean(window._poiOpen);
   return `<div class="sheet-alt text-xs"><button type="button" onclick="window._poiOpen=!window._poiOpen;renderAll()" class="w-full flex items-center justify-between font-extrabold text-sm text-[#13251e]" style="min-height:40px"><span>📌 Points d’intérêt (${L0.length})</span><span>${op ? '▲' : '▼'}</span></button>
   ${op ? `<div class="space-y-1.5 pt-1">${L0.map(p => { const t = V2.poiOf(p.type); return `<div class="flex items-center gap-2 bg-white rounded-xl p-2" style="border:1px solid #e6dcc8"><span style="font-size:18px">${t[1]}</span><div class="flex-1 min-w-0"><div class="font-extrabold">${E(t[2])}</div>${p.nom ? `<div class="text-slate-600 truncate">${E(p.nom)}</div>` : ''}</div><button type="button" class="btn btn-soft text-xs py-1 px-2" onclick="go('territoire');setTimeout(()=>{try{map.setView([${+p.lat},${+p.lng}],17)}catch(e){}},400)">Voir</button><button type="button" class="btn btn-danger text-xs py-1 px-2" title="Supprimer" onclick="V2.poiDel('${E(p.id)}');renderAll()">✕</button></div>`; }).join('')}</div>` : ''}</div>`; };
+
+// v379 : debout au poste, le chef touche son bonhomme GPS → créer un poste ici, ou y déplacer un poste existant
+V2.gpsDist = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r, x = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+V2.gpsMenu = vue => { const ll = (typeof userGpsLatLng !== 'undefined' && userGpsLatLng) ? userGpsLatLng : null; if (!ll) return V2.toast('Position GPS pas encore trouvée');
+  const acc = Math.round(window._gpsAcc || 0), chef = isChiefAuthenticated();
+  if (!chef) return V2.toast('Ta position' + (acc ? ' · précision ± ' + acc + ' m' : ''));
+  const accTxt = acc ? `<div class="text-sm font-extrabold ${acc > 25 ? 'text-orange-700' : 'text-emerald-700'}">Précision ± ${acc} m${acc > 25 ? ' : attends quelques secondes à découvert, le GPS va se préciser' : ''}</div>` : '';
+  const head = `<div class="flex items-start justify-between gap-2"><h3 class="font-display font-extrabold text-lg text-[#13251e]">📍 Ma position</h3><button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>${accTxt}`;
+  if (vue === 'deplacer') {
+    const P = (s.postes || []).filter(p => p && isFinite(p.lat) && isFinite(p.lng)).map(p => ({ p, d: V2.gpsDist(ll, [+p.lat, +p.lng]) })).sort((a, b) => a.d - b.d);
+    $('mc').innerHTML = head + `<div class="text-xs text-slate-600 my-2">Choisis le poste à mettre exactement ici (les plus proches en premier) :</div><input type="search" class="in text-sm mb-2" placeholder="🔍 Rechercher un poste…" oninput="V2.srch(this.value,'gps-post-list')" style="min-height:42px"><div id="gps-post-list" class="space-y-1.5 overflow-y-auto" style="max-height:48vh">${P.map(({ p, d }) => `<button type="button" onclick="V2.gpsMove('${E(p.id)}')" class="w-full text-left sheet-alt flex items-center justify-between gap-2" style="min-height:46px"><b class="text-sm">${E(p.numero || 'Poste')}${p.nom ? ' · ' + E(p.nom) : ''}</b><span class="text-xs font-bold text-slate-600">à ${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m'}</span></button>`).join('') || '<div class="text-xs text-slate-500">Aucun poste.</div>'}</div><button type="button" class="btn btn-soft w-full text-sm py-2 mt-2" onclick="V2.gpsMenu()">← Retour</button>`;
+    $('modal').classList.remove('hidden'); return; }
+  const next = 'Poste N°' + ((s.postes || []).length + 1);
+  $('mc').innerHTML = head + `<div class="space-y-2 mt-3"><div class="sheet-alt space-y-1.5"><div class="font-extrabold text-sm text-[#13251e]">➕ Créer un poste ici</div><input id="gps-new-num" class="in text-sm" value="${E(next)}"><button type="button" class="btn w-full py-2.5" onclick="V2.gpsCreate()">Créer le poste à ma position</button></div>
+    <button type="button" class="btn btn-soft w-full py-2.5" onclick="V2.gpsMenu('deplacer')">↔ Déplacer un poste existant ici</button>
+    <button type="button" class="btn btn-soft w-full py-2.5" onclick="closeModal();toggleMapToolsBar(true);activateMapTool('poi');setTimeout(()=>{try{mapToolListener({latlng:L.latLng(userGpsLatLng[0],userGpsLatLng[1])});cancelActiveMapTool()}catch(e){}},50)">📌 Point d’intérêt ici</button></div>`;
+  $('modal').classList.remove('hidden'); };
+V2.gpsCreate = () => { const ll = userGpsLatLng; if (!ll) return; const num = String(($('gps-new-num') || {}).value || '').trim() || ('Poste N°' + ((s.postes || []).length + 1));
+  try { activateMapTool('post'); const i = $('mt-post-num'); if (i) i.value = num; mapToolListener({ latlng: L.latLng(ll[0], ll[1]) }); cancelActiveMapTool(); try { toggleMapToolsBar(false); } catch (x) {} } catch (e) { return alert('Création impossible : ouvre la carte et réessaie.'); }
+  closeModal(); V2.toast('✓ ' + num + ' créé à ta position'); };
+V2.gpsMove = id => { const ll = userGpsLatLng, p = (s.postes || []).find(x => x && String(x.id) === String(id)); if (!ll || !p) return; const d = isFinite(p.lat) ? Math.round(V2.gpsDist(ll, [+p.lat, +p.lng])) : 0;
+  if (!confirm('Déplacer ' + (p.numero || 'ce poste') + ' à ta position actuelle' + (d ? ' (à ' + d + ' m de sa place actuelle)' : '') + ' ?')) return;
+  p.lat = +ll[0].toFixed(6); p.lng = +ll[1].toFixed(6); p._updatedAt = Date.now(); try { posteAutoZones(p); } catch (e) {}
+  try { pushSharedChiefSliceNow(['postes']); } catch (e) {} saveState({ immediate: true }); syncMapLayers({ force: true }); closeModal(); renderAll(); V2.toast('✓ ' + (p.numero || 'Poste') + ' déplacé ici'); };
