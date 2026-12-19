@@ -982,6 +982,15 @@ body.theme-forest .seg-btn.active{background:linear-gradient(160deg,#1f5241,#2b6
 body.theme-forest .in{background:linear-gradient(180deg,#FBF7EE,#fff)!important;border:1.5px solid rgba(190,160,110,.50)!important;box-shadow:inset 0 2px 4px rgba(60,45,20,.10)!important}
 body.theme-forest .in:focus{border-color:#C9A24A!important;box-shadow:inset 0 2px 4px rgba(60,45,20,.10),0 0 0 3px rgba(201,162,74,.25)!important}
 body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,84,64,.82),rgba(18,52,40,.82))!important;border:1.5px solid #C9A24A!important;color:#F3E3B8!important;box-shadow:0 4px 10px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.18)!important}
+/* v364 : barre d'onglets plus aérée — onglets sans cadre, seul l'onglet ouvert est mis en avant */
+body #nav{gap:2px!important;padding:6px 6px!important}
+body.theme-forest #nav .nvb:not(.home):not(.on):not(.is-active-map){background:transparent!important;border:0!important;box-shadow:none!important}
+body #nav .nvb:not(.home) svg,body #nav .nav-ic{width:34px!important;height:34px!important}
+body #nav .nvb{padding:6px 0 5px!important;gap:2px!important;border-radius:16px!important}
+body #nav .nav-lbl{font-size:10.5px!important;font-weight:700!important}
+body.theme-forest #nav .nvb.on:not(.home),body.theme-forest #nav .nvb.is-active-map:not(.home){background:rgba(201,162,74,.16)!important;border:1.5px solid rgba(201,162,74,.75)!important;box-shadow:none!important}
+body.theme-forest #nav .nvb.on:not(.home) .nav-lbl,body.theme-forest #nav .nvb.is-active-map .nav-lbl{color:#13251e!important;font-weight:800!important}
+body.theme-forest #nav .nvb.home{box-shadow:0 3px 8px rgba(21,59,46,.28)!important}
 </style>
 <link rel="stylesheet" href="assets/tw.css">
 </head>
@@ -1333,7 +1342,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.19.363';
+        const APP_BUILD_VERSION = '2026.12.19.364';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -14101,7 +14110,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v363 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v364 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
