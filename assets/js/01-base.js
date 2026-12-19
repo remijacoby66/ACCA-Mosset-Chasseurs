@@ -979,6 +979,7 @@
             if ($('chief-acc-msg')) {
                 $('chief-acc-msg').textContent = '✓ Informations d’identifiant mises à jour.';
             }
+            if (nextPinOrPass && typeof V2 !== 'undefined' && V2.codePartout) V2.codePartout(nextPinOrPass); // v371 : le nouveau code PIN est aussi changé sur le serveur (connexion)
         }
 
         function resetHunterPrefs() {

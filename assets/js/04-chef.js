@@ -4724,7 +4724,7 @@
 
                             <details class="sheet" ${regSec === 'securite' ? 'open' : ''}>
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
-                                    <span>⚠️ Sécurité &amp; Accès</span>
+                                    <span>📋 Consigne de sécurité par défaut</span>
                                     
                                 </summary>
                                 <div class="pt-3">

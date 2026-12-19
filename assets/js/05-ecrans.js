@@ -950,7 +950,7 @@
                     <button type="button" onclick="toggleHunterRegSection('notifs')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Préférences · Démarrage &amp; Alertes</div>
-                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🔔 Navigation, sécurité &amp; notifications</h2>
+                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🔔 Navigation &amp; notifications</h2>
                         </div>
                         <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.notifs ? '▲ Fermer' : ''}</span>
                     </button>
@@ -971,41 +971,11 @@
                                 <input type="checkbox" ${hunterPrefs.soundNotif !== false ? 'checked' : ''} onchange="saveHunterPrefs({soundNotif:this.checked})" class="w-4 h-4 rounded">
                             </label>
 
-                            ${me ? `<div class="sheet-alt flex items-center justify-between gap-2 text-xs">
-                                <div>
-                                    <div class="font-extrabold text-[#13251e]">🔐 Déverrouillage biométrique</div>
-                                    <div class="text-[11px] text-slate-500">${curBio ? 'Face ID / Empreinte activé sur cet appareil' : 'Connexion rapide sans saisir le PIN'}</div>
-                                </div>
-                                <button type="button" onclick="enrollBiometricForCurrentHunter()" class="btn btn-soft text-xs py-1.5 px-2.5 shrink-0">${curBio ? 'Reconfigurer' : 'Activer'}</button>
-                            </div>` : ''}
                         </div>
                     ` : ''}
                 </div>
 
-                ${me ? `
-                <div id="regl-sec-securite" class="sheet space-y-2" style="border-top:4px solid #9a470e">
-                    <button type="button" onclick="toggleHunterRegSection('securite')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
-                        <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Sécurité · Connexion</div>
-                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🔑 Identifiant &amp; mot de passe / PIN</h2>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.securite ? '▲ Fermer' : ''}</span>
-                    </button>
-                    ${hunterRegOpen.securite ? `
-                        <form onsubmit="updateAccountCredentialsFromSettings(event)" class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-xs text-slate-600" style="overflow-wrap:anywhere"><b>Adresse mail :</b> ${E((me && me.email) || '—')} <span class="text-[11px]">(modifiable dans Mon compte)</span></div>
-                            <div>
-                                <label>Nouvel identifiant de connexion</label>
-                                <input id="regl-new-login" class="in text-xs" value="${E(getHunterLoginId(me) || '')}" placeholder="Ex. prenom.nom">
-                            </div>
-                            <div>
-                                <label>Nouveau mot de passe ou code PIN</label>
-                                <input data-pad="1" readonly id="regl-new-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" class="in text-xs" value="" placeholder="Laisser vide pour ne pas changer">
-                            </div>
-                            <button type="submit" class="btn btn-accent w-full text-xs py-2">Enregistrer mon identifiant et mot de passe / PIN</button>
-                        </form>
-                    ` : ''}
-                </div>` : ''}
+
 
                 <div id="regl-sec-session" class="sheet space-y-2" style="border-top:4px solid #153b2e">
                     <button type="button" onclick="toggleHunterRegSection('session')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
@@ -2188,29 +2158,6 @@
                         ` : ''}
                     </div>
 
-                    <!-- Rubrique 5 : Sécurité · Connexion -->
-                    <div id="compte-sec-connexion" class="sheet space-y-2" style="border-top:4px solid #9a470e">
-                        <button type="button" onclick="toggleHunterCompteSection('connexion')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
-                            <div>
-                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Sécurité · Connexion</div>
-                                <div class="font-display font-extrabold text-sm text-[#13251e]">🔑 Identifiant &amp; mot de passe / PIN</div>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.connexion ? '▲ Fermer' : ''}</span>
-                        </button>
-                        ${hunterCompteOpen.connexion ? `
-                            <form onsubmit="updateAccountCredentialsFromSettings(event)" class="space-y-2.5 pt-2 border-t border-dashed border-[#d9d1c1]">
-                                <div>
-                                    <label>Nouvel identifiant de connexion</label>
-                                    <input id="regl-new-login" class="in text-xs" value="${E(getHunterLoginId(me) || '')}" placeholder="Ex. prenom.nom">
-                                </div>
-                                <div>
-                                    <label>Nouveau mot de passe ou code PIN</label>
-                                    <input data-pad="1" readonly id="regl-new-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" class="in text-xs" value="" placeholder="Laisser vide pour ne pas changer">
-                                </div>
-                                <button type="submit" class="btn btn-accent w-full text-xs py-2">Enregistrer mon identifiant et mot de passe / PIN</button>
-                            </form>
-                        ` : ''}
-                    </div>
                 `;
             }
 
