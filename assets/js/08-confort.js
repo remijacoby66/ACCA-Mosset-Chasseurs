@@ -604,6 +604,7 @@ V2.offDl = async () => {
   if (V2._offRun) return; if (!('caches' in window)) return alert('Ce téléphone ne permet pas d’enregistrer la carte.');
   if (navigator.onLine === false) return alert('Il faut du réseau (wifi de préférence) pour télécharger la carte.');
   const list = V2.offList(); if (!list.length) return alert('Territoire introuvable : ouvre d’abord la carte une fois.');
+  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {} // v376 : demande au téléphone de ne pas effacer la carte
   const c = await caches.open('acca-tiles-v1'); const R = V2._offRun = { n: list.length, d: 0, ok: 0, err: 0, stop: false }; renderAll();
   let i = 0; const worker = async () => { while (!R.stop && i < list.length) { const u = list[i++];
       try { if (await c.match(u, { ignoreVary: true })) { R.ok++; } else { const r = await fetch(u, { mode: 'cors' }); if (r && r.ok) { await c.put(u, r); R.ok++; } else R.err++; } } catch (e) { R.err++; }

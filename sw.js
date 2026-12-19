@@ -70,13 +70,15 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       const c = await caches.open(SHELL);
       // v336 : ouverture immédiate depuis la copie du téléphone, la nouvelle version se télécharge en arrière-plan
-      const hit = (await c.match(u.pathname, { ignoreSearch: true })) || (await c.match('/', { ignoreSearch: true }));
+      const hit = (await c.match(u.pathname)) || (await c.match(u.pathname, { ignoreSearch: true })) || (await c.match('/', { ignoreSearch: true })); // v376 : recherche directe d'abord
       // v363 : la nouvelle page n'est gardée qu'une fois tous ses morceaux (assets/…?v=) téléchargés : jamais de mélange de versions hors réseau
       const net = fetch(req).then(async r => { if (r && r.ok) { try { const html = await r.clone().text(), base = new URL(u.pathname, self.location.origin);
             const parts = [...new Set([...html.matchAll(/(?:src|href)="(assets\/[^"]+\?v=[^"]+)"/g)].map(x => new URL(x[1], base).href))];
             const miss = []; for (const a of parts) { if (!(await c.match(a))) miss.push(a); }
             const got = await Promise.all(miss.map(a => fetch(a).then(x => (x && x.ok ? c.put(a, x) : Promise.reject())).then(() => true, () => false)));
-            if (got.every(Boolean)) await c.put(u.pathname, r.clone());
+            if (got.every(Boolean)) { await c.put(u.pathname, r.clone());
+              // v376 : on efface les morceaux des anciennes versions (assets/…?v=ancienne) pour garder le stock léger
+              try { const keep = new Set(parts); for (const k of await c.keys()) { const ku = new URL(k.url); if (ku.origin === self.location.origin && /\/assets\//.test(ku.pathname) && ku.search.startsWith('?v=') && !keep.has(ku.href)) await c.delete(k); } } catch (x) {} }
           } catch (x) {} } return r; }).catch(() => null);
       if (hit) { e.waitUntil(net); return hit; }
       try {
