@@ -1032,10 +1032,10 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
                 </div>
                 <form onsubmit="handleLogin(event)" class="space-y-1.5">
                     <div class="flex items-center justify-between gap-2 !mt-0.5 !mb-0.5">
-                        <label class="!m-0 !text-[10.5px]">Identifiant ou adresse mail</label>
+                        <label class="!m-0 !text-[10.5px]">Identifiant</label>
                         <span id="remembered-id-badge" class="hidden text-[10px] font-extrabold text-[#15803d] bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full truncate max-w-[190px]"></span>
                     </div>
-                    <input id="login-id" type="text" class="in" placeholder="Saisissez votre identifiant ou mail" autocomplete="username">
+                    <input id="login-id" type="text" class="in" placeholder="Saisissez votre identifiant" autocomplete="username">
 
                     <div class="flex items-center justify-between gap-2 pt-0.5">
                         <label class="!m-0 !text-[10.5px]">Mot de passe ou Code PIN</label>
@@ -1331,7 +1331,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.19.359';
+        const APP_BUILD_VERSION = '2026.12.19.360';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -7364,8 +7364,12 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if (idx === -1) return;
 
             const curH = s.hunters[idx];
+            const _mail = $('acc-mail') ? String($('acc-mail').value || '').trim().toLowerCase() : String(curH.email || '');
+            if (_mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(_mail)) { if ($('acc-msg')) $('acc-msg').textContent = 'Adresse mail invalide.'; return; }
+            if (_mail && (s.hunters || []).some((h, i) => i !== idx && h && String(h.email || '').trim().toLowerCase() === _mail)) { if ($('acc-msg')) $('acc-msg').textContent = 'Cette adresse mail est déjà utilisée par un autre chasseur.'; return; }
             s.hunters[idx] = {
                 ...curH,
+                email: _mail,
                 telephone: ($('acc-tel')?.value || '').trim(),
                 adresse: ($('acc-adr')?.value || '').trim(),
                 contactUrgence: ($('acc-urg')?.value || '').trim(),
@@ -14077,6 +14081,7 @@ return {
                     </button>
                     ${hunterRegOpen.securite ? `
                         <form onsubmit="updateAccountCredentialsFromSettings(event)" class="space-y-2.5 pt-1 border-t border-dashed border-[#d9d1c1]">
+                            <div class="text-xs text-slate-600" style="overflow-wrap:anywhere"><b>Adresse mail :</b> ${E((me && me.email) || '—')} <span class="text-[11px]">(modifiable dans Mon compte)</span></div>
                             <div>
                                 <label>Nouvel identifiant de connexion</label>
                                 <input id="regl-new-login" class="in text-xs" value="${E(getHunterLoginId(me) || '')}" placeholder="Ex. prenom.nom">
@@ -14100,7 +14105,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v359 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v360 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -15106,6 +15111,7 @@ return {
                         <div class="sheet-alt text-xs grid grid-cols-2 gap-2">
                             <div><b>Identifiant :</b> ${E(myLogin || '—')}</div>
                             <div><b>Code PIN :</b> ${myPin ? E(myPin) : 'Non défini'}</div>
+                            <div class="col-span-2" style="overflow-wrap:anywhere"><b>Adresse mail :</b> ${E(me.email || '—')}</div>
                             <div><b>Battues :</b> ${myBattues.length}</div>
                             <div><b>Prélèvements :</b> ${myKills.length}</div>
                         </div>
@@ -15225,6 +15231,10 @@ return {
                                     </div>
                                 </div>
 
+                                <div>
+                                    <label>Adresse mail</label>
+                                    <input id="acc-mail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" class="in" value="${E(me.email || '')}" placeholder="prenom.nom@mail.fr">
+                                </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <div>
                                         <label>Téléphone</label>
@@ -16648,7 +16658,7 @@ V2.push = async o => {
   let subs = [];
   try { const snap = await fbRef.child('pushSubs').once('value'); const v = snap.val() || {}; subs = Object.entries(v).map(([did, x]) => ({ did, ...(x || {}) })); } catch (e) { return { err: 'lecture des abonnés impossible' }; }
   const me = String(getOrCreateDeviceId());
-  subs = subs.filter(x => x && x.sub && x.sub.endpoint && x.did !== me);
+  subs = subs.filter(x => x && x.sub && x.sub.endpoint && (o.self || x.did !== me)); // v360 : o.self = le téléphone qui publie reçoit aussi
   subs.filter(x => V2.pushGone(x)).forEach(x => fbRef.child('pushSubs').child(x.did).remove().catch(() => {}));
   subs = subs.filter(x => !V2.pushStale(x));
   if (o.audience === 'concerned') { const sd = getSessionData(D, SESS); const ids = new Set((s.hunters || []).filter(h => h && isHunterPresentForDate(h, D, SESS)).map(h => String(h.id)).concat(Object.values(sd.as || {}).filter(Boolean).map(String), (sd.trackers || []).map(x => String(x.hunterId)))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
@@ -16680,7 +16690,7 @@ V2.pushCarnet = obj => {
     const as = obj.as || {}; const nb = Object.values(as).filter(Boolean).length;
     const posteDe = hid => { const pid = Object.keys(as).find(k => String(as[k]) === String(hid)); const p = pid && (s.postes || []).find(x => String(x.id) === String(pid)); return p ? String(p.numero || p.nom || '').trim() : ''; };
     const base = '📋 Carnet de battue enregistré · ' + sessLabel(SESS) + ' ' + fd(D) + (z ? ' · ' + z.nom : '') + ' · ' + nb + ' poste(s).';
-    V2.push({ title: 'Carnet de battue · ' + sessLabel(SESS), tag: 'carnet-' + D + '-' + SESS, audience: 'concerned', body: x => { const p = x.role === 'hunter' ? posteDe(x.hunterId) : ''; return p ? base + ' Ton poste : ' + p + '.' : base; } })
+    V2.push({ title: 'Carnet de battue · ' + sessLabel(SESS), tag: 'carnet-' + D + '-' + SESS, audience: 'concerned', self: true, body: x => { const p = x.role === 'hunter' ? posteDe(x.hunterId) : ''; return p ? base + ' Ton poste : ' + p + '.' : base; } })
       .then(r => { if (r && r.total) V2.toast('🔔 Carnet notifié à ' + r.sent + ' téléphone(s)'); });
   } catch (e) {}
 };
