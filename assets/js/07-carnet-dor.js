@@ -40,13 +40,13 @@ V2.pendAccept = async (id, asChief) => {
     if (!ok) { V2.toast('Pas de réseau : la demande reste affichée, réessayez'); return; }
     await fbRef.child('pendingSignups').child(id).remove();
     V2.toast('✓ ' + who + ' peut maintenant se connecter');
-  } catch (e) { V2.toast('Échec : réessayez'); }
+  } catch (e) { V2.toast('Ça n’a pas marché : vérifie le réseau et réessaie'); }
   finally { V2._pendBusy = false; renderLoginSelect(); if (ChiefConsole.render) ChiefConsole.render(); V2.pendPaint(); }
 };
 V2.slug = x => stripAccents(x).replace(/[^a-z0-9]+/g, '.');
 V2.pendRefuse = id => {
   const x = V2._pend[id]; if (!x || !isChiefAuthenticated() || !confirm('Refuser la demande de ' + x.prenom + ' ' + x.nom + ' ?')) return;
-  fbRef.child('pendingSignups').child(id).remove().then(() => V2.toast('Demande refusée'), () => V2.toast('Échec : réessayez'));
+  fbRef.child('pendingSignups').child(id).remove().then(() => V2.toast('Demande refusée'), () => V2.toast('Ça n’a pas marché : vérifie le réseau et réessaie'));
 };
 document.addEventListener('click', e => {
   const c = k => e.target.closest && e.target.closest('[' + k + ']'); let b;
@@ -286,7 +286,7 @@ document.addEventListener('click', async ev => {
   else if (a === 'an-moins') { A.draft.prises.splice(A.draft.act, 1); A.draft.act = A.draft.prises.length === 1 ? 0 : -1; V2.apKeep(); V2.apDraw(); }
   else if (a === 'sansphoto') { A.draft.photo = ''; V2.apDraw(); }
   else if (a === 'enregistrer') { b.disabled = true; await V2.apSave(); b.disabled = false; }
-  else if (a === 'supprimer') { if (!confirm('Supprimer cette sortie de ton carnet ?')) return; try { await V2.apStore(A.list.filter(y => y.id !== A.draft.id)); A.view = 'liste'; A.draft = null; V2.apDraw(); } catch (e) { alert('Suppression impossible.'); } }
+  else if (a === 'supprimer') { if (!confirm('Supprimer cette sortie de ton carnet ?')) return; try { await V2.apStore(A.list.filter(y => y.id !== A.draft.id)); A.view = 'liste'; A.draft = null; V2.apDraw(); } catch (e) { alert('Suppression impossible : vérifie le réseau et réessaie.'); } }
   else if (a === 'sauver') V2.apExport();
   else if (a === 'cal') V2.calOpen('carnet');
   else if (a === 'gpx-sup') { if (!confirm('Retirer la trace GPX de cette sortie ?')) return; A.draft.trace = null; V2.apKeep(); V2.apDraw(); }
@@ -298,7 +298,7 @@ document.addEventListener('click', async ev => {
   else if (a === 'bag-voir') { const g = A.bag.find(y => y.id === b.getAttribute('data-id')); if (g) { A.bd = { ...g }; V2.apRedraw(); } }
   else if (a === 'bag-non') { A.bd = null; V2.apRedraw(); }
   else if (a === 'bag-ok') { const g = V2.apBagClean({ ...A.bd, maj: Date.now() }), er = document.getElementById('bg-err'); if (!g) { er.textContent = 'Indique un nombre entre 1 et 99.'; return; } try { await V2.apBagStore(A.bag.filter(y => y.id !== g.id).concat(g)); A.bd = null; V2.apRedraw(); } catch (x) { er.textContent = 'Enregistrement impossible : mémoire du téléphone pleine ou bloquée.'; } }
-  else if (a === 'bag-sup') { if (!confirm('Supprimer ces bagues de ton carnet ? Les prises notées restent.')) return; try { await V2.apBagStore(A.bag.filter(y => y.id !== A.bd.id)); A.bd = null; V2.apRedraw(); } catch (x) { alert('Suppression impossible.'); } }
+  else if (a === 'bag-sup') { if (!confirm('Supprimer ces bagues de ton carnet ? Les prises notées restent.')) return; try { await V2.apBagStore(A.bag.filter(y => y.id !== A.bd.id)); A.bd = null; V2.apRedraw(); } catch (x) { alert('Suppression impossible : vérifie le réseau et réessaie.'); } }
 });
 document.addEventListener('input', ev => { const g = ev.target.getAttribute && ev.target.getAttribute('data-bg'); if (g && V2.ap.bd) { V2.ap.bd[g] = ev.target.value; return; } const k = ev.target.getAttribute && ev.target.getAttribute('data-ap-f'); const tk = ev.target.getAttribute && ev.target.getAttribute('data-tro'); if (tk && V2.ap.draft && V2.ap.draft.prises[V2.ap.draft.act]) { const pa = V2.ap.draft.prises[V2.ap.draft.act]; pa.tro = pa.tro || {}; pa.tro[tk] = ev.target.value; V2.apKeep(); const rs = document.getElementById('tro-res'); if (rs) rs.innerHTML = V2.troResHtml(pa, V2.ap.draft.act); return; } const an = ev.target.getAttribute && ev.target.getAttribute('data-an'); if (an && V2.ap.draft && V2.ap.draft.prises[V2.ap.draft.act]) { V2.ap.draft.prises[V2.ap.draft.act][an] = ev.target.value; V2.apKeep(); return; } if (!k || !V2.ap.draft) return; V2.ap.draft[k] = ev.target.value; V2.apKeep(); });
 document.addEventListener('change', async ev => {
@@ -310,7 +310,7 @@ document.addEventListener('change', async ev => {
     if (dd && (!dr.id ? true : (dd.date !== dr.date && confirm('Ta trace date du ' + fd(dd.date) + ' à ' + dd.heure + '. Mettre cette date et cette heure à la sortie ?')))) { dr.date = dd.date; dr.heure = dd.heure; }
     V2.apKeep(); V2.apDraw(); V2.toast('✓ Trace ajoutée : ' + V2.gpxResume(t)); return; }
   const pf = x.getAttribute('data-pap-ph'); if (pf && x.files && x.files[0]) { const f = x.files[0]; x.value = ''; try { const im = await V2.apImg(f); await V2.papStore({ ...V2.ap.pap, ph: { ...V2.ap.pap.ph, [pf]: im } }); V2.apRedraw(); V2.toast('✓ Photo gardée dans ton téléphone'); } catch (e) { alert('Photo illisible ou mémoire pleine.'); } return; }
-  const pc = x.getAttribute('data-pap'); if (pc) { const P = { ...V2.ap.pap }; if (pc === 'valide') { P.valide = x.checked; P.saison = V2.apSeason(V2.apToday()); if (x.checked && !P.valDate) P.valDate = V2.apToday(); } else P[pc] = x.value; try { await V2.papStore(P); V2.apRedraw(); } catch (e) { alert('Enregistrement impossible.'); } return; }
+  const pc = x.getAttribute('data-pap'); if (pc) { const P = { ...V2.ap.pap }; if (pc === 'valide') { P.valide = x.checked; P.saison = V2.apSeason(V2.apToday()); if (x.checked && !P.valDate) P.valDate = V2.apToday(); } else P[pc] = x.value; try { await V2.papStore(P); V2.apRedraw(); } catch (e) { alert('Enregistrement impossible : réessaie. Si ça continue, ferme et rouvre l’application.'); } return; }
   if (x.id === 'ap-photo' && x.files[0]) { const dr = V2.ap.draft; try { const p = await V2.apImg(x.files[0]); if (V2.ap.draft === dr) { dr.photo = p; V2.apDraw(); } } catch (e) { const b = document.getElementById('ap-err'); if (b) b.textContent = 'Photo illisible.'; } }
 });
 // ===== v273 : Fédération, papiers du chasseur, météo et lune des sorties (tout reste dans ce téléphone) =====

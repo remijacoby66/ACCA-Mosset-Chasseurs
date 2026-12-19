@@ -592,7 +592,7 @@
                         ChiefConsole.render();
                     }
                 }
-            }).catch(() => alert('Impossible de joindre le serveur (mode hors ligne).'));
+            }).catch(() => alert('Pas de réseau : réessaie quand le téléphone capte.'));
         }
 
         let _remoteVersionCheckInFlight = false;

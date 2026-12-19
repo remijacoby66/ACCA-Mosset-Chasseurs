@@ -842,6 +842,7 @@
             return `
                 ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}
                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}
+                ${(typeof V2 !== 'undefined' && V2.aideCard) ? V2.aideCard() : ''}
                 <div id="regl-sec-affichage" class="sheet space-y-2" style="border-top:4px solid #153b2e">
                     <button type="button" onclick="toggleHunterRegSection('affichage')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
@@ -1009,7 +1010,7 @@
                 <div id="regl-sec-session" class="sheet space-y-2" style="border-top:4px solid #153b2e">
                     <button type="button" onclick="toggleHunterRegSection('session')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Session</div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Compte</div>
                             <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
                         </div>
                         <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.session ? '▲ Fermer' : ''}</span>
@@ -1735,6 +1736,8 @@
                     </div>
                     <div class="text-xs text-slate-600"><b>Traqueurs (${trackersNames.length}) :</b> ${trackersNames.length ? E(trackersNames.join(', ')) : 'Aucun renseigné'}</div>
                 </div>
+                ${zonePosts.length > 3 ? `<input type="search" class="in text-sm" placeholder="🔍 Rechercher un poste ou un chasseur…" oninput="V2.srch(this.value,'ter-post-list')" style="min-height:42px">` : ''}
+                <div id="ter-post-list" class="space-y-2.5">
                 ${zonePosts.length ? zonePosts.map(p => {
                     const hid = (sd.as || {})[p.id];
                     const hObj = (s.hunters || []).find(x => String(x.id) === String(hid));
@@ -1747,6 +1750,7 @@
                         <span class="btn btn-soft text-xs py-1 px-2.5 shrink-0">Fiche</span>
                     </div>`;
                 }).join('') : '<div class="sheet text-xs text-slate-500 text-center">Aucun poste affiché tant que la zone du jour n’est pas définie.</div>'}
+                </div>
             `;
 
             // 3. BATTUE & PRÉLÈVEMENTS : SUB-TABS

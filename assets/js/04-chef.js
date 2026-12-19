@@ -3487,6 +3487,7 @@
 
             function delSpeciesQuota(code) {
                 if (!Array.isArray(s.tags)) return;
+                { const t0 = s.tags.find(x => x && String(x.c) === String(code)); if (!confirm('Supprimer l’espèce « ' + ((t0 && (t0.l || t0.c)) || code) + ' » du plan de chasse ?\n\nSes bagues attribuées (ACCA et ONF) seront retirées. Les tirs déjà déclarés restent dans l’historique.')) return; } // v369
                 s.tags = s.tags.filter(x => x && String(x.c) !== String(code));
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 saveState({ immediate: true });
@@ -4089,7 +4090,8 @@
                                     <select id="c-zcol" class="in">${COL.map(([c, n]) => `<option value="${E(c)}">${E(n)}</option>`).join('')}</select>
                                     <button type="submit" class="btn col-span-3 text-xs py-2">+ Créer la zone et l’activer</button>
                                 </form>
-                                <div class="space-y-1.5">
+                                <input type="search" class="in text-sm" placeholder="🔍 Rechercher une zone ou un poste…" oninput="V2.srch(this.value,'c-zone-list')" style="min-height:42px">
+                                <div id="c-zone-list" class="space-y-1.5">
                                     ${(s.zones || []).map(z => `<div class="sheet-alt space-y-1.5 text-xs">
                                         <div class="flex items-center justify-between gap-2">
                                             <input type="color" value="${E(z.col || '#16a34a')}" onchange="ChiefConsole.editZoneColor('${E(z.id)}',this.value)" class="w-7 h-7 rounded cursor-pointer border border-[#d9d1c1] bg-transparent shrink-0" title="Couleur de la zone">
@@ -4125,7 +4127,8 @@
                                     <button type="button" onclick="ChiefConsole.setPostFilter('unassigned')" class="flex-1 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${postFilter === 'unassigned' ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">Sans zone</button>
                                 </div>
                                 <button type="button" onclick="ChiefConsole.autoZonesTous()" class="btn btn-soft w-full text-xs py-2">📍 Rattacher chaque poste à toutes les zones où il se trouve</button>
-                                <div class="space-y-1.5 max-h-96 overflow-y-auto">
+                                <input type="search" class="in text-sm" placeholder="🔍 Rechercher un poste (numéro, lieu-dit, chasseur)…" oninput="V2.srch(this.value,'c-post-list')" style="min-height:42px">
+                                <div id="c-post-list" class="space-y-1.5 max-h-96 overflow-y-auto">
                                     ${pList.map(p => {
                                         const zl = posteZones(p);
                                         const curHid = obj.as[p.id] || '';
@@ -4346,7 +4349,7 @@
                                     <input id="c-hpresent" type="checkbox" checked class="rounded border-slate-300">
                                     <span>Marquer présent sur la séance du jour (${fd(D)})</span>
                                 </label>
-                                <button type="submit" class="btn sm:col-span-2 text-xs py-2.5">+ Ajouter le chasseur et synchroniser</button>
+                                <button type="submit" class="btn sm:col-span-2 text-xs py-2.5">+ Ajouter le chasseur</button>
                             </form>
                             </div>
                         </div>
@@ -4737,7 +4740,7 @@
                                 </summary>
                                 <div class="pt-3 space-y-3">
                                     <div class="grid grid-cols-2 gap-2">
-                                        <button type="button" onclick="forceSyncFromServer()" class="btn text-xs py-2">🔄 Forcer la synchro</button>
+                                        <button type="button" onclick="forceSyncFromServer()" class="btn text-xs py-2">🔄 Renvoyer mes données maintenant</button>
                                         <button type="button" onclick="resetHunterPrefs()" class="btn btn-soft text-xs py-2">Réinitialiser réglages</button>
                                         <button type="button" onclick="exportHunterJsonBackup()" class="btn btn-soft text-xs py-2 text-center">📤 Exporter sauvegarde</button>
                                         <label class="btn btn-soft text-xs py-2 text-center cursor-pointer !m-0 !normal-case">📥 Importer sauvegarde JSON<input type="file" accept=".json,application/json" class="hidden" onchange="importAdminJsonBackup(this)"></label>

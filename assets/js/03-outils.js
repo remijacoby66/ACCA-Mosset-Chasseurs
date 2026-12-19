@@ -849,7 +849,7 @@
             if (!r.ok || !j.ok) {
                 back();
                 const m = { 403: 'Cette adresse e-mail ne correspond pas à ce compte.', 404: 'Compte introuvable sur le serveur. Demandez au chef de battue.', 422: 'Aucune adresse e-mail enregistrée sur ce compte : demandez au chef de battue de l’ajouter.', 429: j.wait ? 'Patientez ' + j.wait + ' s avant de redemander un code.' : 'Trop de demandes aujourd’hui. Demandez au chef de battue.', 502: 'L’envoi a échoué (votre ancien code reste valable). Réessayez plus tard.', 503: 'L’envoi de codes n’est pas encore activé. Demandez au chef de battue.' };
-                if (errEl) errEl.textContent = m[r.status] || 'Échec : réessayez plus tard.';
+                if (errEl) errEl.textContent = m[r.status] || 'Ça n’a pas marché : vérifie le réseau et réessaie plus tard.';
                 return;
             }
             try { if (typeof syncNow === 'function') syncNow(); } catch (err) {}
@@ -1810,7 +1810,7 @@
             const f = inp.files && inp.files[0];
             if (!f) return;
             if (f.size > 2.5 * 1024 * 1024) {
-                alert('Fichier trop volumineux (max 2,5 Mo pour la synchronisation).');
+                alert('Fichier trop lourd (2,5 Mo maximum) : prends une photo plus petite ou un autre fichier.');
                 inp.value = '';
                 return;
             }

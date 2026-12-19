@@ -831,7 +831,7 @@
             saveState({ immediate: true });
             renderLoginSelect();
             renderAll();
-            alert(`Compte Chef de battue synchronisé : ${hn(newRecord) || effId} (identifiant : ${effId}).`);
+            alert(`Compte chef de battue enregistré et partagé : ${hn(newRecord) || effId} (identifiant : ${effId}).`);
         }
 
         function saveChiefAccountById(hid) {
@@ -934,7 +934,7 @@
             saveState({ immediate: true });
             renderLoginSelect();
             renderAll();
-            alert(`Compte chef de battue synchronisé : ${hn(s.hunters[idx]) || updatedId}.`);
+            alert(`Compte chef de battue enregistré et partagé : ${hn(s.hunters[idx]) || updatedId}.`);
         }
 
         function updateChiefIdentity(e) {

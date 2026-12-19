@@ -282,7 +282,7 @@ V2.lockRun = async etape => {
   const code = String(($('lock-code') && $('lock-code').value) || '').trim(), say = x => { const d = $('lock-msg'); if (d) d.textContent = x; };
   if (!code) return say('Tapez votre code admin.');
   if (etape === 'nettoyer' && !confirm('Les règles finales sont-elles bien publiées dans Firebase ? Cette étape retire les codes des fiches et ferme la base.')) return;
-  say('⏳ En cours…'); let x; try { x = await V2.wcall('/migrer', { code, etape, max: 30 }); } catch (e) { return say('Serveur injoignable.'); }
+  say('⏳ En cours…'); let x; try { x = await V2.wcall('/migrer', { code, etape, max: 30 }); } catch (e) { return say('Pas de réseau pour l’instant : vérifie ta connexion et réessaie.'); }
   if ($('lock-code')) $('lock-code').value = '';
   if (!x.ok) return say('Refusé : ' + (x.error || 'erreur ' + x.status));
   const l = Object.entries(x.communes || {}).map(([r, c]) => { const t = V2.rootTeam(r); return V2.communeName(t.insee) + (t.e !== 'e1' ? ' (' + t.e + ')' : '') + ' : ' + c.chasseurs + ' chasseurs, ' + c.codes + ' codes' + (c.sansCode ? ', ' + c.sansCode + ' sans code' : ''); });
@@ -619,7 +619,8 @@ V2.EMI_ANI = { '🐗': 'sanglier', '🦌': 'cerf' };
 V2._emRe = new RegExp('(' + Object.keys(V2.EMI).concat(Object.keys(V2.EMI_ANI)).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'g');
 V2.emSkip = el => { for (let p = el; p && p !== document.body; p = p.parentNode) { const t = p.nodeName; if (t === 'OPTION' || t === 'SELECT' || t === 'TEXTAREA' || t === 'INPUT' || t === 'SCRIPT' || t === 'STYLE' || t === 'TITLE' || t === 'svg' || (p.classList && (p.classList.contains('no-emi') || p.classList.contains('leaflet-marker-icon') || p.classList.contains('maplibregl-marker')))) return true; } return false; };
 V2.emDecor = root => { try {
-  if (!root || !V2._emRe) return; const w = document.createTreeWalker(root.nodeType === 3 ? root.parentNode : root, NodeFilter.SHOW_TEXT), list = [];
+  if (!root || !V2._emRe) return; V2._emRe.lastIndex = 0; if (!V2._emRe.test(root.textContent || '')) return; // v369 : rien à remplacer → on ne parcourt pas
+  const w = document.createTreeWalker(root.nodeType === 3 ? root.parentNode : root, NodeFilter.SHOW_TEXT), list = [];
   for (let n = w.nextNode(); n; n = w.nextNode()) { V2._emRe.lastIndex = 0; if (V2._emRe.test(n.nodeValue) && !V2.emSkip(n.parentNode)) list.push(n); }
   list.forEach(n => { const f = document.createDocumentFragment(), str = n.nodeValue; let last = 0; V2._emRe.lastIndex = 0; let m;
     while ((m = V2._emRe.exec(str))) { if (m.index > last) f.appendChild(document.createTextNode(str.slice(last, m.index)));
@@ -695,7 +696,7 @@ V2.adminCall = async (p, o) => { const r = await fetch(V2.WORKER_URL + p, { meth
 V2.adminLogin = async (code, say) => {
   if (!code) return say('Saisissez votre code admin.');
   say('⏳ Vérification…');
-  let x; try { x = await V2.adminCall('/login', { login: 'admin', code }); } catch (e) { return say('Serveur injoignable : vérifiez votre connexion.'); }
+  let x; try { x = await V2.adminCall('/login', { login: 'admin', code }); } catch (e) { return say('Pas de réseau pour l’instant : vérifie ta connexion et réessaie.'); }
   if (x.ok && x.token && V2.fbAuth) await V2.fbAuth(x.token);
   if (x.status === 401 || x.status === 503) return say('Accès admin pas encore installé sur le serveur Cloudflare.');
   if (!x.ok || !x.admin || !x.s) return say(x.status === 429 ? 'Trop d’essais : attendez 15 minutes.' : 'Code admin incorrect.');
@@ -730,7 +731,7 @@ V2.adminOpen = async () => {
   let x; try { x = await V2.adminCall('/admin/communes', { s: V2.adminSess() }); } catch (e) { x = {}; }
   const d = $('adm-list'); if (!d) return;
   if (x.status === 403) { V2.adminQuit(); return; }
-  if (!x.ok) { d.textContent = 'Serveur injoignable. Réessayez.'; return; }
+  if (!x.ok) { d.textContent = 'Pas de réseau pour l’instant : vérifie ta connexion et réessaie.'; return; }
   const name = i => (COMMUNES_66.find(c => c[0] === i) || [])[1] || i, e = V2.esc;
   const rows = x.communes.map(c => ({ ...c, i: V2.adminInsee(c.root) })).filter(c => c.i).sort((a, b) => b.demandes - a.demandes || b.chasseurs - a.chasseurs);
   d.innerHTML = '<div class="space-y-2 overflow-y-auto" style="max-height:48vh">' + rows.map(c => `<div class="sheet-alt flex items-center gap-2"><div class="flex-1 min-w-0"><b class="text-sm text-[#13251e]">${e(name(c.i))}</b>${c.e && c.e !== 'e1' || c.equipe ? ' · ' + e(c.equipe || ('Équipe ' + String(c.e).slice(1))) : ''}${c.root === ROOT_NAME ? ' <b class="text-[#15803d]">· ouverte</b>' : ''}<div>${Number(c.chasseurs)} chasseur${c.chasseurs > 1 ? 's' : ''}${c.demandes ? ` · <b class="text-[#9a3412]">${Number(c.demandes)} demande${c.demandes > 1 ? 's' : ''} en attente</b>` : ''}</div><div class="text-[11px]">Chef : ${e((c.chefs || []).join(', ') || 'aucun')}</div>${c.at ? `<div class="text-[11px]">Dernière activité : ${new Date(c.at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>` : ''}</div><button type="button" class="btn text-xs py-2 px-3" onclick="V2.adminGoRoot('${e(c.root)}')">Entrer</button></div>`).join('') + '</div>'
@@ -760,19 +761,20 @@ V2.onbWasLogin = false;
 V2.onbSlides = role => {
   const me = V2.me(), pre = me && (me.prenom || hn(me)) ? ' ' + V2.esc(me.prenom || hn(me)) : '';
   const notif = { ic: '🔔', t: 'Active les notifications', p: role === 'chef' ? 'Tu seras prévenu des tirs déclarés et des demandes d’inscription. Tes alertes (STOP TIR, traque) partent chez les chasseurs qui les ont activées.' : 'C’est indispensable : le chef t’envoie ton poste et les alertes de sécurité (STOP TIR, début et fin de traque), même téléphone verrouillé.', notif: true };
+  const inst = (V2.isApp && !V2.isApp()) ? [{ ic: '📱', t: 'Installe l’application', p: V2.isIos && V2.isIos() ? 'Dans Safari, touche <b>Partager</b> puis <b>« Sur l’écran d’accueil »</b>. Ensuite, ouvre toujours Carnet d’Or depuis son icône : c’est plus rapide et ça marche sans réseau.' : 'Touche <b>« Installer »</b> dans le bandeau en haut (ou menu ⋮ › <b>Installer l’application</b>). Ensuite, ouvre toujours Carnet d’Or depuis son icône.' }] : [];
   if (role === 'chef') return [
     { ic: '🦌', t: 'Bienvenue' + pre, p: 'Voici ton espace chef de battue. Trois minutes pour la mise en route, le reste se découvre en l’utilisant.' },
-    notif,
-    { ic: '🗺', t: 'Avant la saison', p: '<b>Zones</b> : dessine tes zones de battue et place les postes.<br><b>Équipe</b> : ajoute les chasseurs et accepte les demandes d’inscription (en haut de la liste).' },
+    ...inst, notif,
+    { ic: '🗺', t: 'Avant la saison', p: '<b>Carte</b> : dessine tes zones de battue et place les postes.<br><b>Équipe</b> : ajoute les chasseurs et accepte les demandes d’inscription (en haut de la liste).<br><b>Gibier</b> : entre les bagues de ton plan de chasse.' },
     { ic: '📋', t: 'Le jour de chasse', p: 'Ouvre le <b>Carnet</b> : choisis la zone, pointe les présents, affecte les postes, envoie les consignes à signer, puis touche <b>Enregistrer &amp; publier</b>. Chacun reçoit son poste.' },
     { ic: '🎖', t: 'Pendant la battue', p: 'Le bouton <b>Poste de commandement</b>, en haut, envoie STOP TIR, début et fin de traque, et montre qui a reçu. À la fin : vérifie les prélèvements et <b>clôture la battue</b>.' }
   ];
   return [
     { ic: '🦌', t: 'Bienvenue' + pre, p: 'Voici Carnet d’Or, l’application de battue de ton ACCA. Trois minutes pour la mise en route, le reste se découvre en l’utilisant.' },
-    notif,
+    ...inst, notif,
     { ic: '✋', t: 'Le jour de chasse', p: 'Sur l’accueil, deux gestes en arrivant :<br><b>1.</b> Touche <b>Présent</b>.<br><b>2.</b> Touche <b>Signer les consignes</b>, lis-les et signe.' },
     { ic: '🎯', t: 'Ton poste et tes tirs', p: 'Quand le chef publie la battue, ton poste apparaît sur l’accueil et sur la <b>Carte</b>. Si tu tires, touche <b>Déclarer un tir</b> : le chef le reçoit aussitôt.' },
-    { ic: '🏔️', t: 'Pas de réseau là-haut ?', p: 'Pas grave : ta présence, ta signature et tes tirs partent dès que le téléphone capte. Pense à télécharger la carte avant de monter&nbsp;: <b>Réglages › Mise à jour &amp; Déconnexion › Carte hors réseau</b>.' }
+    { ic: '🏔️', t: 'Pas de réseau là-haut ?', p: 'Pas grave : ta présence, ta signature et tes tirs partent dès que le téléphone capte. Pense à télécharger la carte avant de monter, en wifi&nbsp;: <b>Réglages › Carte hors réseau</b>.' }
   ];
 };
 V2.onbShow = role => {
@@ -870,3 +872,24 @@ document.addEventListener('click', e => {
     else if (inModal) { const m = document.getElementById('modal'); if (m && !m.classList.contains('hidden') && typeof closeModal === 'function') closeModal(); }
   }, 450);
 }, true);
+
+// v369 : page d'aide dans les Réglages (questions fréquentes, en mots simples) + revoir le guide
+V2.AIDE = [
+  ['Je n’ai pas reçu mon poste ou la notification', 'Va dans <b>Réglages › Notifications</b> et active-les sur ce téléphone. Ton poste s’affiche aussi sur l’accueil et sur la Carte dès que le chef publie la battue, même sans notification.'],
+  ['L’application n’a pas la dernière version', 'Ferme complètement l’application puis rouvre-la, deux fois de suite. Le numéro de version est dans <b>Réglages › Mise à jour &amp; Déconnexion</b>.'],
+  ['Pas de réseau en montagne', 'Tout continue de marcher : ta présence, ta signature et tes tirs partent dès que le téléphone capte. Pour voir le fond de carte sans réseau, télécharge-le avant à la maison : <b>Réglages › Carte hors réseau</b>.'],
+  ['J’ai oublié mon code PIN', 'Sur l’écran de connexion, touche <b>Mot de passe oublié ?</b>. Sinon, demande à ton chef de battue, il peut te donner un nouveau code.'],
+  ['Matin et après-midi', 'À midi, l’application passe d’elle-même sur l’après-midi. Il faut <b>signer les consignes à chaque demi-journée</b> : la signature du matin ne compte pas pour l’après-midi.'],
+  ['Déclarer un tir', 'Sur l’accueil, touche <b>Déclarer un tir</b>, choisis l’animal et valide. Le chef le reçoit tout de suite (ou dès que le réseau revient).'],
+  ['Qui voit Mon Carnet d’Or ?', 'Personne d’autre que toi. Il reste sur ton téléphone : ni le chef ni les autres chasseurs ne le voient.'],
+  ['Installer l’application sur l’écran d’accueil', 'iPhone : dans Safari, <b>Partager › Sur l’écran d’accueil</b>. Android : <b>Installer</b> dans le bandeau, ou menu ⋮ › Installer l’application.']
+];
+V2.aideCard = () => { const op = Boolean(window._aideOpen), q = window._aideQ;
+  const role = (typeof isChiefAuthenticated === 'function' && isChiefAuthenticated()) ? 'chef' : 'chasseur';
+  return `<div class="sheet space-y-2" style="border-top:4px solid #153b2e"><button type="button" onclick="window._aideOpen=!window._aideOpen;renderAll()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer"><div><div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Questions fréquentes</div><h2 class="font-display font-extrabold text-base text-[#13251e]">❓ Aide · Comment ça marche ?</h2></div><span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${op ? '▲ Fermer' : '▼ Voir'}</span></button>
+  ${op ? `<div class="space-y-1.5 pt-2 border-t border-dashed border-[#d9d1c1]">${V2.AIDE.map(([t, r], i) => `<div class="sheet-alt"><button type="button" onclick="window._aideQ=window._aideQ===${i}?null:${i};renderAll()" class="w-full text-left flex items-center justify-between gap-2 font-extrabold text-sm text-[#13251e]" style="min-height:40px"><span>${t}</span><span>${q === i ? '−' : '+'}</span></button>${q === i ? `<div class="text-sm text-[#26372F] pt-1" style="line-height:1.45">${r}</div>` : ''}</div>`).join('')}
+    <button type="button" onclick="V2.onbShow('${role}')" class="btn btn-soft w-full text-sm py-2">Revoir le guide de démarrage</button></div>` : ''}</div>`; };
+
+// v369 : recherche instantanée dans une liste (postes, zones) — filtre sur le texte affiché et les champs, sans recharger l'écran
+V2.srch = (v, id) => { const box = document.getElementById(id); if (!box) return; const q = stripAccents(String(v || '').trim());
+  [...box.children].forEach(r => { const t = stripAccents((r.textContent || '') + ' ' + [...r.querySelectorAll('input,select')].map(x => x.tagName === 'SELECT' ? (x.options[x.selectedIndex] || {}).text || '' : x.value).join(' ')); r.style.display = !q || t.includes(q) ? '' : 'none'; }); };

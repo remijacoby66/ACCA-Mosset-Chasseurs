@@ -56,7 +56,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=Plus+Jakarta+Sans:wght@600;700;800&family=EB+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/app.css?v=2026.12.19.368">
+    <link rel="stylesheet" href="assets/app.css?v=2026.12.19.369">
 <link rel="stylesheet" href="assets/tw.css">
 </head>
 <body class="flex flex-col text-sm" style="height:100dvh">
@@ -373,22 +373,22 @@
         };
     })();
     </script>
-    <script>const APP_BUILD_VERSION = '2026.12.19.368';</script>
-    <script src="assets/js/01-base.js?v=2026.12.19.368"></script>
-    <script src="assets/js/02-donnees-impressions.js?v=2026.12.19.368"></script>
-    <script src="assets/js/03-outils.js?v=2026.12.19.368"></script>
-    <script src="assets/js/04-chef.js?v=2026.12.19.368"></script>
-    <script src="assets/js/05-ecrans.js?v=2026.12.19.368"></script>
-    <script src="assets/js/06-synchro-carte.js?v=2026.12.19.368"></script>
-    <script src="assets/js/07-carnet-dor.js?v=2026.12.19.368"></script>
-    <script src="assets/js/08-confort.js?v=2026.12.19.368"></script>
+    <script>const APP_BUILD_VERSION = '2026.12.19.369';</script>
+    <script src="assets/js/01-base.js?v=2026.12.19.369"></script>
+    <script src="assets/js/02-donnees-impressions.js?v=2026.12.19.369"></script>
+    <script src="assets/js/03-outils.js?v=2026.12.19.369"></script>
+    <script src="assets/js/04-chef.js?v=2026.12.19.369"></script>
+    <script src="assets/js/05-ecrans.js?v=2026.12.19.369"></script>
+    <script src="assets/js/06-synchro-carte.js?v=2026.12.19.369"></script>
+    <script src="assets/js/07-carnet-dor.js?v=2026.12.19.369"></script>
+    <script src="assets/js/08-confort.js?v=2026.12.19.369"></script>
 <script>
 // v286 : l'indicateur de synchro quitte l'en-tête (il gênait le logo) et passe dans Réglages › Mise à jour & Déconnexion
 (function(){try{
 function st(){var t=String(window._lastSyncStatus||'');var c='wait';if(/^Synchronis/.test(t))c='ok';else if(/chec|erreur|Échec/i.test(t))c='err';return {c:c,t:t};}
 var COL={ok:['#15803D','#DCFCE7','#14532D','Données synchronisées'],wait:['#B45309','#FEF3C7','#92400E','Synchronisation en cours…'],err:['#B91C1C','#FEE2E2','#991B1B','Échec de synchronisation']};
 window.V2=window.V2||{};
-V2.syncCard=function(){setTimeout(V2.syncPaint,0);return '<div class="sheet !py-3" style="margin-top:10px"><div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">☁️ Synchronisation</div><div data-sync-pill style="display:flex;align-items:center;gap:8px;margin-top:6px;padding:10px 12px;border-radius:12px;font-weight:800;font-size:14px"></div><button type="button" onclick="V2.syncInfo()" class="btn btn-soft w-full py-2.5 text-xs" style="margin-top:8px">Vérifier que tout est passé</button></div>';};
+V2.syncCard=function(){setTimeout(V2.syncPaint,0);return '<div class="sheet !py-3" style="margin-top:10px"><div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">☁️ Partage des données</div><div data-sync-pill style="display:flex;align-items:center;gap:8px;margin-top:6px;padding:10px 12px;border-radius:12px;font-weight:800;font-size:14px"></div><button type="button" onclick="V2.syncInfo()" class="btn btn-soft w-full py-2.5 text-xs" style="margin-top:8px">Vérifier que tout est passé</button></div>';};
 V2.syncPaint=function(){var x=st(),k=COL[x.c];document.querySelectorAll('[data-sync-pill]').forEach(function(e){e.style.background=k[1];e.style.color=k[2];e.innerHTML='<span style="width:12px;height:12px;border-radius:50%;flex:none;background:'+k[0]+'"></span>'+k[3];e.title=x.t;});};
 setInterval(V2.syncPaint,3000);
 try{fbRef.root.child('.info/connected').on('value',function(x){window._fbConn=x.val()===true;});}catch(e){}
