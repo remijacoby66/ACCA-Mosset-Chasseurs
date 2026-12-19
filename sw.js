@@ -2,7 +2,13 @@
 // v247 : garde en mémoire les tuiles IGN téléchargées (carte hors réseau) et les bibliothèques de l'app.
 // La page de l'app reste toujours chargée en priorité depuis le réseau (mises à jour inchangées).
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// v378 : la carte hors réseau est rangée dans une base à part (IndexedDB « acca-offmap »), lue seulement quand la carte s'affiche.
+// L'ancien stockage des tuiles (Cache « acca-tiles-v1 ») ralentissait l'ouverture sur iPhone : il est supprimé.
+self.addEventListener('activate', e => e.waitUntil((async () => { try { await caches.delete('acca-tiles-v1'); } catch (x) {} await self.clients.claim(); })()));
+const OFFDB = () => new Promise((ok, ko) => { const r = indexedDB.open('acca-offmap', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+let _offdb = null; const offdb = () => (_offdb = _offdb || OFFDB().catch(x => { _offdb = null; throw x; }));
+const offGet = async k => { const db = await offdb(); return new Promise(ok => { const q = db.transaction('t').objectStore('t').get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); };
+const offPut = async (k, v) => { const db = await offdb(); return new Promise(ok => { const tx = db.transaction('t', 'readwrite'); tx.objectStore('t').put(v, k); tx.oncomplete = () => ok(true); tx.onerror = () => ok(false); }); };
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Carnet d’Or', body: e.data ? e.data.text() : '' }; }
@@ -36,11 +42,9 @@ self.addEventListener('fetch', e => {
   if (/\.mp4$/i.test(u.pathname)) return; // v331 : vidéo de fond laissée au navigateur (lecture par morceaux)
   if (u.hostname === 'data.geopf.fr' || u.hostname === 's3.amazonaws.com') {
     e.respondWith((async () => {
-      const c = await caches.open(TILES);
-      const hit = await c.match(req.url, { ignoreVary: true });
-      if (hit) return hit;
+      try { const v = await offGet(req.url); if (v && v.b) return new Response(v.b, { headers: { 'content-type': v.ty || 'image/png' } }); } catch (x) {}
       const r = await fetch(req.url, { mode: 'cors' }).catch(() => null);
-      if (r && r.ok) { c.put(req.url, r.clone()).catch(() => {}); return r; }
+      if (r && r.ok) { const cl = r.clone(); e.waitUntil(cl.blob().then(b => offPut(req.url, { b, ty: cl.headers.get('content-type') || 'image/png' })).catch(() => {})); return r; }
       return r || new Response('', { status: 504 });
     })());
     return;

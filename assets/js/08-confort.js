@@ -574,7 +574,7 @@ V2.installIos = () => { if (document.getElementById('inst-ios')) return; const o
   o.onclick = e => { if (e.target === o || e.target.classList.contains('ii-ok')) o.remove(); }; document.body.appendChild(o); };
 setTimeout(V2.installBar, 1500);
 // v359 : carte hors réseau — télécharge le fond IGN (plan + photo) du territoire sur le téléphone
-V2.offKey = 'acca_offmap_v1';
+V2.offKey = 'acca_offmap_v2'; // v378 : nouvelle base de carte (l'ancienne ralentissait l'iPhone) : à retélécharger une fois
 V2.offList = () => {
   const pts = []; (Array.isArray(s.mossetPts) ? s.mossetPts : []).forEach(p => { if (Array.isArray(p)) pts.push(p); });
   const zp = []; (s.zones || []).forEach(z => (z && Array.isArray(z.pts) ? z.pts : []).forEach(p => { if (Array.isArray(p)) zp.push(p); }));
@@ -601,13 +601,17 @@ V2.offCard = () => { const i = V2.offInfo(), on = V2._offRun, n = V2.offList().l
 V2.offUi = () => { const R = V2._offRun, st = document.getElementById('off-st'), bar = document.getElementById('off-bar'); if (!R) return; if (st) st.textContent = 'Téléchargement… ' + R.d + ' / ' + R.n + (R.err ? ' · ' + R.err + ' en échec' : ''); if (bar) bar.style.width = Math.round(R.d / R.n * 100) + '%'; };
 V2.offStop = () => { if (V2._offRun) V2._offRun.stop = true; };
 V2.offDl = async () => {
-  if (V2._offRun) return; if (!('caches' in window)) return alert('Ce téléphone ne permet pas d’enregistrer la carte.');
+  if (V2._offRun) return; if (!('indexedDB' in window)) return alert('Ce téléphone ne permet pas d’enregistrer la carte.');
   if (navigator.onLine === false) return alert('Il faut du réseau (wifi de préférence) pour télécharger la carte.');
   const list = V2.offList(); if (!list.length) return alert('Territoire introuvable : ouvre d’abord la carte une fois.');
   try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {} // v376 : demande au téléphone de ne pas effacer la carte
-  const c = await caches.open('acca-tiles-v1'); const R = V2._offRun = { n: list.length, d: 0, ok: 0, err: 0, stop: false }; renderAll();
+  const db = await new Promise((ok, ko) => { const r = indexedDB.open('acca-offmap', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }).catch(() => null);
+  if (!db) return alert('Ce téléphone ne permet pas d’enregistrer la carte.');
+  const has = k => new Promise(ok => { const q = db.transaction('t').objectStore('t').getKey(k); q.onsuccess = () => ok(q.result !== undefined); q.onerror = () => ok(false); });
+  const put = (k, v) => new Promise(ok => { const tx = db.transaction('t', 'readwrite'); tx.objectStore('t').put(v, k); tx.oncomplete = () => ok(true); tx.onerror = () => ok(false); });
+  const c = { match: async u => (await has(u)) || null, put: async (u, r) => put(u, { b: await r.blob(), ty: r.headers.get('content-type') || 'image/png' }) }; const R = V2._offRun = { n: list.length, d: 0, ok: 0, err: 0, stop: false }; renderAll();
   let i = 0; const worker = async () => { while (!R.stop && i < list.length) { const u = list[i++];
-      try { if (await c.match(u, { ignoreVary: true })) { R.ok++; } else { const r = await fetch(u, { mode: 'cors' }); if (r && r.ok) { await c.put(u, r); R.ok++; } else R.err++; } } catch (e) { R.err++; }
+      try { if (await c.match(u)) { R.ok++; } else { const r = await fetch(u, { mode: 'cors' }); if (r && r.ok) { await c.put(u, r); R.ok++; } else R.err++; } } catch (e) { R.err++; }
       R.d++; if (R.d % 10 === 0 || R.d === R.n) V2.offUi(); } };
   await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
   const fin = !R.stop; V2._offRun = null;
