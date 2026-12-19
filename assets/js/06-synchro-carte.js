@@ -685,7 +685,9 @@ V2.open3d = async () => {
 };
 // ===== v249 : carte interactive en 3D (reprend ce que la carte plate affiche) =====
 V2.e3 = { m: null, el: null, sig: '', markers: [], on: false, busy: false, fail: false, badge: null };
-V2.e3pref = () => { try { return localStorage.getItem('acca_map3d_v1') !== '0'; } catch (e) { return true; } };
+// v375 : sur un téléphone peu puissant (peu de mémoire ou processeur faible), la carte s'ouvre en 2D tant que le chasseur n'a pas choisi la 3D lui-même
+V2.weak = () => { try { const n = navigator, ios = /iPhone|iPad|iPod/.test(n.userAgent || '') || (n.platform === 'MacIntel' && n.maxTouchPoints > 1); if (ios) return false; const mem = Number(n.deviceMemory) || 0, cpu = Number(n.hardwareConcurrency) || 0; return (mem > 0 && mem <= 3) || (cpu > 0 && cpu <= 4) || Boolean(n.connection && n.connection.saveData); } catch (e) { return false; } };
+V2.e3pref = () => { try { const v = localStorage.getItem('acca_map3d_v1'); if (v === '0') return false; if (v === '1') return true; return !V2.weak(); } catch (e) { return true; } };
 V2.e3webgl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
 V2.e3visible = () => { const p = document.getElementById('ter-panel-map'), v = document.getElementById('v-territoire'); return !!(p && v && !v.classList.contains('hidden') && !p.classList.contains('hidden') && p.clientWidth > 50 && p.clientHeight > 50); };
 V2.e3tools = () => { try { const bar = document.getElementById('map-tools-bar'); return !!(activeMapToolMode || window._editingZoneContourId || (bar && !bar.classList.contains('hidden'))); } catch (e) { return false; } };
