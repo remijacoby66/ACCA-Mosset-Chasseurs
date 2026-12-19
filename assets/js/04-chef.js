@@ -1502,6 +1502,7 @@
             activeMapToolMode = null;
             window._editingZoneContourId = null; window._editingZoneDraftPts = null; window._zeSel = -1; document.body.classList.remove('ze-editing'); try { if (map && window._zeMapClick) map.off('click', window._zeMapClick); } catch (e) {}
             mapToolDraftPts = [];
+            try { if (typeof V2 !== 'undefined' && V2.zdStop) V2.zdStop(); } catch (e) {}
             window._selectedMovableTrackerId = '';
             const moveBtn = $('btn-map-tool-move-tracker');
             if (moveBtn) moveBtn.classList.remove('ring-2', 'ring-yellow-300');
@@ -1570,7 +1571,8 @@
                     saveState();
                     syncMapLayers();
                     renderAll();
-                    if (panel) panel.innerHTML = `✓ <b>${E(numero)}</b> ajouté sur la carte.`;
+                    activateMapTool('post'); // v367 : l'outil reste prêt, numéro suivant déjà proposé
+                    try { V2.toast('✓ ' + numero + ' posé sur la carte'); } catch (e) {}
                 };
                 map.on('click', mapToolListener);
             } else if (kind === 'local') { // v303 : le chef place le local de chasse (adresse ou point sur la carte)
@@ -1730,17 +1732,9 @@
                         </div>
                     </div>`;
                 }
-                mapToolListener = ev => {
-                    const pt = [+ev.latlng.lat.toFixed(6), +ev.latlng.lng.toFixed(6)];
-                    mapToolDraftPts.push(pt);
-                    const col = $('mt-z-col')?.value || '#16a34a';
-                    L.circleMarker(pt, { radius: 6, color: '#fff', fillColor: col, fillOpacity: 1 }).addTo(ML);
-                    if (mapToolDraftPts.length >= 2) {
-                        L.polyline(mapToolDraftPts, { color: col, weight: 3, dashArray: '5 4' }).addTo(ML);
-                    }
-                    if ($('mt-z-count')) $('mt-z-count').textContent = mapToolDraftPts.length + ' point(s)';
-                };
+                mapToolListener = ev => { V2.zdAdd([+ev.latlng.lat.toFixed(6), +ev.latlng.lng.toFixed(6)]); }; // v367 : tracé guidé (zone refermée en direct, points déplaçables)
                 map.on('click', mapToolListener);
+                V2.zdStart();
             }
         }
 

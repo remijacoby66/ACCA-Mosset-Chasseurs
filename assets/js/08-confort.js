@@ -822,3 +822,31 @@ setInterval(V2.onbCheck, 4000);
 setInterval(() => { V2.seenPing(); V2.seenPaint(); }, 10000);
 
 
+
+// v367 : tracé de zone guidé — panneau replié, zone refermée et coloriée en direct, points déplaçables, vrai « annuler », superficie
+V2.zd = { pts: [], lg: null, poly: null, mk: [] };
+V2.zdCol = () => { const c = document.getElementById('mt-z-col'); return (c && c.value) || '#16a34a'; };
+V2.zdHa = pts => { if (!pts || pts.length < 3) return 0; const R = 6378137, la0 = pts.reduce((a, p) => a + p[0], 0) / pts.length * Math.PI / 180; const xy = pts.map(p => [p[1] * Math.PI / 180 * R * Math.cos(la0), p[0] * Math.PI / 180 * R]); let a = 0; for (let i = 0; i < xy.length; i++) { const [x1, y1] = xy[i], [x2, y2] = xy[(i + 1) % xy.length]; a += x1 * y2 - x2 * y1; } return Math.abs(a) / 2 / 10000; };
+V2.zdStart = () => {
+  V2.zdStop(); V2.zd.pts = []; V2.zd.lg = L.layerGroup().addTo(map); document.body.classList.add('zone-drawing');
+  let b = document.getElementById('zd-bar'); if (!b) { b = document.createElement('div'); b.id = 'zd-bar'; const host = document.getElementById('ter-panel-map') || document.body; host.appendChild(b); }
+  V2.zdBar();
+};
+V2.zdStop = () => { try { if (V2.zd.lg) map.removeLayer(V2.zd.lg); } catch (e) {} V2.zd.lg = null; V2.zd.poly = null; V2.zd.mk = []; V2.zd.pts = []; document.body.classList.remove('zone-drawing'); const b = document.getElementById('zd-bar'); if (b) b.remove(); };
+V2.zdBar = (etape) => { const b = document.getElementById('zd-bar'); if (!b) return; const n = V2.zd.pts.length, ha = V2.zdHa(V2.zd.pts);
+  if (etape === 'nom') {
+    const cols = [['#16a34a', 'Vert'], ['#dc2626', 'Rouge'], ['#2563eb', 'Bleu'], ['#eab308', 'Jaune'], ['#ea580c', 'Orange']], cur = V2.zdCol(), nom = (document.getElementById('mt-z-nom') || {}).value || '';
+    b.innerHTML = `<div class="zd-t">Nommer la zone · ${ha >= 1 ? Math.round(ha) : ha.toFixed(1)} ha</div><input id="zd-nom" class="in" placeholder="Nom de la zone (ex. Le Callau)" value="${V2.esc(nom)}"><div class="zd-cols">${cols.map(([c, l]) => `<button type="button" aria-label="${l}" onclick="V2.zdSetCol('${c}')" style="background:${c}" class="${c === cur ? 'on' : ''}"></button>`).join('')}</div><div class="zd-row"><button type="button" class="zd-b2" onclick="V2.zdBar()">← Retour au tracé</button><button type="button" class="zd-ok" onclick="V2.zdSave()">✓ Enregistrer la zone</button></div>`;
+    setTimeout(() => { const i = document.getElementById('zd-nom'); if (i && !i.value) i.focus(); }, 50); return; }
+  b.innerHTML = `<div class="zd-t">${n < 3 ? `Touchez la carte pour poser les points de la zone (${n}/3 minimum)` : `${n} points · ${ha >= 1 ? Math.round(ha) : ha.toFixed(1)} ha · touchez le 1er point ou « Terminer »`}</div><div class="zd-hint">Glissez un point pour le déplacer.</div><div class="zd-row"><button type="button" class="zd-b2" onclick="cancelActiveMapTool()">✕ Quitter</button><button type="button" class="zd-b2" ${n ? '' : 'disabled'} onclick="V2.zdUndo()">↶ Annuler point</button><button type="button" class="zd-ok" ${n >= 3 ? '' : 'disabled'} onclick="V2.zdBar('nom')">Terminer</button></div>`; };
+V2.zdSetCol = c => { const s0 = document.getElementById('mt-z-col'); if (s0) s0.value = c; const nm = document.getElementById('zd-nom'), v = nm ? nm.value : ''; const mn = document.getElementById('mt-z-nom'); if (mn) mn.value = v; V2.zdDraw(); V2.zdBar('nom'); };
+V2.zdAdd = pt => { if (!V2.zd.lg) return; if (V2.zd.pts.length >= 3) { const p0 = map.latLngToContainerPoint(V2.zd.pts[0]), p1 = map.latLngToContainerPoint(pt); if (p0.distanceTo(p1) < 22) { V2.zdBar('nom'); return; } } V2.zd.pts.push(pt); V2.zdDraw(); V2.zdBar(); };
+V2.zdUndo = () => { V2.zd.pts.pop(); V2.zdDraw(); V2.zdBar(); };
+V2.zdShape = () => { const col = V2.zdCol(), P = V2.zd.pts; if (V2.zd.poly) { V2.zd.lg.removeLayer(V2.zd.poly); V2.zd.poly = null; } if (P.length >= 3) V2.zd.poly = L.polygon(P, { color: col, weight: 3, fillColor: col, fillOpacity: .22, interactive: false }); else if (P.length === 2) V2.zd.poly = L.polyline(P, { color: col, weight: 3, dashArray: '6 5', interactive: false }); if (V2.zd.poly) V2.zd.poly.addTo(V2.zd.lg); };
+V2.zdDraw = () => { if (!V2.zd.lg) return; V2.zd.lg.clearLayers(); V2.zd.poly = null; V2.zdShape(); const col = V2.zdCol();
+  V2.zd.mk = V2.zd.pts.map((p, i) => { const m = L.marker(p, { draggable: true, icon: L.divIcon({ className: 'zd-pt' + (i === 0 && V2.zd.pts.length >= 3 ? ' zd-first' : ''), html: `<span style="background:${col}">${i === 0 && V2.zd.pts.length >= 3 ? '✓' : ''}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 2000 }).addTo(V2.zd.lg);
+    m.on('drag', e => { const ll = e.target.getLatLng(); V2.zd.pts[i] = [+ll.lat.toFixed(6), +ll.lng.toFixed(6)]; V2.zdShape(); });
+    m.on('dragend', () => { V2.zdDraw(); V2.zdBar(); });
+    m.on('click', ev => { L.DomEvent.stopPropagation(ev); if (i === 0 && V2.zd.pts.length >= 3) V2.zdBar('nom'); });
+    return m; }); };
+V2.zdSave = () => { const nm = document.getElementById('zd-nom'), mn = document.getElementById('mt-z-nom'); if (mn && nm) mn.value = nm.value; mapToolDraftPts = V2.zd.pts.slice(); const pts = mapToolDraftPts; V2.zdStop(); mapToolDraftPts = pts; finishMapZoneTool(); try { V2.toast('✓ Zone enregistrée'); } catch (e) {} };
