@@ -679,8 +679,10 @@ V2.paint = () => {
 };
 V2._hw = null; V2._hwAt = 0; V2._hwTry = 0;
 V2.heroW = () => V2._hw ? `<b>${Math.round(V2._hw.temperature_2m)} °C${V2.heroPill()}</b>${V2.esc(describeWeatherCode(V2._hw.weather_code).replace(/^\S+\s/, ''))} · ${Math.round(V2._hw.wind_speed_10m)} km/h ${V2.esc(windDegToDir(V2._hw.wind_direction_10m))}` : '<b>Météo' + V2.heroPill() + '</b>Voir les prévisions';
+// v383 : l'heure de fin de traque notée dans le carnet est passée → la chasse n'est plus « en cours »
+V2.traqueFinie = x => { try { const fin = parseTimeToMinutes(String(x && x.heureFinTraque || '').trim()); if (fin === null) return false; const deb = parseTimeToMinutes(String(x.heureDebutTraque || '').trim()), n = new Date(), now = n.getHours() * 60 + n.getMinutes(); if (deb !== null && fin < deb) return now > fin && now < deb; return now > fin; } catch (e) { return false; } };
 // v301 : une chasse est en cours aujourd'hui (carnet créé et pas encore clôturé)
-V2.chasseEnCours = () => { try { const d = V2.apToday(), b = s.battues && s.battues[d]; if (!b || (s.deletedBattues && s.deletedBattues[d])) return false; return Object.entries(b.sessions || {}).some(([sn, x]) => x && !x.heureCloture && !(s.deletedBattueSessions && s.deletedBattueSessions[d + '_' + sn]) && (x.zoneId || x.published || x.heureDebutTraque || Object.values(x.as || {}).some(Boolean) || (x.trackers || []).length)); } catch (e) { return false; } };
+V2.chasseEnCours = () => { try { const d = V2.apToday(), b = s.battues && s.battues[d]; if (!b || (s.deletedBattues && s.deletedBattues[d])) return false; return Object.entries(b.sessions || {}).some(([sn, x]) => x && !x.heureCloture && !V2.traqueFinie(x) && !(s.deletedBattueSessions && s.deletedBattueSessions[d + '_' + sn]) && (x.zoneId || x.published || x.heureDebutTraque || Object.values(x.as || {}).some(Boolean) || (x.trackers || []).length)); } catch (e) { return false; } };
 V2.liveTick = () => { const on = Boolean((loggedHunterId || (typeof V2 !== 'undefined' && V2.adminOn)) && !forceWelcomeGate && V2.chasseEnCours()), el = document.getElementById('hdr-live'); if (el) { el.classList.toggle('hidden', !on); el.classList.toggle('inline-flex', on); } };
 setTimeout(V2.liveTick, 1500); setInterval(V2.liveTick, 5000);
 V2.heroPill = () => { try { const t0 = V2.apToday(), n = getUpcomingHuntDays(t0, 1)[0]; if (!n) return ''; const d = new Date(n.iso + 'T12:00:00'), k = Math.round((d - new Date(t0 + 'T12:00:00')) / 864e5); const txt = V2.chasseEnCours() ? '● Chasse en cours' : k === 0 ? 'Chasse aujourd’hui' : k === 1 ? 'Chasse demain' : 'Chasse ' + d.toLocaleDateString('fr-FR', { weekday: 'long' }) + (k > 6 ? ' ' + d.getDate() : ''); return '<span class="hero-pill">' + V2.esc(txt) + '</span>'; } catch (e) { return ''; } };
@@ -1354,3 +1356,7 @@ V2.rev = 0;
   try { getSeasonHunterRanking = memo(getSeasonHunterRanking, l => Array.isArray(l) ? l.length + ':' + (l[0] && l[0].id) + ':' + (l[l.length - 1] && l[l.length - 1].id) : String(l)); } catch (e) {}
   try { getHunterSeasonKills = memo(getHunterSeasonKills, h => h ? String(h.id) + ':' + (h.prenom || '') + (h.nom || '') : ''); } catch (e) {}
 })();
+
+// v383 : à l'heure de début ou de fin de traque, les bandeaux « chasse en cours » apparaissent ou disparaissent tout seuls
+V2._encoursSig = '';
+setInterval(cdoBg(() => { try { const sd = typeof getSessionData === 'function' ? getSessionData(D, SESS) : null; const sig = String(V2.chasseEnCours()) + '|' + String(sd ? getTraqueLiveStatus(sd, D, new Date()).isLive : ''); if (V2._encoursSig && sig !== V2._encoursSig) { V2.liveTick(); renderAll(); if (tab === 'chef' && typeof ChiefConsole !== 'undefined' && ChiefConsole.render) ChiefConsole.render(); } V2._encoursSig = sig; } catch (e) {} }), 20000);
