@@ -850,3 +850,23 @@ V2.zdDraw = () => { if (!V2.zd.lg) return; V2.zd.lg.clearLayers(); V2.zd.poly = 
     m.on('click', ev => { L.DomEvent.stopPropagation(ev); if (i === 0 && V2.zd.pts.length >= 3) V2.zdBar('nom'); });
     return m; }); };
 V2.zdSave = () => { const nm = document.getElementById('zd-nom'), mn = document.getElementById('mt-z-nom'); if (mn && nm) mn.value = nm.value; mapToolDraftPts = V2.zd.pts.slice(); const pts = mapToolDraftPts; V2.zdStop(); mapToolDraftPts = pts; finishMapZoneTool(); try { V2.toast('✓ Zone enregistrée'); } catch (e) {} };
+
+// v368 : après « Enregistrer », on voit « ✓ Enregistré » et la fenêtre / la rubrique se referme (chef et chasseur)
+V2._svAlert = false;
+(function () { const a = window.alert; window.alert = function () { V2._svAlert = true; return a.apply(window, arguments); }; })();
+document.addEventListener('click', e => {
+  const b = e.target && e.target.closest && e.target.closest('button'); if (!b || b.disabled) return;
+  const t = (b.textContent || '').replace(/\s+/g, ' ').trim(); if (!/^[^A-Za-zÀ-ÿ]{0,4}Enregistrer\b/.test(t)) return;
+  if (/publier|modèle/i.test(t) || b.closest('#zd-bar')) return; // carnet de battue : déjà sa propre confirmation ; modèle : reste ouvert
+  const inModal = Boolean(b.closest('#modal')), sec = b.closest('[id^="compte-sec-"],[id^="regl-sec-"]'), secId = sec ? sec.id : '';
+  const fm = b.closest('form'); if (fm && b.type !== 'button' && typeof fm.checkValidity === 'function' && !fm.checkValidity()) return; // champ mal rempli : le téléphone le signale déjà
+  const box = fm || b.parentNode; V2._svAlert = false;
+  setTimeout(() => {
+    if (V2._svAlert) return; // le formulaire a refusé (message d'erreur)
+    const host = secId ? document.getElementById(secId) : (inModal ? document.getElementById('modal') : null);
+    if (/invalide|incorrect|obligatoire|impossible|déjà utilisée|déjà pris|saisissez|erreur/i.test((host || box && box.isConnected ? (host || box).innerText : '') || '')) return;
+    try { V2.toast('✓ Enregistré'); } catch (x) {}
+    if (secId) { const k = secId.replace(/^(compte|regl)-sec-/, ''); try { if (secId.startsWith('compte-') && hunterCompteOpen[k]) toggleHunterCompteSection(k); else if (secId.startsWith('regl-') && hunterRegOpen[k]) toggleHunterRegSection(k); } catch (x) {} }
+    else if (inModal) { const m = document.getElementById('modal'); if (m && !m.classList.contains('hidden') && typeof closeModal === 'function') closeModal(); }
+  }, 450);
+}, true);
