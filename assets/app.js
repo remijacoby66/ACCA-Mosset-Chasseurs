@@ -11906,6 +11906,12 @@ return {
                 }
             }
             container.style.pointerEvents = 'auto';
+            // v382 : rien n'a changé (même zone, mêmes postes, mêmes prélèvements) → on ne redessine pas la mini-carte
+            try {
+                const _k = s.kills || [], _sig = JSON.stringify([zObj && zObj.id, zObj && zObj.pts, sd && sd.secteur, sd && sd.as, myPost && myPost.id, _k.length, _k.length && _k[_k.length - 1].id, (s.postes || []).length, (s.zones || []).length, s.localChasse, hunterPrefs.mapPostFreeColor, hunterPrefs.mapPostBusyColor, hunterPrefs.mapPostMineColor, typeof V2 !== 'undefined' ? V2.rev : 0]);
+                if (hunterPreviewMap && hunterPreviewMap.getContainer() === container && window._hzpSig === _sig) return;
+                window._hzpSig = _sig;
+            } catch (e) {}
             if (!hunterPreviewMap) {
                 hunterPreviewMap = L.map(container, {
                     zoomControl: false,
@@ -12810,6 +12816,16 @@ return {
             `;
         }
 
+        // v382 : un écran caché n'est pas redessiné (il le sera quand on l'ouvre), et un écran identique n'est pas refait
+        function rPut(el, html) {
+            if (!el) return;
+            html = String(html == null ? '' : html);
+            if (el.__h === html) return;
+            if (el.__h !== undefined) {
+                for (let x = el; x && x !== document.body; x = x.parentElement) if (x.classList && x.classList.contains('hidden')) { el.__h = null; return; }
+            }
+            el.innerHTML = html; el.__h = html;
+        }
         function renderAll() {
             applyVisualPreferences();
             updateLoginVisibility();
@@ -13067,7 +13083,7 @@ return {
                     </div>` : ''}
                 </div>
             `;
-            $('v-accueil').innerHTML = ((typeof V2 !== 'undefined' && V2.hero) ? V2.hero(me) : '') + (isChefNow ? `
+            rPut($('v-accueil'), ((typeof V2 !== 'undefined' && V2.hero) ? V2.hero(me) : '') + (isChefNow ? `
                 ${fieldStatusBanner}
                 <div class="ac-wrap"><div class="ac-actions"><button type="button" onclick="openKillModal('', '', false, false)" class="ac-tir2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Déclarer un prélèvement</button></div></div>
                 ${(me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : ''}
@@ -13497,7 +13513,7 @@ return {
                     })()}
                     `}
                 </div>
-            `);
+            `));
 
 // 2. TERRITOIRE : SUB-TABS
             // v370 : chez le chef, la liste « Postes & Zones » est dans l'onglet Zones ; la Carte ne garde que la carte
@@ -13513,7 +13529,7 @@ return {
                     : (s.postes || []))
                 : [];
 
-            $('ter-panel-posts').innerHTML = `
+            rPut($('ter-panel-posts'), `
                 <div class="sheet space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <div>
@@ -13539,7 +13555,7 @@ return {
                     </div>`;
                 }).join('') : '<div class="sheet text-xs text-slate-500 text-center">Aucun poste affiché tant que la zone du jour n’est pas définie.</div>'}
                 </div>
-            `;
+            `);
 
             // 3. BATTUE & PRÉLÈVEMENTS : SUB-TABS
             $('sub-act-kill').classList.toggle('active', subTabs.action === 'kill');
@@ -13548,7 +13564,7 @@ return {
             $('act-panel-sec').classList.toggle('hidden', subTabs.action !== 'sec');
 
             const todayKills = (s.kills || []).filter(k => k && k.date === D).slice().reverse();
-            $('act-panel-kill').innerHTML = `
+            rPut($('act-panel-kill'), `
                 <div class="sheet space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <div class="font-display font-extrabold text-base text-[#13251e]">Déclarer un prélèvement</div>
@@ -13573,9 +13589,9 @@ return {
                         </div>` : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0">🔒</span>`}
                     </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement aujourd’hui.</div>'}
                 </div>
-            `;
+            `);
 
-            $('act-panel-sec').innerHTML = `
+            rPut($('act-panel-sec'), `
                 <div class="sheet !border-[#dc2626] !bg-[#fff8f8] space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-display font-extrabold text-base text-[#b91c1c]">⚠️ Consignes &amp; Émargement</span>
@@ -13632,7 +13648,7 @@ return {
                         </div>
                     </div>
                 </div>
-            `;
+            `);
 
             // 4. SAISON & ÉQUIPE : SUB-TABS
             $('sub-sai-bilan').classList.toggle('active', subTabs.saison === 'bilan');
@@ -13668,7 +13684,7 @@ return {
                 return hay.includes(bq);
             });
 
-            $('sai-panel-bilan').innerHTML = `
+            rPut($('sai-panel-bilan'), `
                 <div class="sheet space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <div>
@@ -13725,7 +13741,7 @@ return {
                         </div>
                     </div>`;
                 }).join('') : '<div class="sheet text-xs text-slate-400 text-center">Aucune battue trouvée pour cette saison.</div>'}
-            `;
+            `);
 
             const q = stripAccents(eqFilter.trim());
             const hunters = (s.hunters || [])
@@ -13739,7 +13755,7 @@ return {
                     return stripAccents(`${h.nom || ''} ${h.prenom || ''} ${h.role || ''} ${postObj ? postObj.numero + ' ' + (postObj.nom || '') : ''}`).includes(q);
                 });
 
-            $('sai-panel-equipe').innerHTML = `<div class="sheet space-y-2">
+            rPut($('sai-panel-equipe'), `<div class="sheet space-y-2">
                 <div class="flex items-center justify-between gap-2">
                     <b class="font-display text-base">Équipe de chasse (${hunters.length})</b>
                     <span class="text-xs text-slate-500">${fd(D)}</span>
@@ -13768,9 +13784,9 @@ return {
                         </div>
                     </div>
                 </div>`;
-            }).join('') : '<div class="sheet text-xs text-slate-400 text-center">Aucun chasseur.</div>');
+            }).join('') : '<div class="sheet text-xs text-slate-400 text-center">Aucun chasseur.</div>'));
 
-            $('sai-panel-bagues').innerHTML = `
+            rPut($('sai-panel-bagues'), `
                 <div class="sheet space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
                         <div>
@@ -13785,11 +13801,11 @@ return {
                     </div>
                     ${tagsSummary ? `<div class="space-y-1.5">${tagsSummary}</div>` : '<div class="text-xs text-slate-400">Aucune bague configurée.</div>'}
                 </div>
-            `;
+            `);
 
             // 5. MON COMPTE
             if (!me) {
-                $('v-compte').innerHTML = `<div class="sheet text-xs text-slate-500">Connectez-vous pour accéder à votre compte chasseur.</div>`;
+                rPut($('v-compte'), `<div class="sheet text-xs text-slate-500">Connectez-vous pour accéder à votre compte chasseur.</div>`);
             } else {
                 const permit = getPermitInfo(me);
                 const locked = isPermitLocked(me);
@@ -13799,7 +13815,7 @@ return {
                 const myLogin = getHunterLoginId(me);
                 const bioEnabled = hasBiometricForHunter(me.id);
 
-                $('v-compte').innerHTML = `
+                rPut($('v-compte'), `
                     <div class="sheet space-y-2" style="border-top:4px solid #153b2e">
                         <div class="flex items-start justify-between gap-2">
                             <div>
@@ -13975,12 +13991,12 @@ return {
                         ` : ''}
                     </div>
 
-                `;
+                `);
             }
 
 
             // 6. RÉGLAGES (écran commun, voir buildReglShared)
-            $('v-reglages').innerHTML = isChiefAuthenticated() ? '' : buildReglShared();
+            rPut($('v-reglages'), isChiefAuthenticated() ? '' : buildReglShared());
 
             if (tab === 'accueil') {
                 if (!isChefNow && typeof renderHunterZonePreview === 'function') {
@@ -17634,7 +17650,7 @@ V2.a11y = root => {
       if (nom) b.setAttribute('aria-label', nom);
     });
     (root || document).querySelectorAll('input:not([type=hidden]):not([aria-label]),select:not([aria-label]),textarea:not([aria-label])').forEach(i => {
-      if ((i.id && document.querySelector('label[for="' + i.id + '"]')) || i.closest('label')) return;
+      if (i.closest('label') || (i.id && document.querySelector('label[for="' + CSS.escape(i.id) + '"]'))) return;
       const prev = i.previousElementSibling, lab = prev && prev.tagName === 'LABEL' ? prev.textContent.trim() : '';
       const n = lab || i.getAttribute('placeholder') || i.getAttribute('title') || i.name || ''; if (n) i.setAttribute('aria-label', n.slice(0, 80));
     });
@@ -17642,7 +17658,8 @@ V2.a11y = root => {
   } catch (e) {}
 };
 V2._a11yT = 0;
-new MutationObserver(() => { if (V2._a11yT) return; V2._a11yT = setTimeout(() => { V2._a11yT = 0; V2.a11y(); }, 150); }).observe(document.documentElement, { childList: true, subtree: true });
+V2._a11yQ = new Set();
+new MutationObserver(ms => { ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) V2._a11yQ.add(n); else if (n.parentElement) V2._a11yQ.add(n.parentElement); })); if (V2._a11yT || !V2._a11yQ.size) return; V2._a11yT = setTimeout(() => { V2._a11yT = 0; const q = [...V2._a11yQ]; V2._a11yQ.clear(); if (q.length > 40) return V2.a11y(); q.forEach(n => { if (n.isConnected) { V2.a11y(n); if (n.matches && n.matches('button,a,input,select,textarea,img,[role="button"]') && n.parentElement) V2.a11y(n.parentElement); } }); }, 200); }).observe(document.body, { childList: true, subtree: true });
 setTimeout(() => V2.a11y(), 1500);
 (() => { const m = document.getElementById('modal'); if (m) { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); } })();
 // photos de documents des autres déjà enregistrées sur ce téléphone (anciennes versions) : on les oublie ; les miennes sont gardées
@@ -17667,3 +17684,17 @@ V2.docsMenage = () => {
   } catch (e) {}
 };
 setTimeout(V2.docsMenage, 3000); setInterval(V2.docsMenage, 10000);
+// v382 : mode fluide automatique sur les Android moyens (moins de 8 Go ou moins de 8 cœurs) et les vieux téléphones
+V2.lite = () => { try { const n = navigator, u = n.userAgent || ''; const pref = localStorage.getItem('acca_fluide'); if (pref === '1') return true; if (pref === '0') return false; if (V2.weak && V2.weak()) return true; if (!/Android/i.test(u)) return false; const mem = Number(n.deviceMemory) || 4, cpu = Number(n.hardwareConcurrency) || 4; return mem < 8 || cpu < 8; } catch (e) { return false; } };
+V2.liteApply = () => { try { document.body.classList.toggle('perf-lite', V2.lite()); } catch (e) {} };
+V2.liteApply();
+// v382 : les calculs de saison (classement, prélèvements par chasseur, liste des battues) ne sont refaits que si les données ont changé
+V2.rev = 0;
+(() => {
+  try { const a = syApply; syApply = function () { V2.rev++; return a.apply(this, arguments); }; } catch (e) {}
+  try { const b = saveState; saveState = function () { V2.rev++; return b.apply(this, arguments); }; } catch (e) {}
+  const memo = (fn, kf) => { const c = new Map(); return function () { let k; try { k = V2.rev + '|' + D + '|' + SESS + '|' + ((V2.moi() || {}).id || '') + '|' + kf.apply(null, arguments); } catch (e) { return fn.apply(this, arguments); } if (c.has(k)) return c.get(k); if (c.size > 60) c.clear(); const r = fn.apply(this, arguments); c.set(k, r); return r; }; };
+  try { getSeasonBattuesList = memo(getSeasonBattuesList, () => ''); } catch (e) {}
+  try { getSeasonHunterRanking = memo(getSeasonHunterRanking, l => Array.isArray(l) ? l.length + ':' + (l[0] && l[0].id) + ':' + (l[l.length - 1] && l[l.length - 1].id) : String(l)); } catch (e) {}
+  try { getHunterSeasonKills = memo(getHunterSeasonKills, h => h ? String(h.id) + ':' + (h.prenom || '') + (h.nom || '') : ''); } catch (e) {}
+})();

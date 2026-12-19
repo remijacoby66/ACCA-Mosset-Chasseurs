@@ -97,6 +97,12 @@
                 }
             }
             container.style.pointerEvents = 'auto';
+            // v382 : rien n'a changé (même zone, mêmes postes, mêmes prélèvements) → on ne redessine pas la mini-carte
+            try {
+                const _k = s.kills || [], _sig = JSON.stringify([zObj && zObj.id, zObj && zObj.pts, sd && sd.secteur, sd && sd.as, myPost && myPost.id, _k.length, _k.length && _k[_k.length - 1].id, (s.postes || []).length, (s.zones || []).length, s.localChasse, hunterPrefs.mapPostFreeColor, hunterPrefs.mapPostBusyColor, hunterPrefs.mapPostMineColor, typeof V2 !== 'undefined' ? V2.rev : 0]);
+                if (hunterPreviewMap && hunterPreviewMap.getContainer() === container && window._hzpSig === _sig) return;
+                window._hzpSig = _sig;
+            } catch (e) {}
             if (!hunterPreviewMap) {
                 hunterPreviewMap = L.map(container, {
                     zoomControl: false,
@@ -1001,6 +1007,16 @@
             `;
         }
 
+        // v382 : un écran caché n'est pas redessiné (il le sera quand on l'ouvre), et un écran identique n'est pas refait
+        function rPut(el, html) {
+            if (!el) return;
+            html = String(html == null ? '' : html);
+            if (el.__h === html) return;
+            if (el.__h !== undefined) {
+                for (let x = el; x && x !== document.body; x = x.parentElement) if (x.classList && x.classList.contains('hidden')) { el.__h = null; return; }
+            }
+            el.innerHTML = html; el.__h = html;
+        }
         function renderAll() {
             applyVisualPreferences();
             updateLoginVisibility();
@@ -1258,7 +1274,7 @@
                     </div>` : ''}
                 </div>
             `;
-            $('v-accueil').innerHTML = ((typeof V2 !== 'undefined' && V2.hero) ? V2.hero(me) : '') + (isChefNow ? `
+            rPut($('v-accueil'), ((typeof V2 !== 'undefined' && V2.hero) ? V2.hero(me) : '') + (isChefNow ? `
                 ${fieldStatusBanner}
                 <div class="ac-wrap"><div class="ac-actions"><button type="button" onclick="openKillModal('', '', false, false)" class="ac-tir2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Déclarer un prélèvement</button></div></div>
                 ${(me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : ''}
@@ -1688,7 +1704,7 @@
                     })()}
                     `}
                 </div>
-            `);
+            `));
 
 // 2. TERRITOIRE : SUB-TABS
             // v370 : chez le chef, la liste « Postes & Zones » est dans l'onglet Zones ; la Carte ne garde que la carte
@@ -1704,7 +1720,7 @@
                     : (s.postes || []))
                 : [];
 
-            $('ter-panel-posts').innerHTML = `
+            rPut($('ter-panel-posts'), `
                 <div class="sheet space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <div>
@@ -1730,7 +1746,7 @@
                     </div>`;
                 }).join('') : '<div class="sheet text-xs text-slate-500 text-center">Aucun poste affiché tant que la zone du jour n’est pas définie.</div>'}
                 </div>
-            `;
+            `);
 
             // 3. BATTUE & PRÉLÈVEMENTS : SUB-TABS
             $('sub-act-kill').classList.toggle('active', subTabs.action === 'kill');
@@ -1739,7 +1755,7 @@
             $('act-panel-sec').classList.toggle('hidden', subTabs.action !== 'sec');
 
             const todayKills = (s.kills || []).filter(k => k && k.date === D).slice().reverse();
-            $('act-panel-kill').innerHTML = `
+            rPut($('act-panel-kill'), `
                 <div class="sheet space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <div class="font-display font-extrabold text-base text-[#13251e]">Déclarer un prélèvement</div>
@@ -1764,9 +1780,9 @@
                         </div>` : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0">🔒</span>`}
                     </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement aujourd’hui.</div>'}
                 </div>
-            `;
+            `);
 
-            $('act-panel-sec').innerHTML = `
+            rPut($('act-panel-sec'), `
                 <div class="sheet !border-[#dc2626] !bg-[#fff8f8] space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-display font-extrabold text-base text-[#b91c1c]">⚠️ Consignes &amp; Émargement</span>
@@ -1823,7 +1839,7 @@
                         </div>
                     </div>
                 </div>
-            `;
+            `);
 
             // 4. SAISON & ÉQUIPE : SUB-TABS
             $('sub-sai-bilan').classList.toggle('active', subTabs.saison === 'bilan');
@@ -1859,7 +1875,7 @@
                 return hay.includes(bq);
             });
 
-            $('sai-panel-bilan').innerHTML = `
+            rPut($('sai-panel-bilan'), `
                 <div class="sheet space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <div>
@@ -1916,7 +1932,7 @@
                         </div>
                     </div>`;
                 }).join('') : '<div class="sheet text-xs text-slate-400 text-center">Aucune battue trouvée pour cette saison.</div>'}
-            `;
+            `);
 
             const q = stripAccents(eqFilter.trim());
             const hunters = (s.hunters || [])
@@ -1930,7 +1946,7 @@
                     return stripAccents(`${h.nom || ''} ${h.prenom || ''} ${h.role || ''} ${postObj ? postObj.numero + ' ' + (postObj.nom || '') : ''}`).includes(q);
                 });
 
-            $('sai-panel-equipe').innerHTML = `<div class="sheet space-y-2">
+            rPut($('sai-panel-equipe'), `<div class="sheet space-y-2">
                 <div class="flex items-center justify-between gap-2">
                     <b class="font-display text-base">Équipe de chasse (${hunters.length})</b>
                     <span class="text-xs text-slate-500">${fd(D)}</span>
@@ -1959,9 +1975,9 @@
                         </div>
                     </div>
                 </div>`;
-            }).join('') : '<div class="sheet text-xs text-slate-400 text-center">Aucun chasseur.</div>');
+            }).join('') : '<div class="sheet text-xs text-slate-400 text-center">Aucun chasseur.</div>'));
 
-            $('sai-panel-bagues').innerHTML = `
+            rPut($('sai-panel-bagues'), `
                 <div class="sheet space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
                         <div>
@@ -1976,11 +1992,11 @@
                     </div>
                     ${tagsSummary ? `<div class="space-y-1.5">${tagsSummary}</div>` : '<div class="text-xs text-slate-400">Aucune bague configurée.</div>'}
                 </div>
-            `;
+            `);
 
             // 5. MON COMPTE
             if (!me) {
-                $('v-compte').innerHTML = `<div class="sheet text-xs text-slate-500">Connectez-vous pour accéder à votre compte chasseur.</div>`;
+                rPut($('v-compte'), `<div class="sheet text-xs text-slate-500">Connectez-vous pour accéder à votre compte chasseur.</div>`);
             } else {
                 const permit = getPermitInfo(me);
                 const locked = isPermitLocked(me);
@@ -1990,7 +2006,7 @@
                 const myLogin = getHunterLoginId(me);
                 const bioEnabled = hasBiometricForHunter(me.id);
 
-                $('v-compte').innerHTML = `
+                rPut($('v-compte'), `
                     <div class="sheet space-y-2" style="border-top:4px solid #153b2e">
                         <div class="flex items-start justify-between gap-2">
                             <div>
@@ -2166,12 +2182,12 @@
                         ` : ''}
                     </div>
 
-                `;
+                `);
             }
 
 
             // 6. RÉGLAGES (écran commun, voir buildReglShared)
-            $('v-reglages').innerHTML = isChiefAuthenticated() ? '' : buildReglShared();
+            rPut($('v-reglages'), isChiefAuthenticated() ? '' : buildReglShared());
 
             if (tab === 'accueil') {
                 if (!isChefNow && typeof renderHunterZonePreview === 'function') {

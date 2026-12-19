@@ -1306,7 +1306,7 @@ V2.a11y = root => {
       if (nom) b.setAttribute('aria-label', nom);
     });
     (root || document).querySelectorAll('input:not([type=hidden]):not([aria-label]),select:not([aria-label]),textarea:not([aria-label])').forEach(i => {
-      if ((i.id && document.querySelector('label[for="' + i.id + '"]')) || i.closest('label')) return;
+      if (i.closest('label') || (i.id && document.querySelector('label[for="' + CSS.escape(i.id) + '"]'))) return;
       const prev = i.previousElementSibling, lab = prev && prev.tagName === 'LABEL' ? prev.textContent.trim() : '';
       const n = lab || i.getAttribute('placeholder') || i.getAttribute('title') || i.name || ''; if (n) i.setAttribute('aria-label', n.slice(0, 80));
     });
@@ -1314,7 +1314,8 @@ V2.a11y = root => {
   } catch (e) {}
 };
 V2._a11yT = 0;
-new MutationObserver(() => { if (V2._a11yT) return; V2._a11yT = setTimeout(() => { V2._a11yT = 0; V2.a11y(); }, 150); }).observe(document.documentElement, { childList: true, subtree: true });
+V2._a11yQ = new Set();
+new MutationObserver(ms => { ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) V2._a11yQ.add(n); else if (n.parentElement) V2._a11yQ.add(n.parentElement); })); if (V2._a11yT || !V2._a11yQ.size) return; V2._a11yT = setTimeout(() => { V2._a11yT = 0; const q = [...V2._a11yQ]; V2._a11yQ.clear(); if (q.length > 40) return V2.a11y(); q.forEach(n => { if (n.isConnected) { V2.a11y(n); if (n.matches && n.matches('button,a,input,select,textarea,img,[role="button"]') && n.parentElement) V2.a11y(n.parentElement); } }); }, 200); }).observe(document.body, { childList: true, subtree: true });
 setTimeout(() => V2.a11y(), 1500);
 (() => { const m = document.getElementById('modal'); if (m) { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); } })();
 // photos de documents des autres déjà enregistrées sur ce téléphone (anciennes versions) : on les oublie ; les miennes sont gardées
@@ -1339,3 +1340,17 @@ V2.docsMenage = () => {
   } catch (e) {}
 };
 setTimeout(V2.docsMenage, 3000); setInterval(V2.docsMenage, 10000);
+// v382 : mode fluide automatique sur les Android moyens (moins de 8 Go ou moins de 8 cœurs) et les vieux téléphones
+V2.lite = () => { try { const n = navigator, u = n.userAgent || ''; const pref = localStorage.getItem('acca_fluide'); if (pref === '1') return true; if (pref === '0') return false; if (V2.weak && V2.weak()) return true; if (!/Android/i.test(u)) return false; const mem = Number(n.deviceMemory) || 4, cpu = Number(n.hardwareConcurrency) || 4; return mem < 8 || cpu < 8; } catch (e) { return false; } };
+V2.liteApply = () => { try { document.body.classList.toggle('perf-lite', V2.lite()); } catch (e) {} };
+V2.liteApply();
+// v382 : les calculs de saison (classement, prélèvements par chasseur, liste des battues) ne sont refaits que si les données ont changé
+V2.rev = 0;
+(() => {
+  try { const a = syApply; syApply = function () { V2.rev++; return a.apply(this, arguments); }; } catch (e) {}
+  try { const b = saveState; saveState = function () { V2.rev++; return b.apply(this, arguments); }; } catch (e) {}
+  const memo = (fn, kf) => { const c = new Map(); return function () { let k; try { k = V2.rev + '|' + D + '|' + SESS + '|' + ((V2.moi() || {}).id || '') + '|' + kf.apply(null, arguments); } catch (e) { return fn.apply(this, arguments); } if (c.has(k)) return c.get(k); if (c.size > 60) c.clear(); const r = fn.apply(this, arguments); c.set(k, r); return r; }; };
+  try { getSeasonBattuesList = memo(getSeasonBattuesList, () => ''); } catch (e) {}
+  try { getSeasonHunterRanking = memo(getSeasonHunterRanking, l => Array.isArray(l) ? l.length + ':' + (l[0] && l[0].id) + ':' + (l[l.length - 1] && l[l.length - 1].id) : String(l)); } catch (e) {}
+  try { getHunterSeasonKills = memo(getHunterSeasonKills, h => h ? String(h.id) + ':' + (h.prenom || '') + (h.nom || '') : ''); } catch (e) {}
+})();

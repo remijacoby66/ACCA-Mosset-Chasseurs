@@ -964,3 +964,14 @@ main>section:not(#v-territoire) .text-slate-600,#modal .text-slate-600{color:#33
 #live-pill .lp-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 0 rgba(74,222,128,.7);animation:lp 1.6s infinite}
 @keyframes lp{70%{box-shadow:0 0 0 7px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
 @media (prefers-reduced-motion:reduce){#live-pill .lp-dot{animation:none}}
+/* v382 : fluidité — un flou dans un flou ne se voit pas mais coûte cher : seules les cartes du premier niveau floutent le paysage */
+.sheet .sheet,.sheet .sheet-alt,.sheet .rubrique-card,.sheet .td-card,.sheet-alt .sheet-alt,#modal .sheet-alt,#modal .sheet{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* téléphones moyens (Android) : plus aucun flou en direct, fonds un peu plus opaques à la place (même rendu à l'œil) */
+body.perf-lite #main-hdr .top-ctrl,body.perf-lite #nav,body.perf-lite .sheet,body.perf-lite .sheet-alt,body.perf-lite .cdo-hero .ch>*,body.perf-lite .cdo-titre,body.perf-lite .home-mega-tab,body.perf-lite .rubrique-card,body.perf-lite .td-card,body.perf-lite #modal,body.perf-lite .backdrop-blur,body.perf-lite .backdrop-blur-sm,body.perf-lite .backdrop-blur-md{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.perf-lite.cdo-vallee .sheet,body.perf-lite.cdo-vallee .rubrique-card,body.perf-lite.cdo-vallee #v-chef .sheet,body.perf-lite.cdo-vallee .td-card,body.perf-lite.cdo-vallee .home-mega-tab:not(.is-active){background:rgba(250,246,236,.93)!important}
+body.perf-lite.cdo-vallee .sheet-alt{background:rgba(251,248,241,.96)!important}
+body.perf-lite.cdo-vallee .cdo-titre{background:rgba(250,246,236,.93)}
+body.perf-lite.cdo-vallee #nav{background:rgba(250,246,236,.96)!important}
+body.perf-lite.cdo-vallee #main-hdr .top-ctrl{background:rgba(12,32,24,.55)!important}
+body.perf-lite.cdo-vallee .cdo-hero .ch>*{background:rgba(8,24,18,.66)}
+body.perf-lite .tab-in{animation-duration:.12s!important}
