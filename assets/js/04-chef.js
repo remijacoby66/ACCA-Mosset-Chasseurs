@@ -683,6 +683,8 @@
             const chiefNow = isChiefAuthenticated();
             const allowed = canShowPostsOnMap(sd);
 
+            try { if (typeof V2 !== 'undefined' && V2.poiDraw) V2.poiDraw(ZL); } catch (e) {} // v372 : points d'intérêt, visibles par tous
+            try { if (typeof V2 !== 'undefined' && V2.zoneSpecDraw) V2.zoneSpecDraw(ZL); } catch (e) {} // v372 : réserves et zones de non-tir, toujours affichées
             if (!allowed) return;
 
             const activeZ = chiefNow ? (selectedZoneFilter || sd.zoneId || '') : (sd.zoneId || '');
@@ -691,6 +693,7 @@
 
             zonesToShow.forEach(z => {
                 if (!Array.isArray(z.pts) || z.pts.length < 3) return;
+                if (z.type === 'reserve' || z.type === 'nontir') return; // dessinées à part (V2.zoneSpecDraw)
                 if (window._editingZoneContourId && String(z.id) === String(window._editingZoneContourId)) return;
                 L.polygon(z.pts, { color: z.col || '#16a34a', weight: 3, fillOpacity: 0.18, interactive: false }).addTo(ZL);
                 const ctr = getPolygonCenter(z.pts);
@@ -1574,6 +1577,12 @@
                     activateMapTool('post'); // v367 : l'outil reste prêt, numéro suivant déjà proposé
                     try { V2.toast('✓ ' + numero + ' posé sur la carte'); } catch (e) {}
                 };
+                map.on('click', mapToolListener);
+            } else if (kind === 'poi') { // v372 : point d'intérêt (agrainage, caméra, pierre à sel…)
+                window._poiType = window._poiType || 'agrainage';
+                const drawP = () => { if (panel) panel.innerHTML = `<div class="space-y-1.5"><div class="font-bold text-white">Choisis le type, puis touche la carte :</div><div class="grid grid-cols-3 gap-1.5">${V2.POI.map(([k, ic, l]) => `<button type="button" onclick="window._poiType='${k}';activateMapTool('poi')" class="px-1.5 py-2 rounded-xl text-xs font-extrabold ${window._poiType === k ? 'bg-white text-[#13251e]' : 'bg-white/15 text-white'}">${ic} ${l}</button>`).join('')}</div><input id="mt-poi-nom" class="in !py-1.5 !px-2 !text-xs text-slate-900" placeholder="Nom ou note (facultatif)"></div>`; };
+                drawP();
+                mapToolListener = ev => { V2.poiAdd(window._poiType, +ev.latlng.lat.toFixed(6), +ev.latlng.lng.toFixed(6), ($('mt-poi-nom')?.value || '').trim()); };
                 map.on('click', mapToolListener);
             } else if (kind === 'local') { // v303 : le chef place le local de chasse (adresse ou point sur la carte)
                 const setLocal = (lat, lng, adresse) => {
@@ -4094,7 +4103,7 @@
                                 <div id="c-zone-list" class="space-y-1.5">
                                     ${(s.zones || []).map(z => `<div class="sheet-alt space-y-1.5 text-xs">
                                         <div class="flex items-center justify-between gap-2">
-                                            <input type="color" value="${E(z.col || '#16a34a')}" onchange="ChiefConsole.editZoneColor('${E(z.id)}',this.value)" class="w-7 h-7 rounded cursor-pointer border border-[#d9d1c1] bg-transparent shrink-0" title="Couleur de la zone">
+                                            <input type="color" value="${E(z.col || '#16a34a')}" onchange="ChiefConsole.editZoneColor('${E(z.id)}',this.value)" class="w-7 h-7 rounded cursor-pointer border border-[#d9d1c1] bg-transparent shrink-0" title="Couleur de la zone"><select onchange="V2.zoneSetType('${E(z.id)}',this.value)" class="in !w-auto !py-1 !px-1.5 text-[11px] font-bold" title="Type de zone">${Object.entries(V2.ZTYPE).map(([k, l]) => `<option value="${k}" ${(z.type || 'battue') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
                                             <input class="in !py-1 !px-2 text-xs font-bold flex-1" value="${E(z.nom)}" onchange="ChiefConsole.renameZone('${E(z.id)}',this.value)">
                                             <button type="button" onclick="ChiefConsole.setZone('${E(z.id)}')" class="btn ${String(obj.zoneId) === String(z.id) ? 'btn-accent' : 'btn-soft'} text-[11px] py-1 px-2 shrink-0">${String(obj.zoneId) === String(z.id) ? 'Active' : 'Activer'}</button>
                                             <button type="button" onclick="ChiefConsole.delZone('${E(z.id)}')" class="btn btn-danger text-[11px] py-1 px-2 shrink-0">✕</button>

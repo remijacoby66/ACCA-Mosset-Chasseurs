@@ -762,7 +762,7 @@ V2.e3dom = () => {
 };
 // v312 : carte lisible — quand des repères se chevauchent, les moins importants perdent d'abord leurs noms (icône seule), puis sont masqués ; on les retrouve en zoomant
 V2.declut = (all, setZ) => {
-  const rank = h => /gps-moi/.test(h) ? 0 : /mirador-occupe|chasseur-poste/.test(h) ? 1 : /traqueur/.test(h) ? 2 : /pkx/.test(h) ? 3 : /local/.test(h) ? 4 : /pmx/.test(h) ? 5 : 6;
+  const rank = h => /gps-moi|zsp-lbl/.test(h) ? 0 : /mirador-occupe|chasseur-poste/.test(h) ? 1 : /traqueur/.test(h) ? 2 : /pkx/.test(h) ? 3 : /local/.test(h) ? 4 : /pmx/.test(h) ? 5 : 6;
   const box = (el, sel) => { let r = null; el.querySelectorAll(sel).forEach(n => { if (getComputedStyle(n).display === 'none') return; const b = n.getBoundingClientRect(); if (b.width < 2 || b.height < 2) return; r = r ? { l: Math.min(r.l, b.left), t: Math.min(r.t, b.top), r: Math.max(r.r, b.right), b: Math.max(r.b, b.bottom) } : { l: b.left, t: b.top, r: b.right, b: b.bottom }; }); return r; };
   const hit = (a, L) => L.some(b => a.l + 3 < b.r && a.r - 3 > b.l && a.t + 3 < b.b && a.b - 3 > b.t);
   all.forEach(o => { o.el.classList.remove('e3min', 'e3off'); o.rk = o.drag ? 0 : rank(o.html || ''); if (o.rk === 0) o.drag = true; }); // v329 : mon point GPS n'est jamais masqué
