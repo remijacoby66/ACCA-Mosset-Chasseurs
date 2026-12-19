@@ -1481,7 +1481,7 @@
                             ${nextRow}
                             <div class="ac-actions">
                                 <button type="button" onclick="openHunterKillDeclaration()" class="ac-tir2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Déclarer un tir</button>
-                                ${me ? `<button type="button" onclick="V2.monBilan('${E(String(me.id))}')" class="ac-bil">📊 Bilan</button>` : ''}
+                                ${me ? `<button type="button" onclick="V2.monBilan('${E(String(me.id))}')" class="ac-bil">📊 Mon bilan</button>` : ''}
                             </div>
                         </div>`;
                     })()}
@@ -1512,18 +1512,13 @@
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                             <button type="button" onclick="selectHomeRubrique('overview')" class="home-mega-tab hmt-emerald !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span>
-                                <span class="text-sm font-extrabold">Battues</span>
-                                <span class="mega-sub">Infos du jour</span>
+                                <span class="text-sm font-extrabold">Essentiel</span>
+                                <span class="mega-sub">Jour &amp; postes</span>
                             </button>
                             <button type="button" onclick="selectHomeRubrique('meteo')" class="home-mega-tab hmt-sky !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M9 2.5v1.5M2.5 9H4M4.4 4.4l1 1M13.6 4.4l-1 1"/><path d="M8 20h9a4 4 0 0 0 .4-8 5 5 0 0 0-9.6 1.6A3.3 3.3 0 0 0 8 20z"/></svg></span>
                                 <span class="text-sm font-extrabold">Météo</span>
-                                <span class="mega-sub">Prévisions terrain</span>
-                            </button>
-                            <button type="button" onclick="selectHomeRubrique('securite')" class="home-mega-tab hmt-rose !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='securite' ? 'is-active' : ''}">
-                                <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.4 3.2 7.6 8 9 4.8-1.4 8-4.6 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
-                                <span class="text-sm font-extrabold">Consignes</span>
-                                <span class="mega-sub">Sécurité &amp; ACCA</span>
+                                <span class="mega-sub">Vent &amp; prévisions</span>
                             </button>
                             <button type="button" onclick="window._hunterBaguesTab=window._hunterBaguesTab||'ACCA';selectHomeRubrique('bagues')" class="home-mega-tab hmt-indigo !min-h-[82px] !py-2.5 !px-2 ${(homeInteractiveMode==='bagues' || homeInteractiveMode==='bagues_acca' || homeInteractiveMode==='bagues_onf') ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg></span>
@@ -1533,12 +1528,17 @@
                             <button type="button" onclick="selectHomeRubrique('historique')" class="home-mega-tab hmt-violet !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h6"/></svg></span>
                                 <span class="text-sm font-extrabold">Historique</span>
-                                <span class="mega-sub">Battues passées</span>
+                                <span class="mega-sub">Toutes les battues</span>
                             </button>
                             <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab hmt-amber !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 21h8M10 17h4"/></svg></span>
                                 <span class="text-sm font-extrabold">Tableau de chasse</span>
                                 <span class="mega-sub">Sangliers &amp; classement</span>
+                            </button>
+                            <button type="button" onclick="selectHomeRubrique('securite')" class="home-mega-tab hmt-rose !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='securite' ? 'is-active' : ''}">
+                                <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.4 3.2 7.6 8 9 4.8-1.4 8-4.6 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+                                <span class="text-sm font-extrabold">Consignes</span>
+                                <span class="mega-sub">Sécurité &amp; ACCA</span>
                             </button>
                             <button type="button" onclick="selectHomeRubrique('equipe')" class="home-mega-tab hmt-teal col-span-2 sm:col-span-3 !min-h-[66px] !py-2 !px-3 ${homeInteractiveMode==='equipe' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.4 0 4 1.8 4 4.5"/></svg></span>
@@ -1714,6 +1714,8 @@
             `);
 
 // 2. TERRITOIRE : SUB-TABS
+            // v370 : chez le chef, la liste « Postes & Zones » est dans l'onglet Zones ; la Carte ne garde que la carte
+            { const _ch = isChiefAuthenticated(); if (_ch && subTabs.territoire !== 'map') subTabs.territoire = 'map'; const _sb = $('sub-ter-posts') && $('sub-ter-posts').closest('.seg-bar'); if (_sb && _sb.parentNode) { const _d = _ch ? 'none' : ''; if (_sb.parentNode.style.display !== _d) { _sb.parentNode.style.display = _d; setTimeout(() => { try { map && map.invalidateSize(); } catch (e) {} }, 60); } } }
             $('sub-ter-map').classList.toggle('active', subTabs.territoire === 'map');
             $('sub-ter-posts').classList.toggle('active', subTabs.territoire === 'posts');
             $('ter-panel-map').classList.toggle('hidden', subTabs.territoire !== 'map');

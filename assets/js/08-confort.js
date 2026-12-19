@@ -415,7 +415,7 @@ V2.cdoPts = () => { const pts = []; V2.apCur().forEach(x => { const p = x.pos ||
   V2.cdoBt().filter(k => !k._root || k._root === ROOT_NAME).forEach(k => { try { const sd = getSessionData(k.date, String(k.session || '1')), as = (sd && sd.as) || {}, pid = Object.keys(as).find(q => String(as[q]) === String(k.hunterId)), p = pid && (s.postes || []).find(x => String(x.id) === String(pid)); if (p && isFinite(p.lat)) pts.push({ lat: +p.lat, lng: +p.lng, sp: k.sp, k, d: k.date }); } catch (e) {} });
   return pts; };
 V2.cdoChip = (t, on, attr) => `<button type="button" ${attr} class="cdo-chip${on ? ' on' : ''}">${t}</button>`;
-V2.cdoTabs = v => `<div class="cdo-tabs">${[['accueil', 'Accueil'], ['journal', 'Journal'], ['carte', 'Carte'], ['bilan', 'Bilan']].map(([k, n]) => `<button type="button" data-cdo="v" data-v="${k}" class="${v === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+V2.cdoTabs = v => `<div class="cdo-tabs">${[['accueil', 'Accueil'], ['journal', 'Journal'], ['carte', 'Carte'], ['bilan', 'Bilan perso']].map(([k, n]) => `<button type="button" data-cdo="v" data-v="${k}" class="${v === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
 V2.cdoAccueil = () => {
   const e = V2.esc, cur = V2.apCur(), pr = V2.apPrises(), bt = V2.cdoBt(), tot = pr.length + bt.length, eq = V2.cdoEquipe(), y = V2.apSeason(V2.apToday());
   const fams = {}; pr.forEach(a => { const f = V2.apFam(a.sp); fams[f] = (fams[f] || 0) + 1; }); bt.forEach(k => { const f = V2.apFam(k.sp); fams[f] = (fams[f] || 0) + 1; });
@@ -534,7 +534,7 @@ V2.fondVideo = () => {
 // ===== v333 : icônes illustrées (accueil, barre du bas, Carnet d'Or) =====
 V2.icoSrc = n => 'images/icones/' + n + '.webp' + (typeof IMG_V !== 'undefined' ? IMG_V : '');
 V2.icoTile = t => { t = stripAccents(String(t || '')).toLowerCase(); return /essentiel/.test(t) ? 'essentiel' : /meteo/.test(t) ? 'meteo' : /plan de chasse/.test(t) ? 'plan' : /bague/.test(t) ? 'bagues' : /consigne/.test(t) ? 'consignes' : /historique/.test(t) ? 'historique' : /tableau/.test(t) ? 'tableau' : /equipe/.test(t) ? 'equipe' : /battue/.test(t) ? 'battue' : ''; };
-V2.icoNav = { zones: 'jumelles', carnet: 'historique', carte: 'zones', gibier: 'sanglier', equipe: 'equipe', reglages: 'reglages', bilan: 'tableau' };
+V2.icoNav = { zones: 'jumelles', carnet: 'historique', carte: 'zones', gibier: 'sanglier', equipe: 'equipe', reglages: 'reglages', bilan: 'tableau', saison: 'tableau' };
 V2.icoDecor = () => { try {
   document.querySelectorAll('.home-mega-tab').forEach(tb => { const ico = tb.querySelector('.mega-ico'); if (!ico) return; const tt = [...tb.children].find(x => x !== ico && !x.classList.contains('mega-sub')); const n = V2.icoTile(tt ? tt.textContent : tb.textContent); if (!n) { ico.dataset.ic = 'none'; return; } if (ico.dataset.ic === n) return; ico.dataset.ic = n; ico.classList.add('ico-img'); ico.innerHTML = `<img src="${V2.icoSrc(n)}" alt="" draggable="false">`; });
   document.querySelectorAll('#nav .nvb:not(.home)').forEach(b => { const l = b.querySelector('.nav-lbl'), k = l ? stripAccents(l.textContent).toLowerCase().trim() : '', n = V2.icoNav[k], sv = b.querySelector('svg'); if (!n) { b.dataset.ic = 'none'; return; } if (!sv || b.dataset.ic === n) return; b.dataset.ic = n; const im = document.createElement('img'); im.className = 'nav-ic'; im.src = V2.icoSrc(n); im.alt = ''; im.draggable = false; sv.replaceWith(im); });

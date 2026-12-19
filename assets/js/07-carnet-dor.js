@@ -153,7 +153,7 @@ V2.apDraw = () => {
     ${V2.papRappel()}
     <button type="button" class="btn btn-accent w-full py-3" style="margin:12px 0" data-ap="nouveau" ${A.err ? 'disabled' : ''}>＋ Ajouter un prélèvement ou une sortie</button>
     <button type="button" class="btn btn-soft w-full py-2.5 text-sm" style="margin:-4px 0 12px" onclick="V2.ventOuvrir()">🌬 Mon cône de vent : par où approcher</button>
-    <div style="display:flex;gap:4px;background:#EDE9DD;border-radius:15px;padding:4px;margin-bottom:10px">${tab('bilan', 'Bilan')}${tab('liste', 'Sorties (' + cur.length + ')')}${tab('bagues', 'Bagues')}${tab('papiers', 'Fédération')}</div>${A.view === 'liste' ? '<button type="button" class="btn btn-soft w-full text-sm py-2.5" style="margin-bottom:10px" data-ap="cal">📅 Voir mes sorties et battues sur le calendrier</button>' : ''}${corps}`);
+    <div style="display:flex;gap:4px;background:#EDE9DD;border-radius:15px;padding:4px;margin-bottom:10px">${tab('bilan', 'Bilan perso')}${tab('liste', 'Sorties (' + cur.length + ')')}${tab('bagues', 'Bagues')}${tab('papiers', 'Fédération')}</div>${A.view === 'liste' ? '<button type="button" class="btn btn-soft w-full text-sm py-2.5" style="margin-bottom:10px" data-ap="cal">📅 Voir mes sorties et battues sur le calendrier</button>' : ''}${corps}`);
 };
 V2.apRedraw = () => { const b = document.getElementById('ap-box'), y = b ? b.scrollTop : 0; V2.apDraw(); const c = document.getElementById('ap-box'); if (c) c.scrollTop = y; };
 V2.apDraftKey = () => 'acca_ap_draft|' + V2.ap.key;
