@@ -1541,7 +1541,7 @@ if (boundsPts.length) {
                                 <div><b>Secrétaire :</b> ${E(sd.secretaireBattue || '—')}</div>
                                 <div><b>Début traque :</b> ${E(sd.heureDebutTraque || '—')} · <b>Fin :</b> ${E(sd.heureFinTraque || '—')}</div>
                                 <div><b>Clôture :</b> ${E(sd.heureCloture || '—')}</div>
-                                <div class="sm:col-span-2"><b>Consignes :</b> ${E(sd.consignes || s.defaultConsigneText || '—')}</div>
+                                <div class="sm:col-span-2"><b>Consignes :</b> ${E(sd.consignes || s.defaultConsigneText || '—')}</div><div class="sm:col-span-2" style="font-size:11px"><b>Règles de sécurité en battue (signées par les participants) :</b>${(typeof V2 !== 'undefined' && V2.reglesPrint) ? V2.reglesPrint() : ''}</div>
                             </div>
                             ${postedEntries.length ? `<div>
                                 <div class="text-[11px] font-extrabold uppercase text-[#235946] mb-1">Postes affectés (${postedEntries.length})</div>
@@ -10864,6 +10864,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 <div class="pt-3">
                                     <label>Consigne par défaut</label>
                                     <textarea rows="2" class="in text-xs" onchange="s.defaultConsigneText=this.value;saveState();renderAll()">${E(s.defaultConsigneText||'Tir fichant 30° - gilet fluo - arme déchargée hors poste')}</textarea>
+                                    <details class="sheet-alt text-xs mt-2"><summary class="font-extrabold text-[#13251e] cursor-pointer" style="min-height:36px;display:flex;align-items:center">🛡 Voir les règles de sécurité affichées à l’émargement</summary><div class="pt-2">${(typeof V2 !== 'undefined' && V2.reglesHtml) ? V2.reglesHtml() : ''}</div></details>
                                 </div>
                             </details>
 
@@ -13386,6 +13387,10 @@ return {
                                         <button type="button" onclick="signSafetyFromHunterApp()" class="btn text-xs py-1.5 px-3" style="background:${ack ? '#153b2e' : '#dc2626'}">${ack ? '✓ Consignes signées' : '✍ Émarger maintenant'}</button>
                                     </div>` : ''}
                                 </div>
+                                <div class="p-3 rounded-2xl bg-white border-2 border-red-200 space-y-2">
+                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b91c1c]">🛡 Règles de sécurité en battue (signées à l’émargement)</div>
+                                    ${(typeof V2 !== 'undefined' && V2.reglesHtml) ? V2.reglesHtml() : ''}
+                                </div>
                                 <div class="sheet-alt space-y-1 text-xs">
                                     <div class="font-extrabold text-[#153b2e]">📌 Règles &amp; avis ACCA</div>
                                     <div class="text-slate-700 whitespace-pre-wrap">${E(accaText)}</div>
@@ -14961,6 +14966,9 @@ signSafetyFromHunterApp = function () {
   const done = o.consignesAck[me.id];
   document.getElementById('mc').innerHTML = `
     <div class="font-display font-extrabold text-lg text-[#153b2e]">✍ Émargement · ${V2.esc(fd(D))} · ${V2.esc(sessLabel(SESS))}</div>
+    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b91c1c] mt-2">🛡 Règles de sécurité en battue</div>
+    <div class="rounded-xl p-3 overflow-y-auto" style="background:#fff;border:2px solid #fca5a5;max-height:42vh">${V2.reglesHtml ? V2.reglesHtml(true) : ''}</div>
+    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b91c1c]">⚠️ Consignes du jour du chef de battue</div>
     <div class="rounded-xl p-3 text-sm font-bold" style="background:#fef2f2;border:2px solid #dc2626;color:#7f1d1d;white-space:pre-wrap">${V2.esc(txt)}</div>
     ${done ? `<div class="text-xs font-bold text-emerald-700">✓ Déjà signé à ${V2.esc(done.at || '')}</div>` : ''}
     <label class="flex items-start gap-2 text-sm font-bold text-[#13251e] cursor-pointer"><input type="checkbox" id="v2-lu" class="mt-1 w-5 h-5" onchange="document.getElementById('v2-sign').disabled=!this.checked"> <span>J’ai lu et compris les consignes de sécurité, je m’engage à les respecter.</span></label>
@@ -17297,3 +17305,41 @@ V2.gpsMove = id => { const ll = userGpsLatLng, p = (s.postes || []).find(x => x 
   if (!confirm('Déplacer ' + (p.numero || 'ce poste') + ' à ta position actuelle' + (d ? ' (à ' + d + ' m de sa place actuelle)' : '') + ' ?')) return;
   p.lat = +ll[0].toFixed(6); p.lng = +ll[1].toFixed(6); p._updatedAt = Date.now(); try { posteAutoZones(p); } catch (e) {}
   try { pushSharedChiefSliceNow(['postes']); } catch (e) {} saveState({ immediate: true }); syncMapLayers({ force: true }); closeModal(); renderAll(); V2.toast('✓ ' + (p.numero || 'Poste') + ' déplacé ici'); };
+
+// v380 : règles de sécurité en battue au grand gibier (règles nationales : Code de l'environnement L.424-15, arrêté du 5 octobre 2020, recommandations OFB / fédérations)
+// affichées à l'émargement, dans la rubrique Consignes, dans les réglages du chef et sur la fiche imprimée
+V2.REGLES = [
+  ['Avant la battue', [
+    'Je porte un gilet ou une veste orange fluo, visible en permanence, du rond jusqu’au retour (y compris si je ne suis pas armé).',
+    'J’écoute les consignes du chef de battue au rond et je signe le carnet avant de partir au poste.',
+    'Je connais les signaux sonores : début de battue, fin de battue, animal blessé, accident.',
+    'Mon arme est déchargée et ouverte pendant tous les déplacements (à pied comme en véhicule) et en dehors de mon poste.',
+    'Les panneaux « chasse en cours » sont posés le jour même aux entrées de la zone et retirés à la fin.'
+  ]],
+  ['Au poste', [
+    'Je ne charge mon arme qu’une fois arrivé au poste, après avoir repéré mes voisins et m’être signalé à eux.',
+    'Je matérialise mon angle de 30° de chaque côté : 5 pas vers le voisin, puis 3 pas perpendiculaires vers l’extérieur de la traque (jalon ou repère visible).',
+    'Je ne quitte jamais mon poste et je ne me déplace pas pendant la traque, sauf ordre du chef de battue.',
+    'J’arrête immédiatement si un promeneur, un véhicule ou une personne apparaît dans mon secteur.'
+  ]],
+  ['Le tir', [
+    'Je ne tire que sur un animal formellement identifié, jamais sur un bruit ou un mouvement.',
+    'Je ne tire jamais dans l’angle des 30° vers mes voisins, les traqueurs, les routes, chemins, habitations, voies ferrées ou lignes électriques.',
+    'Le tir est toujours fichant (vers le sol), à courte distance (30 mètres maximum en battue), jamais à hauteur d’homme ni à travers une haie ou un buisson.',
+    'Je ne tire pas sur un animal qui rentre dans la traque, et je tiens compte des ricochets (rochers, eau, sol gelé).',
+    'Dans la traque, le tir n’est permis que si le chef de battue l’autorise, et toujours fichant à courte distance.'
+  ]],
+  ['Fin de battue et animal blessé', [
+    'Au signal de fin, je décharge aussitôt hors des angles de tir et je garde l’arme ouverte et visible.',
+    'Je reste à mon poste jusqu’au signal de fin, même si la traque semble terminée.',
+    'Un animal blessé est signalé au chef : je ne le suis pas seul, la recherche se fait avec un conducteur de chien de sang.',
+    'Tout incident ou tir dangereux est signalé tout de suite au chef de battue.'
+  ]],
+  ['Comportement', [
+    'Aucun alcool ni stupéfiant avant ou pendant la chasse.',
+    'Le talkie-walkie sert à la sécurité et à l’organisation, pas à signaler le gibier.',
+    'Je respecte les consignes particulières de l’ACCA, de la fédération (SDGC des Pyrénées-Orientales) et celles du jour données par le chef de battue.'
+  ]]
+];
+V2.reglesHtml = (compact) => `<div class="regles-secu">${V2.REGLES.map(([t, L0]) => `<div class="rs-sec"><div class="rs-t">${V2.esc(t)}</div><ul>${L0.map(x => `<li>${V2.esc(x)}</li>`).join('')}</ul></div>`).join('')}${compact ? '' : '<div class="rs-src">Règles nationales de sécurité en battue au grand gibier (Code de l’environnement, OFB). Les consignes du jour et de l’ACCA s’y ajoutent.</div>'}</div>`;
+V2.reglesPrint = () => V2.REGLES.map(([t, L0]) => `<div style="margin-top:4px"><b>${V2.esc(t)}</b><ul style="margin:2px 0 0 16px;padding:0">${L0.map(x => `<li>${V2.esc(x)}</li>`).join('')}</ul></div>`).join('');

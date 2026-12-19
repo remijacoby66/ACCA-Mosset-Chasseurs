@@ -1541,7 +1541,7 @@ if (boundsPts.length) {
                                 <div><b>Secrétaire :</b> ${E(sd.secretaireBattue || '—')}</div>
                                 <div><b>Début traque :</b> ${E(sd.heureDebutTraque || '—')} · <b>Fin :</b> ${E(sd.heureFinTraque || '—')}</div>
                                 <div><b>Clôture :</b> ${E(sd.heureCloture || '—')}</div>
-                                <div class="sm:col-span-2"><b>Consignes :</b> ${E(sd.consignes || s.defaultConsigneText || '—')}</div>
+                                <div class="sm:col-span-2"><b>Consignes :</b> ${E(sd.consignes || s.defaultConsigneText || '—')}</div><div class="sm:col-span-2" style="font-size:11px"><b>Règles de sécurité en battue (signées par les participants) :</b>${(typeof V2 !== 'undefined' && V2.reglesPrint) ? V2.reglesPrint() : ''}</div>
                             </div>
                             ${postedEntries.length ? `<div>
                                 <div class="text-[11px] font-extrabold uppercase text-[#235946] mb-1">Postes affectés (${postedEntries.length})</div>

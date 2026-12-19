@@ -957,3 +957,5 @@ main>section:not(#v-territoire) .text-slate-600,#modal .text-slate-600{color:#33
 #zd-bar .zd-types{display:flex;gap:5px}#zd-bar .zd-types button{flex:1;min-height:38px;border-radius:11px;font-weight:800;font-size:11.5px;background:rgba(255,255,255,.14);color:#fff;padding:0 4px}#zd-bar .zd-types button.on{background:#fff;color:#13251e}
 /* v379 : on peut toucher son bonhomme GPS (menu « poste ici ») */
 .gps-moi img{pointer-events:auto!important;cursor:pointer}.e3-gps,.e3-gps img{pointer-events:auto!important;cursor:pointer}
+/* v380 : règles de sécurité en battue */
+.regles-secu{font-size:13px;line-height:1.4;color:#1f2a24}.regles-secu .rs-sec{margin-top:8px}.regles-secu .rs-sec:first-child{margin-top:0}.regles-secu .rs-t{font-weight:800;color:#b91c1c;text-transform:uppercase;font-size:11.5px;letter-spacing:.04em;margin-bottom:3px}.regles-secu ul{margin:0;padding-left:18px;list-style:disc}.regles-secu li{margin:3px 0}.regles-secu .rs-src{margin-top:8px;font-size:11.5px;color:#6b7a72}

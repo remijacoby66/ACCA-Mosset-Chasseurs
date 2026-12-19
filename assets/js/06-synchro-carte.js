@@ -966,6 +966,9 @@ signSafetyFromHunterApp = function () {
   const done = o.consignesAck[me.id];
   document.getElementById('mc').innerHTML = `
     <div class="font-display font-extrabold text-lg text-[#153b2e]">✍ Émargement · ${V2.esc(fd(D))} · ${V2.esc(sessLabel(SESS))}</div>
+    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b91c1c] mt-2">🛡 Règles de sécurité en battue</div>
+    <div class="rounded-xl p-3 overflow-y-auto" style="background:#fff;border:2px solid #fca5a5;max-height:42vh">${V2.reglesHtml ? V2.reglesHtml(true) : ''}</div>
+    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b91c1c]">⚠️ Consignes du jour du chef de battue</div>
     <div class="rounded-xl p-3 text-sm font-bold" style="background:#fef2f2;border:2px solid #dc2626;color:#7f1d1d;white-space:pre-wrap">${V2.esc(txt)}</div>
     ${done ? `<div class="text-xs font-bold text-emerald-700">✓ Déjà signé à ${V2.esc(done.at || '')}</div>` : ''}
     <label class="flex items-start gap-2 text-sm font-bold text-[#13251e] cursor-pointer"><input type="checkbox" id="v2-lu" class="mt-1 w-5 h-5" onchange="document.getElementById('v2-sign').disabled=!this.checked"> <span>J’ai lu et compris les consignes de sécurité, je m’engage à les respecter.</span></label>

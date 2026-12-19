@@ -1582,6 +1582,10 @@
                                         <button type="button" onclick="signSafetyFromHunterApp()" class="btn text-xs py-1.5 px-3" style="background:${ack ? '#153b2e' : '#dc2626'}">${ack ? '✓ Consignes signées' : '✍ Émarger maintenant'}</button>
                                     </div>` : ''}
                                 </div>
+                                <div class="p-3 rounded-2xl bg-white border-2 border-red-200 space-y-2">
+                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b91c1c]">🛡 Règles de sécurité en battue (signées à l’émargement)</div>
+                                    ${(typeof V2 !== 'undefined' && V2.reglesHtml) ? V2.reglesHtml() : ''}
+                                </div>
                                 <div class="sheet-alt space-y-1 text-xs">
                                     <div class="font-extrabold text-[#153b2e]">📌 Règles &amp; avis ACCA</div>
                                     <div class="text-slate-700 whitespace-pre-wrap">${E(accaText)}</div>

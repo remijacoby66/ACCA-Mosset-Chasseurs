@@ -4743,6 +4743,7 @@
                                 <div class="pt-3">
                                     <label>Consigne par défaut</label>
                                     <textarea rows="2" class="in text-xs" onchange="s.defaultConsigneText=this.value;saveState();renderAll()">${E(s.defaultConsigneText||'Tir fichant 30° - gilet fluo - arme déchargée hors poste')}</textarea>
+                                    <details class="sheet-alt text-xs mt-2"><summary class="font-extrabold text-[#13251e] cursor-pointer" style="min-height:36px;display:flex;align-items:center">🛡 Voir les règles de sécurité affichées à l’émargement</summary><div class="pt-2">${(typeof V2 !== 'undefined' && V2.reglesHtml) ? V2.reglesHtml() : ''}</div></details>
                                 </div>
                             </details>
 
