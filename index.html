@@ -1331,7 +1331,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.19.358';
+        const APP_BUILD_VERSION = '2026.12.19.359';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -13926,6 +13926,7 @@ return {
 
             return `
                 ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}
+                ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}
                 <div id="regl-sec-affichage" class="sheet space-y-2" style="border-top:4px solid #153b2e">
                     <button type="button" onclick="toggleHunterRegSection('affichage')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
@@ -14099,7 +14100,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v358 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v359 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -17601,12 +17602,13 @@ V2.secuCard = () => {
   const f = V2.secu && V2.secu.ferme, u = V2.fbUser && V2.fbUser();
   const ok = (txt) => `<div class="flex gap-2 items-start text-xs text-slate-700"><span style="color:#15803d;font-weight:800">✓</span><span>${txt}</span></div>`;
   const wait = (txt) => `<div class="flex gap-2 items-start text-xs text-slate-700"><span style="color:#b85d19;font-weight:800">…</span><span>${txt}</span></div>`;
-  return `<div class="sheet"><div class="font-display font-extrabold text-base text-[#13251e] mb-1.5">Sécurité des données</div><div class="space-y-1.5">
+  const nOk = 2 + (u ? 1 : 0) + (f ? 1 : 0), op = Boolean(window._secOpen);
+  return `<div class="sheet"><button type="button" onclick="window._secOpen=!window._secOpen;renderAll()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer"><div><div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Protection · ${nOk}/4 actives</div><div class="font-display font-extrabold text-base text-[#13251e]">🔒 Sécurité des données</div></div><span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${op ? '▲ Fermer' : '▼ Voir'}</span></button>${op ? `<div class="space-y-1.5 pt-2 mt-2 border-t border-dashed border-[#d9d1c1]">
     ${ok('Mon Carnet d’Or (sorties, photos, papiers, traces) reste uniquement sur ce téléphone.')}
     ${ok('Codes PIN vérifiés par le serveur, essais limités (15 minutes d’attente après trop d’erreurs).')}
     ${u ? ok('Ce téléphone est reconnu par la base (accès réservé à vos équipes).') : wait('Ce téléphone n’est pas encore reconnu par la base : reconnectez-vous une fois avec votre code PIN.')}
     ${f ? ok('Base fermée : seuls les membres de chaque équipe peuvent lire ses données ; les codes ne sont plus dans les fiches.') : wait('Fermeture de la base en préparation : elle se fera quand tous les chasseurs auront la dernière version.')}
-  </div></div>`;
+  </div>` : ''}</div>`;
 };
 V2.teamRename = async () => {
   const i = $('team-nom-in'), say = (x, ok) => { const e = $('team-nom-msg'); if (e) { e.textContent = x; e.style.color = ok ? '#15803d' : '#b91c1c'; } }, nom = String(i ? i.value : '').trim();
@@ -18150,6 +18152,46 @@ V2.installIos = () => { if (document.getElementById('inst-ios')) return; const o
     <button type="button" class="ii-ok">J’ai compris</button></div><div class="ii-arrow">⬇</div>`;
   o.onclick = e => { if (e.target === o || e.target.classList.contains('ii-ok')) o.remove(); }; document.body.appendChild(o); };
 setTimeout(V2.installBar, 1500);
+// v359 : carte hors réseau — télécharge le fond IGN (plan + photo) du territoire sur le téléphone
+V2.offKey = 'acca_offmap_v1';
+V2.offList = () => {
+  const pts = []; (Array.isArray(s.mossetPts) ? s.mossetPts : []).forEach(p => { if (Array.isArray(p)) pts.push(p); });
+  const zp = []; (s.zones || []).forEach(z => (z && Array.isArray(z.pts) ? z.pts : []).forEach(p => { if (Array.isArray(p)) zp.push(p); }));
+  (s.postes || []).forEach(p => { if (p && isFinite(p.lat) && isFinite(p.lng)) zp.push([+p.lat, +p.lng]); });
+  let base = pts.length >= 3 ? pts : zp;
+  if (base.length < 2) { try { const b = map.getBounds(); base = [[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]]; } catch (e) { return []; } }
+  const box = a => { let s0 = 90, n0 = -90, w0 = 180, e0 = -180; a.forEach(([la, ln]) => { s0 = Math.min(s0, la); n0 = Math.max(n0, la); w0 = Math.min(w0, ln); e0 = Math.max(e0, ln); }); const pl = (n0 - s0) * 0.08, pg = (e0 - w0) * 0.08; return [s0 - pl, w0 - pg, n0 + pl, e0 + pg]; };
+  const tx = (ln, z) => Math.floor((ln + 180) / 360 * 2 ** z), ty = (la, z) => { const r = la * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z); };
+  const out = [], add = (b, z0, z1) => { for (let z = z0; z <= z1; z++) { const x0 = tx(b[1], z), x1 = tx(b[3], z), y0 = ty(b[2], z), y1 = ty(b[0], z); for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) [IGN_PLAN_URL, IGN_ORTHO_URL].forEach(t => out.push(t.replace('{z}', z).replace('{y}', y).replace('{x}', x))); } };
+  add(box(base), 11, 16); if (zp.length >= 2) add(box(zp), 17, 17);
+  return [...new Set(out)];
+};
+V2.offInfo = () => { try { return JSON.parse(localStorage.getItem(V2.offKey) || 'null'); } catch (e) { return null; } };
+V2.offCard = () => { const i = V2.offInfo(), on = V2._offRun, n = V2.offList().length, mo = Math.round(n * 22 / 1024);
+  if (i && !on && !window._offOpen) return `<div class="sheet"><button type="button" onclick="window._offOpen=true;renderAll()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer"><div><div class="text-[10px] font-extrabold uppercase tracking-widest text-[#15803d]">✓ Enregistrée le ${new Date(i.at).toLocaleDateString('fr-FR')}</div><div class="font-display font-extrabold text-base text-[#13251e]">🗺 Carte hors réseau</div></div><span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">▼ Voir</span></button></div>`;
+  return `<div class="sheet space-y-2" style="border-top:4px solid #153b2e">${i && !on ? `<button type="button" onclick="window._offOpen=false;renderAll()" class="float-right px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">▲ Fermer</button>` : ''}
+    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Montagne · sans réseau</div>
+    <h2 class="font-display font-extrabold text-base text-[#13251e]">🗺 Carte hors réseau</h2>
+    <div class="text-xs text-slate-600">Enregistre le fond de carte IGN (plan et photo) du territoire sur ce téléphone. À faire à la maison, en wifi. Ensuite, sans réseau, la carte s’affiche quand même.</div>
+    <div id="off-st" class="text-xs font-extrabold text-[#13251e]">${on ? 'Téléchargement…' : i ? `✓ Carte enregistrée le ${new Date(i.at).toLocaleDateString('fr-FR')} (${i.ok} morceaux)` : 'Pas encore enregistrée sur ce téléphone.'}</div>
+    <div style="height:9px;border-radius:9px;background:rgba(0,0,0,.08);overflow:hidden"><div id="off-bar" style="height:100%;width:${on ? Math.round(V2._offRun.d / V2._offRun.n * 100) : i ? 100 : 0}%;background:#15803d"></div></div>
+    <button type="button" onclick="${on ? 'V2.offStop()' : 'V2.offDl()'}" class="btn w-full text-sm py-2 ${on ? 'btn-soft' : ''}">${on ? '✕ Arrêter' : (i ? '↻ Mettre à jour la carte' : '⬇ Télécharger la carte') + ` (environ ${mo} Mo)`}</button>
+  </div>`; };
+V2.offUi = () => { const R = V2._offRun, st = document.getElementById('off-st'), bar = document.getElementById('off-bar'); if (!R) return; if (st) st.textContent = 'Téléchargement… ' + R.d + ' / ' + R.n + (R.err ? ' · ' + R.err + ' en échec' : ''); if (bar) bar.style.width = Math.round(R.d / R.n * 100) + '%'; };
+V2.offStop = () => { if (V2._offRun) V2._offRun.stop = true; };
+V2.offDl = async () => {
+  if (V2._offRun) return; if (!('caches' in window)) return alert('Ce téléphone ne permet pas d’enregistrer la carte.');
+  if (navigator.onLine === false) return alert('Il faut du réseau (wifi de préférence) pour télécharger la carte.');
+  const list = V2.offList(); if (!list.length) return alert('Territoire introuvable : ouvre d’abord la carte une fois.');
+  const c = await caches.open('acca-tiles-v1'); const R = V2._offRun = { n: list.length, d: 0, ok: 0, err: 0, stop: false }; renderAll();
+  let i = 0; const worker = async () => { while (!R.stop && i < list.length) { const u = list[i++];
+      try { if (await c.match(u, { ignoreVary: true })) { R.ok++; } else { const r = await fetch(u, { mode: 'cors' }); if (r && r.ok) { await c.put(u, r); R.ok++; } else R.err++; } } catch (e) { R.err++; }
+      R.d++; if (R.d % 10 === 0 || R.d === R.n) V2.offUi(); } };
+  await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+  const fin = !R.stop; V2._offRun = null;
+  if (R.ok) { try { localStorage.setItem(V2.offKey, JSON.stringify({ at: Date.now(), ok: R.ok })); } catch (e) {} }
+  renderAll(); if (fin) alert(R.err ? `Carte enregistrée en partie (${R.ok} morceaux, ${R.err} en échec). Relance quand le réseau est meilleur.` : '✓ Carte enregistrée sur ce téléphone. Elle s’affichera même sans réseau (fond IGN).');
+};
 setTimeout(V2.apLoad, 300); setInterval(() => { try { const me = getCurrentHunter(), k = me ? V2.apKeyOf(me.id) : ''; if (k !== V2.ap.key) { V2.apClose(); V2.apLoad(); } } catch (e) {} }, 2000);
 // ===== v268 : paysage d'accueil (dessin original), il suit l'heure du jour =====
 V2.sun = () => { // lever et coucher approximatifs pour la commune, en heures locales
