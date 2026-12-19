@@ -732,6 +732,11 @@ body.big-ui button,body.big-ui .btn{min-height:50px}body.big-ui .btn{font-size:1
 .ze-editing #map-tools-bar{top:auto!important;bottom:10px!important;left:8px!important;right:8px!important}
 .ze-editing #map-tools-bar > :not(#map-tool-active-panel){display:none!important}
 .ze-editing #map-ctx-badge{display:none!important}
+/* v341 : bandeau Outils carte repliable (pour voir la carte en traçant une zone) */
+#map-tools-bar.mt-folded{padding:6px 8px!important}
+#map-tools-bar.mt-folded > :not(.mt-head):not(#map-tool-active-panel){display:none!important}
+#map-tools-bar.mt-folded .mt-fold-hide{display:none!important}
+#map-tools-bar.mt-folded > * + *{margin-top:4px!important}
 .mt-btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:12px;color:#fff;font:800 10.5px/1.1 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-align:center}
 .mt-btn span{font-size:18px;line-height:1}
 .mt-btn:active{transform:scale(.96)}
@@ -1180,9 +1185,10 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
                     </div>
                 </div>
                 <div id="map-tools-bar" class="hidden absolute left-2.5 right-2.5 bg-[#0f2e24]/95 text-white border border-white/20 rounded-2xl p-2.5 shadow-xl space-y-2" style="top:52px;z-index:1001">
-                    <div class="flex items-center justify-between gap-2">
+                    <div class="mt-head flex items-center justify-between gap-2">
                         <span class="text-xs font-extrabold text-emerald-200">🛠 Outils carte</span>
                         <div class="flex items-center gap-1.5">
+                            <button type="button" id="btn-map-tools-fold" onclick="toggleMapToolsFold()" class="px-2 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">▴ Replier</button>
                             <button type="button" onclick="toggleMapToolsBar(false)" class="px-2 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">✕</button>
                         </div>
                     </div>
@@ -1315,7 +1321,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.18.340';
+        const APP_BUILD_VERSION = '2026.12.19.341';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -8879,9 +8885,21 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const bar = $('map-tools-bar');
             if (bar) bar.classList.toggle('hidden', !mapToolsOpen);
             if (!mapToolsOpen) {
+                toggleMapToolsFold(false);
                 cancelActiveMapTool();
             }
         }
+
+        function toggleMapToolsFold(force = null) {
+            const bar = $('map-tools-bar');
+            if (!bar) return;
+            const folded = typeof force === 'boolean' ? force : !bar.classList.contains('mt-folded');
+            bar.classList.toggle('mt-folded', folded);
+            const btn = $('btn-map-tools-fold');
+            if (btn) btn.textContent = folded ? '▾ Déplier' : '▴ Replier';
+            if (map) setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 0);
+        }
+        window.toggleMapToolsFold = toggleMapToolsFold;
 
         function cancelActiveMapTool() {
             activeMapToolMode = null;
@@ -9095,8 +9113,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 mapToolDraftPts = [];
                 if (panel) {
                     panel.innerHTML = `<div class="space-y-1.5">
-                        <div class="font-bold text-white">Touchez les sommets de la zone (3 min) :</div>
-                        <div class="grid grid-cols-2 gap-1.5">
+                        <div class="mt-fold-hide font-bold text-white">Touchez les sommets de la zone (3 min) :</div>
+                        <div class="mt-fold-hide grid grid-cols-2 gap-1.5">
                             <input id="mt-z-nom" class="in !py-1.5 !px-2 !text-xs text-slate-900" placeholder="Nom de la zone">
                             <select id="mt-z-col" class="in !py-1.5 !px-2 !text-xs text-slate-900">
                                 <option value="#16a34a">Vert</option>
@@ -14016,7 +14034,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v340 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v341 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
