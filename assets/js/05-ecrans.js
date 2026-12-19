@@ -844,6 +844,8 @@
                 ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}
                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}
                 ${(typeof V2 !== 'undefined' && V2.aideCard) ? V2.aideCard() : ''}
+                ${(typeof V2 !== 'undefined' && V2.donneesCard) ? V2.donneesCard() : ''}
+                ${(typeof V2 !== 'undefined' && V2.rgpdCard) ? V2.rgpdCard() : ''}
                 <div id="regl-sec-affichage" class="sheet space-y-2" style="border-top:4px solid #153b2e">
                     <button type="button" onclick="toggleHunterRegSection('affichage')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
@@ -2083,6 +2085,7 @@
                                 <label>Adresse</label>
                                 <input id="acc-adr" class="in" value="${E(me.adresse || '')}" placeholder="Rue, code postal, ville">
 
+                                <div class="text-[11px] text-slate-500 leading-snug">📱 Les photos de vos documents restent sur ce téléphone : elles ne sont pas envoyées dans la base de l’équipe. Le chef voit seulement qu’un document est joint.</div>
                                 <div class="sheet-alt space-y-1.5">
                                     <label class="!m-0">Assurance RC Chasse (compagnie / n° police)</label>
                                     <input id="acc-assur" class="in" value="${E(me.assurance || '')}" placeholder="Ex. Groupama n° 987654">

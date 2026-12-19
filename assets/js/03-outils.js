@@ -99,7 +99,8 @@
             const date = String(h.permisDate ?? h.datePermis ?? pObj.date ?? '').trim();
             const photo = String(h.permisPhoto ?? h.photoPermis ?? pObj.photo ?? '').trim();
             const lockedByAdmin = Boolean(h.permisVerrouille ?? h.permisLocked ?? pObj.locked ?? false);
-            return { numero, date, photo, lockedByAdmin };
+            const photoJointe = Boolean(photo || (h.docsJoints && h.docsJoints.permis));
+            return { numero, date, photo, photoJointe, lockedByAdmin };
         }
 
         function isPermitLocked(h) {
@@ -1792,6 +1793,7 @@
                 permisNumero: num,
                 permisDate: dtPermis,
                 permisPhoto: permitPhotoDraft || getPermitInfo(s.hunters[idx]).photo || '',
+                _docsIci: true, docsJoints: { ...((s.hunters[idx] || {}).docsJoints || {}), permis: Boolean(permitPhotoDraft || getPermitInfo(s.hunters[idx]).photoJointe) },
                 permisVerrouille: false
             };
             s.hunters[idx] = updated;
@@ -1920,7 +1922,8 @@
                 assurance: ($('acc-assur')?.value || '').trim(),
                 validationSaison: ($('acc-valid')?.value || '').trim(),
                 assuranceDoc: assuranceDocDraft || curH.assuranceDoc || null,
-                validationDoc: validationDocDraft || curH.validationDoc || null
+                validationDoc: validationDocDraft || curH.validationDoc || null,
+                _docsIci: true, docsJoints: { ...(curH.docsJoints || {}), assurance: Boolean(assuranceDocDraft || curH.assuranceDoc || (curH.docsJoints || {}).assurance), validation: Boolean(validationDocDraft || curH.validationDoc || (curH.docsJoints || {}).validation) }
             };
             assuranceDocDraft = null;
             validationDocDraft = null;

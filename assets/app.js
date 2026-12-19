@@ -552,6 +552,7 @@
                 permisNumero: nextNum || prevP.numero || '',
                 permisDate: nextDate || prevP.date || '',
                 permisPhoto: nextPhoto,
+                _docsIci: true, docsJoints: { ...(curH.docsJoints || {}), permis: Boolean(nextPhoto || (curH.docsJoints || {}).permis) },
                 permisVerrouille: false
             };
             if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
@@ -4264,7 +4265,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             const date = String(h.permisDate ?? h.datePermis ?? pObj.date ?? '').trim();
             const photo = String(h.permisPhoto ?? h.photoPermis ?? pObj.photo ?? '').trim();
             const lockedByAdmin = Boolean(h.permisVerrouille ?? h.permisLocked ?? pObj.locked ?? false);
-            return { numero, date, photo, lockedByAdmin };
+            const photoJointe = Boolean(photo || (h.docsJoints && h.docsJoints.permis));
+            return { numero, date, photo, photoJointe, lockedByAdmin };
         }
 
         function isPermitLocked(h) {
@@ -5957,6 +5959,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 permisNumero: num,
                 permisDate: dtPermis,
                 permisPhoto: permitPhotoDraft || getPermitInfo(s.hunters[idx]).photo || '',
+                _docsIci: true, docsJoints: { ...((s.hunters[idx] || {}).docsJoints || {}), permis: Boolean(permitPhotoDraft || getPermitInfo(s.hunters[idx]).photoJointe) },
                 permisVerrouille: false
             };
             s.hunters[idx] = updated;
@@ -6085,7 +6088,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 assurance: ($('acc-assur')?.value || '').trim(),
                 validationSaison: ($('acc-valid')?.value || '').trim(),
                 assuranceDoc: assuranceDocDraft || curH.assuranceDoc || null,
-                validationDoc: validationDocDraft || curH.validationDoc || null
+                validationDoc: validationDocDraft || curH.validationDoc || null,
+                _docsIci: true, docsJoints: { ...(curH.docsJoints || {}), assurance: Boolean(assuranceDocDraft || curH.assuranceDoc || (curH.docsJoints || {}).assurance), validation: Boolean(validationDocDraft || curH.validationDoc || (curH.docsJoints || {}).validation) }
             };
             assuranceDocDraft = null;
             validationDocDraft = null;
@@ -7561,7 +7565,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 <div><b>Saison ${E(s.seasonLabel || '')} :</b> ${seasonKills.length} gibier(s)</div>
                 <div><b>Battues effectuées :</b> ${battues.length}</div>
                 <div><b>Poste du jour :</b> ${postObj ? `${E(postObj.numero)} ${E(postObj.nom || '')}` : 'Non posté'}</div>
-                ${canSeePermit ? `<div><b>Permis :</b> ${permit.numero ? E(permit.numero) : (permit.photo ? 'Document joint' : 'Non renseigné')}</div>` : ''}
+                ${canSeePermit ? `<div><b>Permis :</b> ${permit.numero ? E(permit.numero) : (permit.photoJointe ? 'Document joint' : 'Non renseigné')}</div>` : ''}
                 ${(chiefMode && h.adresse) ? `<div><b>Adresse :</b> ${E(h.adresse)}</div>` : ''}
                 ${h.telephone ? `<div><b>Téléphone :</b> <a href="tel:${E(h.telephone)}" class="underline font-bold text-[#153b2e]">${E(h.telephone)}</a></div>` : ''}
             </div>
@@ -10218,7 +10222,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                             ${terrSub === 'zones' ? `
                                 <form onsubmit="ChiefConsole.addZone(event)" class="grid grid-cols-3 gap-2">
                                     <input id="c-znom" class="in col-span-2" placeholder="Nom de la zone...">
-                                    <select id="c-zcol" class="in">${COL.map(([c, n]) => `<option value="${E(c)}">${E(n)}</option>`).join('')}</select>
+                                    <select id="c-zcol" class="in" aria-label="Couleur de la zone">${COL.map(([c, n]) => `<option value="${E(c)}">${E(n)}</option>`).join('')}</select>
                                     <button type="submit" class="btn col-span-3 text-xs py-2">+ Créer la zone et l’activer</button>
                                 </form>
                                 <button type="button" onclick="V2.impPick()" class="btn btn-soft w-full text-xs py-2">📥 Importer une carte (fichier KML, GPX ou GeoJSON)</button>
@@ -10290,14 +10294,14 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     const q = stripAccents(eqQ);
                     const hasMissingDoc = (h) => {
                         const pInfo = getPermitInfo(h);
-                        const hasPermit = Boolean(pInfo.numero || pInfo.photo);
+                        const hasPermit = Boolean(pInfo.numero || pInfo.photoJointe);
                         const hasPhone = Boolean(String(h.telephone || '').trim());
                         return !hasPermit || !hasPhone;
                     };
                     const getMissingReasons = (h) => {
                         const pInfo = getPermitInfo(h);
                         const miss = [];
-                        if (!pInfo.numero && !pInfo.photo) miss.push('Permis manquant');
+                        if (!pInfo.numero && !pInfo.photoJointe) miss.push('Permis manquant');
                         if (!String(h.telephone || '').trim()) miss.push('Téléphone manquant');
                         return miss;
                     };
@@ -10353,7 +10357,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                         <span class="text-[10px] font-extrabold text-[#235946]">${isEd ? '▲ Fermer' : 'Modifier'}</span>
                                     </div>
                                     <div class="text-[11px] ${isGuestCard ? 'text-[#9a3412] font-semibold' : (isMissing ? 'text-[#b91c1c] font-bold' : 'text-slate-600')} truncate mt-0.5">
-                                        ID : <b>${E(getHunterLoginId(h) || '—')}</b> · Permis : <b>${E(pInfo.numero || (pInfo.photo ? 'Photo jointe' : 'Manquant'))}</b> · Tél : <b>${E(h.telephone || 'Manquant')}</b>${ack ? ` · <b class="text-[#153b2e]">Émargé ${E(ack.at)}</b>` : ''}
+                                        ID : <b>${E(getHunterLoginId(h) || '—')}</b> · Permis : <b>${E(pInfo.numero || (pInfo.photoJointe ? 'Photo jointe' : 'Manquant'))}</b> · Tél : <b>${E(h.telephone || 'Manquant')}</b>${ack ? ` · <b class="text-[#153b2e]">Émargé ${E(ack.at)}</b>` : ''}
                                     </div>
                                     ${(typeof V2 !== 'undefined' && V2 && V2.seenHtml) ? V2.seenHtml(h.id) : ''}
                                     ${(typeof V2 !== 'undefined' && V2 && V2.notifHtml) ? V2.notifHtml(h.id) : ''}
@@ -10371,7 +10375,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div class="font-extrabold text-xs text-[#153b2e] pb-1 border-b border-[#e5dec9]">Fiche complète · ${E(hn(h))}</div>
                                     <div><b>Statut :</b> ${isGuestCard ? 'Invité (liste à part)' : 'Membre de l’équipe'} · <b>Rôle :</b> ${E(h.role || 'Posté')} · <b>Jour :</b> ${pres ? 'Présent' : 'Absent'}</div>
                                     <div><b>Poste du jour :</b> ${postObj ? `${E(postObj.numero)}${postObj.nom ? ' – ' + E(postObj.nom) : ''}` : 'Non posté'}</div>
-                                    <div class="${!(pInfo.numero || pInfo.photo) ? 'text-[#b91c1c] font-extrabold' : ''}"><b>Permis de chasser :</b> ${E(pInfo.numero || (pInfo.photo ? 'Document photo enregistré' : 'Manquant'))}${pInfo.date ? ` (validé le ${E(fd(pInfo.date))})` : ''}</div>
+                                    <div class="${!(pInfo.numero || pInfo.photoJointe) ? 'text-[#b91c1c] font-extrabold' : ''}"><b>Permis de chasser :</b> ${E(pInfo.numero || (pInfo.photoJointe ? 'Photo enregistrée' : 'Manquant'))}${pInfo.date ? ` (validé le ${E(fd(pInfo.date))})` : ''}</div>
                                     <div class="${!String(h.telephone || '').trim() ? 'text-[#b91c1c] font-extrabold' : ''}"><b>Téléphone :</b> ${h.telephone ? `<a href="tel:${E(h.telephone)}" class="underline font-bold text-[#153b2e]">${E(h.telephone)}</a>` : 'Manquant'}</div>
                                     <div><b>Identifiant :</b> ${E(getHunterLoginId(h) || '—')} · <b>Code PIN :</b> ${E(getHunterPin(h) || '—')}</div>
                                     <div><b>E-mail :</b> ${E(h.email || 'Non renseigné')}</div>
@@ -10379,7 +10383,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <div><b>Assurance RC :</b> ${E(h.assurance || 'Non renseignée')}</div>
                                     <div><b>Validation saison :</b> ${E(h.validationSaison || 'Non renseignée')}</div>
                                     <div><b>Consignes :</b> ${ack ? `Émargées à ${E(ack.at)}` : 'Non émargées'}</div>
-                                    ${pInfo.photo ? `<div class="pt-1"><img src="${E(pInfo.photo)}" onclick="openLb(this.src)" class="w-full h-32 object-cover rounded-xl border cursor-pointer" alt="Permis de ${E(hn(h))}"></div>` : ''}
+                                    ${pInfo.photo ? `<div class="pt-1"><img src="${E(pInfo.photo)}" onclick="openLb(this.src)" class="w-full h-32 object-cover rounded-xl border cursor-pointer" alt="Permis de ${E(hn(h))}"></div>` : (pInfo.photoJointe || (h.docsJoints && (h.docsJoints.assurance || h.docsJoints.validation)) ? `<div class="text-[11px] text-slate-500">📱 Photos des documents gardées sur le téléphone du chasseur (non envoyées dans la base).</div>` : '')}
                                 </div>
                             ` : ''}
 
@@ -12649,6 +12653,8 @@ return {
                 ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}
                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}
                 ${(typeof V2 !== 'undefined' && V2.aideCard) ? V2.aideCard() : ''}
+                ${(typeof V2 !== 'undefined' && V2.donneesCard) ? V2.donneesCard() : ''}
+                ${(typeof V2 !== 'undefined' && V2.rgpdCard) ? V2.rgpdCard() : ''}
                 <div id="regl-sec-affichage" class="sheet space-y-2" style="border-top:4px solid #153b2e">
                     <button type="button" onclick="toggleHunterRegSection('affichage')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
@@ -13888,6 +13894,7 @@ return {
                                 <label>Adresse</label>
                                 <input id="acc-adr" class="in" value="${E(me.adresse || '')}" placeholder="Rue, code postal, ville">
 
+                                <div class="text-[11px] text-slate-500 leading-snug">📱 Les photos de vos documents restent sur ce téléphone : elles ne sont pas envoyées dans la base de l’équipe. Le chef voit seulement qu’un document est joint.</div>
                                 <div class="sheet-alt space-y-1.5">
                                     <label class="!m-0">Assurance RC Chasse (compagnie / n° police)</label>
                                     <input id="acc-assur" class="in" value="${E(me.assurance || '')}" placeholder="Ex. Groupama n° 987654">
@@ -14129,9 +14136,14 @@ const SY = (() => {
 })();
 const SY_DB = new Promise(res => { try { const r = indexedDB.open('acca_sync_base', 1); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } });
 let syBase, syReady = false, syBusy = false, syAgain = false;
-const syPick = o => { const r = {}; ALL_SHARED_FB_KEYS.forEach(k => { const p = SY.pack(o ? o[k] : undefined); if (p !== undefined) r[k] = p; }); return r; };
+// v381 : les photos de documents (permis, assurance, timbre) restent sur le téléphone : jamais envoyées dans la base
+const SY_DOCS = ['permitPhoto', 'permisPhoto', 'photoPermis', 'permitPhotoData', 'assuranceDoc', 'validationDoc', '_docsIci'];
+const syHasDocs = h => Boolean(h && typeof h === 'object' && (SY_DOCS.some(f => f !== '_docsIci' && h[f]) || (h.permis && typeof h.permis === 'object' && h.permis.photo)));
+const syNoDoc1 = h => { if (!h || typeof h !== 'object') return h; const o = { ...h }; SY_DOCS.forEach(f => delete o[f]); if (o.permis && typeof o.permis === 'object' && 'photo' in o.permis) { o.permis = { ...o.permis }; delete o.permis.photo; } return o; };
+const syNoDocs = hs => { if (!hs || typeof hs !== 'object') return hs; if (Array.isArray(hs)) return hs.map(syNoDoc1); const o = {}; for (const k in hs) o[k] = k === '__l' ? hs[k] : syNoDoc1(hs[k]); return o; };
+const syPick = o => { const r = {}; ALL_SHARED_FB_KEYS.forEach(k => { const p = SY.pack(o ? o[k] : undefined); if (p !== undefined) r[k] = p; }); if (r.hunters) r.hunters = syNoDocs(r.hunters); return r; };
 const SY_BASE_KEY = IS_MOSSET_ROOT ? 'base' : 'base_' + ROOT_NAME; // v264 : une copie de synchro par commune
-const syKeep = b => { syBase = b; SY_DB.then(d => { if (d) d.transaction('b', 'readwrite').objectStore('b').put(JSON.stringify(b), SY_BASE_KEY); }); };
+const syKeep = b => { if (b && b.hunters) b = { ...b, hunters: syNoDocs(b.hunters) }; syBase = b; SY_DB.then(d => { if (d) d.transaction('b', 'readwrite').objectStore('b').put(JSON.stringify(b), SY_BASE_KEY); }); };
 function syKeepRefs(old, neu) {
   if (!old || !neu || typeof old !== 'object' || typeof neu !== 'object' || Array.isArray(old) !== Array.isArray(neu)) return neu;
   if (Array.isArray(neu)) {
@@ -14146,10 +14158,49 @@ function syKeepRefs(old, neu) {
   return old;
 }
 function syApply(state) {
+  const keep = {};
+  (s.hunters || []).forEach(h => { if (h && h._docsIci) { const d = { _docsIci: true }; SY_DOCS.forEach(f => { if (h[f] != null) d[f] = h[f]; }); if (h.permis && typeof h.permis === 'object' && h.permis.photo) d._pp = h.permis.photo; keep[String(h.id)] = d; } });
   ALL_SHARED_FB_KEYS.forEach(k => {
     if (state[k] !== undefined) s[k] = syKeepRefs(s[k], SY.unpack(state[k]));
     else if (Array.isArray(s[k])) s[k].length = 0;
   });
+  try { syDocsApres(keep); } catch (e) {}
+}
+// v381 : photos encore dans la base (envoyées par une ancienne version) : on les récupère sur le téléphone du chasseur concerné
+function syDocsDepuis(raw) {
+  if (!raw || typeof raw !== 'object') return;
+  let moi = ''; try { const m = typeof getCurrentHunter === 'function' && getCurrentHunter(); moi = m ? String(m.id) : ''; } catch (e) {}
+  const list = Array.isArray(raw) ? raw : Object.keys(raw).filter(k => k !== '__l').map(k => raw[k]);
+  list.forEach(r => {
+    if (!syHasDocs(r)) return;
+    const h = (s.hunters || []).find(x => x && String(x.id) === String(r.id)); if (!h) return;
+    const pp = r.permis && typeof r.permis === 'object' ? r.permis.photo : '';
+    if (!h.docsJoints) h.docsJoints = { permis: Boolean(r.permisPhoto || r.permitPhoto || r.photoPermis || r.permitPhotoData || pp), assurance: Boolean(r.assuranceDoc), validation: Boolean(r.validationDoc) };
+    if (moi && String(r.id) === moi) {
+      if (!h._docsIci) { SY_DOCS.forEach(f => { if (r[f] != null && f !== '_docsIci') h[f] = r[f]; }); if (pp && h.permis && typeof h.permis === 'object') h.permis.photo = pp; h._docsIci = true; }
+      window._docsAPurger = true;
+    }
+  });
+}
+// photos reçues de la base (anciennes versions) : le téléphone du chasseur concerné les garde, les autres les oublient
+function syDocsApres(keep) {
+  let moi = ''; try { const m = typeof getCurrentHunter === 'function' && getCurrentHunter(); moi = m ? String(m.id) : ''; } catch (e) {}
+  let chef = false; try { chef = typeof isChiefAuthenticated === 'function' && isChiefAuthenticated(); } catch (e) {}
+  if (!moi && !chef) { Object.keys(keep).forEach(id => { const h = (s.hunters || []).find(x => x && String(x.id) === id); const d = keep[id]; if (h && d) { Object.keys(d).forEach(f => { if (f !== '_pp' && h[f] == null) h[f] = d[f]; }); } }); return; } // personne de connecté : on attend
+  (s.hunters || []).forEach(h => {
+    if (!h || typeof h !== 'object') return;
+    const id = String(h.id);
+    if (syHasDocs(h)) {
+      const pp = h.permis && typeof h.permis === 'object' ? h.permis.photo : '';
+      if (!h.docsJoints) h.docsJoints = { permis: Boolean(h.permisPhoto || h.permitPhoto || h.photoPermis || h.permitPhotoData || pp), assurance: Boolean(h.assuranceDoc), validation: Boolean(h.validationDoc) };
+      if (moi && id === moi && !keep[id]) { const d = { _docsIci: true }; SY_DOCS.forEach(f => { if (h[f] != null && f !== '_docsIci') d[f] = h[f]; }); if (pp) d._pp = pp; keep[id] = d; window._docsAPurger = true; }
+    }
+    SY_DOCS.forEach(f => delete h[f]);
+    if (h.permis && typeof h.permis === 'object' && 'photo' in h.permis) delete h.permis.photo;
+    const d = keep[id];
+    if (d) { Object.keys(d).forEach(f => { if (f !== '_pp') h[f] = d[f]; }); if (d._pp && h.permis && typeof h.permis === 'object') h.permis.photo = d._pp; }
+  });
+  if (window._docsAPurger && moi) { window._docsAPurger = false; setTimeout(() => { try { V2.docsPurge(moi); } catch (e) {} }, 1500); }
 }
 let syDirty = false;
 window._lastTouch = 0;
@@ -14251,6 +14302,7 @@ SY_DB.then(d => new Promise(res => { if (!d) return res(); const q = d.transacti
   if (saved && !window._noLocalState) syBase = JSON.parse(saved);
   fbRef.on('value', snap => {
     const val = syKeys(snap.val(), syDec), remote = syPick(val);
+    try { syDocsDepuis(val && val.hunters); } catch (e) {}
     // v254 : si le serveur n'a rien changé d'utile (simple horodatage, abonnement push…), on ne redessine pas l'écran
     try { const sg = JSON.stringify(remote); if (syReady && sg === window._sySig) { window._syRecv = Date.now(); return; } window._sySig = sg; } catch (e) {}
     // premier lancement : le serveur fait foi ; s'il est vide, on l'alimente
@@ -14392,13 +14444,15 @@ function importFusion(inp) {
 // ---------- Mémoire & photos ----------
 V2.IMG = /^data:image/;
 // supprime les images d'un objet (récursif) ; scope 'kills' = seulement les photos de tirs, 'permis' = le reste (permis, profils…)
-V2.deepStrip = function (o, onlyKeys) {
+V2.deepStrip = function (o, onlyKeys, garderDocs) {
   let n = 0;
   const walk = (x, key) => {
     if (Array.isArray(x)) { x.forEach((v, i) => { if (typeof v === 'string' && V2.IMG.test(v)) { x[i] = null; n++; } else walk(v, key); }); return; }
     if (!x || typeof x !== 'object') return;
     Object.keys(x).forEach(k => {
       if (/logo|icon|emblem|embleme|^(assuranceDoc|validationDoc)$/i.test(k)) return;
+      if (garderDocs && /^(permisPhoto|permitPhoto|photoPermis|permitPhotoData)$/.test(k)) return; // v381 : photos de documents, gardées sur le téléphone
+      if (garderDocs && k === 'photo' && key === 'permis') return;
       const v = x[k];
       if (typeof v === 'string' && V2.IMG.test(v)) { delete x[k]; n++; } else walk(v, k);
     });
@@ -14422,12 +14476,12 @@ V2.stripAll = function (opts) {
   opts = opts || {};
   let n = 0;
   if (!opts.permisOnly) n += V2.deepStrip(s.kills);
-  if (!opts.killsOnly) n += V2.deepStrip(s.hunters);
+  if (!opts.killsOnly) n += V2.deepStrip(s.hunters, null, opts.garderDocs);
   if (!opts.killsOnly && !opts.permisOnly) Object.keys(s).forEach(k => { if (k !== 'kills' && k !== 'hunters' && !/logo|icon|emblem|assuranceDoc|validationDoc/i.test(k)) n += V2.deepStrip(s[k]); });
   return n;
 };
 
-V2.purgeLocalCopies = function () {
+V2.purgeLocalCopies = function (garderDocs) {
   let n = 0;
   try {
     const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
@@ -14435,7 +14489,7 @@ V2.purgeLocalCopies = function () {
       if (!/^acca/i.test(k)) return;
       if (k === RECOVERY_SNAPSHOTS_KEY) { localStorage.removeItem(k); return; }
       const raw = localStorage.getItem(k) || ''; if (raw.indexOf('data:image') < 0) return;
-      try { const o = JSON.parse(raw); n += V2.deepStrip(o); localStorage.setItem(k, JSON.stringify(o)); } catch (e) {}
+      try { const o = JSON.parse(raw); n += V2.deepStrip(o, null, garderDocs); localStorage.setItem(k, JSON.stringify(o)); } catch (e) {}
     });
   } catch (e) {}
   return n;
@@ -14466,16 +14520,16 @@ async function supprimerPhotos(scope) {
   alert((n || 0) + ' photo(s) supprimée(s) sur ce téléphone. Données : ' + (bytesBefore / 1e6).toFixed(2) + ' Mo → ' + (JSON.stringify(s).length / 1e6).toFixed(2) + ' Mo. Mémoire du téléphone : ' + Math.round(V2.storage() / 5e4) + ' %.' + ((ok && fb) ? '\nFirebase nettoyé aussi.' : '\nEnvoi à Firebase en attente du réseau : refaites l’opération une fois connecté.') + '\nLes autres téléphones doivent recharger l’appli pour que leur copie disparaisse.');
 }
 // mode « sans photo » : toute photo ajoutée est retirée avant l'envoi
-(() => { const o = syncNow; syncNow = function () { try { if (s.noPhotos) V2.stripAll(); } catch (e) {} return o.apply(this, arguments); }; })();
+(() => { const o = syncNow; syncNow = function () { try { if (s.noPhotos) V2.stripAll({ garderDocs: true }); } catch (e) {} return o.apply(this, arguments); }; })();
 
 // v240 : suppression unique et définitive de toutes les photos existantes (les pièces jointes assurance / timbre sont conservées)
 V2.autoPurgeOnce = function () {
   try {
     if (localStorage.getItem('acca_ph_purged_v240')) return;
     if (typeof syReady !== 'undefined' && !syReady) return setTimeout(V2.autoPurgeOnce, 4000);
-    let n = V2.stripAll();
+    let n = V2.stripAll({ garderDocs: true });
     if (s.seasonArchives) n += V2.deepStrip(s.seasonArchives);
-    n += V2.purgeLocalCopies();
+    n += V2.purgeLocalCopies(true);
     localStorage.setItem('acca_ph_purged_v240', String(Date.now()));
     if (n) { s.updatedAt = Date.now(); persistLocalStateNow(); try { syncNow(); } catch (e) {} }
   } catch (e) {}
@@ -16903,8 +16957,8 @@ V2.emDecor = root => { try {
   for (let n = w.nextNode(); n; n = w.nextNode()) { V2._emRe.lastIndex = 0; if (V2._emRe.test(n.nodeValue) && !V2.emSkip(n.parentNode)) list.push(n); }
   list.forEach(n => { const f = document.createDocumentFragment(), str = n.nodeValue; let last = 0; V2._emRe.lastIndex = 0; let m;
     while ((m = V2._emRe.exec(str))) { if (m.index > last) f.appendChild(document.createTextNode(str.slice(last, m.index)));
-      const k = m[1]; if (V2.EMI_ANI[k]) { const im = document.createElement('img'); im.className = 'emi emi-img'; im.alt = ''; im.src = 'images/icones/' + V2.EMI_ANI[k] + '.webp'; f.appendChild(im); }
-      else { const sp = document.createElement('span'); sp.className = 'emi'; sp.setAttribute('aria-hidden', 'true'); sp.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + V2.EMI[k] + '</svg>'; f.appendChild(sp); }
+      const k = m[1]; if (V2.EMI_ANI[k]) { const im = document.createElement('img'); im.className = 'emi emi-img'; im.alt = ''; im.setAttribute('data-em', k); im.src = 'images/icones/' + V2.EMI_ANI[k] + '.webp'; f.appendChild(im); }
+      else { const sp = document.createElement('span'); sp.className = 'emi'; sp.setAttribute('aria-hidden', 'true'); sp.setAttribute('data-em', k); sp.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + V2.EMI[k] + '</svg>'; f.appendChild(sp); }
       last = m.index + m[0].length; let nx = str.slice(last, last + 1); if (nx === ' ') { f.appendChild(document.createTextNode(' ')); last++; } }
     if (last < str.length) f.appendChild(document.createTextNode(str.slice(last)));
     n.parentNode.replaceChild(f, n); });
@@ -17343,3 +17397,273 @@ V2.REGLES = [
 ];
 V2.reglesHtml = (compact) => `<div class="regles-secu">${V2.REGLES.map(([t, L0]) => `<div class="rs-sec"><div class="rs-t">${V2.esc(t)}</div><ul>${L0.map(x => `<li>${V2.esc(x)}</li>`).join('')}</ul></div>`).join('')}${compact ? '' : '<div class="rs-src">Règles nationales de sécurité en battue au grand gibier (Code de l’environnement, OFB). Les consignes du jour et de l’ACCA s’y ajoutent.</div>'}</div>`;
 V2.reglesPrint = () => V2.REGLES.map(([t, L0]) => `<div style="margin-top:4px"><b>${V2.esc(t)}</b><ul style="margin:2px 0 0 16px;padding:0">${L0.map(x => `<li>${V2.esc(x)}</li>`).join('')}</ul></div>`).join('');
+
+// ===================== v381 : données personnelles (RGPD), sauvegardes, journal des erreurs, accessibilité =====================
+V2.estChef = () => { try { return typeof isChiefAuthenticated === 'function' && isChiefAuthenticated(); } catch (e) { return false; } };
+V2.moi = () => { try { return typeof getCurrentHunter === 'function' ? getCurrentHunter() : null; } catch (e) { return null; } };
+V2.jour = () => new Date().toISOString().slice(0, 10);
+V2.fichier = (nom, obj) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' })); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); };
+V2.cleFb = x => String(x || '').replace(/[.#$\[\]\/]/g, '_');
+V2.CONTACT = ''; // contact affiché dans les mentions légales (à remplir)
+
+// ---------- 1. Photos de documents : effacer celles qui sont encore dans la base ----------
+// id = un chasseur, ou '*' = tous (bouton du chef)
+V2.docsPurge = id => {
+  if (!fbRef || typeof fbRef.child !== 'function') return Promise.resolve(0);
+  let n = 0;
+  return fbRef.child('hunters').transaction(cur => {
+    n = 0; if (!cur || typeof cur !== 'object') return cur;
+    const net = h => { if (!h || typeof h !== 'object' || (id !== '*' && String(h.id) !== String(id))) return; if (syHasDocs(h)) n++; SY_DOCS.forEach(f => delete h[f]); if (h.permis && typeof h.permis === 'object') delete h.permis.photo; };
+    if (Array.isArray(cur)) cur.forEach(net); else Object.keys(cur).forEach(k => net(cur[k]));
+    return cur;
+  }, undefined, false).then(() => n).catch(() => 0);
+};
+V2.docsDansBase = () => { V2._docsN = null; try { fbRef.child('hunters').once('value').then(x => { const v = x.val() || {}; const l = Array.isArray(v) ? v : Object.values(v); V2._docsN = l.filter(h => syHasDocs(h)).length; if (window._donOpen) renderAll(); }, () => {}); } catch (e) {} };
+
+// ---------- 2. Journal des erreurs (aucune donnée personnelle : version, écran, modèle de téléphone, message technique) ----------
+V2.jr = { n: 0, vus: {} };
+V2.jrQ = () => { try { return JSON.parse(localStorage.getItem('acca_journal_q') || '[]'); } catch (e) { return []; } };
+V2.jrAppareil = () => { const u = navigator.userAgent || ''; let m = u.match(/iPhone OS (\d+)/) || u.match(/iPad.*OS (\d+)/); if (m) return 'iPhone iOS ' + m[1]; m = u.match(/Android (\d+)/); if (m) return 'Android ' + m[1]; return /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Autre'; };
+V2.jrNote = (msg, src) => {
+  try {
+    msg = String(msg || '').replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[mail]').replace(/\d{6,}/g, '#').replace(/\s+/g, ' ').trim().slice(0, 240);
+    if (!msg || /ResizeObserver loop|^Script error\.?$/i.test(msg)) return;
+    const k = msg.slice(0, 90); if (V2.jr.vus[k] || V2.jr.n >= 5) return; V2.jr.vus[k] = 1; V2.jr.n++;
+    const e = { t: Date.now(), v: String(typeof APP_BUILD_VERSION !== 'undefined' ? APP_BUILD_VERSION : '').split('.').pop(), m: msg, f: String(src || '').replace(/^.*\//, '').replace(/\?[^:]*/, '').slice(0, 60), r: V2.estChef() ? 'chef' : (V2.moi() ? 'chasseur' : 'non connecté'), a: V2.jrAppareil(), e: String(typeof tab !== 'undefined' ? tab : '').slice(0, 20), h: navigator.onLine === false ? 'hors réseau' : '' };
+    const q = V2.jrQ(); q.push(e); localStorage.setItem('acca_journal_q', JSON.stringify(q.slice(-20)));
+    setTimeout(V2.jrFlush, 1500);
+  } catch (x) {}
+};
+V2.jrFlush = () => {
+  try {
+    if (navigator.onLine === false || !fbRef || typeof fbRef.child !== 'function') return;
+    const q = V2.jrQ(); if (!q.length) return;
+    localStorage.setItem('acca_journal_q', '[]');
+    q.forEach(e => fbRef.child('_journal').child(e.t + '_' + Math.random().toString(36).slice(2, 7)).set(e).catch(() => {}));
+  } catch (x) {}
+};
+window.addEventListener('error', ev => { if (ev && ev.message) V2.jrNote(ev.message, (ev.filename || '') + ':' + (ev.lineno || '')); });
+window.addEventListener('unhandledrejection', ev => { const r = ev && ev.reason; const m = r && (r.message || r.code || r); if (/PERMISSION_DENIED|permission_denied|NetworkError|Failed to fetch|Load failed|aborted/i.test(String(m))) return; V2.jrNote('Promesse : ' + m, r && r.stack ? String(r.stack).split('\n')[1] : ''); });
+window.addEventListener('online', () => setTimeout(V2.jrFlush, 3000));
+setTimeout(V2.jrFlush, 8000);
+V2.jrLoad = () => { try { fbRef.child('_journal').once('value').then(x => { const v = x.val() || {}, lim = Date.now() - 30 * 864e5; const l = []; Object.keys(v).forEach(k => { const e = v[k]; if (!e || Number(e.t) < lim) { if (V2.estChef()) fbRef.child('_journal').child(k).remove().catch(() => {}); } else l.push({ k, ...e }); }); V2._jr = l.sort((a, b) => b.t - a.t); if (window._donOpen) renderAll(); }, () => { V2._jr = []; }); } catch (e) {} };
+V2.jrVider = () => { if (!confirm('Vider le journal des erreurs ?')) return; try { fbRef.child('_journal').remove(); } catch (e) {} V2._jr = []; renderAll(); };
+
+// ---------- 3. Sauvegardes automatiques (sur le téléphone du chef, chaque semaine, 8 gardées) ----------
+V2.svDb = () => V2._svDb || (V2._svDb = new Promise(ok => { try { const r = indexedDB.open('acca_sauvegardes', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } }));
+V2.svListe = async () => { const d = await V2.svDb(); if (!d) return []; return new Promise(ok => { const out = [], st = d.transaction('s').objectStore('s'), q = st.openCursor(); q.onsuccess = () => { const c = q.result; if (!c) return ok(out.sort((a, b) => b.at - a.at)); if (String(c.key).startsWith(ROOT_NAME + '|')) out.push({ key: c.key, at: c.value.at, why: c.value.why, n: c.value.n }); c.continue(); }; q.onerror = () => ok(out); }); };
+V2.svFaire = async (why) => {
+  const d = await V2.svDb(); if (!d) return false;
+  const data = {}; ALL_SHARED_FB_KEYS.forEach(k => { if (s[k] !== undefined) data[k] = s[k]; });
+  if (Array.isArray(data.hunters)) data.hunters = data.hunters.map(h => syNoDoc1(h));
+  const n = { chasseurs: (s.hunters || []).length, battues: Object.keys(s.battues || {}).length, prelevements: (s.kills || []).length };
+  const at = Date.now(), key = ROOT_NAME + '|' + new Date(at).toISOString().slice(0, 19) + (why ? '|' + why : '');
+  await new Promise(ok => { const t = d.transaction('s', 'readwrite'); t.objectStore('s').put({ at, why: why || 'auto', n, v: APP_BUILD_VERSION, data: JSON.stringify(data) }, key); t.oncomplete = ok; t.onerror = ok; });
+  const l = await V2.svListe(); if (l.length > 8) { const t = d.transaction('s', 'readwrite'); l.slice(8).forEach(x => t.objectStore('s').delete(x.key)); }
+  try { localStorage.setItem('acca_sv_last_' + ROOT_NAME, String(at)); } catch (e) {}
+  V2._svL = await V2.svListe(); return true;
+};
+V2.svAuto = () => { try { if (!V2.estChef() || !syReady) return; const last = Number(localStorage.getItem('acca_sv_last_' + ROOT_NAME) || 0); if (Date.now() - last > 7 * 864e5) V2.svFaire('auto'); } catch (e) {} };
+setTimeout(V2.svAuto, 20000); setInterval(V2.svAuto, 6 * 3600e3);
+V2.svGet = async key => { const d = await V2.svDb(); if (!d) return null; return new Promise(ok => { const q = d.transaction('s').objectStore('s').get(key); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); };
+V2.svTelecharger = async key => { const x = await V2.svGet(key); if (!x) return; V2.fichier('sauvegarde-' + String(s.name || ROOT_NAME).replace(/[^\w-]+/g, '-') + '-' + new Date(x.at).toISOString().slice(0, 10) + '.json', { equipe: s.name || '', date: new Date(x.at).toISOString(), version: x.v, donnees: JSON.parse(x.data) }); };
+V2.svRestaurer = async key => {
+  const x = await V2.svGet(key); if (!x) return;
+  if (!confirm('Remettre l’équipe comme le ' + new Date(x.at).toLocaleString('fr-FR') + ' ?\n\nTout ce qui a été fait depuis sera remplacé, sur tous les téléphones.\nUne copie de l’état actuel est faite avant, pour pouvoir revenir en arrière.')) return;
+  await V2.svFaire('avant restauration');
+  const data = JSON.parse(x.data);
+  ALL_SHARED_FB_KEYS.forEach(k => { if (k in data) s[k] = data[k]; else if (Array.isArray(s[k])) s[k] = []; });
+  saveState(); renderAll(); alert('✓ Équipe restaurée.');
+};
+
+// ---------- 4. Conservation : 3 saisons, ensuite on anonymise ----------
+V2.saisonDe = iso => { const d = new Date(String(iso || '').slice(0, 10) + 'T12:00:00'); if (isNaN(d)) return null; return d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1; };
+V2.limite = () => V2.saisonDe(V2.jour()) - 2; // saison en cours + les 2 précédentes
+V2.vieux = iso => { const y = V2.saisonDe(iso); return y != null && y < V2.limite(); };
+V2.consScan = () => {
+  const r = { kills: [], sess: 0, pres: 0, arch: 0, membres: [] };
+  (s.kills || []).forEach(k => { if (k && V2.vieux(k.date) && (k.photo || k.hunterId || (k.tireur && k.tireur !== 'Ancien membre' && !/import/i.test(k.tireur)))) r.kills.push(k); });
+  Object.keys(s.battues || {}).forEach(d => { if (!V2.vieux(d)) return; const ss = (s.battues[d] || {}).sessions || {}; Object.values(ss).forEach(x => { if (x && ((x.as && Object.keys(x.as).length) || (x.trackers && x.trackers.length) || (x.consignesAck && Object.keys(x.consignesAck).length))) r.sess++; }); });
+  (s.hunters || []).forEach(h => { if (!h) return; ['presentByDate', 'absentByDate', 'presentBySession'].forEach(f => { const o = h[f]; if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (V2.vieux(k.slice(0, 10))) r.pres++; }); }); });
+  (s.seasonArchives || []).forEach(a => { if (a && V2.vieux(a.seasonStart) && (a.kills || []).some(k => k && (k.photo || k.hunterId || (k.tireur && k.tireur !== 'Ancien membre' && !/import/i.test(k.tireur))))) r.arch++; });
+  // anciens membres : plus aucune présence ni prélèvement depuis 3 saisons (les chefs ne sont jamais proposés)
+  const dern = {};
+  const vu = (id, d) => { if (id && d && (!dern[id] || d > dern[id])) dern[id] = d; };
+  (s.hunters || []).forEach(h => { if (!h) return; ['presentByDate', 'presentBySession'].forEach(f => { const o = h[f]; if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (o[k]) vu(String(h.id), k.slice(0, 10)); }); }); });
+  const parNom = {}; (s.hunters || []).forEach(h => { if (h) parNom[hn(h)] = String(h.id); });
+  (s.kills || []).forEach(k => { if (k) vu(String(k.hunterId || parNom[k.tireur] || ''), k.date); });
+  (s.hunters || []).forEach(h => { if (!h || /chef/i.test(String(h.role || '')) || h.isChef) return; const d = dern[String(h.id)]; if (d && V2.vieux(d)) r.membres.push({ id: String(h.id), nom: hn(h), d }); });
+  return r;
+};
+V2.anonKill = k => { if (!k) return; delete k.photo; k.hunterId = ''; if (k.tireur && !/import/i.test(k.tireur)) k.tireur = 'Ancien membre'; };
+V2.consFaire = async () => {
+  const r = V2.consScan(), tot = r.kills.length + r.sess + r.pres + r.arch;
+  if (!tot && !r.membres.length) return alert('Rien à nettoyer : tout a moins de 3 saisons.');
+  if (!confirm('Données de plus de 3 saisons :\n• ' + r.kills.length + ' prélèvement(s) : le nom du tireur et la photo sont retirés (espèce, date, poids et zone restent pour les bilans)\n• ' + r.sess + ' battue(s) : postes, traqueurs et émargements retirés\n• ' + r.pres + ' présence(s) effacée(s)\n• ' + r.arch + ' saison(s) archivée(s) anonymisée(s)' + (r.membres.length ? '\n• ' + r.membres.length + ' ancien(s) membre(s) supprimé(s) : ' + r.membres.map(m => m.nom).join(', ') : '') + '\n\nUne sauvegarde est faite avant. Continuer ?')) return;
+  await V2.svFaire('avant nettoyage');
+  r.kills.forEach(V2.anonKill);
+  Object.keys(s.battues || {}).forEach(d => { if (!V2.vieux(d)) return; const ss = (s.battues[d] || {}).sessions || {}; Object.values(ss).forEach(x => { if (!x) return; x.as = {}; x.trackers = []; x.consignesAck = {}; }); });
+  (s.hunters || []).forEach(h => { if (!h) return; ['presentByDate', 'absentByDate', 'presentBySession'].forEach(f => { const o = h[f]; if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (V2.vieux(k.slice(0, 10))) delete o[k]; }); }); });
+  (s.seasonArchives || []).forEach(a => { if (!a || !V2.vieux(a.seasonStart)) return; (a.kills || []).forEach(V2.anonKill); Object.values(a.battues || {}).forEach(b => Object.values((b && b.sessions) || {}).forEach(x => { if (x) { x.as = {}; x.trackers = []; x.consignesAck = {}; } })); });
+  r.membres.forEach(m => V2.membreEffacer(m.id, true));
+  saveState(); renderAll(); alert('✓ Nettoyage fait.');
+};
+// supprime un membre : fiche, accès, et son nom retiré de l'historique
+V2.membreEffacer = (hid, silencieux) => {
+  hid = String(hid || ''); const h = (s.hunters || []).find(x => x && String(x.id) === hid); const nom = h ? hn(h) : '';
+  if (!silencieux && !confirm('Supprimer le compte de ' + (nom || 'ce chasseur') + ' ?\n\nSa fiche est effacée et son nom est retiré des prélèvements et des battues. C’est définitif.')) return false;
+  (s.kills || []).forEach(k => { if (k && (String(k.hunterId || '') === hid || (nom && k.tireur === nom))) V2.anonKill(k); });
+  Object.values(s.battues || {}).forEach(b => Object.values((b && b.sessions) || {}).forEach(x => { if (!x) return; if (x.as) Object.keys(x.as).forEach(p => { if (String(x.as[p]) === hid) delete x.as[p]; }); if (Array.isArray(x.trackers)) x.trackers = x.trackers.filter(t => String(t && t.hunterId) !== hid); if (x.consignesAck) delete x.consignesAck[hid]; }));
+  if (!s.deletedHunterIds || typeof s.deletedHunterIds !== 'object') s.deletedHunterIds = {};
+  s.deletedHunterIds[hid] = true;
+  s.hunters = (s.hunters || []).filter(x => x && String(x.id) !== hid);
+  try { V2.pushDropHunter && V2.pushDropHunter(hid); } catch (e) {}
+  try { fbRef.child('rgpdDemandes').child(V2.cleFb(hid)).remove(); } catch (e) {}
+  try { firebase.database().ref('acca_live_v1/' + ROOT_NAME + '/' + V2.cleFb(hid)).remove(); } catch (e) {}
+  if (!silencieux) { saveState(); renderLoginSelect(); renderAll(); }
+  return true;
+};
+// positions en direct oubliées (téléphone éteint sans se déconnecter) : effacées après 12 h par le téléphone du chef
+V2.liveMenage = () => { try { if (!V2.estChef()) return; const r = firebase.database().ref('acca_live_v1/' + ROOT_NAME); r.once('value').then(x => { const v = x.val() || {}, lim = Date.now() - 12 * 3600e3; Object.keys(v).forEach(k => { if (!v[k] || Number(v[k].t || 0) < lim) r.child(k).remove().catch(() => {}); }); }, () => {}); } catch (e) {} };
+setTimeout(V2.liveMenage, 25000); setInterval(V2.liveMenage, 3 * 3600e3);
+
+// ---------- 5. Droits des chasseurs : télécharger / demander la suppression ----------
+V2.mesDonnees = () => {
+  const me = V2.moi(); if (!me) return alert('Connectez-vous d’abord.');
+  const id = String(me.id), nom = hn(me), prof = {};
+  Object.keys(me).forEach(k => { if (!/^(pin|password|pass|code|pinHash|_docsIci)$/i.test(k) && !/Photo|Doc$/.test(k)) prof[k] = me[k]; });
+  const kills = (s.kills || []).filter(k => k && (String(k.hunterId || '') === id || k.tireur === nom)).map(k => { const o = { ...k }; delete o.photo; return o; });
+  const battues = [];
+  Object.keys(s.battues || {}).sort().forEach(d => Object.entries((s.battues[d] || {}).sessions || {}).forEach(([sn, x]) => { if (!x) return; const poste = Object.keys(x.as || {}).find(p => String(x.as[p]) === id); const trq = (x.trackers || []).some(t => String(t && t.hunterId) === id); const em = x.consignesAck && x.consignesAck[id]; if (poste || trq || em) battues.push({ date: d, demiJournee: sn, poste: poste || '', traqueur: trq, emargement: em || null }); }));
+  V2.fichier('mes-donnees-' + nom.replace(/[^\wÀ-ÿ-]+/g, '-') + '-' + V2.jour() + '.json', { equipe: s.name || '', commune: s.commune || '', exporteLe: new Date().toISOString(), profil: prof, battues, prelevements: kills, aSavoir: 'Les photos de vos documents et Mon Carnet d’Or sont uniquement sur votre téléphone. Votre code PIN n’est pas inclus.' });
+};
+V2.demSuppr = () => {
+  const me = V2.moi(); if (!me) return;
+  if (!confirm('Demander la suppression de votre compte ?\n\nLe chef reçoit la demande et supprime votre fiche. Votre nom sera retiré des prélèvements et des battues.\nLes photos de vos documents sont effacées de ce téléphone tout de suite.')) return;
+  try { fbRef.child('rgpdDemandes').child(V2.cleFb(me.id)).set({ id: String(me.id), nom: hn(me), at: Date.now() }); } catch (e) {}
+  try { V2.liveSet && V2.liveSet(false); } catch (e) {}
+  const h = (s.hunters || []).find(x => x && String(x.id) === String(me.id)); if (h) { SY_DOCS.forEach(f => delete h[f]); if (h.permis && typeof h.permis === 'object') delete h.permis.photo; persistLocalStateNow(); }
+  try { V2.docsPurge(me.id); } catch (e) {}
+  V2._dem = { ...(V2._dem || {}), [V2.cleFb(me.id)]: { id: String(me.id), nom: hn(me), at: Date.now() } };
+  alert('✓ Demande envoyée au chef.'); renderAll();
+};
+V2._dem = {};
+setTimeout(() => { try { fbRef.child('rgpdDemandes').on('value', x => { V2._dem = x.val() || {}; }, () => {}); } catch (e) {} }, 3000);
+
+// ---------- 6. Confidentialité et mentions légales ----------
+V2.confidentialite = () => {
+  const eq = V2.esc(s.name || 'l’ACCA'), com = V2.esc(String(s.commune || '').replace(/[()]/g, '').replace(/\s+/g, ' ').trim()), ct = V2.CONTACT ? ` (contact : ${V2.esc(V2.CONTACT)})` : '';
+  const T = (t, x) => `<div class="sheet-alt space-y-1"><div class="font-extrabold text-[#13251e] text-sm">${t}</div><div class="text-xs text-slate-700 leading-relaxed">${x}</div></div>`;
+  $('mc').innerHTML = `<div class="flex items-start justify-between gap-2"><h3 class="font-display font-extrabold text-lg text-[#13251e]">Confidentialité et mentions légales</h3><button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>
+  ${T('Qui est responsable de vos données ?', `L’association de chasse de l’équipe (${eq}${com ? ', ' + com : ''}), représentée par son président, est responsable des données de ses membres. L’application Carnet d’Or est éditée par Rémi Jacoby, chasseur bénévole${ct}.`)}
+  ${T('À quoi servent-elles ?', 'Organiser les battues : liste des membres, présences, postes, émargement des consignes de sécurité, prélèvements et plan de chasse, alertes et notifications. Ces traitements sont nécessaires à la vie de l’association et à la sécurité des battues. Aucune publicité, aucune revente, aucun suivi commercial.')}
+  ${T('Quelles données ?', 'Identité, téléphone, e-mail, adresse, contact d’urgence, numéro et date du permis, assurance, validation annuelle ; présences, postes, émargements ; prélèvements (espèce, poids, lieu, tireur).<br>• <b>Photos de documents</b> (permis, assurance, timbre) : uniquement sur votre téléphone, jamais envoyées.<br>• <b>Mon Carnet d’Or</b> : uniquement sur votre téléphone.<br>• <b>Position en direct</b> : seulement si vous l’activez, visible par le chef de battue, effacée dès l’arrêt (au plus tard 12 h après). Aucun historique de vos déplacements.<br>• <b>Journal des erreurs</b> : version, modèle de téléphone et message technique, sans nom, gardé 30 jours.')}
+  ${T('Combien de temps ?', 'Tant que vous êtes membre. Au-delà de 3 saisons, les noms sont retirés des prélèvements et des battues (seuls les chiffres restent pour les bilans), et les membres partis sont supprimés.')}
+  ${T('Qui y a accès ?', 'Les membres de votre équipe (le chef voit les fiches complètes, les chasseurs voient les noms et les postes). Hébergement des données : Google Firebase (serveurs en Belgique, Union européenne) ; application servie par GitHub Pages ; notifications par Cloudflare. Cartes : IGN. Météo : Open-Meteo (position de la commune, pas la vôtre).')}
+  ${T('Vos droits', 'Vous pouvez consulter, corriger (Mon compte), télécharger vos données et demander la suppression de votre compte (Réglages › Mes données). Vous pouvez aussi vous opposer à un traitement ou en demander la limitation auprès du président de l’association. En cas de désaccord, vous pouvez saisir la CNIL (cnil.fr).')}
+  ${T('Mentions légales', 'Éditeur : Rémi Jacoby, à titre bénévole et non commercial. Hébergeur du site : GitHub Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis. Hébergeur des données : Google Ireland Ltd, Gordon House, Barrow Street, Dublin 4, Irlande. Fonds de carte © IGN. L’application aide à l’organisation ; elle ne remplace pas le carnet de battue officiel ni les consignes de la fédération.')}`;
+  $('modal').classList.remove('hidden');
+};
+
+// ---------- 7. Rubriques des Réglages ----------
+V2.rgpdCard = () => {
+  const me = V2.moi(), chef = V2.estChef(), op = Boolean(window._rgpdOpen), dem = me && V2._dem && V2._dem[V2.cleFb(me.id)];
+  return `<div class="sheet space-y-2" style="border-top:4px solid #235946"><button type="button" onclick="window._rgpdOpen=!window._rgpdOpen;renderAll()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer" aria-expanded="${op}"><div><div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Vie privée</div><div class="font-display font-extrabold text-base text-[#13251e]">🛡️ Mes données</div></div><span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${op ? '▲ Fermer' : ''}</span></button>
+  ${op ? `<div class="space-y-2 pt-2 border-t border-dashed border-[#d9d1c1]">
+    <button type="button" class="btn btn-soft w-full text-xs py-2.5" onclick="V2.confidentialite()">📄 Confidentialité et mentions légales</button>
+    ${me ? `<button type="button" class="btn btn-soft w-full text-xs py-2.5" onclick="V2.mesDonnees()">⬇️ Télécharger mes données</button>` : ''}
+    ${me && !chef ? (dem ? `<div class="sheet-alt text-xs text-[#9a470e] font-extrabold">⏳ Demande de suppression envoyée le ${new Date(dem.at).toLocaleDateString('fr-FR')}. Le chef va la traiter.</div>` : `<button type="button" class="btn btn-danger w-full text-xs py-2.5" onclick="V2.demSuppr()">Demander la suppression de mon compte</button>`) : ''}
+    ${chef ? `<div class="text-[11px] text-slate-500">Chef de battue : pour supprimer votre propre compte, contactez l’administrateur.</div>` : ''}
+  </div>` : ''}</div>`;
+};
+V2.donneesCard = () => {
+  if (!V2.estChef()) return '';
+  const op = Boolean(window._donOpen), dem = Object.values(V2._dem || {}).filter(d => d && (s.hunters || []).some(h => h && String(h.id) === String(d.id)));
+  let r = { kills: [], sess: 0, pres: 0, arch: 0, membres: [] }; try { r = V2.consScan(); } catch (e) {}
+  const aNet = r.kills.length + r.sess + r.pres + r.arch + r.membres.length, jr = V2._jr, sv = V2._svL || [];
+  const badge = dem.length ? `<span class="px-2 py-0.5 rounded-full bg-[#b91c1c] text-white text-[10px] font-extrabold">${dem.length} demande${dem.length > 1 ? 's' : ''}</span>` : '';
+  const fr = t => new Date(t).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const h3 = t => `<div class="font-extrabold text-[#13251e] text-sm pt-1">${t}</div>`;
+  return `<div class="sheet space-y-2" style="border-top:4px solid #153b2e"><button type="button" onclick="window._donOpen=!window._donOpen;if(window._donOpen){V2.jrLoad();V2.docsDansBase();V2.svListe().then(l=>{V2._svL=l;renderAll()})}renderAll()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer" aria-expanded="${op}"><div><div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Chef de battue</div><div class="font-display font-extrabold text-base text-[#13251e]">🗄️ Données de l’équipe</div></div><span class="flex items-center gap-1.5">${badge}<span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${op ? '▲ Fermer' : ''}</span></span></button>
+  ${op ? `<div class="space-y-2 pt-2 border-t border-dashed border-[#d9d1c1] text-xs">
+    ${dem.length ? `${h3('Demandes de suppression')}${dem.map(d => `<div class="sheet-alt flex items-center justify-between gap-2"><span><b>${V2.esc(d.nom)}</b><br><span class="text-slate-500">le ${new Date(d.at).toLocaleDateString('fr-FR')}</span></span><button type="button" class="btn btn-danger text-xs py-2 px-3" onclick="V2.membreEffacer('${V2.esc(d.id)}')">Supprimer le compte</button></div>`).join('')}` : ''}
+    ${h3('💾 Sauvegardes automatiques')}
+    <div class="text-slate-600 leading-snug">Une copie de toute l’équipe est faite chaque semaine sur ce téléphone (les 8 dernières sont gardées).</div>
+    ${sv.length ? sv.map(x => `<div class="sheet-alt flex items-center justify-between gap-2"><span><b>${fr(x.at)}</b>${x.why && x.why !== 'auto' ? ` · ${V2.esc(x.why)}` : ''}<br><span class="text-slate-500">${x.n ? `${x.n.chasseurs} chasseur${x.n.chasseurs > 1 ? 's' : ''} · ${x.n.battues} battue${x.n.battues > 1 ? 's' : ''} · ${x.n.prelevements} prélèvement${x.n.prelevements > 1 ? 's' : ''}` : ''}</span></span><span class="flex gap-1 shrink-0"><button type="button" class="btn btn-soft text-xs py-2 px-2.5" onclick="V2.svTelecharger('${V2.esc(x.key)}')" aria-label="Télécharger la sauvegarde du ${fr(x.at)}">⬇️</button><button type="button" class="btn btn-soft text-xs py-2 px-2.5" onclick="V2.svRestaurer('${V2.esc(x.key)}')">Restaurer</button></span></div>`).join('') : `<div class="text-slate-500">Aucune sauvegarde sur ce téléphone pour l’instant.</div>`}
+    <button type="button" class="btn btn-soft w-full text-xs py-2.5" onclick="V2.svFaire('manuelle').then(()=>{alert('✓ Sauvegarde faite.');renderAll()})">Sauvegarder maintenant</button>
+    ${h3('🧹 Conservation : 3 saisons')}
+    <div class="text-slate-600 leading-snug">Au-delà de 3 saisons (avant le 1er juillet ${V2.limite()}), les noms sont retirés des prélèvements et des battues ; les chiffres restent pour les bilans. Les membres sans présence ni prélèvement depuis 3 saisons sont supprimés.</div>
+    ${aNet ? `<div class="sheet-alt">${r.kills.length} prélèvement(s), ${r.sess} battue(s), ${r.pres} présence(s)${r.arch ? `, ${r.arch} saison(s) archivée(s)` : ''}${r.membres.length ? `, ${r.membres.length} ancien(s) membre(s)` : ''} à traiter.</div><button type="button" class="btn btn-accent w-full text-xs py-2.5" onclick="V2.consFaire()">Nettoyer les données anciennes</button>` : `<div class="sheet-alt text-[#15803d] font-extrabold">✓ Rien de plus de 3 saisons.</div>`}
+    ${h3('📱 Photos de documents')}
+    <div class="text-slate-600 leading-snug">Elles restent sur le téléphone de chaque chasseur. ${V2._docsN == null ? '' : V2._docsN ? `<b>${V2._docsN} fiche(s)</b> ont encore des photos dans la base (envoyées par une ancienne version) : elles partent toutes seules quand le chasseur ouvre la nouvelle version.` : '✓ Plus aucune photo dans la base.'}</div>
+    ${V2._docsN ? `<button type="button" class="btn btn-soft w-full text-xs py-2.5" onclick="if(confirm('Effacer maintenant toutes les photos de documents encore dans la base ?\\n\\nLes chasseurs qui n’ont pas encore ouvert la nouvelle version devront reprendre leurs photos.'))V2.docsPurge('*').then(n=>{alert('✓ '+n+' fiche(s) nettoyée(s).');V2.docsDansBase()})">Effacer les photos restées dans la base</button>` : ''}
+    ${h3('🐞 Journal des erreurs')}
+    <div class="text-slate-600 leading-snug">Les plantages des téléphones de l’équipe arrivent ici (sans nom), gardés 30 jours.</div>
+    ${jr == null ? `<div class="text-slate-500">Chargement…</div>` : jr.length ? `<div class="space-y-1 max-h-64 overflow-y-auto">${jr.slice(0, 40).map(e => `<div class="sheet-alt"><b>${fr(e.t)}</b> · v${V2.esc(e.v)} · ${V2.esc(e.a)} · ${V2.esc(e.r)}${e.e ? ' · ' + V2.esc(e.e) : ''}${e.h ? ' · ' + V2.esc(e.h) : ''}<div class="text-slate-700 break-words">${V2.esc(e.m)}</div>${e.f ? `<div class="text-slate-400">${V2.esc(e.f)}</div>` : ''}</div>`).join('')}</div><button type="button" class="btn btn-soft w-full text-xs py-2" onclick="V2.jrVider()">Vider le journal</button>` : `<div class="sheet-alt text-[#15803d] font-extrabold">✓ Aucune erreur ces 30 derniers jours.</div>`}
+  </div>` : ''}</div>`;
+};
+
+// ---------- 8. Position en direct : accord et indicateur permanent ----------
+(() => {
+  const set0 = V2.liveSet;
+  V2.liveSet = on => {
+    if (on && !localStorage.getItem('acca_live_accord')) {
+      if (!confirm('Partager ma position en direct ?\n\n• Visible par le chef de battue pendant que l’application est ouverte.\n• Effacée dès que vous arrêtez ou fermez l’application (au plus tard 12 h après).\n• Aucun historique de vos déplacements n’est gardé.\n\nVous pouvez arrêter à tout moment.')) { const b = document.getElementById('v2-live-state'); if (b) b.innerHTML = V2.liveHtml(); return; }
+      try { localStorage.setItem('acca_live_accord', String(Date.now())); } catch (e) {}
+    }
+    return set0(on);
+  };
+  const pill = () => {
+    let el = document.getElementById('live-pill'); const on = V2.liveOn() && V2._lw != null;
+    if (!on) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('button'); el.id = 'live-pill'; el.type = 'button'; el.setAttribute('aria-label', 'Position partagée en direct. Toucher pour arrêter.'); el.onclick = () => { if (confirm('Arrêter le partage de ma position ?')) V2.liveSet(false); setTimeout(pill, 50); }; el.innerHTML = '<span class="lp-dot"></span>Position partagée'; document.body.appendChild(el); }
+  };
+  V2.livePill = pill;
+  setInterval(pill, 3000); setTimeout(pill, 4000);
+})();
+
+// ---------- 9. Accessibilité : un nom lisible pour chaque bouton-symbole, champs et images ----------
+V2.A11Y = { '✕': 'Fermer', '×': 'Fermer', '✖': 'Fermer', '+': 'Ajouter', '＋': 'Ajouter', '−': 'Retirer', '-': 'Retirer', '–': 'Retirer', '▲': 'Replier', '▼': 'Déplier', '▾': 'Déplier', '▴': 'Replier', '↶': 'Annuler', '↺': 'Recommencer', '⋮': 'Plus d’options', '⋯': 'Plus d’options', '←': 'Retour', '‹': 'Précédent', '→': 'Suivant', '›': 'Suivant', '✎': 'Modifier', '✏️': 'Modifier', '🗑': 'Supprimer', '🗑️': 'Supprimer', '⬇️': 'Télécharger', '📍': 'Ma position', '⛶': 'Plein écran', '🔍': 'Rechercher', '⚙️': 'Réglages', '✓': 'Valider', '📷': 'Photo', '🖨️': 'Imprimer' };
+V2.a11y = root => {
+  try {
+    (root || document).querySelectorAll('button:not([aria-label]),[role="button"]:not([aria-label]),a:not([aria-label])').forEach(b => {
+      const t = (b.textContent || '').replace(/\s+/g, ' ').trim();
+      if (/[A-Za-zÀ-ÿ0-9]{2,}/.test(t)) return;
+      const ico = b.querySelector('[data-em]'), em = ico ? ico.getAttribute('data-em') : '';
+      const nom = b.getAttribute('title') || V2.A11Y[t] || V2.A11Y[em] || '';
+      if (nom) b.setAttribute('aria-label', nom);
+    });
+    (root || document).querySelectorAll('input:not([type=hidden]):not([aria-label]),select:not([aria-label]),textarea:not([aria-label])').forEach(i => {
+      if ((i.id && document.querySelector('label[for="' + i.id + '"]')) || i.closest('label')) return;
+      const prev = i.previousElementSibling, lab = prev && prev.tagName === 'LABEL' ? prev.textContent.trim() : '';
+      const n = lab || i.getAttribute('placeholder') || i.getAttribute('title') || i.name || ''; if (n) i.setAttribute('aria-label', n.slice(0, 80));
+    });
+    (root || document).querySelectorAll('img:not([alt])').forEach(i => i.setAttribute('alt', ''));
+  } catch (e) {}
+};
+V2._a11yT = 0;
+new MutationObserver(() => { if (V2._a11yT) return; V2._a11yT = setTimeout(() => { V2._a11yT = 0; V2.a11y(); }, 150); }).observe(document.documentElement, { childList: true, subtree: true });
+setTimeout(() => V2.a11y(), 1500);
+(() => { const m = document.getElementById('modal'); if (m) { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); } })();
+// photos de documents des autres déjà enregistrées sur ce téléphone (anciennes versions) : on les oublie ; les miennes sont gardées
+V2.docsMenage = () => {
+  try {
+    if (typeof syHasDocs !== 'function') return;
+    const me = V2.moi(), moi = me ? String(me.id) : ''; let ch = false, mark = false;
+    if (!moi && !V2.estChef()) return; // personne de connecté : on ne touche à rien
+    if (moi && V2._docsVerif !== moi && fbRef && typeof fbRef.child === 'function') { // une fois par connexion : mes photos encore dans la base ?
+      V2._docsVerif = moi;
+      fbRef.child('hunters').once('value').then(x => { try { syDocsDepuis(syKeys(x.val(), syDec)); if (window._docsAPurger) { window._docsAPurger = false; persistLocalStateNow(); V2.docsPurge(moi); } } catch (e) {} }, () => {});
+    }
+    (s.hunters || []).forEach(h => {
+      if (!h || h._docsIci || !syHasDocs(h)) return;
+      const pp = h.permis && typeof h.permis === 'object' ? h.permis.photo : '';
+      if (!h.docsJoints) { h.docsJoints = { permis: Boolean(h.permisPhoto || h.permitPhoto || h.photoPermis || h.permitPhotoData || pp), assurance: Boolean(h.assuranceDoc), validation: Boolean(h.validationDoc) }; mark = true; }
+      if (moi && String(h.id) === moi) { h._docsIci = true; setTimeout(() => V2.docsPurge(moi), 1500); }
+      else { SY_DOCS.forEach(f => delete h[f]); if (pp) delete h.permis.photo; }
+      ch = true;
+    });
+    if (ch) { persistLocalStateNow(); try { if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false); } catch (e) {} if (mark && syReady) syncNow(); }
+  } catch (e) {}
+};
+setTimeout(V2.docsMenage, 3000); setInterval(V2.docsMenage, 10000);

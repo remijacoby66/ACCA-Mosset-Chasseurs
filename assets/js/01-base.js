@@ -552,6 +552,7 @@
                 permisNumero: nextNum || prevP.numero || '',
                 permisDate: nextDate || prevP.date || '',
                 permisPhoto: nextPhoto,
+                _docsIci: true, docsJoints: { ...(curH.docsJoints || {}), permis: Boolean(nextPhoto || (curH.docsJoints || {}).permis) },
                 permisVerrouille: false
             };
             if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);

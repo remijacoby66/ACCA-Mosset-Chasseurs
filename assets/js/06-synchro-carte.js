@@ -129,9 +129,14 @@ const SY = (() => {
 })();
 const SY_DB = new Promise(res => { try { const r = indexedDB.open('acca_sync_base', 1); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } });
 let syBase, syReady = false, syBusy = false, syAgain = false;
-const syPick = o => { const r = {}; ALL_SHARED_FB_KEYS.forEach(k => { const p = SY.pack(o ? o[k] : undefined); if (p !== undefined) r[k] = p; }); return r; };
+// v381 : les photos de documents (permis, assurance, timbre) restent sur le téléphone : jamais envoyées dans la base
+const SY_DOCS = ['permitPhoto', 'permisPhoto', 'photoPermis', 'permitPhotoData', 'assuranceDoc', 'validationDoc', '_docsIci'];
+const syHasDocs = h => Boolean(h && typeof h === 'object' && (SY_DOCS.some(f => f !== '_docsIci' && h[f]) || (h.permis && typeof h.permis === 'object' && h.permis.photo)));
+const syNoDoc1 = h => { if (!h || typeof h !== 'object') return h; const o = { ...h }; SY_DOCS.forEach(f => delete o[f]); if (o.permis && typeof o.permis === 'object' && 'photo' in o.permis) { o.permis = { ...o.permis }; delete o.permis.photo; } return o; };
+const syNoDocs = hs => { if (!hs || typeof hs !== 'object') return hs; if (Array.isArray(hs)) return hs.map(syNoDoc1); const o = {}; for (const k in hs) o[k] = k === '__l' ? hs[k] : syNoDoc1(hs[k]); return o; };
+const syPick = o => { const r = {}; ALL_SHARED_FB_KEYS.forEach(k => { const p = SY.pack(o ? o[k] : undefined); if (p !== undefined) r[k] = p; }); if (r.hunters) r.hunters = syNoDocs(r.hunters); return r; };
 const SY_BASE_KEY = IS_MOSSET_ROOT ? 'base' : 'base_' + ROOT_NAME; // v264 : une copie de synchro par commune
-const syKeep = b => { syBase = b; SY_DB.then(d => { if (d) d.transaction('b', 'readwrite').objectStore('b').put(JSON.stringify(b), SY_BASE_KEY); }); };
+const syKeep = b => { if (b && b.hunters) b = { ...b, hunters: syNoDocs(b.hunters) }; syBase = b; SY_DB.then(d => { if (d) d.transaction('b', 'readwrite').objectStore('b').put(JSON.stringify(b), SY_BASE_KEY); }); };
 function syKeepRefs(old, neu) {
   if (!old || !neu || typeof old !== 'object' || typeof neu !== 'object' || Array.isArray(old) !== Array.isArray(neu)) return neu;
   if (Array.isArray(neu)) {
@@ -146,10 +151,49 @@ function syKeepRefs(old, neu) {
   return old;
 }
 function syApply(state) {
+  const keep = {};
+  (s.hunters || []).forEach(h => { if (h && h._docsIci) { const d = { _docsIci: true }; SY_DOCS.forEach(f => { if (h[f] != null) d[f] = h[f]; }); if (h.permis && typeof h.permis === 'object' && h.permis.photo) d._pp = h.permis.photo; keep[String(h.id)] = d; } });
   ALL_SHARED_FB_KEYS.forEach(k => {
     if (state[k] !== undefined) s[k] = syKeepRefs(s[k], SY.unpack(state[k]));
     else if (Array.isArray(s[k])) s[k].length = 0;
   });
+  try { syDocsApres(keep); } catch (e) {}
+}
+// v381 : photos encore dans la base (envoyées par une ancienne version) : on les récupère sur le téléphone du chasseur concerné
+function syDocsDepuis(raw) {
+  if (!raw || typeof raw !== 'object') return;
+  let moi = ''; try { const m = typeof getCurrentHunter === 'function' && getCurrentHunter(); moi = m ? String(m.id) : ''; } catch (e) {}
+  const list = Array.isArray(raw) ? raw : Object.keys(raw).filter(k => k !== '__l').map(k => raw[k]);
+  list.forEach(r => {
+    if (!syHasDocs(r)) return;
+    const h = (s.hunters || []).find(x => x && String(x.id) === String(r.id)); if (!h) return;
+    const pp = r.permis && typeof r.permis === 'object' ? r.permis.photo : '';
+    if (!h.docsJoints) h.docsJoints = { permis: Boolean(r.permisPhoto || r.permitPhoto || r.photoPermis || r.permitPhotoData || pp), assurance: Boolean(r.assuranceDoc), validation: Boolean(r.validationDoc) };
+    if (moi && String(r.id) === moi) {
+      if (!h._docsIci) { SY_DOCS.forEach(f => { if (r[f] != null && f !== '_docsIci') h[f] = r[f]; }); if (pp && h.permis && typeof h.permis === 'object') h.permis.photo = pp; h._docsIci = true; }
+      window._docsAPurger = true;
+    }
+  });
+}
+// photos reçues de la base (anciennes versions) : le téléphone du chasseur concerné les garde, les autres les oublient
+function syDocsApres(keep) {
+  let moi = ''; try { const m = typeof getCurrentHunter === 'function' && getCurrentHunter(); moi = m ? String(m.id) : ''; } catch (e) {}
+  let chef = false; try { chef = typeof isChiefAuthenticated === 'function' && isChiefAuthenticated(); } catch (e) {}
+  if (!moi && !chef) { Object.keys(keep).forEach(id => { const h = (s.hunters || []).find(x => x && String(x.id) === id); const d = keep[id]; if (h && d) { Object.keys(d).forEach(f => { if (f !== '_pp' && h[f] == null) h[f] = d[f]; }); } }); return; } // personne de connecté : on attend
+  (s.hunters || []).forEach(h => {
+    if (!h || typeof h !== 'object') return;
+    const id = String(h.id);
+    if (syHasDocs(h)) {
+      const pp = h.permis && typeof h.permis === 'object' ? h.permis.photo : '';
+      if (!h.docsJoints) h.docsJoints = { permis: Boolean(h.permisPhoto || h.permitPhoto || h.photoPermis || h.permitPhotoData || pp), assurance: Boolean(h.assuranceDoc), validation: Boolean(h.validationDoc) };
+      if (moi && id === moi && !keep[id]) { const d = { _docsIci: true }; SY_DOCS.forEach(f => { if (h[f] != null && f !== '_docsIci') d[f] = h[f]; }); if (pp) d._pp = pp; keep[id] = d; window._docsAPurger = true; }
+    }
+    SY_DOCS.forEach(f => delete h[f]);
+    if (h.permis && typeof h.permis === 'object' && 'photo' in h.permis) delete h.permis.photo;
+    const d = keep[id];
+    if (d) { Object.keys(d).forEach(f => { if (f !== '_pp') h[f] = d[f]; }); if (d._pp && h.permis && typeof h.permis === 'object') h.permis.photo = d._pp; }
+  });
+  if (window._docsAPurger && moi) { window._docsAPurger = false; setTimeout(() => { try { V2.docsPurge(moi); } catch (e) {} }, 1500); }
 }
 let syDirty = false;
 window._lastTouch = 0;
@@ -251,6 +295,7 @@ SY_DB.then(d => new Promise(res => { if (!d) return res(); const q = d.transacti
   if (saved && !window._noLocalState) syBase = JSON.parse(saved);
   fbRef.on('value', snap => {
     const val = syKeys(snap.val(), syDec), remote = syPick(val);
+    try { syDocsDepuis(val && val.hunters); } catch (e) {}
     // v254 : si le serveur n'a rien changé d'utile (simple horodatage, abonnement push…), on ne redessine pas l'écran
     try { const sg = JSON.stringify(remote); if (syReady && sg === window._sySig) { window._syRecv = Date.now(); return; } window._sySig = sg; } catch (e) {}
     // premier lancement : le serveur fait foi ; s'il est vide, on l'alimente
@@ -392,13 +437,15 @@ function importFusion(inp) {
 // ---------- Mémoire & photos ----------
 V2.IMG = /^data:image/;
 // supprime les images d'un objet (récursif) ; scope 'kills' = seulement les photos de tirs, 'permis' = le reste (permis, profils…)
-V2.deepStrip = function (o, onlyKeys) {
+V2.deepStrip = function (o, onlyKeys, garderDocs) {
   let n = 0;
   const walk = (x, key) => {
     if (Array.isArray(x)) { x.forEach((v, i) => { if (typeof v === 'string' && V2.IMG.test(v)) { x[i] = null; n++; } else walk(v, key); }); return; }
     if (!x || typeof x !== 'object') return;
     Object.keys(x).forEach(k => {
       if (/logo|icon|emblem|embleme|^(assuranceDoc|validationDoc)$/i.test(k)) return;
+      if (garderDocs && /^(permisPhoto|permitPhoto|photoPermis|permitPhotoData)$/.test(k)) return; // v381 : photos de documents, gardées sur le téléphone
+      if (garderDocs && k === 'photo' && key === 'permis') return;
       const v = x[k];
       if (typeof v === 'string' && V2.IMG.test(v)) { delete x[k]; n++; } else walk(v, k);
     });
@@ -422,12 +469,12 @@ V2.stripAll = function (opts) {
   opts = opts || {};
   let n = 0;
   if (!opts.permisOnly) n += V2.deepStrip(s.kills);
-  if (!opts.killsOnly) n += V2.deepStrip(s.hunters);
+  if (!opts.killsOnly) n += V2.deepStrip(s.hunters, null, opts.garderDocs);
   if (!opts.killsOnly && !opts.permisOnly) Object.keys(s).forEach(k => { if (k !== 'kills' && k !== 'hunters' && !/logo|icon|emblem|assuranceDoc|validationDoc/i.test(k)) n += V2.deepStrip(s[k]); });
   return n;
 };
 
-V2.purgeLocalCopies = function () {
+V2.purgeLocalCopies = function (garderDocs) {
   let n = 0;
   try {
     const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
@@ -435,7 +482,7 @@ V2.purgeLocalCopies = function () {
       if (!/^acca/i.test(k)) return;
       if (k === RECOVERY_SNAPSHOTS_KEY) { localStorage.removeItem(k); return; }
       const raw = localStorage.getItem(k) || ''; if (raw.indexOf('data:image') < 0) return;
-      try { const o = JSON.parse(raw); n += V2.deepStrip(o); localStorage.setItem(k, JSON.stringify(o)); } catch (e) {}
+      try { const o = JSON.parse(raw); n += V2.deepStrip(o, null, garderDocs); localStorage.setItem(k, JSON.stringify(o)); } catch (e) {}
     });
   } catch (e) {}
   return n;
@@ -466,16 +513,16 @@ async function supprimerPhotos(scope) {
   alert((n || 0) + ' photo(s) supprimée(s) sur ce téléphone. Données : ' + (bytesBefore / 1e6).toFixed(2) + ' Mo → ' + (JSON.stringify(s).length / 1e6).toFixed(2) + ' Mo. Mémoire du téléphone : ' + Math.round(V2.storage() / 5e4) + ' %.' + ((ok && fb) ? '\nFirebase nettoyé aussi.' : '\nEnvoi à Firebase en attente du réseau : refaites l’opération une fois connecté.') + '\nLes autres téléphones doivent recharger l’appli pour que leur copie disparaisse.');
 }
 // mode « sans photo » : toute photo ajoutée est retirée avant l'envoi
-(() => { const o = syncNow; syncNow = function () { try { if (s.noPhotos) V2.stripAll(); } catch (e) {} return o.apply(this, arguments); }; })();
+(() => { const o = syncNow; syncNow = function () { try { if (s.noPhotos) V2.stripAll({ garderDocs: true }); } catch (e) {} return o.apply(this, arguments); }; })();
 
 // v240 : suppression unique et définitive de toutes les photos existantes (les pièces jointes assurance / timbre sont conservées)
 V2.autoPurgeOnce = function () {
   try {
     if (localStorage.getItem('acca_ph_purged_v240')) return;
     if (typeof syReady !== 'undefined' && !syReady) return setTimeout(V2.autoPurgeOnce, 4000);
-    let n = V2.stripAll();
+    let n = V2.stripAll({ garderDocs: true });
     if (s.seasonArchives) n += V2.deepStrip(s.seasonArchives);
-    n += V2.purgeLocalCopies();
+    n += V2.purgeLocalCopies(true);
     localStorage.setItem('acca_ph_purged_v240', String(Date.now()));
     if (n) { s.updatedAt = Date.now(); persistLocalStateNow(); try { syncNow(); } catch (e) {} }
   } catch (e) {}

@@ -1440,7 +1440,7 @@
                 <div><b>Saison ${E(s.seasonLabel || '')} :</b> ${seasonKills.length} gibier(s)</div>
                 <div><b>Battues effectuées :</b> ${battues.length}</div>
                 <div><b>Poste du jour :</b> ${postObj ? `${E(postObj.numero)} ${E(postObj.nom || '')}` : 'Non posté'}</div>
-                ${canSeePermit ? `<div><b>Permis :</b> ${permit.numero ? E(permit.numero) : (permit.photo ? 'Document joint' : 'Non renseigné')}</div>` : ''}
+                ${canSeePermit ? `<div><b>Permis :</b> ${permit.numero ? E(permit.numero) : (permit.photoJointe ? 'Document joint' : 'Non renseigné')}</div>` : ''}
                 ${(chiefMode && h.adresse) ? `<div><b>Adresse :</b> ${E(h.adresse)}</div>` : ''}
                 ${h.telephone ? `<div><b>Téléphone :</b> <a href="tel:${E(h.telephone)}" class="underline font-bold text-[#153b2e]">${E(h.telephone)}</a></div>` : ''}
             </div>
@@ -4097,7 +4097,7 @@
                             ${terrSub === 'zones' ? `
                                 <form onsubmit="ChiefConsole.addZone(event)" class="grid grid-cols-3 gap-2">
                                     <input id="c-znom" class="in col-span-2" placeholder="Nom de la zone...">
-                                    <select id="c-zcol" class="in">${COL.map(([c, n]) => `<option value="${E(c)}">${E(n)}</option>`).join('')}</select>
+                                    <select id="c-zcol" class="in" aria-label="Couleur de la zone">${COL.map(([c, n]) => `<option value="${E(c)}">${E(n)}</option>`).join('')}</select>
                                     <button type="submit" class="btn col-span-3 text-xs py-2">+ Créer la zone et l’activer</button>
                                 </form>
                                 <button type="button" onclick="V2.impPick()" class="btn btn-soft w-full text-xs py-2">📥 Importer une carte (fichier KML, GPX ou GeoJSON)</button>
@@ -4169,14 +4169,14 @@
                     const q = stripAccents(eqQ);
                     const hasMissingDoc = (h) => {
                         const pInfo = getPermitInfo(h);
-                        const hasPermit = Boolean(pInfo.numero || pInfo.photo);
+                        const hasPermit = Boolean(pInfo.numero || pInfo.photoJointe);
                         const hasPhone = Boolean(String(h.telephone || '').trim());
                         return !hasPermit || !hasPhone;
                     };
                     const getMissingReasons = (h) => {
                         const pInfo = getPermitInfo(h);
                         const miss = [];
-                        if (!pInfo.numero && !pInfo.photo) miss.push('Permis manquant');
+                        if (!pInfo.numero && !pInfo.photoJointe) miss.push('Permis manquant');
                         if (!String(h.telephone || '').trim()) miss.push('Téléphone manquant');
                         return miss;
                     };
@@ -4232,7 +4232,7 @@
                                         <span class="text-[10px] font-extrabold text-[#235946]">${isEd ? '▲ Fermer' : 'Modifier'}</span>
                                     </div>
                                     <div class="text-[11px] ${isGuestCard ? 'text-[#9a3412] font-semibold' : (isMissing ? 'text-[#b91c1c] font-bold' : 'text-slate-600')} truncate mt-0.5">
-                                        ID : <b>${E(getHunterLoginId(h) || '—')}</b> · Permis : <b>${E(pInfo.numero || (pInfo.photo ? 'Photo jointe' : 'Manquant'))}</b> · Tél : <b>${E(h.telephone || 'Manquant')}</b>${ack ? ` · <b class="text-[#153b2e]">Émargé ${E(ack.at)}</b>` : ''}
+                                        ID : <b>${E(getHunterLoginId(h) || '—')}</b> · Permis : <b>${E(pInfo.numero || (pInfo.photoJointe ? 'Photo jointe' : 'Manquant'))}</b> · Tél : <b>${E(h.telephone || 'Manquant')}</b>${ack ? ` · <b class="text-[#153b2e]">Émargé ${E(ack.at)}</b>` : ''}
                                     </div>
                                     ${(typeof V2 !== 'undefined' && V2 && V2.seenHtml) ? V2.seenHtml(h.id) : ''}
                                     ${(typeof V2 !== 'undefined' && V2 && V2.notifHtml) ? V2.notifHtml(h.id) : ''}
@@ -4250,7 +4250,7 @@
                                     <div class="font-extrabold text-xs text-[#153b2e] pb-1 border-b border-[#e5dec9]">Fiche complète · ${E(hn(h))}</div>
                                     <div><b>Statut :</b> ${isGuestCard ? 'Invité (liste à part)' : 'Membre de l’équipe'} · <b>Rôle :</b> ${E(h.role || 'Posté')} · <b>Jour :</b> ${pres ? 'Présent' : 'Absent'}</div>
                                     <div><b>Poste du jour :</b> ${postObj ? `${E(postObj.numero)}${postObj.nom ? ' – ' + E(postObj.nom) : ''}` : 'Non posté'}</div>
-                                    <div class="${!(pInfo.numero || pInfo.photo) ? 'text-[#b91c1c] font-extrabold' : ''}"><b>Permis de chasser :</b> ${E(pInfo.numero || (pInfo.photo ? 'Document photo enregistré' : 'Manquant'))}${pInfo.date ? ` (validé le ${E(fd(pInfo.date))})` : ''}</div>
+                                    <div class="${!(pInfo.numero || pInfo.photoJointe) ? 'text-[#b91c1c] font-extrabold' : ''}"><b>Permis de chasser :</b> ${E(pInfo.numero || (pInfo.photoJointe ? 'Photo enregistrée' : 'Manquant'))}${pInfo.date ? ` (validé le ${E(fd(pInfo.date))})` : ''}</div>
                                     <div class="${!String(h.telephone || '').trim() ? 'text-[#b91c1c] font-extrabold' : ''}"><b>Téléphone :</b> ${h.telephone ? `<a href="tel:${E(h.telephone)}" class="underline font-bold text-[#153b2e]">${E(h.telephone)}</a>` : 'Manquant'}</div>
                                     <div><b>Identifiant :</b> ${E(getHunterLoginId(h) || '—')} · <b>Code PIN :</b> ${E(getHunterPin(h) || '—')}</div>
                                     <div><b>E-mail :</b> ${E(h.email || 'Non renseigné')}</div>
@@ -4258,7 +4258,7 @@
                                     <div><b>Assurance RC :</b> ${E(h.assurance || 'Non renseignée')}</div>
                                     <div><b>Validation saison :</b> ${E(h.validationSaison || 'Non renseignée')}</div>
                                     <div><b>Consignes :</b> ${ack ? `Émargées à ${E(ack.at)}` : 'Non émargées'}</div>
-                                    ${pInfo.photo ? `<div class="pt-1"><img src="${E(pInfo.photo)}" onclick="openLb(this.src)" class="w-full h-32 object-cover rounded-xl border cursor-pointer" alt="Permis de ${E(hn(h))}"></div>` : ''}
+                                    ${pInfo.photo ? `<div class="pt-1"><img src="${E(pInfo.photo)}" onclick="openLb(this.src)" class="w-full h-32 object-cover rounded-xl border cursor-pointer" alt="Permis de ${E(hn(h))}"></div>` : (pInfo.photoJointe || (h.docsJoints && (h.docsJoints.assurance || h.docsJoints.validation)) ? `<div class="text-[11px] text-slate-500">📱 Photos des documents gardées sur le téléphone du chasseur (non envoyées dans la base).</div>` : '')}
                                 </div>
                             ` : ''}
 
