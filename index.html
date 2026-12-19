@@ -1333,7 +1333,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.19.362';
+        const APP_BUILD_VERSION = '2026.12.19.363';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -4115,6 +4115,8 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             if (rec && (rec.activeSession === '1' || rec.activeSession === '2')) {
                 SESS = rec.activeSession;
             }
+            // v363 : à partir de midi, aujourd'hui, on passe à l'après-midi (sauf choix manuel « Matin »)
+            if (!window._manualSessionOverride && dateIso === toIsoLocal(new Date()) && getTimeBasedSession(new Date()) === '2') SESS = '2';
         }
 
         function getEasterSunday(year) {
@@ -5371,7 +5373,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     const remActiveSn = remoteDayRec && (remoteDayRec.activeSession === '1' || remoteDayRec.activeSession === '2')
                         ? remoteDayRec.activeSession
                         : '';
-                    if (remActiveSn && SESS !== remActiveSn) {
+                    if (remActiveSn && SESS !== remActiveSn && !(D === toIsoLocal(new Date()) && getTimeBasedSession(new Date()) === '2' && remActiveSn === '1')) {
                         SESS = remActiveSn;
                     }
                 }
@@ -7422,16 +7424,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 if (sess && sess.consignesAck && sess.consignesAck[targetHid]) {
                     return sess.consignesAck[targetHid];
                 }
-                const altSn = (String(sn) === '2') ? '1' : '2';
-                const altSess = rec.sessions[altSn];
-                if (altSess && altSess.consignesAck && altSess.consignesAck[targetHid]) {
-                    return altSess.consignesAck[targetHid];
-                }
             }
-            const hObj = (s.hunters || []).find(h => h && String(h.id) === targetHid);
-            if (hObj && hObj.consignesAckByDate && hObj.consignesAckByDate[d]) {
-                return hObj.consignesAckByDate[d];
-            }
+            // v363 : l'émargement vaut pour UNE demi-journée (matin ou après-midi), plus de reprise de l'autre séance
             return null;
         }
 
@@ -14107,7 +14101,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v362 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v363 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -18222,6 +18216,8 @@ V2.emDecor = root => { try {
 } catch (e) {} };
 V2.emObs = new MutationObserver(ms => { if (V2._emOff) return; ms.forEach(m => { m.addedNodes.forEach(x => { if (x.nodeType === 1 || x.nodeType === 3) V2.emDecor(x); }); if (m.type === 'characterData') V2.emDecor(m.target); }); });
 V2.emObs.observe(document.body, { childList: true, subtree: true, characterData: true }); V2.emDecor(document.body);
+// v363 : application restée ouverte depuis le matin : à midi, elle passe d'elle-même à l'après-midi
+setInterval(() => { try { if (window._manualSessionOverride || typeof D === 'undefined' || D !== toIsoLocal(new Date()) || SESS !== '1' || getTimeBasedSession(new Date()) !== '2') return; SESS = '2'; if (typeof syncMapLayers === 'function') syncMapLayers(); renderAll(); } catch (e) {} }, 60000);
 setTimeout(V2.apLoad, 300); setInterval(() => { try { const me = getCurrentHunter(), k = me ? V2.apKeyOf(me.id) : ''; if (k !== V2.ap.key) { V2.apClose(); V2.apLoad(); } } catch (e) {} }, 2000);
 // ===== v268 : paysage d'accueil (dessin original), il suit l'heure du jour =====
 V2.sun = () => { // lever et coucher approximatifs pour la commune, en heures locales
