@@ -712,6 +712,8 @@ body.big-ui button,body.big-ui .btn{min-height:50px}body.big-ui .btn{font-size:1
 body.map-full #main-hdr,body.map-full #v-territoire>div:first-child{display:none!important}body.map-full main{padding-top:env(safe-area-inset-top)}#btn-map-full{order:-1}body.map-full #btn-map-full{background:#b91c1c!important;color:#fff!important;border-color:#fff!important}
 #inst-bar{position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));z-index:9000;display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:18px;background:#13251e;color:#fff;border:2px solid #C9A24A;box-shadow:0 8px 24px rgba(0,0,0,.35)}#inst-bar img{width:40px;height:40px;border-radius:10px;flex:none}#inst-bar .ib-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}#inst-bar .ib-t b{font-size:14px}#inst-bar .ib-t span{font-size:11.5px;opacity:.85}#inst-bar .ib-ok{background:#C9A24A;color:#13251e;font-weight:800;font-size:13px;border-radius:12px;padding:8px 11px;flex:none}#inst-bar .ib-x{color:#fff;opacity:.75;font-size:16px;padding:4px 6px;flex:none}
 #inst-ios{position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,.55);display:flex;flex-direction:column;justify-content:flex-end;padding:12px 12px calc(16px + env(safe-area-inset-bottom))}#inst-ios .ii-box{background:#fbf7ee;color:#13251e;border-radius:20px;padding:16px;border:2px solid #C9A24A;display:flex;flex-direction:column;gap:11px}#inst-ios .ii-h{font-weight:800;font-size:17px}#inst-ios .ii-s{display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.35}#inst-ios .ii-s svg{display:inline;vertical-align:-5px}#inst-ios .ii-n{width:24px;height:24px;border-radius:50%;background:#13251e;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}#inst-ios .ii-p{font-size:12px;color:#4B5B54}#inst-ios .ii-ok{background:#13251e;color:#fff;font-weight:800;border-radius:13px;padding:11px;font-size:14px}#inst-ios .ii-arrow{text-align:center;color:#fff;font-size:26px;margin-top:6px;animation:iiB 1.2s ease-in-out infinite}@keyframes iiB{50%{transform:translateY(6px)}}
+#hdr-live{display:none!important}
+body #v-accueil .home-mega-grid{gap:8px!important}body #v-accueil .home-mega-tab,body #v-accueil .home-mega-tab[class*="hmt-"]{min-height:72px!important;padding:9px 11px!important;gap:3px!important}body #v-accueil .home-mega-tab .mega-ico,body #v-accueil .mega-ico.ico-img{width:44px!important;height:44px!important}
 .vent-lbl{background:none!important;border:0!important;overflow:visible!important}.e3min .pmx-lbl,.e3min .pmx-sub{display:none!important}.e3off{visibility:hidden!important;pointer-events:none!important}</style>
 <style>
 #v-chef{background:linear-gradient(180deg,#eef2e8,#f8f5ee)}
@@ -1327,7 +1329,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.19.354';
+        const APP_BUILD_VERSION = '2026.12.19.355';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -14063,7 +14065,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v354 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v355 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
