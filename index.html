@@ -1322,7 +1322,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.19.350';
+        const APP_BUILD_VERSION = '2026.12.19.351';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -11833,16 +11833,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 <div class="flex items-center gap-2 min-w-0">
                                     <div class="min-w-0">
                                         <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">Plan de chasse · Saison ${E(s.seasonLabel || '')}</div>
-                                        <h2 class="font-display font-extrabold text-base text-[#13251e] truncate">Gibier · ${E(gibierSource === 'TABLEAU' ? 'Tableau' : gSrcName(gibierSource))}</h2>
+                                        <h2 class="font-display font-extrabold text-base text-[#13251e] truncate">Gibier</h2>
                                     </div>
                                 </div>
                             </div>
-                            ${(() => {
-                                return `<div class="text-center text-xs" style="${gSrcCols(srcList.length + 1)}">
-                                    <div class="p-2 rounded-2xl bg-amber-50/90 border border-amber-200"><div class="text-[10px] font-bold text-[#9a470e]">Sangliers saison</div><div class="font-display font-extrabold text-sm text-[#13251e]">${boarCount} <span class="text-[10px] font-bold text-slate-500">(${boarKillsCount} tir(s))</span></div></div>
-                                    ${srcList.map(x => { const P = gSrcPal(x.id); return `<div class="p-2 rounded-2xl" style="background:${P.bg};border:1px solid ${P.bd}"><div class="text-[10px] font-bold" style="color:${P.fg}">Bagues ${E(x.nom)} restantes</div><div class="font-display font-extrabold text-sm" style="color:${P.fg}">${gRemTotal(x.id, seasonKills)}</div></div>`; }).join('')}
-                                </div>`;
-                            })()}
                             ${gResteHtml(true)}
 
                             <div class="rubrique-card rubrique-accent-boar min-w-0 overflow-hidden space-y-2.5">
@@ -11860,10 +11854,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 </div>
                             </div>
 
-                            <div style="${gSrcCols(srcList.length + 1)}">
-                                ${srcList.map(x => { const P = gSrcPal(x.id), on = gibierSource === x.id; return `<button type="button" onclick="window._gibierSourceView='${E(x.id)}';ChiefConsole.render();" class="p-2.5 rounded-2xl font-extrabold text-xs sm:text-sm cursor-pointer transition-all border-2 ${on ? 'shadow-md' : ''}" style="${on ? `background:${P.fg};color:#fff;border-color:${P.fg}` : `background:${P.bg};color:${P.fg};border-color:${P.bd}`}">${P.ic} ${E(x.nom)}</button>`; }).join('')}
-                                <button type="button" onclick="window._gibierSourceView='TABLEAU';ChiefConsole.render();" class="p-2.5 rounded-2xl font-extrabold text-xs sm:text-sm cursor-pointer transition-all border-2 ${gibierSource === 'TABLEAU' ? 'bg-[#9a470e] text-white border-[#9a470e] shadow-md' : 'bg-[#fffaf3] text-[#9a470e] border-[#e6cfb3] hover:bg-amber-50'}">🏆 Tableau</button>
-                            </div>
+                            <button type="button" onclick="window._gibierSourceView=${gibierSource === 'TABLEAU' ? `'${E(srcList[0].id)}'` : `'TABLEAU'`};ChiefConsole.render();" class="w-full p-2.5 rounded-2xl font-extrabold text-sm cursor-pointer border-2 border-[#153b2e] ${gibierSource === 'TABLEAU' ? 'bg-[#153b2e] text-white' : 'bg-white text-[#153b2e]'}">🏆 ${gibierSource === 'TABLEAU' ? 'Fermer le tableau de chasse' : 'Tableau de chasse'}</button>
                             ${gSrcManageHtml()}
 
                             <details class="sheet !p-2.5" style="border-top:3px solid #153b2e">
@@ -11881,7 +11872,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                 </div>
                             </details>
 
-                            ${gibierSource === 'TABLEAU' ? renderTableauDeChasseHtml(false) : activeSourcePanel}
+                            ${gibierSource === 'TABLEAU' ? renderTableauDeChasseHtml(false) : ''}
                         </div>
 
                             <div class="sheet min-w-0 overflow-hidden space-y-2.5" style="border-top:4px solid #153b2e">
@@ -13365,7 +13356,7 @@ return {
                 const edHtml = ed ? `<div onclick="event.stopPropagation()" style="border-top:1px dashed ${col};padding-top:6px;display:flex;flex-direction:column;gap:5px">
                     <div style="display:flex;align-items:center;gap:5px"><span style="flex:1;font-size:11px;font-weight:800;color:#4B5B54">Attribuées</span>${bt('−', o.A - 1)}<b style="min-width:24px;text-align:center;font-size:17px">${o.A}</b>${bt('+', o.A + 1)}</div>
                     <div style="display:flex;align-items:center;gap:5px"><span style="flex:1;font-size:11px;font-weight:800;color:#4B5B54">Reste</span>${bt('−', o.A - 1 < gUsed(o.t, sid, kills) ? o.A : o.A - 1)}<b style="min-width:24px;text-align:center;font-size:17px;color:${col}">${o.R}</b>${bt('+', o.A + 1)}</div>
-                    <div style="font-size:10.5px;font-weight:700;color:#6b7a72">Tirées : ${gUsed(o.t, sid, kills)} · touche la carte pour fermer</div></div>` : '';
+                    <div style="display:flex;align-items:center;gap:6px"><span style="flex:1;font-size:10.5px;font-weight:700;color:#6b7a72">Tirées : ${gUsed(o.t, sid, kills)} · touche la carte pour fermer</span><button type="button" onclick="event.stopPropagation();ChiefConsole.delSpeciesQuota('${cq}')" style="font-size:11px;font-weight:800;color:#b91c1c;background:#fee2e2;border-radius:9px;padding:4px 8px">✕ Supprimer l’espèce</button></div></div>` : '';
                 return `<div ${edit ? `onclick="gResteEdit('${cq}')" ` : ''}style="${edit ? 'cursor:pointer;' : ''}${ed ? 'grid-column:1 / -1;box-shadow:0 0 0 3px ' + SP.fg + ';' : ''}min-width:0;overflow:hidden;background:${bgc};border:2px solid ${col};border-radius:16px;padding:9px;display:flex;flex-direction:column;gap:5px;${fin && !ed ? 'opacity:.75' : ''}">
                     <div style="display:flex;align-items:center;gap:6px"><div style="width:38px;height:30px;flex:none;display:flex;align-items:center;justify-content:center">${im ? `<img src="${im}" alt="" style="max-width:38px;max-height:30px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))">` : '🎯'}</div>
                     <div style="min-width:0;flex:1"><div style="font-weight:800;font-size:12.5px;color:#13251e;line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${E(nom)}</div>${o.t.l && o.t.c ? `<div style="font-size:10.5px;font-weight:700;color:#6b7a72">${E(o.t.c)}</div>` : ''}</div></div>
@@ -14075,7 +14066,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v350 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v351 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -14637,42 +14628,9 @@ return {
                             const rows = getHunterTagsBreakdown(activeTab);
                             const boarTotal = getHunterBoarSeasonTotal();
                             return `${gResteHtml()}
-                            <div class="sheet space-y-3" style="border-top:4px solid ${AP.fg};border-color:${AP.bd};background:linear-gradient(180deg,#ffffff 0%,${AP.bg} 100%)">
-                                <div class="rubrique-hdr">
-                                    <div>
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Plan de chasse · Saison ${E(s.seasonLabel || '2026-2027')}</div>
-                                        <div class="font-display font-extrabold text-base text-[#13251e]">🏷 Bagues ${E(gSrcList(' & '))}</div>
-                                    </div>
-                                    <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
-                                </div>
-
-                                <div style="${gSrcCols(hSrcList.length)}">
-                                    ${hSrcList.map(x => { const P = gSrcPal(x.id), on = activeTab === x.id, rem = getHunterTagsBreakdown(x.id).reduce((a, r) => a + r.rem, 0); return `<button type="button" onclick="window._hunterBaguesTab='${E(x.id)}';homeInteractiveMode='bagues';renderAll()" class="p-3 rounded-2xl text-left cursor-pointer transition-all border-2 ${on ? 'shadow-md' : ''}" style="${on ? `background:${P.fg};color:#fff;border-color:${P.fg}` : `background:${P.bg};color:${P.fg};border-color:${P.bd}`}">
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider">${P.ic} Tableau ${E(x.nom)}</div>
-                                        <div class="font-display font-extrabold text-xl mt-0.5">${rem} <span class="text-xs font-bold">restante(s)</span></div>
-                                        <div class="text-[10px]" style="opacity:.8">Cliquer pour voir le détail</div>
-                                    </button>`; }).join('')}
-                                </div>
-
-                                <div class="p-2.5 rounded-2xl bg-[#fffaf3] border border-[#e6cfb3] flex items-center justify-between gap-2 text-xs">
-                                    <span class="font-extrabold text-[#9a470e]">🐗 Sangliers prélevés (saison)</span>
-                                    <span class="px-2.5 py-0.5 rounded-xl bg-[#b85d19] text-white font-extrabold">${boarTotal}</span>
-                                </div>
-
-                                <div class="space-y-1.5">
-                                    <div class="text-xs font-extrabold" style="color:${AP.fg}">Détail du tableau ${E(activeNom)} :</div>
-                                    ${rows.length ? rows.map(r => `
-                                        <div class="sheet-alt flex items-center justify-between gap-2 text-xs">
-                                            <div class="min-w-0">
-                                                <div class="font-extrabold text-[#13251e] truncate">${E(r.label)} <span class="text-[#235946]">(${E(r.code)})</span></div>
-                                                <div class="text-[11px] text-slate-600">Attribués : <b>${r.attr}</b> · Utilisés : <b>${r.used}</b></div>
-                                            </div>
-                                            <span class="px-3 py-1.5 rounded-xl font-extrabold text-sm shrink-0 ${r.rem > 0 ? 'bg-emerald-100 text-[#153b2e]' : 'bg-slate-200 text-slate-600'}">
-                                                Reste : ${r.rem}
-                                            </span>
-                                        </div>
-                                    `).join('') : '<div class="text-xs text-slate-400 text-center py-3">Aucune bague enregistrée.</div>'}
-                                </div>
+                            <div class="sheet-alt flex items-center justify-between gap-2 text-xs">
+                                <span class="font-extrabold text-[#9a470e]">🐗 Sangliers prélevés (saison) <span class="px-2.5 py-0.5 rounded-xl bg-[#b85d19] text-white font-extrabold">${boarTotal}</span></span>
+                                <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
                             </div>`;
                         })() : ''}
 
