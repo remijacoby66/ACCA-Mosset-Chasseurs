@@ -1321,7 +1321,7 @@ body.theme-forest #main-hdr .top-ctrl{background:linear-gradient(180deg,rgba(32,
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
 
-        const APP_BUILD_VERSION = '2026.12.19.342';
+        const APP_BUILD_VERSION = '2026.12.19.343';
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
@@ -7516,14 +7516,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 signed: true
             };
             sess.consignesAck[me.id] = ackPayload;
-            try {
-                if (typeof navigator === 'undefined' || navigator.onLine !== false) {
-                    if (fbRef && typeof fbRef.child === 'function') {
-                        syncNow();
-                    }
-                }
-            } catch (e) {}
-
+            // v343 : plus de synchro avant d'avoir daté et enregistré la signature (elle se faisait écraser)
             const nowAckTs = Date.now();
             sess._ackUpdatedAt = nowAckTs;
             const hIdx = (s.hunters || []).findIndex(h => String(h.id) === String(me.id));
@@ -7546,6 +7539,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 try {
                     if ((typeof navigator === 'undefined' || navigator.onLine !== false) && fbRef && typeof fbRef.child === 'function') {
                         _suppressRemoteEchoUntil = Math.max(_suppressRemoteEchoUntil || 0, nowAckTs + 5000);
+                        if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                         syncNow();
                     }
                 } catch (e) {}
@@ -9901,10 +9895,10 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const obj = sess();
                 if (!hid) return;
                 const key = String(hid);
+                const hIdx = (s.hunters || []).findIndex(x => String(x.id) === key); // v343 : défini pour toute la fonction (sinon la signature n'était jamais enregistrée)
                 if (obj.consignesAck[key]) {
                     delete obj.consignesAck[key];
                 } else {
-                    const hIdx = (s.hunters || []).findIndex(x => String(x.id) === key);
                     const h = hIdx !== -1 ? s.hunters[hIdx] : null;
                     obj.consignesAck[key] = {
                         at: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
@@ -14034,7 +14028,7 @@ return {
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v342 (${E(APP_BUILD_VERSION)})</b></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">v343 (${E(APP_BUILD_VERSION)})</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
