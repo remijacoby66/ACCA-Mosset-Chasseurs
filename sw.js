@@ -71,7 +71,13 @@ self.addEventListener('fetch', e => {
       const c = await caches.open(SHELL);
       // v336 : ouverture immédiate depuis la copie du téléphone, la nouvelle version se télécharge en arrière-plan
       const hit = (await c.match(u.pathname, { ignoreSearch: true })) || (await c.match('/', { ignoreSearch: true }));
-      const net = fetch(req).then(r => { if (r && r.ok) c.put(u.pathname, r.clone()).catch(() => {}); return r; }).catch(() => null);
+      // v363 : la nouvelle page n'est gardée qu'une fois tous ses morceaux (assets/…?v=) téléchargés : jamais de mélange de versions hors réseau
+      const net = fetch(req).then(async r => { if (r && r.ok) { try { const html = await r.clone().text(), base = new URL(u.pathname, self.location.origin);
+            const parts = [...new Set([...html.matchAll(/(?:src|href)="(assets\/[^"]+\?v=[^"]+)"/g)].map(x => new URL(x[1], base).href))];
+            const miss = []; for (const a of parts) { if (!(await c.match(a))) miss.push(a); }
+            const got = await Promise.all(miss.map(a => fetch(a).then(x => (x && x.ok ? c.put(a, x) : Promise.reject())).then(() => true, () => false)));
+            if (got.every(Boolean)) await c.put(u.pathname, r.clone());
+          } catch (x) {} } return r; }).catch(() => null);
       if (hit) { e.waitUntil(net); return hit; }
       try {
         const r = await Promise.race([net, new Promise((_, rej) => setTimeout(() => rej(new Error('t')), 8000))]);

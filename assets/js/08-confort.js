@@ -1,0 +1,824 @@
+// Carnet d’Or — partie 8/8 (08-confort). Découpé de index.html sans changement de code.
+
+V2.teamChip = () => {
+  const b = $('hdr-team'); if (!b) return; const m = V2.mes(), n = m ? m.equipes.length : 0, nom = V2.teamName(), logged = Boolean(loggedHunterId) && !forceWelcomeGate;
+  const txt = nom ? (n > 1 ? nom + ' ▾' : nom) : (n > 1 ? 'Mes équipes ▾' : '');
+  b.textContent = txt; b.classList.toggle('hidden', !(logged && txt));
+};
+V2.teamCard = () => {
+  try {
+    const me = getCurrentHunter(); if (!me) return '';
+    const m = V2.mes(), n = m ? m.equipes.length : 0, chef = activeRoleMode === 'chief' && /chef/i.test(String(me.role || '')), nom = V2.teamName();
+    return `<div class="sheet"><div class="font-display font-extrabold text-base text-[#13251e] mb-1">Mon équipe</div>
+      <div class="text-xs text-slate-600 mb-2">${V2.esc(V2.communeName(ACTIVE_INSEE))} · <b>${V2.esc(nom || (V2.curE === 'e1' ? 'Équipe principale' : 'Équipe ' + V2.curE.slice(1)))}</b></div>
+      ${chef || V2.adminOn ? `<label class="!mt-0">Nom de l’équipe</label><div class="flex gap-1.5"><input id="team-nom-in" type="text" maxlength="40" class="in text-xs flex-1" value="${V2.esc(nom)}" placeholder="Ex. Battue du Col"><button type="button" onclick="V2.teamRename()" class="btn text-xs py-1.5 px-3 shrink-0">Enregistrer</button></div><div id="team-nom-msg" class="text-[11px] font-bold mt-1 min-h-[14px]"></div>` : ''}
+      <button type="button" onclick="V2.teamsOpen()" class="btn btn-soft w-full text-xs py-2 mt-1">${n > 1 ? 'Changer d’équipe (' + n + ')' : 'Mes équipes'}</button></div>` + V2.secuCard();
+  } catch (e) { return ''; }
+};
+// v292 : état réel de la protection, affiché dans Réglages (lu dans la base, jamais affirmé à l'avance)
+V2.secu = null;
+V2.secuLoad = () => { try { db.ref('securite/ferme').once('value').then(x => { V2.secu = { ferme: Boolean(x.val()), at: Number(x.val()) || 0 }; }, () => {}); } catch (e) {} };
+setTimeout(V2.secuLoad, 2500); setInterval(V2.secuLoad, 10 * 60000);
+V2.secuCard = () => {
+  const f = V2.secu && V2.secu.ferme, u = V2.fbUser && V2.fbUser();
+  const ok = (txt) => `<div class="flex gap-2 items-start text-xs text-slate-700"><span style="color:#15803d;font-weight:800">✓</span><span>${txt}</span></div>`;
+  const wait = (txt) => `<div class="flex gap-2 items-start text-xs text-slate-700"><span style="color:#b85d19;font-weight:800">…</span><span>${txt}</span></div>`;
+  const nOk = 2 + (u ? 1 : 0) + (f ? 1 : 0), op = Boolean(window._secOpen);
+  return `<div class="sheet"><button type="button" onclick="window._secOpen=!window._secOpen;renderAll()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer"><div><div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Protection · ${nOk}/4 actives</div><div class="font-display font-extrabold text-base text-[#13251e]">🔒 Sécurité des données</div></div><span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${op ? '▲ Fermer' : '▼ Voir'}</span></button>${op ? `<div class="space-y-1.5 pt-2 mt-2 border-t border-dashed border-[#d9d1c1]">
+    ${ok('Mon Carnet d’Or (sorties, photos, papiers, traces) reste uniquement sur ce téléphone.')}
+    ${ok('Codes PIN vérifiés par le serveur, essais limités (15 minutes d’attente après trop d’erreurs).')}
+    ${u ? ok('Ce téléphone est reconnu par la base (accès réservé à vos équipes).') : wait('Ce téléphone n’est pas encore reconnu par la base : reconnectez-vous une fois avec votre code PIN.')}
+    ${f ? ok('Base fermée : seuls les membres de chaque équipe peuvent lire ses données ; les codes ne sont plus dans les fiches.') : wait('Fermeture de la base en préparation : elle se fera quand tous les chasseurs auront la dernière version.')}
+  </div>` : ''}</div>`;
+};
+V2.teamRename = async () => {
+  const i = $('team-nom-in'), say = (x, ok) => { const e = $('team-nom-msg'); if (e) { e.textContent = x; e.style.color = ok ? '#15803d' : '#b91c1c'; } }, nom = String(i ? i.value : '').trim();
+  if (!nom) return say('Saisissez un nom.');
+  let m = V2.mes(); const admin = V2.adminOn && V2.adminSess ? V2.adminSess() : '';
+  if (!admin && !(m && m.s)) {
+    const me = getCurrentHunter(), code = window.prompt('Pour confirmer, tapez votre code PIN :'); if (!code) return;
+    say('⏳ Vérification…'); const x = await V2.wcall('/login', { root: ROOT_NAME, login: String(me.email || getHunterLoginId(me) || ''), code: code.trim() }).catch(() => ({}));
+    if (!x.ok) return say(x.status === 403 ? 'Code PIN incorrect.' : 'Serveur indisponible : réessayez plus tard.');
+    m = V2.mesSave(x, true);
+  }
+  say('⏳ Enregistrement…');
+  let x; try { x = await V2.wcall('/equipe-nom', admin ? { admin, root: ROOT_NAME, nom } : { s: m.s, root: ROOT_NAME, nom }); } catch (e) { return say('Pas de réseau : réessayez plus tard.'); }
+  if (!x.ok) return say(x.error ? x.error.charAt(0).toUpperCase() + x.error.slice(1) + '.' : 'Serveur indisponible.');
+  const c = V2.eqCache(), l = c[ACTIVE_INSEE] || []; const y = l.find(q => q.e === V2.curE); if (y) y.nom = x.nom; else l.push({ e: V2.curE, nom: x.nom }); c[ACTIVE_INSEE] = l; try { localStorage.setItem(V2.EQC_KEY, JSON.stringify(c)); } catch (e) {}
+  const mm = V2.mes(); if (mm) { mm.equipes.forEach(q => { if (q.root === ROOT_NAME) q.nom = x.nom; }); try { localStorage.setItem(V2.MES_KEY, JSON.stringify(mm)); } catch (e) {} }
+  V2.teamChip(); V2.teamSelPaint(); say('✓ Équipe renommée : ' + x.nom, true);
+};
+V2.codePartout = async code => {
+  const m = V2.mes(); if (!m || !m.s || !/^\d{4,8}$/.test(String(code || ''))) return;
+  try { const x = await V2.wcall('/code-partout', { s: m.s, code: String(code) }); if (x.ok && x.equipes > 1) V2.toast('✓ Nouveau code PIN valable dans vos ' + x.equipes + ' équipes'); } catch (e) {}
+};
+// connexion : avec une adresse mail, le serveur trouve toutes les équipes ; sinon connexion habituelle
+(() => {
+  const prev = handleLogin;
+  handleLogin = function (e) {
+    const id = String(($('login-id') && $('login-id').value) || '').trim(), pin = String(($('login-pin') && $('login-pin').value) || '').trim(), self = this, args = arguments;
+    if (!/@/.test(id) || !pin) { const r = prev.apply(self, args); V2.silentLogin(id, pin); return r; }
+    if (e && e.preventDefault) e.preventDefault();
+    const err = $('login-err'); if (err) err.textContent = '⏳ Recherche de vos équipes…';
+    const local = () => { if (err) err.textContent = ''; prev.apply(self, args); V2.silentLogin(id, pin); };
+    V2.wcall('/login', { login: id, code: pin }).then(async x => {
+      if (x.ok && Array.isArray(x.equipes) && x.equipes.length) {
+        if (err) err.textContent = ''; V2.mesSave(x); if (V2.fbAuth) await V2.fbAuth(x.token); try { localStorage.setItem('acca_mes_equipes_maj', String(Date.now())); } catch (z) {}
+        const ici = x.equipes.find(q => q.root === ROOT_NAME);
+        if (x.equipes.length === 1) return V2.teamEnter(x.equipes[0]);
+        if ($('login-pin')) $('login-pin').value = '';
+        return V2.teamsOpen(true);
+      }
+      if (x.status === 403 || x.status === 429) { if (err) err.textContent = x.status === 429 ? 'Trop d’essais : attendez 15 minutes.' : 'Adresse mail ou code PIN incorrect.'; return; }
+      local(); // serveur pas encore à jour ou injoignable : comme avant
+    }, local);
+  };
+})();
+// connexion habituelle réussie : on récupère aussi, sans rien demander, l'accès au serveur (renommer l'équipe, changer d'équipe)
+V2.silentLogin = (id, pin) => {
+  if (!id || !pin || stripAccents(id) === 'admin') return;
+  setTimeout(() => {
+    if (!loggedHunterId || forceWelcomeGate || V2.adminOn) return;
+    V2.wcall('/login', { root: ROOT_NAME, login: id, code: pin }).then(async x => { if (x.ok && x.uid) { V2.mesSave(x, true); if (V2.fbAuth) await V2.fbAuth(x.token); V2.teamsRefresh(false); } }, () => {});
+  }, 2500);
+};
+(() => { const out = logoutHunter; logoutHunter = function () { try { localStorage.removeItem(V2.MES_KEY); } catch (e) {} return out.apply(this, arguments); }; })();
+// création d'une nouvelle équipe depuis « Créer un compte »
+(() => {
+  const prev = handleUserSignup;
+  handleUserSignup = async function (e) {
+    const v = i => String(($(i) && $(i).value) || '').trim(), say = x => { const el = $('reg-err'); if (el) el.textContent = x; }, self = this, args = arguments;
+    const sel = $('reg-team-sel'), l = V2.eqCache()[ACTIVE_INSEE];
+    const vierge = ACTIVE_INSEE !== MOSSET_INSEE && Array.isArray(l) && !l.length && v('reg-role') === 'Chef de battue'; // commune sans aucune équipe : le serveur crée la première
+    if ((!sel || sel.value !== '__new__') && !vierge) return prev.apply(this, arguments);
+    if (e && e.preventDefault) e.preventDefault();
+    const cc = COMMUNES_66.find(c => c[0] === ACTIVE_INSEE);
+    const q = { insee: ACTIVE_INSEE, equipe: (v('reg-team-new') || (vierge ? 'Équipe principale' : '')).slice(0, 40), prenom: v('reg-pre'), nom: v('reg-nom'), email: v('reg-email').toLowerCase(), telephone: v('reg-tel'), code: v('reg-pass'), commune: cc ? _communeLabel(cc) : '' };
+    if (!q.equipe) return say('Donnez un nom à la nouvelle équipe.');
+    if (!q.prenom || !q.nom || !q.email || !/^\d{4,8}$/.test(q.code)) return say('Renseignez prénom, nom, adresse mail et un code PIN de 4 à 8 chiffres.');
+    const btn = e && e.target && e.target.querySelector && e.target.querySelector('button[type="submit"]'); if (btn) btn.disabled = true;
+    say('⏳ Création de l’équipe…');
+    let x; try { x = await V2.wcall('/equipe-creer', q); } catch (z) { x = { status: 0 }; }
+    if (btn) btn.disabled = false;
+    if (!x.ok && vierge && (x.status === 404 || x.status === 405 || x.status === 503)) { say(''); return prev.apply(self, args); } // serveur pas encore à jour : création comme avant
+    if (!x.ok) return say(x.status === 0 ? 'Pas de réseau : réessayez.' : x.status === 404 || x.status === 405 ? 'Création d’équipe pas encore installée sur le serveur.' : (x.error ? x.error.charAt(0).toUpperCase() + x.error.slice(1) + '.' : 'Serveur indisponible.'));
+    say(''); const old = V2.mes(); V2.mesSave({ uid: x.uid, s: x.s, equipes: (old && old.uid === x.uid ? old.equipes : []).concat(x.equipes) });
+    const c = V2.eqCache(); (c[ACTIVE_INSEE] = c[ACTIVE_INSEE] || []).push({ e: x.e, nom: q.equipe }); try { localStorage.setItem(V2.EQC_KEY, JSON.stringify(c)); } catch (z) {}
+    if (V2.fbAuth) await V2.fbAuth(x.token);
+    V2.teamEnter(x.equipes[0]);
+  };
+})();
+V2.teamSelPaint(); V2.teamChip();
+V2.teamsFetch(ACTIVE_INSEE).then(V2.teamSelPaint, () => {});
+setTimeout(() => { V2.teamChip(); const m = V2.mes(), t = Number(localStorage.getItem('acca_mes_equipes_maj')) || 0; if (m && m.s && Date.now() - t > 6 * 3600000 && navigator.onLine) V2.teamsRefresh(false); }, 3000);
+setInterval(V2.teamChip, 4000);
+
+/* v291 : Mon Carnet d'Or commun à toutes ses équipes, avec un filtre commune / équipe / tout */
+V2.apKeyOf = hid => { const m = V2.mes(), eq = m && /^m_/.test(m.uid || '') && m.equipes.find(q => q.root === ROOT_NAME && String(q.id) === String(hid)); return eq ? 'perso|' + m.uid : ROOT_NAME + '|' + String(hid); };
+(() => {
+  const load = V2.apLoad;
+  V2.apLoad = async () => {
+    const me = getCurrentHunter(), key = me ? V2.apKeyOf(me.id) : '';
+    if (key && key.startsWith('perso|') && key !== V2.ap.key) { // une seule fois par équipe : on reprend l'ancien carnet de cette équipe
+      const old = ROOT_NAME + '|' + String(me.id), flag = 'acca_ap_mig|' + key + '|' + ROOT_NAME;
+      try { if (!localStorage.getItem(flag)) {
+        const [a, b, ga, gb, pa, pb] = await Promise.all([V2.apRead(key), V2.apRead(old), V2.apRead(key + '|bagues'), V2.apRead(old + '|bagues'), V2.apRead(key + '|papiers'), V2.apRead(old + '|papiers')]);
+        const ids = new Set(a.map(x => x && x.id)), add = b.filter(x => x && !ids.has(x.id)).map(x => ({ ...x, root: x.root || ROOT_NAME }));
+        if (add.length) await V2.apWrite(key, a.concat(add));
+        const gi = new Set(ga.map(x => x && x.id)), gadd = gb.filter(x => x && !gi.has(x.id)); if (gadd.length) await V2.apWrite(key + '|bagues', ga.concat(gadd));
+        if (!pa.length && pb.length) await V2.apWrite(key + '|papiers', pb);
+        localStorage.setItem(flag, String(Date.now()));
+      } } catch (e) {}
+    }
+    await load();
+    V2.apAutresLoad();
+  };
+  const clean = V2.apClean;
+  V2.apClean = x => { const c = clean(x); if (c) c.root = V2.okRoot(x && x.root) ? x.root : ROOT_NAME; return c; };
+})();
+V2.apFiltreGet = () => { try { return localStorage.getItem('acca_ap_filtre_v1') || 'tout'; } catch (e) { return 'tout'; } };
+V2.apMatch = root => { const f = V2.apFiltreGet(); if (f === 'tout') return true; const r = root || ROOT_NAME; if (f.startsWith('c:')) return V2.rootTeam(r).insee === f.slice(2); if (f.startsWith('r:')) return r === f.slice(2); return true; };
+V2.apVis = () => V2.ap.list.filter(x => V2.apMatch(x.root));
+V2.apCur = () => V2.apVis().filter(x => V2.apSeason(x.date) === V2.apSeason(V2.apToday()));
+V2.apAutres = {};
+try { V2.apAutres = JSON.parse(localStorage.getItem('acca_ap_autres_v1') || '{}') || {}; } catch (e) {}
+V2.apAutresLoad = async force => {
+  const m = V2.mes(); if (!m || !m.equipes || m.equipes.length < 2 || !navigator.onLine) return;
+  if (!force && Date.now() - (V2.apAutres._at || 0) < 10 * 60000 && V2.apAutres._uid === m.uid) return;
+  const out = { _at: Date.now(), _uid: m.uid };
+  await Promise.all(m.equipes.filter(q => q.root !== ROOT_NAME).map(async q => {
+    try { const v = (await db.ref(q.root + '/kills').once('value')).val(), l = Array.isArray(v) ? v : Object.values(v || {}), nom = stripAccents(((q.prenom || '') + ' ' + (q.nomFam || '')).trim());
+      out[q.root] = l.filter(k => k && typeof k === 'object' && (String(k.hunterId || '') === String(q.id) || (!k.hunterId && k.tireur && stripAccents(k.tireur) === nom))).slice(0, 300); } catch (e) { if (V2.apAutres[q.root]) out[q.root] = V2.apAutres[q.root]; }
+  }));
+  V2.apAutres = out; try { localStorage.setItem('acca_ap_autres_v1', JSON.stringify(out)); } catch (e) {}
+  if (document.getElementById('v2-ap') && V2.apRedraw) V2.apRedraw(); V2.apHomePaint();
+};
+(() => {
+  const ici = V2.apBattue;
+  V2.apBattue = () => {
+    const m = V2.mes(), mine = ici().map(k => ({ ...k, _root: ROOT_NAME })), autres = [];
+    if (m && m.uid === V2.apAutres._uid) m.equipes.forEach(q => { if (q.root !== ROOT_NAME && Array.isArray(V2.apAutres[q.root])) V2.apAutres[q.root].forEach(k => autres.push({ ...k, _root: q.root })); });
+    return mine.concat(autres).filter(k => V2.apMatch(k._root));
+  };
+})();
+V2.apFiltreHtml = () => {
+  const m = V2.mes(), roots = new Set([ROOT_NAME]); (m ? m.equipes : []).forEach(q => roots.add(q.root)); V2.ap.list.forEach(x => x.root && roots.add(x.root));
+  if (roots.size < 2) return '';
+  const l = [...roots].map(r => ({ r, ...V2.rootTeam(r) })), communes = [...new Set(l.map(x => x.insee))], f = V2.apFiltreGet();
+  const o = (v, t) => `<option value="${V2.esc(v)}"${f === v ? ' selected' : ''}>${V2.esc(t)}</option>`;
+  const teamTxt = x => { const q = m && m.equipes.find(y => y.root === x.r); const nom = (q && q.nom) || V2.teamName(x.insee, x.e); return V2.communeName(x.insee) + ' · ' + (nom || (x.e === 'e1' ? 'Équipe principale' : 'Équipe ' + x.e.slice(1))); };
+  const opts = o('tout', 'Toutes mes communes') + (communes.length > 1 ? communes.map(i => o('c:' + i, V2.communeName(i) + ' (toutes les équipes)')).join('') : '') + l.map(x => o('r:' + x.r, teamTxt(x))).join('');
+  return `<div style="margin-bottom:10px"><select onchange="V2.apFiltre(this.value)" aria-label="Afficher" style="width:100%;height:42px;border-radius:12px;border:1px solid #D9C9A0;background:#fff;padding:0 12px;font-weight:800;font-size:13.5px;color:#153b2e">${opts}</select></div>`;
+};
+V2.apFiltre = v => { try { localStorage.setItem('acca_ap_filtre_v1', v); } catch (e) {} if (V2.apRedraw) V2.apRedraw(); V2.apHomePaint(); };
+/* v291 : accès à la base avec un jeton délivré par le serveur (prépare la fermeture de la base aux inconnus) */
+V2.encKey = k => String(k).replace(/[.#$\/\[\]~\x00-\x1f\x7f]/g, c => '~' + c.charCodeAt(0) + '~');
+V2.fbUser = () => { try { return firebase.auth ? firebase.auth().currentUser : null; } catch (e) { return null; } };
+V2.fbAuth = async token => { if (!token) return false; try { if (!firebase.auth) return false; await Promise.race([firebase.auth().signInWithCustomToken(token), new Promise((_, no) => setTimeout(() => no(new Error('délai')), 7000))]); return true; } catch (e) { return false; } };
+V2.authReady = new Promise(ok => { try { if (!firebase.auth) return ok(null); const u = firebase.auth().onAuthStateChanged(x => { try { u(); } catch (e) {} ok(x); }); setTimeout(() => ok(V2.fbUser()), 5000); } catch (e) { ok(null); } });
+V2.denied = false;
+// session ouverte avant la sécurisation : on récupère un jeton sans rien demander
+V2.silentAuth = async () => {
+  try {
+    const m = V2.mes();
+    if (m && m.s) { const x = await V2.wcall('/mes-equipes', { s: m.s }); if (x.ok) { V2.mesSave({ uid: x.uid, s: m.s, equipes: x.equipes }); if (await V2.fbAuth(x.token)) return true; } }
+    const me = getCurrentHunter(); let rem = null; try { rem = JSON.parse(localStorage.getItem('acca_mosset_remembered_id_v1') || 'null'); } catch (e) {}
+    const essais = [];
+    if (rem && rem.pin && (!me || String(rem.hunterId) === String(me.id))) essais.push([rem.login || (me && (me.email || getHunterLoginId(me))), rem.pin]);
+    if (me && (me.pin || me.password)) essais.push([me.email || getHunterLoginId(me), String(me.pin || me.password)]);
+    for (const [login, code] of essais) { if (!login || !code) continue; const x = await V2.wcall('/login', { root: ROOT_NAME, login: String(login), code: String(code) }); if (x.ok) { V2.mesSave(x, true); return V2.fbAuth(x.token); } }
+  } catch (e) {}
+  return false;
+};
+V2.canRead = async () => { try { await Promise.race([db.ref(ROOT_NAME + '/updatedAt').once('value'), new Promise((_, no) => setTimeout(() => no(new Error('délai')), 8000))]); return true; } catch (e) { return !/permission|denied/i.test(String((e && (e.code || e.message)) || '')); } };
+V2.authBoot = async () => {
+  if (typeof firebase === 'undefined' || !firebase.auth) return;
+  const u = await V2.authReady;
+  if (!u && loggedHunterId && !V2.adminOn) await V2.silentAuth();
+  if (await V2.canRead()) { V2.denied = false; return; }
+  V2.denied = true;
+  if (V2.fbUser() && loggedHunterId && !sessionStorage.getItem('acca_auth_reload')) { try { sessionStorage.setItem('acca_auth_reload', '1'); } catch (e) {} location.reload(); return; }
+  if (loggedHunterId || !forceWelcomeGate) { forceWelcomeGate = true; try { updateLoginVisibility(); } catch (e) {} }
+  const err = $('login-err'); if (err) err.textContent = 'Pour protéger vos données, reconnectez-vous une fois avec votre adresse mail (ou identifiant) et votre code PIN.';
+};
+setTimeout(() => { V2.authBoot().then(() => { try { sessionStorage.removeItem('acca_auth_reload'); } catch (e) {} }); }, 1200);
+(() => { const out = logoutHunter; logoutHunter = function () { try { if (firebase.auth) firebase.auth().signOut().catch(() => {}); } catch (e) {} return out.apply(this, arguments); }; })();
+// base fermée (ou téléphone sans droit de lecture) : la connexion passe par le serveur, qui ouvre l'équipe
+(() => {
+  const prev = handleLogin;
+  handleLogin = function (e) {
+    const id = String(($('login-id') && $('login-id').value) || '').trim(), pin = String(($('login-pin') && $('login-pin').value) || '').trim();
+    if (!V2.denied || /@/.test(id) || !id || !pin || stripAccents(id) === 'admin') return prev.apply(this, arguments);
+    if (e && e.preventDefault) e.preventDefault();
+    const err = $('login-err'); if (err) err.textContent = '⏳ Vérification…';
+    V2.wcall('/login', { root: ROOT_NAME, login: id, code: pin, mode: activeRoleMode === 'chief' ? 'chef' : '' }).then(async x => {
+      if (!x.ok) { if (err) err.textContent = x.status === 429 ? 'Trop d’essais : attendez 15 minutes.' : x.status === 403 ? (/chasseur/.test(x.error || '') ? 'Ce compte est un compte chasseur : choisissez « Chasseur ».' : 'Identifiant ou code PIN incorrect.') : 'Serveur injoignable : vérifiez votre connexion.'; return; }
+      V2.mesSave(x, true); await V2.fbAuth(x.token); if (err) err.textContent = '';
+      const eq = x.equipes && x.equipes[0]; if (eq) V2.teamEnter({ ...eq, chef: eq.chef && activeRoleMode === 'chief' });
+    }, () => { if (err) err.textContent = 'Serveur injoignable : vérifiez votre connexion.'; });
+  };
+})();
+// le chef tient à jour, sans rien faire, qui a accès à son équipe et les codes rangés à part
+V2.accesSync = async () => {
+  try {
+    if (V2._accBusy || !V2.fbUser() || V2.adminOn || !isChiefAuthenticated() || !navigator.onLine) return;
+    const me = getCurrentHunter(), m = V2.mes(); if (!me || !/chef/i.test(String(me.role || '')) || !m || !m.equipes.some(q => q.root === ROOT_NAME && q.chef)) return;
+    const hs = (s.hunters || []).filter(h => h && h.id); if (!hs.some(h => String(h.id) === String(me.id))) return;
+    V2._accBusy = true;
+    const [acc, cod, ferme] = await Promise.all(['acces/' + ROOT_NAME, 'codes/' + ROOT_NAME, 'securite/ferme'].map(p => db.ref(p).once('value').then(x => x.val(), () => undefined)));
+    if (acc === undefined || cod === undefined) return;
+    const A = acc || {}, C = cod || {}, up = {}, strip = [];
+    hs.forEach(h => {
+      const k = V2.encKey(h.id), want = /chef/i.test(String(h.role || '')) ? 'chef' : 'chasseur';
+      if (A[k] !== want) up['acces/' + ROOT_NAME + '/' + k] = want;
+      const pin = String(h.pin || h.password || '').trim(), pw = String(h.password || h.pin || '').trim();
+      if (pin && pin.length >= 4) { const c = C[k] || {}; if (c.pin !== pin || c.password !== pw) up['codes/' + ROOT_NAME + '/' + k] = { pin, password: pw }; if (ferme) strip.push(String(h.id)); }
+    });
+    const del = s.deletedHunterIds && typeof s.deletedHunterIds === 'object' ? Object.keys(s.deletedHunterIds) : [];
+    del.forEach(id => { const k = V2.encKey(id); if (A[k] && !hs.some(h => String(h.id) === String(id))) { up['acces/' + ROOT_NAME + '/' + k] = null; if (C[k]) up['codes/' + ROOT_NAME + '/' + k] = null; } });
+    if (Object.keys(up).length) await db.ref().update(up);
+    if (strip.length) { // base fermée : les codes ne restent plus dans les fiches que tout le monde lit
+      s.hunters.forEach(h => { if (h && strip.includes(String(h.id))) { delete h.pin; delete h.password; delete h.accessCode; } });
+      saveState({ immediate: true });
+    }
+  } catch (e) {} finally { V2._accBusy = false; }
+};
+setTimeout(V2.accesSync, 9000); setInterval(V2.accesSync, 45000);
+// changer son propre code : rangé à part tout de suite (et dans toutes ses équipes)
+V2.selfCode = async code => {
+  try {
+    const me = getCurrentHunter(); if (!me || !/^\d{4,8}$/.test(String(code)) || !V2.fbUser()) return;
+    await db.ref('codes/' + ROOT_NAME + '/' + V2.encKey(me.id)).set({ pin: String(code), password: String(code) });
+    const ferme = await db.ref('securite/ferme').once('value').then(x => x.val(), () => null);
+    if (ferme) { const h = (s.hunters || []).find(x => x && String(x.id) === String(me.id)); if (h) { delete h.pin; delete h.password; delete h.accessCode; saveState({ immediate: true }); } }
+  } catch (e) {}
+};
+(() => { const prev = V2.codePartout; V2.codePartout = async code => { await V2.selfCode(code); return prev(code); }; })();
+// notifications envoyées par le chef : sa session suffit, plus besoin de son code dans la fiche
+(() => { const prev = V2.pushAuth; V2.pushAuth = () => { const a = prev(); if (a) return a; try { const m = V2.mes(); if (m && m.s && isChiefAuthenticated() && m.equipes.some(q => q.root === ROOT_NAME && q.chef)) return { root: ROOT_NAME, s: m.s }; } catch (e) {} return null; }; })();
+// demandeur d'inscription : quand la base est fermée, le serveur dit où en est la demande
+(() => {
+  const prev = V2.signupPaint;
+  V2.signupPaint = () => {
+    if (!V2.denied) return prev();
+    const b = $('signup-state'), me = V2.pendMine(); if (!b) return; if (!me) return b.classList.add('hidden');
+    const show = (txt, bg, col) => { if (b.textContent !== txt) b.textContent = txt; b.style.background = bg; b.style.color = col; b.classList.remove('hidden'); };
+    const e = V2._etat; if (e === 'attente' || !e) show('⏳ Votre demande est envoyée. Le chef de battue doit la valider avant votre première connexion.', '#fef3c7', '#7c2d12');
+    else if (e === 'acceptee') show('✅ Votre demande est acceptée. Connectez-vous avec votre adresse mail et votre code PIN.', '#dcfce7', '#14532d');
+    else show('Votre demande n’a pas été acceptée. Contactez le chef de battue.', '#fee2e2', '#7f1d1d');
+    if (Date.now() - (V2._etatAt || 0) > 20000 && navigator.onLine) { V2._etatAt = Date.now(); V2.wcall('/demande-etat', { root: me.root || ROOT_NAME, id: me.id, email: me.email }).then(x => { if (x.etat) V2._etat = x.etat; }, () => {}); }
+  };
+})();
+// admin : les équipes apparaissent dans la liste ; ouvrir une équipe précise
+V2.adminInsee = root => V2.rootTeam(root).insee;
+V2.adminGoRoot = root => { const t = V2.rootTeam(root); if (!t.insee) return; if (root === ROOT_NAME) { closeModal(); go('chef'); return; } V2.teamSwitchTo(t.insee, t.e, ''); };
+// admin : fermeture de la base en deux temps (le code admin est redemandé à chaque étape)
+V2.lockHtml = () => `<div class="sheet-alt mt-3 space-y-1.5"><div class="font-extrabold text-sm text-[#13251e]">🔒 Sécurité de la base</div>
+  <div class="text-[11px] text-slate-600">1. Copier les codes à part (rien n’est retiré). 2. Publier les règles finales dans Firebase. 3. Retirer les codes des fiches.</div>
+  <input id="lock-code" type="password" class="in text-sm" placeholder="Code admin" autocomplete="off">
+  <div class="flex gap-1.5"><button type="button" class="btn btn-soft text-[11px] py-2 flex-1" onclick="V2.lockRun('copier')">1 · Copier les codes</button><button type="button" class="btn btn-danger text-[11px] py-2 flex-1" onclick="V2.lockRun('nettoyer')">3 · Retirer des fiches</button></div>
+  <div id="lock-msg" class="text-[11px] font-bold" style="overflow-wrap:anywhere"></div></div>`;
+V2.lockRun = async etape => {
+  const code = String(($('lock-code') && $('lock-code').value) || '').trim(), say = x => { const d = $('lock-msg'); if (d) d.textContent = x; };
+  if (!code) return say('Tapez votre code admin.');
+  if (etape === 'nettoyer' && !confirm('Les règles finales sont-elles bien publiées dans Firebase ? Cette étape retire les codes des fiches et ferme la base.')) return;
+  say('⏳ En cours…'); let x; try { x = await V2.wcall('/migrer', { code, etape, max: 30 }); } catch (e) { return say('Serveur injoignable.'); }
+  if ($('lock-code')) $('lock-code').value = '';
+  if (!x.ok) return say('Refusé : ' + (x.error || 'erreur ' + x.status));
+  const l = Object.entries(x.communes || {}).map(([r, c]) => { const t = V2.rootTeam(r); return V2.communeName(t.insee) + (t.e !== 'e1' ? ' (' + t.e + ')' : '') + ' : ' + c.chasseurs + ' chasseurs, ' + c.codes + ' codes' + (c.sansCode ? ', ' + c.sansCode + ' sans code' : ''); });
+  say('✓ ' + (etape === 'copier' ? 'Codes copiés. ' : 'Base fermée. ') + l.join(' · '));
+};
+// ===== v315 : cotation des trophées (points CIC, fiches officielles ANCGG / AFMT) =====
+V2.troN = v => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) && n > 0 ? n : 0; };
+V2.troMoy = (a, b) => { const x = V2.troN(a), y = V2.troN(b); return x && y ? (x + y) / 2 : (x || y); };
+V2.troF = {
+  isard: { nom: 'Isard', med: [87, 92, 97], medF: [83, 88, 93], ch: [['lg', 'Longueur corne gauche', 'cm'], ['ld', 'Longueur corne droite', 'cm'], ['h', 'Hauteur des cornes', 'cm'], ['c', 'Circonférence de l’étui le plus épais', 'cm'], ['e', 'Écartement des cornes', 'cm'], ['age', 'Points d’âge (0 à 3)', 'pts', 3]],
+    calc: (v, n) => V2.troMoy(v.lg, v.ld) * 1.5 + n(v.h) + n(v.c) * 4 + n(v.e) + Math.min(3, n(v.age)) },
+  mouflon: { nom: 'Mouflon', med: [185, 195, 205], ch: [['lg', 'Longueur corne gauche', 'cm'], ['ld', 'Longueur corne droite', 'cm'], ['c1', 'Circonférence au 1er tiers (moyenne G+D)', 'cm'], ['c2', 'Circonférence au 2e tiers (moyenne G+D)', 'cm'], ['c3', 'Circonférence au 3e tiers (moyenne G+D)', 'cm'], ['env', 'Envergure extérieure', 'cm'], ['b', 'Points de beauté (couleur, annelures, courbure)', 'pts', 15], ['p', 'Pénalités', 'pts', 10]],
+    calc: (v, n) => V2.troMoy(v.lg, v.ld) + n(v.c1) + n(v.c2) + n(v.c3) + n(v.env) + n(v.b) - n(v.p) },
+  sanglier: { nom: 'Sanglier', med: [110, 115, 120], ch: [['lg', 'Longueur défense gauche', 'cm'], ['ld', 'Longueur défense droite', 'cm'], ['wg', 'Largeur défense gauche', 'mm'], ['wd', 'Largeur défense droite', 'mm'], ['gg', 'Circonférence grès gauche', 'cm'], ['gd', 'Circonférence grès droit', 'cm'], ['b', 'Points de beauté (défenses et grès)', 'pts', 8], ['p', 'Pénalités', 'pts', 5]],
+    calc: (v, n) => V2.troMoy(v.lg, v.ld) + V2.troMoy(v.wg, v.wd) * 3 + n(v.gg) + n(v.gd) + n(v.b) - n(v.p) },
+  chevreuil: { nom: 'Chevreuil', med: [105, 115, 130], ch: [['lg', 'Longueur perche gauche', 'cm'], ['ld', 'Longueur perche droite', 'cm'], ['g', 'Poids du trophée (net)', 'g'], ['vol', 'Volume', 'cm³'], ['b', 'Beauté : écartement, couleur, perlure, meules, pointes, régularité', 'pts', 23], ['p', 'Pénalités', 'pts', 5]],
+    calc: (v, n) => V2.troMoy(v.lg, v.ld) * 0.5 + n(v.g) * 0.1 + n(v.vol) * 0.3 + n(v.b) - n(v.p) },
+  cerf: { nom: 'Cerf', med: [170, 190, 210], ch: [['lg', 'Longueur merrain gauche', 'cm'], ['ld', 'Longueur merrain droit', 'cm'], ['og', 'Andouiller d’œil gauche', 'cm'], ['od', 'Andouiller d’œil droit', 'cm'], ['cg', 'Chevillure gauche', 'cm'], ['cd', 'Chevillure droite', 'cm'], ['m', 'Circonférence des meules (moyenne)', 'cm'], ['e1', 'Circonférence merrains bas (moyenne)', 'cm'], ['e2', 'Circonférence merrains haut (moyenne)', 'cm'], ['kg', 'Poids des bois secs', 'kg'], ['nb', 'Nombre d’andouillers', ''], ['env', 'Envergure (0 à 3)', 'pts', 3], ['b', 'Beauté : couleur, grain, pointes, surandouillers, empaumures', 'pts', 18], ['p', 'Pénalités (max 3)', 'pts', 3]],
+    calc: (v, n) => V2.troMoy(v.lg, v.ld) * 0.5 + V2.troMoy(v.og, v.od) * 0.25 + V2.troMoy(v.cg, v.cd) * 0.25 + n(v.m) + n(v.e1) + n(v.e2) + n(v.kg) * 2 + n(v.nb) + Math.min(3, n(v.env)) + n(v.b) - Math.min(3, n(v.p)) }
+};
+V2.troF.chamois = { ...V2.troF.isard, nom: 'Chamois', med: [100, 105, 110], medF: [95, 100, 105] };
+V2.troKey = a => { const x = stripAccents((a && a.sp) || ''); return /isard/.test(x) ? 'isard' : /chamois/.test(x) ? 'chamois' : /mouflon/.test(x) ? 'mouflon' : /sanglier/.test(x) ? 'sanglier' : /chevreuil|brocard/.test(x) ? 'chevreuil' : /cerf|daguet/.test(x) ? 'cerf' : ''; };
+V2.troRes = a => { const k = V2.troKey(a), F = V2.troF[k]; if (!F || !a.tro) return null; const v = a.tro, rempli = F.ch.some(c => V2.troN(v[c[0]]) > 0); if (!rempli) return null;
+  const pts = Math.max(0, Math.round(F.calc(v, V2.troN) * 100) / 100), m = (F.medF && /chevre/i.test(stripAccents(a.sexe || ''))) ? F.medF : F.med;
+  const med = pts >= m[2] ? ['Or', '🥇', '#B8860B'] : pts >= m[1] ? ['Argent', '🥈', '#6B7280'] : pts >= m[0] ? ['Bronze', '🥉', '#9A5B2E'] : null;
+  return { pts, med, manque: med ? 0 : Math.round((m[0] - pts) * 100) / 100, seuils: m }; };
+V2.troTxt = r => r ? r.pts.toFixed(2).replace('.', ',') + ' pts CIC' + (r.med ? ' · ' + r.med[1] + ' ' + r.med[0] : '') : '';
+V2.troResHtml = (a, i) => { const r = V2.troRes(a), F = V2.troF[V2.troKey(a)]; if (!r) return `<div style="font-size:12.5px;color:#4B5B54">Remplis les mesures : le total se calcule tout seul.</div>`;
+  return `<div style="display:flex;align-items:center;gap:10px"><div style="font-size:28px;line-height:1">${r.med ? r.med[1] : '🏆'}</div><div><div style="font-size:20px;font-weight:800;color:#13251e">${r.pts.toFixed(2).replace('.', ',')} <span style="font-size:13px">points CIC</span></div><div style="font-size:12.5px;font-weight:800;color:${r.med ? r.med[2] : '#4B5B54'}">${r.med ? 'Médaille ' + r.med[0].toLowerCase() : 'Encore ' + String(r.manque).replace('.', ',') + ' pts pour le bronze'}</div><div style="font-size:11px;color:#4B5B54">Bronze ${r.seuils[0]} · Argent ${r.seuils[1]} · Or ${r.seuils[2]}</div></div></div>`; };
+V2.troBloc = (a, i) => { const k = V2.troKey(a), F = V2.troF[k], e = V2.esc; if (!F) return '';
+  if (!a.tro) return `<button type="button" class="btn btn-soft w-full text-sm py-2.5" data-ap="tro-on">🏆 Coter le trophée (points CIC)</button>`;
+  return `<div style="border:2px solid #D9A441;border-radius:14px;padding:10px;background:#FFFBF0" class="space-y-2"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:14px;color:#13251e">🏆 Cotation du trophée · ${e(F.nom)}</b><button type="button" class="btn btn-soft text-xs py-1.5 px-2.5" data-ap="tro-off">Retirer</button></div>
+    <div id="tro-res" style="background:#fff;border:1px solid #EAD9AE;border-radius:12px;padding:10px">${V2.troResHtml(a, i)}</div>
+    <div class="grid grid-cols-2 gap-2">${F.ch.map(c => `<div${c[1].length > 30 ? ' style="grid-column:1/-1"' : ''}><label style="font-size:11.5px">${e(c[1])}${c[2] ? ' <span style="font-weight:600;color:#6b7a72">(' + e(c[2]) + ')</span>' : ''}</label><input class="in text-sm" inputmode="decimal" data-tro="${c[0]}" maxlength="7" value="${e(a.tro[c[0]] || '')}"></div>`).join('')}</div>
+    <div style="font-size:11px;line-height:1.4;color:#6b7a72">Mesures prises comme sur la fiche officielle (au ruban, à 1 mm près). Résultat indicatif : seule une commission de cotation peut homologuer le trophée.</div></div>`; };
+V2.troClean = t => { if (!t || typeof t !== 'object') return null; const o = {}; Object.keys(t).slice(0, 20).forEach(k => { if (/^[a-z0-9]{1,4}$/.test(k) && /^\d{0,5}([.,]\d{0,2})?$/.test(String(t[k] || ''))) o[k] = String(t[k] || ''); }); return o; };
+V2.troListe = () => V2.apCur().flatMap(x => x.prises.map(a => ({ x, a, r: V2.troRes(a) }))).filter(o => o.r).sort((p, q) => q.r.pts - p.r.pts);
+V2.troBilan = () => { const l = V2.troListe(), e = V2.esc; if (!l.length) return '';
+  return `<div class="sheet" style="margin-bottom:10px"><div class="font-display font-extrabold text-sm text-[#13251e]" style="margin-bottom:6px">🏆 Mes trophées cotés</div>${l.map(o => `<button type="button" data-ap="voir" data-id="${e(o.x.id)}" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid #EAD9AE;border-radius:12px;padding:8px 10px;margin-bottom:6px"><span style="font-size:22px">${o.r.med ? o.r.med[1] : '🏆'}</span><span style="flex:1"><b style="font-size:13.5px;color:#13251e">${e(o.a.sp)}${o.a.sexe ? ' · ' + e(o.a.sexe) : ''}</b><br><span style="font-size:11.5px;color:#4B5B54">${fd(o.x.date)}${o.x.lieu ? ' · ' + e(o.x.lieu) : ''}</span></span><b style="font-size:14px;color:${o.r.med ? o.r.med[2] : '#13251e'}">${o.r.pts.toFixed(2).replace('.', ',')}</b></button>`).join('')}</div>`; };
+
+// ===== v315 : cône de vent — d'où vient le vent et où part ton odeur =====
+V2.vent = { m: null, lay: null, pos: null, dir: null, kmh: null, raf: null, src: '', watch: null };
+V2.ventCard = d => ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'][Math.round(((d % 360) + 360) % 360 / 45) % 8];
+V2.ventPt = (lat, lng, brg, m) => { const R = 6371000, b = brg * Math.PI / 180, p1 = lat * Math.PI / 180, l1 = lng * Math.PI / 180, dr = m / R;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(dr) + Math.cos(p1) * Math.sin(dr) * Math.cos(b)), l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(dr) * Math.cos(p1), Math.cos(dr) - Math.sin(p1) * Math.sin(p2)); return [p2 * 180 / Math.PI, l2 * 180 / Math.PI]; };
+V2.ventGet = async (lat, lng) => { const j = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(4) + '&longitude=' + lng.toFixed(4) + '&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m&timezone=auto')).json(); const c = j && j.current; if (!c || c.wind_direction_10m == null) throw 0;
+  try { localStorage.setItem('acca_vent_v1', JSON.stringify({ d: c.wind_direction_10m, v: c.wind_speed_10m, r: c.wind_gusts_10m, t: Date.now() })); } catch (e) {} return { d: Number(c.wind_direction_10m), v: Number(c.wind_speed_10m), r: Number(c.wind_gusts_10m) }; };
+V2.ventThermique = () => { const h = new Date().getHours(); return h >= 10 && h < 17 ? 'En montagne, de jour, l’air chauffé <b>monte</b> les pentes : ton odeur part vers le haut. Approche plutôt par le dessus.' : 'En montagne, tôt le matin et le soir, l’air froid <b>descend</b> les pentes : ton odeur part vers le bas. Approche plutôt par le bas.'; };
+V2.ventDraw = () => { const V = V2.vent; if (!V.m || !V.pos) return; if (V.lay) V.lay.clearLayers(); else V.lay = L.layerGroup().addTo(V.m);
+  const [la, lo] = V.pos; L.circleMarker([la, lo], { radius: 9, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(V.lay);
+  const info = document.getElementById('vent-info');
+  if (V.dir == null) { if (info) info.innerHTML = '<b>Vent inconnu.</b> Choisis d’où il vient :' + V2.ventChoix(); return; }
+  const va = (V.dir + 180) % 360, kmh = V.kmh || 0, long = Math.max(250, Math.min(900, 200 + kmh * 40)), ang = kmh < 5 ? 60 : kmh < 15 ? 40 : 28;
+  [[1, .28], [.6, .22], [.3, .18]].forEach(([f, o]) => { const pts = [[la, lo]]; for (let a = -ang; a <= ang; a += ang / 8) pts.push(V2.ventPt(la, lo, va + a, long * f)); L.polygon(pts, { color: '#ea580c', weight: f === 1 ? 2 : 0, fillColor: '#f97316', fillOpacity: o, dashArray: f === 1 ? '6 6' : null, interactive: false }).addTo(V.lay); });
+  const amont = V2.ventPt(la, lo, V.dir, long * .9); L.polyline([amont, [la, lo]], { color: '#16a34a', weight: 4, opacity: .95 }).addTo(V.lay);
+  L.marker(amont, { interactive: false, icon: L.divIcon({ className: 'vent-lbl', iconSize: [0, 0], html: '<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);background:#16a34a;color:#fff;font:800 11.5px \'Plus Jakarta Sans\',sans-serif;padding:3px 8px;border-radius:99px;border:2px solid #fff;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3)">Ils ne te sentent pas</div>' }) }).addTo(V.lay);
+  L.marker(V2.ventPt(la, lo, va, long * .62), { interactive: false, icon: L.divIcon({ className: 'vent-lbl', iconSize: [0, 0], html: '<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);background:#c2410c;color:#fff;font:800 11.5px \'Plus Jakarta Sans\',sans-serif;padding:3px 8px;border-radius:99px;border:2px solid #fff;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3)">Ils te sentent</div>' }) }).addTo(V.lay);
+  if (info) info.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><div style="width:46px;height:46px;border-radius:99px;background:#EEF3EC;display:flex;align-items:center;justify-content:center;flex:none"><div style="transform:rotate(${va}deg);font-size:26px;line-height:1">⬆</div></div><div style="flex:1"><div style="font-size:15px;font-weight:800;color:#13251e">Vent du ${V2.ventCard(V.dir)}${V.kmh != null ? ' · ' + Math.round(V.kmh) + ' km/h' : ''}${V.raf ? ' <span style="font-weight:700;color:#4B5B54">(rafales ' + Math.round(V.raf) + ')</span>' : ''}</div><div style="font-size:12.5px;color:#4B5B54">Ton odeur part vers le <b>${V2.ventCard(va)}</b> (zone orange). Avance face au vent, côté vert.</div></div></div>
+    ${kmh < 5 ? '<div style="font-size:12px;font-weight:700;color:#9A3412;margin-top:6px">Vent faible et tournant : le cône est large, reste prudent.</div>' : ''}<div style="font-size:12px;color:#4B5B54;margin-top:6px">${V2.ventThermique()}</div><div style="font-size:11px;color:#6b7a72;margin-top:4px">${e2(V.src)}</div>`;
+  function e2(x) { return V2.esc(x); } };
+V2.ventChoix = () => `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px">${[['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SO', 225], ['O', 270], ['NO', 315]].map(([n, d]) => `<button type="button" data-vent-dir="${d}" class="btn btn-soft text-sm py-2">${n}</button>`).join('')}</div>`;
+V2.ventFermer = () => { const V = V2.vent; if (V.watch != null) { try { navigator.geolocation.clearWatch(V.watch); } catch (e) {} V.watch = null; } if (V.m) { try { V.m.remove(); } catch (e) {} } V.m = null; V.lay = null; const d = document.getElementById('v2-vent'); if (d) d.remove(); };
+V2.ventMaj = async () => { const V = V2.vent; if (!V.pos) return; const info = document.getElementById('vent-info'); if (info && V.dir == null) info.innerHTML = 'Recherche du vent…';
+  try { const w = await V2.ventGet(V.pos[0], V.pos[1]); V.dir = w.d; V.kmh = w.v; V.raf = w.r; V.src = 'Vent mesuré à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ' pour ta position (Open-Meteo). Vérifie toujours sur place.'; }
+  catch (e) { let c = null; try { c = JSON.parse(localStorage.getItem('acca_vent_v1') || 'null'); } catch (x) {} if (c && Date.now() - c.t < 3 * 3600e3 && V.dir == null) { V.dir = c.d; V.kmh = c.v; V.raf = c.r; V.src = 'Pas de réseau : dernier vent connu (' + new Date(c.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '). Tu peux le corriger avec les boutons.'; } else if (V.dir == null) V.src = 'Pas de réseau : choisis la direction du vent à la main.'; }
+  V2.ventDraw(); };
+V2.ventOuvrir = async () => { if (typeof L === 'undefined') return alert('La carte n’est pas disponible.'); V2.ventFermer(); const V = V2.vent; V.dir = null; V.kmh = null; V.raf = null;
+  const d = document.createElement('div'); d.id = 'v2-vent'; d.style.cssText = 'position:fixed;inset:0;z-index:3600;background:#0f2e24;display:flex;flex-direction:column';
+  d.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;color:#fff"><b style="flex:1;font-size:17px">🌬 Mon cône de vent</b><button type="button" data-vent="maj" style="border:0;border-radius:99px;background:#fff;color:#13251e;padding:8px 12px;font-weight:800;font-size:13px">↻</button><button type="button" data-vent="fermer" style="border:0;border-radius:99px;background:#fff;color:#13251e;padding:8px 14px;font-weight:800;font-size:13px">Fermer</button></div>
+    <div id="vent-map" style="flex:1;min-height:0"></div><div style="background:#F6F2E8;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 12px)"><div id="vent-info" style="font-size:13px;color:#13251e">Recherche de ta position…</div><button type="button" data-vent="corriger" style="margin-top:8px;border:0;background:none;color:#153b2e;font-weight:800;font-size:12.5px;text-decoration:underline;padding:0">Corriger la direction à la main</button><div id="vent-corr"></div></div>`;
+  document.body.appendChild(d);
+  const c0 = (typeof map !== 'undefined' && map.getCenter) ? map.getCenter() : { lat: 42.67, lng: 2.35 };
+  V.m = L.map('vent-map', { zoomControl: false, attributionControl: false }).setView([c0.lat, c0.lng], 15); L.tileLayer(IGN_ORTHO_URL, { maxZoom: 18 }).addTo(V.m);
+  let first = true; const ok = p => { V.pos = [p.coords.latitude, p.coords.longitude]; if (first) { first = false; V.m.setView(V.pos, 15); V2.ventMaj(); } else V2.ventDraw(); };
+  const ko = () => { if (V.pos) return; V.pos = [c0.lat, c0.lng]; const i = document.getElementById('vent-info'); if (i) i.textContent = 'Position GPS indisponible : le cône part du centre de la carte.'; V2.ventMaj(); };
+  if (navigator.geolocation) { try { V.watch = navigator.geolocation.watchPosition(ok, ko, { enableHighAccuracy: true, maximumAge: 15000, timeout: 12000 }); } catch (e) { ko(); } } else ko();
+  setTimeout(() => { if (!V.pos) ko(); }, 13000);
+  V.m.on('click', ev => { if (!V.pos || V.watch == null) { V.pos = [ev.latlng.lat, ev.latlng.lng]; V2.ventDraw(); } }); };
+document.addEventListener('click', ev => { const v = ev.target.closest && ev.target.closest('[data-vent],[data-vent-dir]'); if (!v || !document.getElementById('v2-vent')) return; const V = V2.vent;
+  if (v.hasAttribute('data-vent-dir')) { V.dir = Number(v.getAttribute('data-vent-dir')); if (V.kmh == null) V.kmh = 10; V.src = 'Direction choisie à la main.'; const c = document.getElementById('vent-corr'); if (c) c.innerHTML = ''; return V2.ventDraw(); }
+  const a = v.getAttribute('data-vent'); if (a === 'fermer') V2.ventFermer(); else if (a === 'maj') { V.dir = null; V2.ventMaj(); } else if (a === 'corriger') { const c = document.getElementById('vent-corr'); if (c) c.innerHTML = c.innerHTML ? '' : '<div style="font-size:12px;color:#4B5B54;margin-top:6px">D’où vient le vent ?</div>' + V2.ventChoix(); } });
+// ===== v316 : mode « gros boutons » =====
+V2.grosOn = () => { try { return localStorage.getItem('acca_gros_boutons_v1') === '1'; } catch (e) { return false; } };
+V2.grosSet = v => { try { localStorage.setItem('acca_gros_boutons_v1', v ? '1' : '0'); } catch (e) {} try { applyVisualPreferences(); } catch (e) {} V2.toast(v ? '✓ Gros boutons activés' : 'Gros boutons désactivés'); };
+V2.grosHtml = () => `<label class="flex items-center justify-between gap-3 cursor-pointer !normal-case !tracking-normal !m-0" style="background:#FFF7E8;border:2px solid #D9A441;border-radius:14px;padding:10px 12px"><span><b style="font-size:14px;color:#13251e">👆 Gros boutons</b><br><span style="font-size:12px;color:#4B5B54;font-weight:600">Boutons, cases et textes plus grands, plus faciles à toucher.</span></span><input type="checkbox" ${V2.grosOn() ? 'checked' : ''} onchange="V2.grosSet(this.checked)" style="width:26px;height:26px;flex:none"></label>`;
+// ===== v317 : gestes — glisser pour changer d'onglet, glisser vers la droite pour revenir en arrière =====
+V2.swAnim = dir => { try { const v = [...document.querySelectorAll('[id^="v-"]')].find(x => ALL_SECTIONS.includes(x.id.slice(2)) && !x.classList.contains('hidden')); if (!v) return; v.classList.remove('sw-in-l', 'sw-in-r'); void v.offsetWidth; v.classList.add(dir > 0 ? 'sw-in-r' : 'sw-in-l'); setTimeout(() => v.classList.remove('sw-in-l', 'sw-in-r'), 320); } catch (e) {} };
+V2.swVisible = el => { if (!el || !el.offsetParent) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
+V2.swOverlay = () => { const ids = ['v2-vent', 'v2-gpx3d', 'v2-ap']; for (const id of ids) { const d = document.getElementById(id); if (d && d.offsetParent !== null) return d; } const m = document.getElementById('modal'); if (m && !m.classList.contains('hidden')) return m; const pad = document.getElementById('cdo-pad'); if (pad && pad.offsetParent) return pad; const ls = document.getElementById('login-screen'); if (ls && !ls.classList.contains('hidden')) return ls; return null; };
+V2.swBack = root => { const bs = [...root.querySelectorAll('button')].filter(b => V2.swVisible(b) && /^\s*(←|‹)/.test(b.textContent || '')); if (bs.length) { bs[0].click(); return true; } return false; };
+V2.swTab = step => { const nav = document.getElementById('nav'); if (!nav) return false; const bs = [...nav.querySelectorAll('button.nvb')]; const i = bs.findIndex(b => / on\b|is-active-map/.test(' ' + b.className)); if (i < 0) return false; const j = i + step; if (j < 0 || j >= bs.length) return false; bs[j].click(); V2.swAnim(step); try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} return true; };
+(() => { let x0 = 0, y0 = 0, t0 = 0, ok = false;
+  const bloque = t => !t || !t.closest || t.closest('input,textarea,select,[contenteditable],.leaflet-container,.maplibregl-map,#map,#map3d,#vent-map,[data-histo-date],[data-noswipe],canvas,.hb-time') || (() => { for (let e = t; e && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && e.scrollWidth > e.clientWidth + 4) return true; } return false; })();
+  document.addEventListener('touchstart', ev => { if (ev.touches.length !== 1) { ok = false; return; } const p = ev.touches[0]; x0 = p.clientX; y0 = p.clientY; t0 = Date.now(); ok = !bloque(ev.target); }, { passive: true });
+  document.addEventListener('touchend', ev => { if (!ok) return; ok = false; const p = ev.changedTouches[0], dx = p.clientX - x0, dy = p.clientY - y0, dt = Date.now() - t0;
+    if (dt > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2 || Math.abs(dy) > 60) return;
+    try { if (typeof isLoggedIn === 'function' && !isLoggedIn()) return; } catch (e) {}
+    const ov = V2.swOverlay();
+    if (ov) { if (dx > 0 && ov.id !== 'login-screen') V2.swBack(ov); return; } // dans une fenêtre ouverte : seulement « retour »
+    if (dx > 0) { // vers la droite : d'abord revenir à la page principale de l'onglet
+      if (typeof tab !== 'undefined' && tab === 'accueil' && typeof homeInteractiveMode !== 'undefined' && homeInteractiveMode !== 'overview') { homeInteractiveMode = 'overview'; renderAll(); V2.swAnim(-1); return; }
+      const v = [...document.querySelectorAll('[id^="v-"]')].find(x => ALL_SECTIONS.includes(x.id.slice(2)) && !x.classList.contains('hidden'));
+      if (v && V2.swBack(v)) { V2.swAnim(-1); return; }
+      V2.swTab(-1);
+    } else V2.swTab(1);
+  }, { passive: true });
+})();
+// ===== v317 : animations douces — compteur qui monte =====
+V2.compte = root => { try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; (root || document).querySelectorAll('[data-cnt]').forEach(el => { const fin = Number(el.getAttribute('data-cnt')) || 0; if (fin < 2) return; const t0 = performance.now(), dur = Math.min(1100, 450 + fin * 40); const f = t => { const k = Math.min(1, (t - t0) / dur), v = Math.round(fin * (1 - Math.pow(1 - k, 3))); el.textContent = v; if (k < 1) requestAnimationFrame(f); }; el.textContent = '0'; requestAnimationFrame(f); }); } catch (e) {} };
+// ===== v321 : afficher ou non les prélèvements sur la carte (réglage de ce téléphone) =====
+V2.prelevCarteOn = () => { try { return localStorage.getItem('acca_carte_prelev_v1') !== '0'; } catch (e) { return true; } };
+V2.prelevCarteSet = v => { try { localStorage.setItem('acca_carte_prelev_v1', v ? '1' : '0'); } catch (e) {} try { syncMapLayers(); } catch (e) {} V2.toast(v ? '✓ Prélèvements affichés sur la carte' : 'Prélèvements masqués sur la carte'); };
+V2.prelevCarteHtml = () => `<label class="flex items-center justify-between gap-3 cursor-pointer !normal-case !tracking-normal !m-0" style="background:#FFF7E8;border:2px solid #D9A441;border-radius:14px;padding:10px 12px"><span><b style="font-size:14px;color:#13251e">🦌 Prélèvements sur la carte</b><br><span style="font-size:12px;color:#4B5B54;font-weight:600">Affiche les animaux tués à côté des chasseurs pendant la battue. Décoche si la carte est trop chargée.</span></span><input type="checkbox" ${V2.prelevCarteOn() ? 'checked' : ''} onchange="V2.prelevCarteSet(this.checked)" style="width:26px;height:26px;flex:none"></label>`;
+// v324 : au retour à l'écran, tout se remet à jour tout de suite
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; setTimeout(() => { try { if (typeof syReady !== 'undefined' && syReady) syncNow(); } catch (e) {} try { V2.syncPaint && V2.syncPaint(); V2.liveTick && V2.liveTick(); V2.teamChip && V2.teamChip(); V2.seenPaint && V2.seenPaint(); } catch (e) {} }, 300); });
+// ===== v330 : nouveau Carnet d'Or (accueil, journal, carte, bilan animé, ajout express) — même carnet pour chef et chasseur, données sur le téléphone =====
+V2.cdoImg = sp => { const f = V2.apFam(sp || ''), m = { Sanglier: 'sanglier', Chevreuil: 'chevreuil', Cerf: 'cerf', 'Cerf sika': 'cerf', 'Cerf indéterminé': 'cerf', Daim: 'cerf', Biche: 'biche', Faon: 'biche', Daguet: 'daguet', Isard: 'isard', Chamois: 'isard', Mouflon: 'mouflon' }[f]; return m ? 'images/carte/prelev/' + m + '.webp' + (typeof IMG_V !== 'undefined' ? IMG_V : '') : ''; };
+V2.cdoSaisonOk = d => V2.apSeason(d || '') === V2.apSeason(V2.apToday());
+V2.cdoBt = () => V2.apBattue().filter(k => k && V2.cdoSaisonOk(k.date));
+V2.cdoEquipe = () => { // lecture seule des données de l'équipe : rien n'est écrit
+  const me = getCurrentHunter(); if (!me) return null; let pres = 0; const post = {};
+  Object.keys(s.battues || {}).filter(V2.cdoSaisonOk).forEach(d => { ['1', '2'].forEach(se => { try { if (isHunterPresentForDate(me, d, se)) pres++; const sd = getSessionData(d, se), as = (sd && sd.as) || {}; Object.keys(as).forEach(pid => { if (String(as[pid]) === String(me.id)) post[pid] = (post[pid] || 0) + 1; }); } catch (e) {} }); });
+  const pid = Object.keys(post).sort((a, b) => post[b] - post[a])[0], p = pid && (s.postes || []).find(x => String(x.id) === String(pid));
+  const cnt = h => { const nom = stripAccents(hn(h)); return (s.kills || []).filter(k => k && V2.cdoSaisonOk(k.date) && (String(k.hunterId || '') === String(h.id) || (!k.hunterId && k.tireur && stripAccents(k.tireur) === nom))).length; };
+  const mine = cnt(me), rang = mine ? 1 + (s.hunters || []).filter(h => h && String(h.id) !== String(me.id) && cnt(h) > mine).length : 0;
+  return { kills: V2.cdoBt().filter(k => !k._root || k._root === ROOT_NAME).length, pres, poste: p ? posteCourt(p.numero || p.nom || '') : '—', rang };
+};
+V2.cdoItems = () => { const l = []; V2.apCur().forEach(x => l.push({ t: 'p', d: x.date, h: x.heure || '', x })); V2.cdoBt().forEach(k => l.push({ t: 'b', d: k.date, h: '', k })); return l.sort((a, b) => (b.d + b.h).localeCompare(a.d + a.h)); };
+V2.cdoPts = () => { const pts = []; V2.apCur().forEach(x => { const p = x.pos || (x.trace && x.trace[0] ? { lat: x.trace[0][0], lng: x.trace[0][1] } : null); if (p && isFinite(p.lat) && isFinite(p.lng)) pts.push({ lat: +p.lat, lng: +p.lng, sp: x.prises[0] ? x.prises[0].sp : '', x, d: x.date }); });
+  V2.cdoBt().filter(k => !k._root || k._root === ROOT_NAME).forEach(k => { try { const sd = getSessionData(k.date, String(k.session || '1')), as = (sd && sd.as) || {}, pid = Object.keys(as).find(q => String(as[q]) === String(k.hunterId)), p = pid && (s.postes || []).find(x => String(x.id) === String(pid)); if (p && isFinite(p.lat)) pts.push({ lat: +p.lat, lng: +p.lng, sp: k.sp, k, d: k.date }); } catch (e) {} });
+  return pts; };
+V2.cdoChip = (t, on, attr) => `<button type="button" ${attr} class="cdo-chip${on ? ' on' : ''}">${t}</button>`;
+V2.cdoTabs = v => `<div class="cdo-tabs">${[['accueil', 'Accueil'], ['journal', 'Journal'], ['carte', 'Carte'], ['bilan', 'Bilan']].map(([k, n]) => `<button type="button" data-cdo="v" data-v="${k}" class="${v === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+V2.cdoAccueil = () => {
+  const e = V2.esc, cur = V2.apCur(), pr = V2.apPrises(), bt = V2.cdoBt(), tot = pr.length + bt.length, eq = V2.cdoEquipe(), y = V2.apSeason(V2.apToday());
+  const fams = {}; pr.forEach(a => { const f = V2.apFam(a.sp); fams[f] = (fams[f] || 0) + 1; }); bt.forEach(k => { const f = V2.apFam(k.sp); fams[f] = (fams[f] || 0) + 1; });
+  const bags = V2.apBagCur(), used = b => V2.ap.list.reduce((n, x) => n + x.prises.filter(a => a.bague === b.id).length, 0), bt0 = bags.reduce((n, b) => n + (+b.nb || 0), 0), bu = bags.reduce((n, b) => n + used(b), 0);
+  const ring = bt0 ? `<svg width="88" height="88" viewBox="0 0 92 92" style="flex:none"><circle cx="46" cy="46" r="38" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="9"/><circle class="cdo-ring" cx="46" cy="46" r="38" fill="none" stroke="#E2B95A" stroke-width="9" stroke-linecap="round" stroke-dasharray="239" stroke-dashoffset="${239 - 239 * Math.min(1, bu / bt0)}" transform="rotate(-90 46 46)"/><text x="46" y="47" text-anchor="middle" font-weight="800" font-size="19" fill="#fff">${bu}/${bt0}</text><text x="46" y="61" text-anchor="middle" font-weight="700" font-size="9" fill="#F3E3B8">bagues</text></svg>` : '';
+  const last = cur.slice().sort((a, b) => (b.date + b.heure).localeCompare(a.date + a.heure))[0];
+  return `<div class="cdo-hero" style="background:linear-gradient(160deg,rgba(27,74,57,.95),rgba(43,107,83,.9)),url('paysages/soir.webp') center/cover;color:#fff"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><div class="cdo-k">Saison ${y}-${y + 1}</div><div class="cdo-big" data-cnt="${tot}">${tot}</div><div style="font-weight:700;font-size:13px;color:#F3E3B8">prélèvements cette saison</div>
+    <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><span class="cdo-pill">🎯 ${pr.length} perso</span><span class="cdo-pill" style="background:rgba(194,82,26,.45);color:#fff">👥 ${bt.length} en battue</span></div></div>${ring}</div>
+    <div class="cdo-row" style="margin-top:12px">${[[cur.length, 'sorties'], [cur.filter(x => !x.prises.length).length, 'sans prise'], [eq ? eq.pres : 0, 'battues'], [V2.troListe ? V2.troListe().length : 0, 'trophées']].map(([n, t]) => `<div class="cdo-st"><b>${n}</b><span>${t}</span></div>`).join('')}</div></div>
+    ${V2.cdoTabs('accueil')}
+    ${Object.keys(fams).length ? `<div class="cdo-sp">${Object.keys(fams).sort((a, b) => fams[b] - fams[a]).map(f => { const im = V2.cdoImg(f); return `<button type="button" data-cdo="spf" data-v="${e(f)}" class="cdo-spc"><i>${fams[f]}</i>${im ? `<img src="${im}" alt="">` : '<span style="font-size:30px">🎯</span>'}<b>${e(f)}</b></button>`; }).join('')}</div>` : ''}
+    ${eq ? `<div class="cdo-card" style="margin-bottom:9px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div class="cdo-k" style="color:#A8762A;flex:1">👥 Mes battues avec l’équipe · ${e(getHeaderCommuneName())}</div><span class="cdo-mini">lecture seule</span></div>
+      <div class="cdo-row">${[[eq.kills, 'prélèvements'], [eq.pres, 'battues présent'], [eq.poste, 'poste favori'], [eq.rang ? eq.rang + (eq.rang === 1 ? 'ᵉʳ' : 'ᵉ') : '—', 'au classement']].map(([n, t]) => `<div style="flex:1;text-align:center"><b style="font-size:19px;font-weight:800">${e(String(n))}</b><div style="font-size:10.5px;font-weight:700;color:#4B5B54">${t}</div></div>`).join('')}</div>
+      <div style="font-size:11px;font-weight:600;color:#6b7a72;margin-top:6px">🔒 Ton carnet lit les chiffres de l’équipe sans rien envoyer : personne d’autre ne voit tes sorties perso.</div></div>` : ''}
+    ${bags.length ? `<div class="cdo-card" style="margin-bottom:9px"><div style="display:flex;align-items:center;margin-bottom:6px"><div class="cdo-k" style="color:#A8762A;flex:1">🏷 Mes bagues</div><button type="button" data-ap="bagues" class="cdo-mini">Gérer ›</button></div>${bags.map(b => { const u = used(b), n = +b.nb || 0; return `<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="flex:1;font-size:13px;font-weight:800">${e(V2.apBagName(b))}</span><span style="font-size:12px;font-weight:800;color:${n - u > 0 ? '#1f5241' : '#b91c1c'}">${Math.max(0, n - u)} restante(s) / ${n}</span></div><div class="cdo-bar"><div style="width:${n ? Math.min(100, u / n * 100) : 0}%"></div></div>`; }).join('')}</div>` : ''}
+    ${last ? `<button type="button" data-ap="voir" data-id="${e(last.id)}" class="cdo-card cdo-win" style="width:100%;text-align:left;margin-bottom:9px"><div class="cdo-ic">${last.prises[0] && V2.cdoImg(last.prises[0].sp) ? `<img src="${V2.cdoImg(last.prises[0].sp)}" style="width:44px">` : '👣'}</div><div style="flex:1;min-width:0"><div class="cdo-k" style="color:#A8762A">Dernière sortie · ${fd(last.date)}</div><div style="font-size:15px;font-weight:800">${e(V2.apTitre(last))}</div><div style="font-size:12px;color:#4B5B54;font-weight:600">${e(V2.apCond(last))}</div></div></button>` : ''}
+    <div class="cdo-g2"><button type="button" class="cdo-tool" onclick="V2.ventOuvrir()">🌬<b>Cône de vent</b></button><button type="button" class="cdo-tool" data-ap="cal">📅<b>Calendrier</b></button>${bags.length ? '' : '<button type="button" class="cdo-tool" data-ap="bagues">🏷<b>Mes bagues</b></button>'}<button type="button" class="cdo-tool" data-ap="papiers">🏛<b>Fédération</b></button></div>`;
+};
+V2.cdoJournal = () => {
+  const e = V2.esc, A = V2.ap, f = A.jf || 'tout', spf = A.spf || '';
+  let l = V2.cdoItems().filter(o => !spf || (o.t === 'b' ? V2.apFam(o.k.sp) === spf : o.x.prises.some(a => V2.apFam(a.sp) === spf)));
+  l = l.filter(o => f === 'tout' || (f === 'prises' && o.t === 'p' && o.x.prises.length) || (f === 'sans' && o.t === 'p' && !o.x.prises.length) || (f === 'battue' && o.t === 'b') || (f === 'cotes' && o.t === 'p' && o.x.prises.some(a => V2.troRes && V2.troRes(a))));
+  let mo = '', out = '';
+  l.forEach(o => { const m = new Date(o.d + 'T12:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); if (m !== mo) { mo = m; out += `<div class="cdo-mo">${e(m)}</div>`; }
+    if (o.t === 'b') { const im = V2.cdoImg(o.k.sp); out += `<div class="cdo-card cdo-jc"><div class="cdo-im">${im ? `<img src="${im}" alt="">` : '🎯'}</div><div style="min-width:0"><h4>${e(o.k.sp || 'Prélèvement')}</h4><p>${fd(o.d)} · battue ${o.k.session === '2' ? 'après-midi' : 'matin'}</p><span class="cdo-mini">👥 Battue équipe</span></div></div>`; return; }
+    const x = o.x, a0 = x.prises[0], im = a0 && V2.cdoImg(a0.sp), r = x.prises.map(a => V2.troRes && V2.troRes(a)).filter(Boolean).sort((p, q) => q.pts - p.pts)[0];
+    out += `<button type="button" data-ap="voir" data-id="${e(x.id)}" class="cdo-card cdo-jc${a0 ? '' : ' blank'}">${x.photo ? `<div class="cdo-im"><img src="${e(x.photo)}" style="width:100%;height:100%;object-fit:cover"></div>` : `<div class="cdo-im">${im ? `<img src="${im}" alt="">` : a0 ? '🎯' : '👣'}</div>`}<div style="min-width:0;flex:1"><h4>${e(a0 ? V2.apTitre(x) : 'Sortie sans prise')}</h4><p>${fd(x.date)}${x.heure ? ' · ' + e(x.heure.replace(':', ' h ')) : ''}${x.lieu ? ' · ' + e(x.lieu) : ''}</p><div style="display:flex;gap:4px;flex-wrap:wrap"><span class="cdo-mini">${e(x.mode)}</span>${x.meteo ? `<span class="cdo-mini">${e(V2.apCond(x).split(' · ').slice(0, 2).join(' · '))}</span>` : ''}${a0 && a0.dist ? `<span class="cdo-mini">📏 ${e(a0.dist)} m</span>` : ''}${x.trace ? '<span class="cdo-mini">🧭 tracé</span>' : ''}</div></div>${r ? `<span class="cdo-med">${r.med ? r.med[1] : '🏆'} ${r.pts.toFixed(1).replace('.', ',')}</span>` : ''}</button>`; });
+  return `${V2.cdoTabs('journal')}<div class="cdo-chips">${[['tout', 'Tout'], ['prises', '🎯 Prélèvements'], ['sans', '👣 Sans prise'], ['battue', '👥 Battue'], ['cotes', '🏆 Cotés']].map(([k, t]) => V2.cdoChip(t, f === k, `data-cdo="jf" data-v="${k}"`)).join('')}${spf ? V2.cdoChip('✕ ' + e(spf), true, 'data-cdo="spf" data-v=""') : ''}</div>${out || '<div class="cdo-card" style="text-align:center;font-weight:700;color:#4B5B54">Rien ici pour l’instant. Appuie sur « ＋ Sortie » pour commencer.</div>'}`;
+};
+V2.cdoCarte = () => `${V2.cdoTabs('carte')}<div class="cdo-chips" id="cdo-mf">${V2.cdoChip('Tout', !V2.ap.mf, 'data-cdo="mf" data-v=""')}${[...new Set(V2.cdoPts().filter(p => p.sp).map(p => V2.apFam(p.sp)).filter(Boolean))].map(f => V2.cdoChip(V2.esc(f), V2.ap.mf === f, `data-cdo="mf" data-v="${V2.esc(f)}"`)).join('')}</div><div id="cdo-map" style="height:56dvh;border-radius:18px;overflow:hidden;border:2px solid #C9A24A;box-shadow:0 6px 16px rgba(0,0,0,.2)"></div><div id="cdo-sel" style="margin-top:9px"></div><div style="font-size:11.5px;font-weight:600;color:#6b7a72;margin-top:6px;text-align:center">🔥 Les zones orangées montrent où tu rencontres le plus. Les nouvelles sorties sont placées avec ton GPS.</div>`;
+V2.cdoCarteInit = () => {
+  const el = document.getElementById('cdo-map'); if (!el || typeof L === 'undefined') return; if (V2._gm) { try { V2._gm.remove(); } catch (e) {} V2._gm = null; }
+  const pts = V2.cdoPts().filter(p => !V2.ap.mf || V2.apFam(p.sp) === V2.ap.mf), c0 = (typeof map !== 'undefined' && map.getCenter) ? map.getCenter() : { lat: 42.67, lng: 2.35 };
+  const m = L.map(el, { zoomControl: false, attributionControl: false }).setView([c0.lat, c0.lng], 13); V2._gm = m; L.tileLayer(IGN_ORTHO_URL, { maxZoom: 18 }).addTo(m);
+  pts.forEach(p => L.circle([p.lat, p.lng], { radius: 220, stroke: false, fillColor: '#ea580c', fillOpacity: .18, interactive: false }).addTo(m));
+  pts.forEach(p => { const im = V2.cdoImg(p.sp); const mk = L.marker([p.lat, p.lng], { icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="cdo-pin">${im ? `<img src="${im}" alt="" draggable="false">` : '<span style="font-size:26px">👣</span>'}<b>${new Date(p.d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</b></div>` }) }).addTo(m);
+    mk.on('click', () => { const s2 = document.getElementById('cdo-sel'), e = V2.esc; if (!s2) return; s2.innerHTML = `<div class="cdo-card cdo-win">${im ? `<img src="${im}" style="width:78px;flex:none">` : ''}<div style="flex:1;min-width:0"><div class="cdo-k" style="color:#A8762A">${fd(p.d)}${p.x && p.x.heure ? ' · ' + e(p.x.heure) : ''}</div><div style="font-size:15px;font-weight:800">${e(p.x ? V2.apTitre(p.x) : (p.sp || '') + ' · battue')}</div>${p.x ? `<div style="font-size:12px;color:#4B5B54;font-weight:600">${e(V2.apCond(p.x))}</div><div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="cdo-chip on" data-ap="voir" data-id="${e(p.x.id)}">Ouvrir</button><a class="cdo-chip" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">🧭 Y aller</a></div>` : ''}</div></div>`; }); });
+  if (pts.length) m.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lng])).pad(0.3), { maxZoom: 15 });
+  else { const s2 = document.getElementById('cdo-sel'); if (s2) s2.innerHTML = '<div class="cdo-card" style="text-align:center;font-weight:700;color:#4B5B54">Aucune sortie placée pour l’instant. Tes prochaines sorties y apparaîtront avec ta position GPS.</div>'; }
+  setTimeout(() => { try { m.invalidateSize(); } catch (e) {} }, 120);
+};
+V2.cdoBilan = () => {
+  const e = V2.esc, cur = V2.apCur(), pr = V2.apPrises(), bt = V2.cdoBt(), all = pr.map(a => ({ sp: a.sp })).concat(bt.map(k => ({ sp: k.sp })));
+  const dates = cur.flatMap(x => x.prises.map(() => x.date)).concat(bt.map(k => k.date)), ord = [6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5], noms = ['', 'Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+  const cm = {}; dates.forEach(d => { const mth = +d.slice(5, 7); cm[mth] = (cm[mth] || 0) + 1; }); const mois = ord.filter(mth => [9, 10, 11, 12, 1, 2].includes(mth) || cm[mth]), mx = Math.max(1, ...mois.map(mth => cm[mth] || 0)), best = mois.slice().sort((a, b) => (cm[b] || 0) - (cm[a] || 0))[0];
+  const fam = {}; all.forEach(o => { const f = V2.apFam(o.sp); fam[f] = (fam[f] || 0) + 1; }); const fl = Object.keys(fam).sort((a, b) => fam[b] - fam[a]), cols = ['#2b6b53', '#C9A24A', '#c2521a', '#8fb3c9', '#9a7bb5'];
+  let off = 0; const C = 239, segs = fl.slice(0, 5).map((f, i) => { const v = fam[f] / Math.max(1, all.length) * C, r = `<circle r="38" fill="none" stroke="${cols[i]}" stroke-width="16" stroke-dasharray="${v} ${C}" stroke-dashoffset="${-off}"/>`; off += v; return r; }).join('');
+  const poids = pr.map(a => +String(a.poids).replace(',', '.')).filter(n => n > 0), dist = pr.map(a => +a.dist).filter(n => n > 0), tro = V2.troListe ? V2.troListe() : [];
+  const hb = [6, 8, 10, 12, 14, 16, 18, 20], hc = hb.map(() => 0); cur.forEach(x => { if (!x.heure || !x.prises.length) return; const h = +x.heure.slice(0, 2), i = hb.findIndex((b, k) => h >= b && h < (hb[k + 1] || 24)); if (i >= 0) hc[i] += x.prises.length; }); const hm = Math.max(1, ...hc), hi = hc.indexOf(Math.max(...hc));
+  const dist7 = new Set(all.map(o => V2.apFam(o.sp))), def = [['🌅', 'Sorties avant 8 h', cur.filter(x => x.heure && x.heure < '08:00').length, 5], ['🗺', 'Sorties dans la saison', cur.length, 10], ['🦌', 'Une espèce différente', ['Sanglier', 'Chevreuil', 'Cerf', 'Biche', 'Isard', 'Mouflon'].filter(f => dist7.has(f)).length, 6]];
+  return `${V2.cdoTabs('bilan')}
+  <div class="cdo-card"><div class="cdo-k" style="color:#A8762A">Prélèvements par mois</div><div style="font-size:15px;font-weight:800">${dates.length ? noms[best] + ', ton meilleur mois' : 'Pas encore de prélèvement'}</div><div class="cdo-bars">${mois.map(mth => `<div class="${mth === best && cm[mth] ? 'on' : ''}" style="--h:${Math.max(4, (cm[mth] || 0) / mx * 100)}%"><span>${cm[mth] || ''}</span></div>`).join('')}</div><div class="cdo-lbls">${mois.map(mth => `<span>${noms[mth]}</span>`).join('')}</div></div>
+  <div class="cdo-g2" style="margin-top:9px"><div class="cdo-card"><div class="cdo-k" style="color:#A8762A">Espèces</div><svg width="100%" height="104" viewBox="0 0 150 104"><g transform="translate(52 52)"><circle r="38" fill="none" stroke="#e8dfca" stroke-width="16"/>${segs}<text y="7" text-anchor="middle" font-weight="800" font-size="20" fill="#13251e">${all.length}</text></g>${fl.slice(0, 5).map((f, i) => `<g transform="translate(100 ${18 + i * 18})"><rect width="9" height="9" rx="2" fill="${cols[i]}"/><text x="13" y="8" font-size="9.5" font-weight="700" fill="#13251e">${e(f.slice(0, 9))} ${fam[f]}</text></g>`).join('')}</svg></div>
+  <div class="cdo-card"><div class="cdo-k" style="color:#A8762A">Tes records</div>${[[poids.length ? Math.max(...poids) + ' kg' : '—', 'plus lourd'], [dist.length ? Math.max(...dist) + ' m' : '—', 'plus long tir'], [tro.length ? (tro[0].r.med ? tro[0].r.med[1] + ' ' : '') + tro[0].r.pts.toFixed(1).replace('.', ',') + ' pts' : '—', 'meilleur trophée']].map(([v, t]) => `<div style="font-size:14px;font-weight:800;margin-top:6px">${v}</div><div style="font-size:11px;color:#4B5B54;font-weight:600">${t}</div>`).join('')}</div></div>
+  <div class="cdo-card" style="margin-top:9px"><div class="cdo-k" style="color:#A8762A">Tes heures gagnantes (sorties perso)</div><div class="cdo-hm">${hc.map(v => `<div style="background:${v ? `rgba(194,82,26,${.25 + .75 * v / hm})` : '#e8dfca'}"></div>`).join('')}</div><div class="cdo-lbls">${hb.map(b => `<span>${b}h</span>`).join('')}</div><div style="font-size:12px;font-weight:600;color:#4B5B54;margin-top:4px">${hc[hi] ? `👉 ${hc[hi]} de tes animaux entre <b>${hb[hi]} h et ${hb[hi] + 2} h</b>.` : 'Renseigne l’heure de tes sorties pour voir tes meilleurs moments.'}</div></div>
+  <div class="cdo-card" style="margin-top:9px"><div class="cdo-k" style="color:#A8762A;margin-bottom:4px">Défis de la saison</div>${def.map(([ic, t, n, obj]) => `<div style="display:flex;gap:8px;align-items:center;margin-top:7px"><div class="cdo-badge${n >= obj ? '' : ' off'}">${ic}</div><div style="flex:1"><div style="font-size:13px;font-weight:800">${t}</div><div class="cdo-bar"><div style="width:${Math.min(100, n / obj * 100)}%"></div></div></div><b style="font-size:12px">${Math.min(n, obj)}/${obj}</b></div>`).join('')}</div>
+  ${V2.troBilan ? V2.troBilan() : ''}
+  <button type="button" class="btn btn-soft w-full text-sm py-3" data-cdo="v" data-v="details" style="margin-top:4px">📊 Tableau détaillé, PDF et sauvegarde</button>`;
+};
+V2.cdoExpress = () => { const A = V2.ap, X = A.xp || (A.xp = { sp: '', sx: '' }), e = V2.esc, sps = ['Sanglier', 'Chevreuil', 'Isard', 'Cerf', 'Biche', 'Mouflon'], cats = X.sp ? (V2.apCat[X.sp] || []) : [];
+  return `<div id="cdo-xp" class="cdo-xp-bg" data-cdo="xp-close"><div class="cdo-xp"><div class="cdo-grab"></div><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><div class="font-display" style="font-size:21px;font-weight:700;flex:1">Qu’as-tu prélevé ?</div><span class="cdo-mini" id="cdo-gps">📍 ${V2._xpPos ? 'GPS ±' + Math.round(V2._xpPos.acc || 0) + ' m' : 'GPS…'}</span></div>
+    <div class="cdo-g3">${sps.map(sp => `<button type="button" data-cdo="xp-sp" data-v="${sp}" class="cdo-sb${X.sp === sp ? ' on' : ''}"><img src="${V2.cdoImg(sp)}" alt=""><b>${sp}</b></button>`).join('')}</div>
+    ${cats.length ? `<div style="display:flex;gap:6px;margin-top:10px">${cats.map(c => `<button type="button" data-cdo="xp-sx" data-v="${e(c)}" class="btn ${X.sx === c ? '' : 'btn-soft'} text-sm py-2 flex-1">${e(c)}</button>`).join('')}</div>` : ''}
+    <button type="button" data-cdo="xp-save" class="btn btn-accent w-full py-3" style="margin-top:12px;font-size:16px" ${X.sp ? '' : 'disabled'}>✓ Enregistrer</button>
+    <div style="display:flex;gap:8px;margin-top:8px"><button type="button" data-cdo="xp-full" class="btn btn-soft text-xs py-2.5 flex-1">✍️ Plus de détails</button><button type="button" data-cdo="xp-sans" class="btn btn-soft text-xs py-2.5 flex-1">👣 Sortie sans prise</button></div>
+    <div style="text-align:center;font-size:11.5px;font-weight:600;color:#6b7a72;margin-top:8px">Heure, position GPS, météo et bague se mettent tout seuls. Poids, distance, trophée : tu complètes plus tard.</div></div></div>`; };
+V2.cdoGps = () => { try { navigator.geolocation.getCurrentPosition(p => { V2._xpPos = { lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6), acc: p.coords.accuracy, t: Date.now() }; const g = document.getElementById('cdo-gps'); if (g) g.textContent = '📍 GPS ±' + Math.round(p.coords.accuracy || 0) + ' m'; }, () => {}, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }); } catch (e) {} };
+V2.cdoBagAuto = sp => { const f = V2.apFam(sp), x = V2.ap.draft; const b = V2.apBagCur().find(b => V2.apFam(b.sp) === f && V2.apFree(b, 0) > 0); return b ? b.id : ''; };
+V2.cdoXpSave = async (sansPrise, complet) => { const A = V2.ap, X = A.xp || {}; const pos = V2._xpPos && Date.now() - V2._xpPos.t < 10 * 60000 ? { lat: V2._xpPos.lat, lng: V2._xpPos.lng } : null;
+  A.draft = { ...V2.apNew(), prise: !sansPrise, prises: sansPrise ? [] : [{ ...V2.apAnimal(), sp: X.sp || 'Sanglier', sexe: X.sx || '' }], act: 0, pos };
+  if (!sansPrise) A.draft.prises[0].bague = V2.cdoBagAuto(X.sp);
+  A.xp = null; if (complet) { A.draft.prises = A.draft.prises.length ? A.draft.prises : [V2.apAnimal()]; A.view = 'form'; return V2.apDraw(); }
+  await V2.apSave(); A.view = 'journal'; V2.apRedraw(); };
+V2.apDrawOld = V2.apDraw;
+V2.apDraw = () => {
+  const d = document.getElementById('v2-ap'); if (!d) return; const A = V2.ap;
+  if (A.view === 'liste') A.view = 'journal';
+  if (['form', 'bagues', 'papiers'].includes(A.view)) return V2.apDrawOld();
+  if (A.view === 'details' || A.view === 'bilan0') { A.view = 'bilan'; V2.apDrawOld(); A.view = 'details'; return; }
+  if (!['accueil', 'journal', 'carte', 'bilan'].includes(A.view)) A.view = 'accueil';
+  if (V2._gm && A.view !== 'carte') { try { V2._gm.remove(); } catch (e) {} V2._gm = null; }
+  const corps = A.view === 'journal' ? V2.cdoJournal() : A.view === 'carte' ? V2.cdoCarte() : A.view === 'bilan' ? V2.cdoBilan() : V2.cdoAccueil();
+  d.innerHTML = V2.apShell('📖 Mon Carnet d’Or', `<div class="cdo">${A.err ? '<div class="sheet text-xs font-bold text-[#b91c1c]">La mémoire de ce téléphone n’est pas accessible (navigation privée ?). Rien ne peut être enregistré.</div>' : ''}${V2.apFiltreHtml ? V2.apFiltreHtml() : ''}${A.view === 'accueil' ? V2.papRappel() : ''}${corps}<div style="height:76px"></div>${A.err ? '' : '<button type="button" class="cdo-fab" data-cdo="xp">＋ Sortie</button>'}${A.xp ? V2.cdoExpress() : ''}</div>`);
+  if (A.view === 'carte') setTimeout(V2.cdoCarteInit, 30);
+  if (A.view === 'accueil' && !A._cnt) { A._cnt = 1; V2.compte(d); }
+};
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-cdo]'); if (!b || !document.getElementById('v2-ap')) return; const A = V2.ap, a = b.getAttribute('data-cdo'), v = b.getAttribute('data-v') || '';
+  if (a === 'v') { A.view = v; return V2.apRedraw(); }
+  if (a === 'jf') { A.jf = v; return V2.apRedraw(); }
+  if (a === 'spf') { A.spf = v; A.view = 'journal'; return V2.apRedraw(); }
+  if (a === 'mf') { A.mf = v; return V2.apRedraw(); }
+  if (a === 'xp') { A.xp = { sp: '', sx: '' }; V2.cdoGps(); return V2.apRedraw(); }
+  if (a === 'xp-close') { if (ev.target !== b) return; A.xp = null; return V2.apRedraw(); }
+  if (a === 'xp-sp') { A.xp.sp = v; A.xp.sx = ''; return V2.apRedraw(); }
+  if (a === 'xp-sx') { A.xp.sx = A.xp.sx === v ? '' : v; return V2.apRedraw(); }
+  if (a === 'xp-save') { b.disabled = true; return V2.cdoXpSave(false, false); }
+  if (a === 'xp-sans') return V2.cdoXpSave(true, false);
+  if (a === 'xp-full') return V2.cdoXpSave(!A.xp.sp, true);
+});
+V2.fondSet = v => { try { localStorage.setItem('acca_fond_anime_v1', v ? '1' : '0'); } catch (e) {} if (v) V2.fondVideo(); else document.querySelectorAll('video.cdo-vid,.cdo-vid-t').forEach(x => { try { x.pause && x.pause(); } catch (e) {} x.remove(); }); V2.toast(v ? '✓ Fond animé activé' : 'Fond animé coupé : image fixe'); };
+V2.fondHtml = () => { let on = true; try { on = localStorage.getItem('acca_fond_anime_v1') !== '0'; } catch (e) {} return `<label class="flex items-center justify-between gap-3 cursor-pointer !normal-case !tracking-normal !m-0" style="background:#FFF7E8;border:2px solid #D9A441;border-radius:14px;padding:10px 12px"><span><b style="font-size:14px;color:#13251e">🎞 Fond animé</b><br><span style="font-size:12px;color:#4B5B54;font-weight:600">Paysage qui bouge derrière l’appli (thème Carnet d’Or). Décoche pour économiser la batterie.</span></span><input type="checkbox" ${on ? 'checked' : ''} onchange="V2.fondSet(this.checked)" style="width:26px;height:26px;flex:none"></label>`; };
+// ===== v331 : fond animé (vidéo en boucle) derrière l'appli et l'écran de connexion — chargé après l'ouverture =====
+V2.fondVideo = () => {
+  try {
+    let off = false; try { off = localStorage.getItem('acca_fond_anime_v1') === '0'; } catch (e) {}
+    if (off || matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData)) return;
+    const src = 'paysages/fond-anime.mp4' + (typeof IMG_V !== 'undefined' ? IMG_V : '');
+    const mk = host => { if (!host || host.querySelector(':scope > .cdo-vid')) return; const v = document.createElement('video'); v.className = 'cdo-vid'; v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.src = src;
+      v.addEventListener('playing', () => v.classList.add('on'), { once: true }); host.insertBefore(v, host.firstChild === null ? null : host.firstChild.nextSibling); const t = document.createElement('div'); t.className = 'cdo-vid-t'; host.insertBefore(t, v.nextSibling); v.play().catch(() => {}); return v; };
+    mk(document.getElementById('cdo-fond')); mk(document.getElementById('login-screen'));
+    setInterval(() => document.querySelectorAll('video.cdo-vid').forEach(v => { const pe = v.parentElement, vis = !!pe && pe.getClientRects().length > 0 && getComputedStyle(pe).display !== 'none' && !pe.classList.contains('hidden'); if (!vis && !v.paused) v.pause(); else if (vis && v.paused) v.play().catch(() => {}); }), 3000); // la vidéo cachée ne tourne pas
+    document.addEventListener('visibilitychange', () => document.querySelectorAll('video.cdo-vid').forEach(v => { if (document.hidden) v.pause(); else v.play().catch(() => {}); }));
+  } catch (e) {}
+};
+// v334 : fond animé retiré (image fixe uniquement)
+// ===== v333 : icônes illustrées (accueil, barre du bas, Carnet d'Or) =====
+V2.icoSrc = n => 'images/icones/' + n + '.webp' + (typeof IMG_V !== 'undefined' ? IMG_V : '');
+V2.icoTile = t => { t = stripAccents(String(t || '')).toLowerCase(); return /essentiel/.test(t) ? 'essentiel' : /meteo/.test(t) ? 'meteo' : /plan de chasse/.test(t) ? 'plan' : /bague/.test(t) ? 'bagues' : /consigne/.test(t) ? 'consignes' : /historique/.test(t) ? 'historique' : /tableau/.test(t) ? 'tableau' : /equipe/.test(t) ? 'equipe' : /battue/.test(t) ? 'battue' : ''; };
+V2.icoNav = { zones: 'jumelles', carnet: 'historique', carte: 'zones', gibier: 'sanglier', equipe: 'equipe', reglages: 'reglages', bilan: 'tableau' };
+V2.icoDecor = () => { try {
+  document.querySelectorAll('.home-mega-tab').forEach(tb => { const ico = tb.querySelector('.mega-ico'); if (!ico) return; const tt = [...tb.children].find(x => x !== ico && !x.classList.contains('mega-sub')); const n = V2.icoTile(tt ? tt.textContent : tb.textContent); if (!n) { ico.dataset.ic = 'none'; return; } if (ico.dataset.ic === n) return; ico.dataset.ic = n; ico.classList.add('ico-img'); ico.innerHTML = `<img src="${V2.icoSrc(n)}" alt="" draggable="false">`; });
+  document.querySelectorAll('#nav .nvb:not(.home)').forEach(b => { const l = b.querySelector('.nav-lbl'), k = l ? stripAccents(l.textContent).toLowerCase().trim() : '', n = V2.icoNav[k], sv = b.querySelector('svg'); if (!n) { b.dataset.ic = 'none'; return; } if (!sv || b.dataset.ic === n) return; b.dataset.ic = n; const im = document.createElement('img'); im.className = 'nav-ic'; im.src = V2.icoSrc(n); im.alt = ''; im.draggable = false; sv.replaceWith(im); });
+  document.querySelectorAll('[data-ap-line]').forEach(e => { const c = e.closest('button,a,[onclick]'); if (!c || c.dataset.ic) return; const sv = c.querySelector('svg'); if (!sv) return; c.dataset.ic = 'carnet'; const im = document.createElement('img'); im.className = 'cdo-ic-img'; im.src = V2.icoSrc('carnet'); im.alt = ''; sv.replaceWith(im); });
+} catch (e) {} };
+(() => { let busy = false; new MutationObserver(() => { if (busy) return; busy = true; try { V2.icoDecor(); } finally { busy = false; } }).observe(document.body, { childList: true, subtree: true }); setTimeout(V2.icoDecor, 500); })(); // v341 : icônes posées avant l'affichage (plus de saut)
+V2.mapFull = on => { const b = document.body; on = on === undefined ? !b.classList.contains('map-full') : Boolean(on); b.classList.toggle('map-full', on);
+  const bt = document.getElementById('btn-map-full'); if (bt) bt.innerHTML = on ? '✕ Réduire' : '⛶ Agrandir';
+  [60, 350].forEach(t => setTimeout(() => { try { if (typeof map !== 'undefined' && map) map.invalidateSize(); } catch (e) {} try { if (V2.e3 && V2.e3.m) V2.e3.m.resize(); } catch (e) {} }, t)); };
+V2._mfVu = false;
+setInterval(() => { const v = document.getElementById('v-territoire'), pm = document.getElementById('ter-panel-map'), vis = Boolean(v && !v.classList.contains('hidden') && pm && !pm.classList.contains('hidden'));
+  if (vis && !V2._mfVu) V2.mapFull(true); // v353 : l'onglet Carte s'ouvre directement en grand
+  if (!vis && document.body.classList.contains('map-full')) V2.mapFull(false);
+  V2._mfVu = vis; }, 250);
+// v354 : bandeau « Installer l'application » (Android : en un geste ; iPhone : les 2 gestes à faire)
+V2.isApp = () => Boolean((navigator.standalone === true) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+V2.isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+V2.installBar = () => {
+  try { if (V2.isApp() || document.getElementById('inst-bar')) return; const vu = Number(localStorage.getItem('acca_install_vu_v1') || 0); if (vu && Date.now() - vu < 3 * 864e5) return;
+    const ios = V2.isIos(); if (!ios && !window._installEvt) return;
+    const d = document.createElement('div'); d.id = 'inst-bar';
+    d.innerHTML = `<img src="assets/icone-192.png" alt=""><div class="ib-t"><b>Installer Carnet d’Or</b><span>Sur l’écran d’accueil, comme une vraie application</span></div><button type="button" class="ib-ok">Installer</button><button type="button" class="ib-x" aria-label="Plus tard">✕</button>`;
+    document.body.appendChild(d);
+    d.querySelector('.ib-x').onclick = () => { try { localStorage.setItem('acca_install_vu_v1', String(Date.now())); } catch (e) {} d.remove(); };
+    d.querySelector('.ib-ok').onclick = async () => {
+      if (window._installEvt) { const ev = window._installEvt; window._installEvt = null; ev.prompt(); try { await ev.userChoice; } catch (e) {} d.remove(); return; }
+      V2.installIos(); };
+  } catch (e) {} };
+V2.installIos = () => { if (document.getElementById('inst-ios')) return; const o = document.createElement('div'); o.id = 'inst-ios';
+  const share = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  const plus = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#13251e" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+  o.innerHTML = `<div class="ii-box"><div class="ii-h">Installer sur l’iPhone</div>
+    <div class="ii-s"><span class="ii-n">1</span><span>Touche le bouton <b>Partager</b> ${share} en bas de Safari (ou en haut sur iPad).</span></div>
+    <div class="ii-s"><span class="ii-n">2</span><span>Choisis <b>« Sur l’écran d’accueil »</b> ${plus} puis <b>Ajouter</b>.</span></div>
+    <div class="ii-p">L’icône Carnet d’Or apparaît sur ton écran d’accueil : ouvre l’application depuis cette icône.</div>
+    <button type="button" class="ii-ok">J’ai compris</button></div><div class="ii-arrow">⬇</div>`;
+  o.onclick = e => { if (e.target === o || e.target.classList.contains('ii-ok')) o.remove(); }; document.body.appendChild(o); };
+setTimeout(V2.installBar, 1500);
+// v359 : carte hors réseau — télécharge le fond IGN (plan + photo) du territoire sur le téléphone
+V2.offKey = 'acca_offmap_v1';
+V2.offList = () => {
+  const pts = []; (Array.isArray(s.mossetPts) ? s.mossetPts : []).forEach(p => { if (Array.isArray(p)) pts.push(p); });
+  const zp = []; (s.zones || []).forEach(z => (z && Array.isArray(z.pts) ? z.pts : []).forEach(p => { if (Array.isArray(p)) zp.push(p); }));
+  (s.postes || []).forEach(p => { if (p && isFinite(p.lat) && isFinite(p.lng)) zp.push([+p.lat, +p.lng]); });
+  let base = pts.length >= 3 ? pts : zp;
+  if (base.length < 2) { try { const b = map.getBounds(); base = [[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]]; } catch (e) { return []; } }
+  const box = a => { let s0 = 90, n0 = -90, w0 = 180, e0 = -180; a.forEach(([la, ln]) => { s0 = Math.min(s0, la); n0 = Math.max(n0, la); w0 = Math.min(w0, ln); e0 = Math.max(e0, ln); }); const pl = (n0 - s0) * 0.08, pg = (e0 - w0) * 0.08; return [s0 - pl, w0 - pg, n0 + pl, e0 + pg]; };
+  const tx = (ln, z) => Math.floor((ln + 180) / 360 * 2 ** z), ty = (la, z) => { const r = la * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z); };
+  const out = [], add = (b, z0, z1) => { for (let z = z0; z <= z1; z++) { const x0 = tx(b[1], z), x1 = tx(b[3], z), y0 = ty(b[2], z), y1 = ty(b[0], z); for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) [IGN_PLAN_URL, IGN_ORTHO_URL].forEach(t => out.push(t.replace('{z}', z).replace('{y}', y).replace('{x}', x))); } };
+  add(box(base), 11, 16); if (zp.length >= 2) add(box(zp), 17, 17);
+  return [...new Set(out)];
+};
+V2.offInfo = () => { try { return JSON.parse(localStorage.getItem(V2.offKey) || 'null'); } catch (e) { return null; } };
+V2.offCard = () => { const i = V2.offInfo(), on = V2._offRun, n = V2.offList().length, mo = Math.round(n * 22 / 1024);
+  if (i && !on && !window._offOpen) return `<div class="sheet"><button type="button" onclick="window._offOpen=true;renderAll()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer"><div><div class="text-[10px] font-extrabold uppercase tracking-widest text-[#15803d]">✓ Enregistrée le ${new Date(i.at).toLocaleDateString('fr-FR')}</div><div class="font-display font-extrabold text-base text-[#13251e]">🗺 Carte hors réseau</div></div><span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">▼ Voir</span></button></div>`;
+  return `<div class="sheet space-y-2" style="border-top:4px solid #153b2e">${i && !on ? `<button type="button" onclick="window._offOpen=false;renderAll()" class="float-right px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">▲ Fermer</button>` : ''}
+    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Montagne · sans réseau</div>
+    <h2 class="font-display font-extrabold text-base text-[#13251e]">🗺 Carte hors réseau</h2>
+    <div class="text-xs text-slate-600">Enregistre le fond de carte IGN (plan et photo) du territoire sur ce téléphone. À faire à la maison, en wifi. Ensuite, sans réseau, la carte s’affiche quand même.</div>
+    <div id="off-st" class="text-xs font-extrabold text-[#13251e]">${on ? 'Téléchargement…' : i ? `✓ Carte enregistrée le ${new Date(i.at).toLocaleDateString('fr-FR')} (${i.ok} morceaux)` : 'Pas encore enregistrée sur ce téléphone.'}</div>
+    <div style="height:9px;border-radius:9px;background:rgba(0,0,0,.08);overflow:hidden"><div id="off-bar" style="height:100%;width:${on ? Math.round(V2._offRun.d / V2._offRun.n * 100) : i ? 100 : 0}%;background:#15803d"></div></div>
+    <button type="button" onclick="${on ? 'V2.offStop()' : 'V2.offDl()'}" class="btn w-full text-sm py-2 ${on ? 'btn-soft' : ''}">${on ? '✕ Arrêter' : (i ? '↻ Mettre à jour la carte' : '⬇ Télécharger la carte') + ` (environ ${mo} Mo)`}</button>
+  </div>`; };
+V2.offUi = () => { const R = V2._offRun, st = document.getElementById('off-st'), bar = document.getElementById('off-bar'); if (!R) return; if (st) st.textContent = 'Téléchargement… ' + R.d + ' / ' + R.n + (R.err ? ' · ' + R.err + ' en échec' : ''); if (bar) bar.style.width = Math.round(R.d / R.n * 100) + '%'; };
+V2.offStop = () => { if (V2._offRun) V2._offRun.stop = true; };
+V2.offDl = async () => {
+  if (V2._offRun) return; if (!('caches' in window)) return alert('Ce téléphone ne permet pas d’enregistrer la carte.');
+  if (navigator.onLine === false) return alert('Il faut du réseau (wifi de préférence) pour télécharger la carte.');
+  const list = V2.offList(); if (!list.length) return alert('Territoire introuvable : ouvre d’abord la carte une fois.');
+  const c = await caches.open('acca-tiles-v1'); const R = V2._offRun = { n: list.length, d: 0, ok: 0, err: 0, stop: false }; renderAll();
+  let i = 0; const worker = async () => { while (!R.stop && i < list.length) { const u = list[i++];
+      try { if (await c.match(u, { ignoreVary: true })) { R.ok++; } else { const r = await fetch(u, { mode: 'cors' }); if (r && r.ok) { await c.put(u, r); R.ok++; } else R.err++; } } catch (e) { R.err++; }
+      R.d++; if (R.d % 10 === 0 || R.d === R.n) V2.offUi(); } };
+  await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+  const fin = !R.stop; V2._offRun = null;
+  if (R.ok) { try { localStorage.setItem(V2.offKey, JSON.stringify({ at: Date.now(), ok: R.ok })); } catch (e) {} }
+  renderAll(); if (fin) alert(R.err ? `Carte enregistrée en partie (${R.ok} morceaux, ${R.err} en échec). Relance quand le réseau est meilleur.` : '✓ Carte enregistrée sur ce téléphone. Elle s’affichera même sans réseau (fond IGN).');
+};
+// v361 : harmonisation — les émojis des titres et boutons deviennent des icônes au trait (Lucide, licence ISC), couleur du texte
+V2.EMI = {"🎯":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <circle cx=\"12\" cy=\"12\" r=\"6\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" />","🗺":"<path d=\"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z\" /> <path d=\"M15 5.764v15\" /> <path d=\"M9 3.236v15\" />","📍":"<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\" /> <circle cx=\"12\" cy=\"10\" r=\"3\" />","💾":"<path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\" /> <path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\" /> <path d=\"M7 3v4a1 1 0 0 0 1 1h7\" />","✏":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />","🔔":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\" /> <path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\" />","👥":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <path d=\"M16 3.128a4 4 0 0 1 0 7.744\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" />","🔒":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />","🐕":"<path d=\"M11.25 16.25h1.5L12 17z\" /> <path d=\"M16 14v.5\" /> <path d=\"M4.42 11.247A13.2 13.2 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444a11.7 11.7 0 0 0-.493-3.309\" /> <path d=\"M8 14v.5\" /> <path d=\"M8.5 8.5c-.384 1.05-1.083 2.028-2.344 2.5-1.931.722-3.576-.297-3.656-1-.113-.994 1.177-6.53 4-7 1.923-.321 3.651.845 3.651 2.235A7.5 7.5 0 0 1 14 5.277c0-1.39 1.844-2.598 3.767-2.277 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5\" />","🏆":"<path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\" /> <path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\" /> <path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\" /> <path d=\"M4 22h16\" /> <path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\" /> <path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\" />","✅":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m16 9-5.5 5.5L8 12\" />","📋":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\" /> <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\" /> <path d=\"M12 11h4\" /> <path d=\"M12 16h4\" /> <path d=\"M8 11h.01\" /> <path d=\"M8 16h.01\" />","⚠":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /> <path d=\"M12 9v4\" /> <path d=\"M12 17h.01\" />","✍":"<path d=\"m21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284\" /> <path d=\"M3 21h18\" />","🏷":"<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\" /> <circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />","🗑":"<path d=\"M10 11v6\" /> <path d=\"M14 11v6\" /> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /> <path d=\"M3 6h18\" /> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />","➕":"<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />","📖":"<path d=\"M12 5v16\" /> <path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\" />","👣":"<path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0\" /> <path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0\" /> <path d=\"M16 17h4\" /> <path d=\"M4 13h4\" />","📅":"<path d=\"M8 2v3\" /> <path d=\"M16 2v3\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M3 9h18\" />","🛰":"<path d=\"m13.5 6.5-3.148-3.148a1.205 1.205 0 0 0-1.704 0L6.352 5.648a1.205 1.205 0 0 0 0 1.704L9.5 10.5\" /> <path d=\"M16.5 7.5 19 5\" /> <path d=\"m17.5 10.5 3.148 3.148a1.205 1.205 0 0 1 0 1.704l-2.296 2.296a1.205 1.205 0 0 1-1.704 0L13.5 14.5\" /> <path d=\"M9 21a6 6 0 0 0-6-6\" /> <path d=\"M9.352 10.648a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l4.296-4.296a1.205 1.205 0 0 0 0-1.704l-2.296-2.296a1.205 1.205 0 0 0-1.704 0z\" />","✉":"<path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\" /> <rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\" />","🔑":"<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\" /> <circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />","🏠":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\" /> <path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" />","🖨":"<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\" /> <path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\" /> <rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\" />","🌅":"<path d=\"M12 3v6\" /> <path d=\"M16 17a4 4 0 0 0-8 0\" /> <path d=\"m19.07 9.93-1.41 1.41\" /> <path d=\"M2 17h2\" /> <path d=\"M20 17h2\" /> <path d=\"M22 21H2\" /> <path d=\"m4.93 9.93 1.41 1.41\" /> <path d=\"m9 6 3-3 3 3\" />","📊":"<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /> <path d=\"M18 17V9\" /> <path d=\"M13 17V5\" /> <path d=\"M8 17v-3\" />","👤":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" /> <circle cx=\"12\" cy=\"7\" r=\"4\" />","📷":"<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\" /> <circle cx=\"12\" cy=\"13\" r=\"3\" />","📄":"<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /> <path d=\"M10 9H8\" /> <path d=\"M16 13H8\" /> <path d=\"M16 17H8\" />","📞":"<path d=\"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384\" />","🏔":"<path d=\"m4.557 12.585 3.161 3.1a1 1 0 0 0 1.475-.082l1.835-2.248a1 1 0 0 1 1.49-.068l1.407 1.438a1 1 0 0 0 1.347.076l3.821-3.114\" /> <path d=\"M9.895 2.553a1 1 0 0 0-1.777-.021l-.06.135-6 17A1 1 0 0 0 3.001 21h18a1 1 0 0 0 .941-1.336l-5-14a1 1 0 0 0-1.717-.296l-1.208 1.993a1 1 0 0 1-1.752-.067z\" />","🎖":"<path d=\"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15\" /> <path d=\"M11 12 5.12 2.2\" /> <path d=\"m13 12 5.88-9.8\" /> <path d=\"M8 7h8\" /> <circle cx=\"12\" cy=\"17\" r=\"5\" /> <path d=\"M12 18v-2h-.5\" />","🧭":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z\" />","⚙":"<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />","📚":"<path d=\"m16 6 4 14\" /> <path d=\"M12 6v14\" /> <path d=\"M8 8v12\" /> <path d=\"M4 4v16\" />","💨":"<path d=\"M12.8 19.6A2 2 0 1 0 14 16H2\" /> <path d=\"M17.5 8a2.5 2.5 0 1 1 2 4H2\" /> <path d=\"M9.8 4.4A2 2 0 1 1 11 8H2\" />","🌇":"<path d=\"M12 9V3\" /> <path d=\"m15 6-3 3-3-3\" /> <path d=\"M16 17a4 4 0 0 0-8 0\" /> <path d=\"m19.07 9.93-1.41 1.41\" /> <path d=\"M2 17h2\" /> <path d=\"M20 17h2\" /> <path d=\"M22 21H2\" /> <path d=\"m4.93 9.93 1.41 1.41\" />","✨":"<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" /> <path d=\"M20 2v4\" /> <path d=\"M22 4h-4\" /> <circle cx=\"4\" cy=\"20\" r=\"2\" />","📱":"<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\" /> <path d=\"M12 18h.01\" />","🎟":"<path d=\"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\" /> <path d=\"M13 5v2\" /> <path d=\"M13 17v2\" /> <path d=\"M13 11v2\" />","📤":"<path d=\"M12 3v12\" /> <path d=\"m17 8-5-5-5 5\" /> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" />","🚪":"<path d=\"m16 17 5-5-5-5\" /> <path d=\"M21 12H9\" /> <path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\" />","🚨":"<path d=\"M7 18v-6a5 5 0 1 1 10 0v6\" /> <path d=\"M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z\" /> <path d=\"M21 12h1\" /> <path d=\"M18.5 4.5 18 5\" /> <path d=\"M2 12h1\" /> <path d=\"M12 2v1\" /> <path d=\"m4.929 4.929.707.707\" /> <path d=\"M12 12v6\" />","🛠":"<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\" />","✋":"<path d=\"M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2\" /> <path d=\"M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2\" /> <path d=\"M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8\" /> <path d=\"M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\" />","🌲":"<path d=\"M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0\" /> <path d=\"M7 16v6\" /> <path d=\"M13 19v3\" /> <path d=\"M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5\" />","🌤":"<path d=\"M12 2v2\" /> <path d=\"m4.93 4.93 1.41 1.41\" /> <path d=\"M20 12h2\" /> <path d=\"m19.07 4.93-1.41 1.41\" /> <path d=\"M15.947 12.65a4 4 0 0 0-5.925-4.128\" /> <path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6\" />","💧":"<path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7\" />","🔀":"<path d=\"m18 14 4 4-4 4\" /> <path d=\"m18 2 4 4-4 4\" /> <path d=\"M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22\" /> <path d=\"M2 6h1.972a4 4 0 0 1 3.6 2.2\" /> <path d=\"M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45\" />","📴":"<path d=\"M10.1 13.9a14 14 0 0 0 3.732 2.668 1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 18 18 0 0 1-12.728-5.272\" /> <path d=\"M22 2 2 22\" /> <path d=\"M4.76 13.582A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 .244.473\" />","🚧":"<rect x=\"2\" y=\"6\" width=\"20\" height=\"8\" rx=\"1\" /> <path d=\"M17 14v7\" /> <path d=\"M7 14v7\" /> <path d=\"M17 3v3\" /> <path d=\"M7 3v3\" /> <path d=\"M10 14 2.3 6.3\" /> <path d=\"m14 6 7.7 7.7\" /> <path d=\"m8 6 8 8\" />","📩":"<path d=\"M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0z\" /> <path d=\"m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10\" />","🪪":"<path d=\"M13 19a4 4 0 0 0-8 0\" /> <path d=\"M16 10h2\" /> <path d=\"M16 14h2\" /> <circle cx=\"9\" cy=\"12\" r=\"3\" /> <rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\" />","📁":"<path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\" />","🔄":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /> <path d=\"M21 3v5h-5\" /> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /> <path d=\"M8 16H3v5\" />","🛡":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" />","⛰":"<path d=\"M9.895 2.553a1 1 0 0 0-1.777-.021l-.061.135-6 17A1 1 0 0 0 3 21h18a1 1 0 0 0 .942-1.336l-5-14a1 1 0 0 0-1.717-.296l-1.208 1.993a1 1 0 0 1-1.752-.067z\" />","🔐":"<circle cx=\"12\" cy=\"16\" r=\"1\" /> <rect x=\"3\" y=\"10\" width=\"18\" height=\"12\" rx=\"2\" /> <path d=\"M7 10V7a5 5 0 0 1 10 0v3\" />","🏛":"<path d=\"M10 18v-7\" /> <path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\" /> <path d=\"M14 18v-7\" /> <path d=\"M18 18v-7\" /> <path d=\"M3 22h18\" /> <path d=\"M6 18v-7\" />","📎":"<path d=\"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551\" />","📡":"<line x1=\"2\" x2=\"5\" y1=\"12\" y2=\"12\" /> <line x1=\"19\" x2=\"22\" y1=\"12\" y2=\"12\" /> <line x1=\"12\" x2=\"12\" y1=\"2\" y2=\"5\" /> <line x1=\"12\" x2=\"12\" y1=\"19\" y2=\"22\" /> <circle cx=\"12\" cy=\"12\" r=\"7\" />","🚶":"<path d=\"M12 8v6\" /> <path d=\"m16 21-.59-1.27A32.6 32.6 0 0 0 12 14a32.6 32.6 0 0 0-3.41 5.73L8 21\" /> <path d=\"M5 6s3.5 2 7 2 7-2 7-2\" /> <circle cx=\"12\" cy=\"4\" r=\"1\" fill=\"currentColor\" />","🛑":"<path d=\"m15 9-6 6\" /> <path d=\"M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z\" /> <path d=\"m9 9 6 6\" />"};
+V2.EMI_ANI = { '🐗': 'sanglier', '🦌': 'cerf' };
+V2._emRe = new RegExp('(' + Object.keys(V2.EMI).concat(Object.keys(V2.EMI_ANI)).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'g');
+V2.emSkip = el => { for (let p = el; p && p !== document.body; p = p.parentNode) { const t = p.nodeName; if (t === 'OPTION' || t === 'SELECT' || t === 'TEXTAREA' || t === 'INPUT' || t === 'SCRIPT' || t === 'STYLE' || t === 'TITLE' || t === 'svg' || (p.classList && (p.classList.contains('no-emi') || p.classList.contains('leaflet-marker-icon') || p.classList.contains('maplibregl-marker')))) return true; } return false; };
+V2.emDecor = root => { try {
+  if (!root || !V2._emRe) return; const w = document.createTreeWalker(root.nodeType === 3 ? root.parentNode : root, NodeFilter.SHOW_TEXT), list = [];
+  for (let n = w.nextNode(); n; n = w.nextNode()) { V2._emRe.lastIndex = 0; if (V2._emRe.test(n.nodeValue) && !V2.emSkip(n.parentNode)) list.push(n); }
+  list.forEach(n => { const f = document.createDocumentFragment(), str = n.nodeValue; let last = 0; V2._emRe.lastIndex = 0; let m;
+    while ((m = V2._emRe.exec(str))) { if (m.index > last) f.appendChild(document.createTextNode(str.slice(last, m.index)));
+      const k = m[1]; if (V2.EMI_ANI[k]) { const im = document.createElement('img'); im.className = 'emi emi-img'; im.alt = ''; im.src = 'images/icones/' + V2.EMI_ANI[k] + '.webp'; f.appendChild(im); }
+      else { const sp = document.createElement('span'); sp.className = 'emi'; sp.setAttribute('aria-hidden', 'true'); sp.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + V2.EMI[k] + '</svg>'; f.appendChild(sp); }
+      last = m.index + m[0].length; let nx = str.slice(last, last + 1); if (nx === ' ') { f.appendChild(document.createTextNode(' ')); last++; } }
+    if (last < str.length) f.appendChild(document.createTextNode(str.slice(last)));
+    n.parentNode.replaceChild(f, n); });
+} catch (e) {} };
+V2.emObs = new MutationObserver(ms => { if (V2._emOff) return; ms.forEach(m => { m.addedNodes.forEach(x => { if (x.nodeType === 1 || x.nodeType === 3) V2.emDecor(x); }); if (m.type === 'characterData') V2.emDecor(m.target); }); });
+V2.emObs.observe(document.body, { childList: true, subtree: true, characterData: true }); V2.emDecor(document.body);
+// v363 : application restée ouverte depuis le matin : à midi, elle passe d'elle-même à l'après-midi
+setInterval(() => { try { if (window._manualSessionOverride || typeof D === 'undefined' || D !== toIsoLocal(new Date()) || SESS !== '1' || getTimeBasedSession(new Date()) !== '2') return; SESS = '2'; if (typeof syncMapLayers === 'function') syncMapLayers(); renderAll(); } catch (e) {} }, 60000);
+setTimeout(V2.apLoad, 300); setInterval(() => { try { const me = getCurrentHunter(), k = me ? V2.apKeyOf(me.id) : ''; if (k !== V2.ap.key) { V2.apClose(); V2.apLoad(); } } catch (e) {} }, 2000);
+// ===== v268 : paysage d'accueil (dessin original), il suit l'heure du jour =====
+V2.sun = () => { // lever et coucher approximatifs pour la commune, en heures locales
+  const n = new Date(), d = Math.floor((n - new Date(n.getFullYear(), 0, 0)) / 864e5), la = (Number(s.weatherLat) || 42.6) * Math.PI / 180, lo = Number(s.weatherLng) || 2.4, de = -0.4093 * Math.cos(2 * Math.PI * (d + 10) / 365), h = Math.acos(Math.max(-1, Math.min(1, -Math.tan(la) * Math.tan(de)))) * 12 / Math.PI, mid = 12 - lo / 15 - n.getTimezoneOffset() / 60;
+  return [mid - h, mid + h];
+};
+V2.phase = () => { const n = new Date(), h = n.getHours() + n.getMinutes() / 60, [a, b] = V2.sun(); return h < a - 0.7 || h > b + 0.8 ? 'nuit' : h < a + 1.3 ? 'aube' : h > b - 1.5 ? 'soir' : 'jour'; };
+V2.PAYS = ['aube', 'jour', 'soir', 'nuit', 'gris', 'neige', 'nuitgris'];
+V2.wcode = () => { if (V2._hw) return Number(V2._hw.weather_code); try { const o = JSON.parse(localStorage.getItem('cdo_meteo') || 'null'); if (o && Date.now() - o.t < 3 * 3600e3) return Number(o.c); } catch (e) {} return null; };
+V2.pays = () => { // image selon l'heure et le temps qu'il fait
+  const ph = V2.phase(), c = V2.wcode(), nu = ph === 'nuit';
+  const neige = [71, 73, 75, 77, 85, 86].includes(c), pluie = (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95, brume = c === 45 || c === 48, couvert = c === 3;
+  const img = neige ? (nu ? 'nuitgris' : 'neige') : (pluie || brume || couvert) ? (nu ? 'nuitgris' : 'gris') : ph;
+  return { img, fx: neige ? 'neige' : pluie ? 'pluie' : brume ? 'brume' : '' };
+};
+V2.TEINTE = { aube: 'rgba(120,70,110,.24)', jour: 'rgba(0,0,0,0)', soir: 'rgba(150,60,20,.30)', nuit: 'rgba(3,10,32,.70)' }; // v317 : ambiances plus marquées
+V2.paint = () => {
+  try {
+    const b = document.body, va = b.classList.contains('theme-forest');
+    b.classList.toggle('cdo-vallee', va);
+    if (va) {
+      let fd = document.getElementById('cdo-fond'); if (!fd) { fd = document.createElement('div'); fd.id = 'cdo-fond'; fd.setAttribute('aria-hidden', 'true'); fd.innerHTML = '<div class="fx"></div>'; b.prepend(fd); }
+      const p = V2.pays(), ph = V2.phase(), gris = p.img === 'gris' || p.img === 'nuitgris' || p.img === 'neige';
+      fd.style.setProperty('--cdo-teinte', gris ? (ph === 'nuit' ? 'rgba(10,16,26,.66)' : 'rgba(120,130,135,.32)') : V2.TEINTE[ph]);
+      fd.firstChild.className = 'fx' + (p.fx ? ' fx-' + p.fx : (!gris && ph !== 'jour' ? ' fx-' + (ph === 'nuit' ? 'etoiles' : ph) : '')); // v317 : ciel rosé à l'aube, doré le soir, étoilé la nuit
+      return;
+    }
+    const p = V2.pays(), root = document.documentElement, u = 'url("paysages/' + p.img + '.webp")';
+    if (root.style.getPropertyValue('--cdo-img') !== u) root.style.setProperty('--cdo-img', u);
+    const hd = document.getElementById('main-hdr'); if (!hd) return; hd.classList.add('cdo-pays'); const ofd = document.getElementById('cdo-fond'); if (ofd) ofd.remove();
+    const hr = hd.getBoundingClientRect(), W = Math.round(hr.width); root.style.setProperty('--cdo-w', W + 'px');
+    document.querySelectorAll('.cdo-hero').forEach(h => {
+      const sc = h.closest('section'), b = h.getBoundingClientRect(), top = b.top + (sc ? sc.scrollTop : 0) - hr.top;
+      const bg = h.querySelector('.bg'); if (bg) { bg.style.backgroundSize = W + 'px auto'; bg.style.backgroundPosition = Math.round(hr.left - b.left) + 'px ' + Math.round(-top) + 'px'; }
+      const fx = h.querySelector('.fx'); if (fx) fx.className = 'fx' + (p.fx ? ' fx-' + p.fx : '');
+    });
+  } catch (e) {}
+};
+V2._hw = null; V2._hwAt = 0; V2._hwTry = 0;
+V2.heroW = () => V2._hw ? `<b>${Math.round(V2._hw.temperature_2m)} °C${V2.heroPill()}</b>${V2.esc(describeWeatherCode(V2._hw.weather_code).replace(/^\S+\s/, ''))} · ${Math.round(V2._hw.wind_speed_10m)} km/h ${V2.esc(windDegToDir(V2._hw.wind_direction_10m))}` : '<b>Météo' + V2.heroPill() + '</b>Voir les prévisions';
+// v301 : une chasse est en cours aujourd'hui (carnet créé et pas encore clôturé)
+V2.chasseEnCours = () => { try { const d = V2.apToday(), b = s.battues && s.battues[d]; if (!b || (s.deletedBattues && s.deletedBattues[d])) return false; return Object.entries(b.sessions || {}).some(([sn, x]) => x && !x.heureCloture && !(s.deletedBattueSessions && s.deletedBattueSessions[d + '_' + sn]) && (x.zoneId || x.published || x.heureDebutTraque || Object.values(x.as || {}).some(Boolean) || (x.trackers || []).length)); } catch (e) { return false; } };
+V2.liveTick = () => { const on = Boolean((loggedHunterId || (typeof V2 !== 'undefined' && V2.adminOn)) && !forceWelcomeGate && V2.chasseEnCours()), el = document.getElementById('hdr-live'); if (el) { el.classList.toggle('hidden', !on); el.classList.toggle('inline-flex', on); } };
+setTimeout(V2.liveTick, 1500); setInterval(V2.liveTick, 5000);
+V2.heroPill = () => { try { const t0 = V2.apToday(), n = getUpcomingHuntDays(t0, 1)[0]; if (!n) return ''; const d = new Date(n.iso + 'T12:00:00'), k = Math.round((d - new Date(t0 + 'T12:00:00')) / 864e5); const txt = V2.chasseEnCours() ? '● Chasse en cours' : k === 0 ? 'Chasse aujourd’hui' : k === 1 ? 'Chasse demain' : 'Chasse ' + d.toLocaleDateString('fr-FR', { weekday: 'long' }) + (k > 6 ? ' ' + d.getDate() : ''); return '<span class="hero-pill">' + V2.esc(txt) + '</span>'; } catch (e) { return ''; } };
+V2.heroMeteo = async () => {
+  const now = Date.now(); if (now - V2._hwAt < 20 * 60000 || now - V2._hwTry < 60000) return; V2._hwTry = now;
+  try { const x = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + (Number(s.weatherLat) || 42.6692) + '&longitude=' + (Number(s.weatherLng) || 2.3489) + '&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&timezone=auto')).json(); if (x && x.current && Number.isFinite(x.current.temperature_2m)) { V2._hw = x.current; V2._hwAt = now; try { localStorage.setItem('cdo_meteo', JSON.stringify({ c: x.current.weather_code, t: now })); } catch (e) {} V2.paint(); document.querySelectorAll('[data-hero-w]').forEach(e => { e.innerHTML = V2.heroW(); }); } } catch (e) {}
+};
+V2.heroNext = () => { try { const t0 = V2.apToday(), n = getUpcomingHuntDays(t0, 1)[0]; if (!n) return '<b>Prochaine chasse</b>À venir'; const d = new Date(n.iso + 'T12:00:00'), k = Math.round((d - new Date(t0 + 'T12:00:00')) / 864e5); return '<b>' + (k === 0 ? 'Jour de chasse' : k === 1 ? 'Chasse demain' : 'Chasse dans ' + k + ' jours') + '</b>' + d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return '<b>Prochaine chasse</b>À venir'; } };
+V2.hero = me => {
+  setTimeout(V2.heroMeteo, 400); setTimeout(V2.paint, 0); setTimeout(V2.paint, 300); const n = new Date(), h = n.getHours(), dt = n.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `<div class="cdo-hero"><div class="bg"></div><div class="fx"></div><div class="hrow"><div class="tx"><div class="bj">${h >= 18 || h < 4 ? 'Bonsoir' : 'Bonjour'}${me ? ' ' + V2.esc(me.prenom || hn(me)) : ''}</div><div class="dt">${V2.esc(dt.charAt(0).toUpperCase() + dt.slice(1))}</div></div><div class="ch"><button type="button" data-hero-w onclick="selectHomeRubrique('meteo')">${V2.heroW()}</button></div></div></div>`;
+};
+V2.bravo = () => { const o = document.createElement('div'); o.className = 'cdo-ok'; o.setAttribute('aria-hidden', 'true'); o.innerHTML = '<div><svg width="70" height="70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'; document.body.appendChild(o); setTimeout(() => o.remove(), 1500); };
+// ===== v265 : accès admin (identifiant « admin »). Le code est vérifié par le serveur, il n'est écrit nulle part ici. =====
+V2.adminKey = 'acca_admin_sess'; V2.adminFlag = 'acca_admin_device';
+V2.adminSess = () => { try { const x = sessionStorage.getItem(V2.adminKey) || ''; return Number(x.split('.')[0]) > Date.now() ? x : ''; } catch (e) { return ''; } };
+V2.adminCall = async (p, o) => { const r = await fetch(V2.WORKER_URL + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }); let j = {}; try { j = await r.json(); } catch (e) {} return { ...j, status: r.status }; };
+V2.adminLogin = async (code, say) => {
+  if (!code) return say('Saisissez votre code admin.');
+  say('⏳ Vérification…');
+  let x; try { x = await V2.adminCall('/login', { login: 'admin', code }); } catch (e) { return say('Serveur injoignable : vérifiez votre connexion.'); }
+  if (x.ok && x.token && V2.fbAuth) await V2.fbAuth(x.token);
+  if (x.status === 401 || x.status === 503) return say('Accès admin pas encore installé sur le serveur Cloudflare.');
+  if (!x.ok || !x.admin || !x.s) return say(x.status === 429 ? 'Trop d’essais : attendez 15 minutes.' : 'Code admin incorrect.');
+  try { sessionStorage.setItem(V2.adminKey, x.s); sessionStorage.setItem('acca_admin_from', ACTIVE_INSEE); localStorage.setItem(V2.adminFlag, '1'); } catch (e) {}
+  say(''); if ($('login-pin')) $('login-pin').value = ''; V2.adminStart(); V2.adminOpen();
+};
+V2.adminStart = () => {
+  V2.adminOn = true; loggedHunterId = '__admin__'; loggedHunterLogin = ''; loggedHunterName = ''; activeRoleMode = 'chief'; forceWelcomeGate = false;
+  updateLoginVisibility(); renderAll(); go('chef'); V2.adminPill();
+};
+V2.adminPill = () => {
+  if (document.getElementById('admin-pill')) return;
+  const b = document.createElement('button'); b.id = 'admin-pill'; b.type = 'button'; b.onclick = () => V2.adminOpen();
+  b.style.cssText = 'position:fixed;right:10px;bottom:170px;z-index:2390;background:#13251e;color:#F6D58E;border:2px solid #D9C9A0;border-radius:99px;padding:9px 14px;font:800 12px "Plus Jakarta Sans",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
+  b.textContent = '🛡️ Admin · ' + getHeaderCommuneName(); document.body.appendChild(b);
+};
+V2.adminGo = insee => { // ouvre une commune comme chef, sans y créer de compte
+  if (!COMMUNES_66.some(c => c[0] === insee)) return;
+  if (insee === ACTIVE_INSEE) { closeModal(); go('chef'); return; }
+  try { persistLocalStateNow(); } catch (e) {}
+  try { localStorage.setItem(ACTIVE_COMMUNE_KEY, insee); } catch (e) {} location.reload();
+};
+V2.adminQuit = () => { try { const f = sessionStorage.getItem('acca_admin_from'); sessionStorage.removeItem(V2.adminKey); sessionStorage.removeItem('acca_admin_from'); if (f) localStorage.setItem(ACTIVE_COMMUNE_KEY, f); } catch (e) {} location.reload(); };
+// v324 : V2.adminInsee défini plus haut (gère aussi les équipes supplémentaires)
+V2.adminOpen = async () => {
+  const head = '<div class="flex items-start justify-between gap-2"><h3 class="font-display font-extrabold text-lg text-[#13251e]">🛡️ Administration</h3><button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>';
+  if (!V2.adminOn) { // appareil déjà utilisé par l'admin : on redemande le code, sans fermer la session personnelle
+    $('mc').innerHTML = head + '<input id="adm-code" type="password" class="in text-sm" placeholder="Code admin" autocomplete="off"><div id="adm-err" class="text-xs font-bold text-[#b91c1c]"></div><button type="button" class="btn w-full py-2.5" onclick="V2.adminLogin($(\'adm-code\').value.trim(), x => { if ($(\'adm-err\')) $(\'adm-err\').textContent = x; })">Entrer</button>';
+    $('modal').classList.remove('hidden'); return;
+  }
+  $('mc').innerHTML = head + '<div id="adm-list" class="text-xs text-slate-600">Lecture des communes…</div>'; $('modal').classList.remove('hidden');
+  let x; try { x = await V2.adminCall('/admin/communes', { s: V2.adminSess() }); } catch (e) { x = {}; }
+  const d = $('adm-list'); if (!d) return;
+  if (x.status === 403) { V2.adminQuit(); return; }
+  if (!x.ok) { d.textContent = 'Serveur injoignable. Réessayez.'; return; }
+  const name = i => (COMMUNES_66.find(c => c[0] === i) || [])[1] || i, e = V2.esc;
+  const rows = x.communes.map(c => ({ ...c, i: V2.adminInsee(c.root) })).filter(c => c.i).sort((a, b) => b.demandes - a.demandes || b.chasseurs - a.chasseurs);
+  d.innerHTML = '<div class="space-y-2 overflow-y-auto" style="max-height:48vh">' + rows.map(c => `<div class="sheet-alt flex items-center gap-2"><div class="flex-1 min-w-0"><b class="text-sm text-[#13251e]">${e(name(c.i))}</b>${c.e && c.e !== 'e1' || c.equipe ? ' · ' + e(c.equipe || ('Équipe ' + String(c.e).slice(1))) : ''}${c.root === ROOT_NAME ? ' <b class="text-[#15803d]">· ouverte</b>' : ''}<div>${Number(c.chasseurs)} chasseur${c.chasseurs > 1 ? 's' : ''}${c.demandes ? ` · <b class="text-[#9a3412]">${Number(c.demandes)} demande${c.demandes > 1 ? 's' : ''} en attente</b>` : ''}</div><div class="text-[11px]">Chef : ${e((c.chefs || []).join(', ') || 'aucun')}</div>${c.at ? `<div class="text-[11px]">Dernière activité : ${new Date(c.at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>` : ''}</div><button type="button" class="btn text-xs py-2 px-3" onclick="V2.adminGoRoot('${e(c.root)}')">Entrer</button></div>`).join('') + '</div>'
+    + (x.autres && x.autres.length ? `<div class="mt-2">Autres communes ouvertes : ${e(x.autres.map(r => name(V2.adminInsee(r))).join(', '))}</div>` : '')
+    + `<label class="mt-3">Ouvrir une autre commune</label><select class="in text-sm" onchange="if(this.value)V2.adminGo(this.value)"><option value="">Choisir…</option>${COMMUNES_66.map(c => `<option value="${c[0]}">${e(c[1])}</option>`).join('')}</select>`
+    + (V2.lockHtml ? V2.lockHtml() : '') + '<button type="button" class="btn btn-danger w-full text-xs py-2.5 mt-3" onclick="V2.adminQuit()">Quitter le mode admin</button>';
+};
+// entrée pour l'admin dans les Réglages, seulement sur un appareil où il s'est déjà identifié
+V2.adminCard = () => { try { return localStorage.getItem(V2.adminFlag) ? '<div class="sheet"><button type="button" class="btn btn-soft w-full text-xs py-2.5" onclick="V2.adminOpen()">🛡️ Administration</button></div>' : ''; } catch (e) { return ''; } };
+(() => {
+  const prev = handleLogin;
+  handleLogin = function (e) {
+    if (stripAccents($('login-id').value).trim() !== 'admin') return prev.apply(this, arguments);
+    if (e && e.preventDefault) e.preventDefault();
+    $('login-err').textContent = ''; V2.adminOpen(); // fenêtre à part : le clavier du code PIN n'a que des chiffres
+  };
+  const out = logoutHunter; logoutHunter = function () { return V2.adminOn ? V2.adminQuit() : out.apply(this, arguments); };
+})();
+if (V2.adminSess()) { // retour après changement de commune : le serveur revérifie la session
+  V2.adminStart();
+  V2.adminCall('/admin/communes', { s: V2.adminSess() }).then(x => { if (x.status === 403) V2.adminQuit(); }, () => {});
+}
+document.addEventListener('visibilitychange', V2.seenPing);
+V2.paint(); setTimeout(V2.heroMeteo, 1500); setInterval(() => { V2.heroMeteo(); V2.paint(); }, 5 * 60000); window.addEventListener('resize', () => setTimeout(V2.paint, 50)); document.addEventListener('visibilitychange', () => { if (!document.hidden) { V2.heroMeteo(); V2.paint(); } });
+// ===== v285 : mise en route à la première connexion (chasseur / chef), une seule fois par téléphone =====
+V2.onbWasLogin = false;
+V2.onbSlides = role => {
+  const me = V2.me(), pre = me && (me.prenom || hn(me)) ? ' ' + V2.esc(me.prenom || hn(me)) : '';
+  const notif = { ic: '🔔', t: 'Active les notifications', p: role === 'chef' ? 'Tu seras prévenu des tirs déclarés et des demandes d’inscription. Tes alertes (STOP TIR, traque) partent chez les chasseurs qui les ont activées.' : 'C’est indispensable : le chef t’envoie ton poste et les alertes de sécurité (STOP TIR, début et fin de traque), même téléphone verrouillé.', notif: true };
+  if (role === 'chef') return [
+    { ic: '🦌', t: 'Bienvenue' + pre, p: 'Voici ton espace chef de battue. Trois minutes pour la mise en route, le reste se découvre en l’utilisant.' },
+    notif,
+    { ic: '🗺', t: 'Avant la saison', p: '<b>Zones</b> : dessine tes zones de battue et place les postes.<br><b>Équipe</b> : ajoute les chasseurs et accepte les demandes d’inscription (en haut de la liste).' },
+    { ic: '📋', t: 'Le jour de chasse', p: 'Ouvre le <b>Carnet</b> : choisis la zone, pointe les présents, affecte les postes, envoie les consignes à signer, puis touche <b>Enregistrer &amp; publier</b>. Chacun reçoit son poste.' },
+    { ic: '🎖', t: 'Pendant la battue', p: 'Le bouton <b>Poste de commandement</b>, en haut, envoie STOP TIR, début et fin de traque, et montre qui a reçu. À la fin : vérifie les prélèvements et <b>clôture la battue</b>.' }
+  ];
+  return [
+    { ic: '🦌', t: 'Bienvenue' + pre, p: 'Voici Carnet d’Or, l’application de battue de ton ACCA. Trois minutes pour la mise en route, le reste se découvre en l’utilisant.' },
+    notif,
+    { ic: '✋', t: 'Le jour de chasse', p: 'Sur l’accueil, deux gestes en arrivant :<br><b>1.</b> Touche <b>Présent</b>.<br><b>2.</b> Touche <b>Signer les consignes</b>, lis-les et signe.' },
+    { ic: '🎯', t: 'Ton poste et tes tirs', p: 'Quand le chef publie la battue, ton poste apparaît sur l’accueil et sur la <b>Carte</b>. Si tu tires, touche <b>Déclarer un tir</b> : le chef le reçoit aussitôt.' },
+    { ic: '🏔️', t: 'Pas de réseau là-haut ?', p: 'Pas grave : ta présence, ta signature et tes tirs partent dès que le téléphone capte. Pense à télécharger la carte avant de monter&nbsp;: <b>Réglages › Mise à jour &amp; Déconnexion › Carte hors réseau</b>.' }
+  ];
+};
+V2.onbShow = role => {
+  const key = 'cdo_onb_v1_' + role, sl = V2.onbSlides(role); let i = 0, seq = 0;
+  const done = () => { try { localStorage.setItem(key, String(Date.now())); } catch (e) {} const o = document.getElementById('cdo-onb'); if (o) o.remove(); };
+  const o = document.createElement('div'); o.id = 'cdo-onb';
+  o.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(9,28,21,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));font-family:inherit';
+  const draw = async () => {
+    const tk = ++seq, x = sl[i], last = i === sl.length - 1;
+    let nb = '';
+    if (x.notif) { let on = false; try { on = await V2.pushIsOn(); } catch (e) {} if (tk !== seq) return; nb = on ? '<div style="margin-top:14px;padding:12px;border-radius:14px;background:#DCFCE7;color:#14532D;font-weight:800;text-align:center">✓ Notifications activées sur ce téléphone</div>' : '<button type="button" data-onb="notif" style="margin-top:14px;width:100%;min-height:52px;border:0;border-radius:14px;background:#C2410C;color:#fff;font-weight:800;font-size:16px">🔔 Activer les notifications</button>'; }
+    o.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Mise en route" style="width:100%;max-width:440px;background:#F6F2E8;color:#13251E;border-radius:26px;padding:22px 20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.35)">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#235946">Mise en route · ${i + 1}/${sl.length}</span>${last ? '' : '<button type="button" data-onb="skip" style="border:0;background:transparent;color:#4B5B54;font-weight:800;font-size:14px;min-height:44px;padding:0 4px">Passer</button>'}</div>
+      <div style="width:64px;height:64px;border-radius:20px;background:#153B2E;display:flex;align-items:center;justify-content:center;font-size:32px;margin:8px 0 12px" aria-hidden="true">${x.ic}</div>
+      <div class="font-display" style="font-size:24px;font-weight:800;line-height:1.15;color:#153B2E">${x.t}</div>
+      <div style="font-size:15.5px;line-height:1.5;margin-top:8px;color:#26372F">${x.p}</div>${nb}
+      <div style="display:flex;align-items:center;gap:10px;margin-top:18px">
+        <div style="display:flex;gap:6px;flex:1">${sl.map((_, k) => `<span style="width:${k === i ? 20 : 8}px;height:8px;border-radius:4px;background:${k === i ? '#153B2E' : '#D9D1C1'}"></span>`).join('')}</div>
+        ${i ? '<button type="button" data-onb="prev" style="min-height:48px;padding:0 16px;border:1px solid #D9D1C1;border-radius:14px;background:#fff;color:#153B2E;font-weight:800;font-size:15px">Retour</button>' : ''}
+        <button type="button" data-onb="next" style="min-height:48px;padding:0 20px;border:0;border-radius:14px;background:#153B2E;color:#fff;font-weight:800;font-size:15px">${last ? 'C’est parti' : 'Suivant'}</button>
+      </div></div>`;
+  };
+  o.addEventListener('click', async e => {
+    const b = e.target.closest('[data-onb]'); if (!b) return; const a = b.dataset.onb;
+    if (a === 'skip') return done();
+    if (a === 'next') { if (i >= sl.length - 1) return done(); i++; return draw(); }
+    if (a === 'prev') { if (i > 0) i--; return draw(); }
+    if (a === 'notif') { b.disabled = true; b.textContent = 'Activation…'; try { await V2.pushEnable(); } catch (x) {} draw(); }
+  });
+  document.body.appendChild(o); draw();
+};
+V2.onbCheck = () => {
+  try {
+    if (document.getElementById('cdo-onb')) return;
+    const vis = el => el && getComputedStyle(el).display !== 'none' && !el.classList.contains('hidden');
+    if (vis(document.getElementById('login-screen'))) { V2.onbWasLogin = true; return; }
+    if (vis(document.getElementById('v2-lock'))) return;
+    let chief = false; try { chief = isChiefAuthenticated(); } catch (e) {}
+    const role = chief ? 'chef' : (V2.me() ? 'chasseur' : null); if (!role) return;
+    const key = 'cdo_onb_v1_' + role; if (localStorage.getItem(key)) return;
+    // déjà connecté avant cette version (pas passé par l'écran de connexion) : pas de mise en route
+    if (!V2.onbWasLogin) { localStorage.setItem(key, 'deja'); return; }
+    V2.onbShow(role);
+  } catch (e) {}
+};
+setInterval(V2.onbCheck, 4000);
+setInterval(() => { V2.seenPing(); V2.seenPaint(); }, 10000);
+
+
