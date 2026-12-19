@@ -47,32 +47,6 @@
         }
               
 
-        function openCommuneTeamInfoModal() {
-            const members = Array.isArray(window._hunterCommTeamCache) ? window._hunterCommTeamCache : [];
-            const commLabel = s.commune || MOSSET_COMMUNE_LABEL;
-            $('mc').innerHTML = `
-                <div class="flex items-start justify-between gap-2 pb-2 border-b border-[#d9d1c1]">
-                    <div>
-                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Listing d’information · ${E(commLabel)}</div>
-                        <h3 class="font-display font-extrabold text-lg text-[#13251e]">📞 Équipe de la commune (${members.length})</h3>
-                    </div>
-                    <button type="button" class="btn btn-soft text-xs py-1.5 px-3" onclick="closeModal()">Fermer</button>
-                </div>
-                <div class="space-y-1.5 max-h-80 overflow-y-auto pt-1">
-                    ${members.length ? members.map(m => {
-                        const cleanTel = String(m.tel || '').replace(/[^+\d]/g, '');
-                        return `<div class="sheet-alt flex items-center justify-between gap-2 py-2 px-3">
-                            <span class="font-extrabold text-xs text-[#13251e] break-words">${E(m.nom)}</span>
-                            ${m.tel
-                                ? `<a href="tel:${E(cleanTel)}" class="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-[#153b2e] shrink-0">📞 ${E(m.tel)}</a>`
-                                : `<span class="text-[11px] font-bold text-slate-400 shrink-0">—</span>`
-                            }
-                        </div>`;
-                    }).join('') : '<div class="text-xs text-slate-400 py-4 text-center">Aucun membre répertorié sur cette commune.</div>'}
-                </div>
-            `;
-            $('modal').classList.remove('hidden');
-        }
 
         let hunterPreviewMap = null;
         let hunterPreviewLayer = null;

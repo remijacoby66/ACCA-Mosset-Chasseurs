@@ -285,9 +285,7 @@
         function gAttr(t, id) { if (!t) return 0; return id === 'A' ? (Number(t.q) || 0) : id === 'O' ? (Number(t.o) || 0) : (Number((t.att || {})[id]) || 0); }
         function gSetAttr(t, id, v) { v = Math.max(0, parseInt(v, 10) || 0); if (id === 'A') t.q = v; else if (id === 'O') t.o = v; else t.att = { ...(t.att && typeof t.att === 'object' ? t.att : {}), [id]: v }; }
         function gUsed(t, id, kills) { return (kills || []).filter(k => k && k.code === t.c && k.sp !== 'Sanglier' && gKillSrc(k) === id).length; }
-        function gRemTotal(id, kills) { return (s.tags || []).filter(Boolean).reduce((a, t) => a + Math.max(0, gAttr(t, id) - gUsed(t, id, kills)), 0); }
         function gSrcList(sep) { return gSources().map(x => x.nom).join(sep || ' / '); }
-        function gSrcCols(n) { const c = n === 4 ? 2 : Math.max(1, Math.min(3, n)); return 'display:grid;gap:8px;grid-template-columns:repeat(' + c + ',minmax(0,1fr))'; }
         function gSrcSave() { if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false); saveState({ immediate: true }); try { if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render) ChiefConsole.render(); } catch (e) {} try { renderAll(); } catch (e) {} }
         function gSrcRename(id, nom) { nom = String(nom || '').replace(/[<>]/g, '').trim().slice(0, 24); if (!nom) return gSrcSave(); const l = gSources().map(x => ({ ...x })); if (l.some(x => x.id !== id && stripAccents(x.nom) === stripAccents(nom))) { alert('Un autre statut porte déjà ce nom.'); return gSrcSave(); } const x = l.find(y => y.id === id); if (!x) return; x.nom = nom; s.gibierSources = l; gSrcSave(); }
         function gSrcAdd() { const i = $('c-src-new'), nom = String(i ? i.value : '').replace(/[<>]/g, '').trim().slice(0, 24); if (!nom) return alert('Saisissez le nom du statut (ex. Domaine privé).'); const l = gSources().map(x => ({ ...x })); if (l.length >= 6) return alert('6 statuts au maximum.'); if (l.some(x => stripAccents(x.nom) === stripAccents(nom))) return alert('Ce statut existe déjà.'); l.push({ id: 'S' + Date.now().toString(36), nom, sous: 'Plan de chasse' }); s.gibierSources = l; if (i) i.value = ''; gSrcSave(); }
@@ -392,232 +390,15 @@
             }
         }
 
-        function returnFromHomeShortcut() {
-            window._homeReturnFromSub = '';
-            go('accueil');
-        }
 
 
         let _permitScanDraft = { hid: '', photo: '', numero: '', date: '', prenom: '', nom: '', rawText: '' };
 
-        function enhancePermitImageForOcr(dataUrl, cb) {
-            const img = new Image();
-            img.onload = () => {
-                const maxW = 1400;
-                const scale = Math.min(1, maxW / Math.max(1, img.width));
-                const c = document.createElement('canvas');
-                c.width = Math.max(1, Math.round(img.width * scale));
-                c.height = Math.max(1, Math.round(img.height * scale));
-                const ctx = c.getContext('2d');
-                ctx.drawImage(img, 0, 0, c.width, c.height);
-                const id = ctx.getImageData(0, 0, c.width, c.height);
-                const d = id.data;
-                // High-contrast grayscale + adaptive threshold boost for crisp OCR on permits
-                for (let i = 0; i < d.length; i += 4) {
-                    const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                    const boosted = Math.min(255, Math.max(0, (lum - 128) * 1.45 + 128));
-                    d[i] = d[i + 1] = d[i + 2] = boosted;
-                }
-                ctx.putImageData(id, 0, 0);
-                cb(c.toDataURL('image/jpeg', 0.85));
-            };
-            img.src = dataUrl;
-        }
 
-        function parsePermitFieldsFromOcrText(rawTxt) {
-            const clean = String(rawTxt || '');
-            const upper = clean.toUpperCase();
-            // Detect French hunting permit number (typically 10 to 16 digits/spaces/dashes)
-            const numMatch = upper.match(/(?:PERMIS|N°|NO|NUM(?:ERO)?|VALIDATION)?[\s:.-]*(\d[\d\s\-]{8,18}\d)/);
-            const fallbackDigits = upper.match(/\d{10,16}/);
-            const numero = numMatch
-                ? numMatch[1].replace(/\s+/g, ' ').trim()
-                : (fallbackDigits ? fallbackDigits[0].trim() : '');
 
-            // Detect date (DD/MM/YYYY or YYYY-MM-DD)
-            let dateIso = '';
-            const frDate = clean.match(/(\d{2})[\/\-.](\d{2})[\/\-.](20\d{2})/);
-            if (frDate) {
-                dateIso = `${frDate[3]}-${frDate[2]}-${frDate[1]}`;
-            } else {
-                const isoDate = clean.match(/(20\d{2})-(\d{2})-(\d{2})/);
-                if (isoDate) dateIso = `${isoDate[1]}-${isoDate[2]}-${isoDate[3]}`;
-            }
 
-            // Detect Nom / Prénom lines if present
-            let nom = '';
-            let prenom = '';
-            const nomLine = clean.match(/(?:NOM|SURNAME)\s*[:\-]?\s*([A-ZÀ-Ÿ\- ]{2,35})/i);
-            if (nomLine) nom = nomLine[1].trim().toUpperCase();
-            const preLine = clean.match(/(?:PR[ÉE]NOM|GIVEN\s*NAME)\s*[:\-]?\s*([A-Za-zÀ-ÿ\- ]{2,35})/i);
-            if (preLine) prenom = preLine[1].trim();
 
-            return { numero, dateIso, nom, prenom };
-        }
 
-        function runTesseractOcrIfAvailable(dataUrl, onDone) {
-            const finishWithFallback = () => {
-                onDone({ text: '', confidence: 0 });
-            };
-            if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
-                window.Tesseract.recognize(dataUrl, 'fra+eng').then(res => {
-                    onDone({
-                        text: (res && res.data && res.data.text) ? res.data.text : '',
-                        confidence: (res && res.data && typeof res.data.confidence === 'number') ? Math.round(res.data.confidence) : 85
-                    });
-                }).catch(finishWithFallback);
-                return;
-            }
-            const sc = document.createElement('script');
-            sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-            sc.async = true;
-            sc.onload = () => {
-                if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
-                    window.Tesseract.recognize(dataUrl, 'fra+eng').then(res => {
-                        onDone({
-                            text: (res && res.data && res.data.text) ? res.data.text : '',
-                            confidence: (res && res.data && typeof res.data.confidence === 'number') ? Math.round(res.data.confidence) : 85
-                        });
-                    }).catch(finishWithFallback);
-                } else {
-                    finishWithFallback();
-                }
-            };
-            sc.onerror = finishWithFallback;
-            document.head.appendChild(sc);
-        }
-
-        function handlePermitScanFile(inp) { return; // v240 : plus aucune photo dans l'appli
-
-            const f = inp && inp.files && inp.files[0];
-            if (!f) return;
-            const stEl = $('permit-scan-status');
-            if (stEl) stEl.textContent = '⚙ Analyse haute précision & scan en cours...';
-            const r = new FileReader();
-            r.onload = ev => {
-                const rawUrl = String(ev.target.result || '');
-                const img = new Image();
-                img.onload = () => {
-                    const c = document.createElement('canvas');
-                    const ratio = Math.min(1, 1280 / Math.max(img.width, img.height));
-                    c.width = Math.max(1, Math.round(img.width * ratio));
-                    c.height = Math.max(1, Math.round(img.height * ratio));
-                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                    const savedPhoto = c.toDataURL('image/jpeg', 0.8);
-                    _permitScanDraft.photo = savedPhoto;
-                    const prevImg = $('permit-scan-preview');
-                    if (prevImg) {
-                        prevImg.src = savedPhoto;
-                        prevImg.classList.remove('hidden');
-                    }
-                    enhancePermitImageForOcr(savedPhoto, enhancedUrl => {
-                        runTesseractOcrIfAvailable(enhancedUrl, ocrRes => {
-                            const parsed = parsePermitFieldsFromOcrText(ocrRes.text || '');
-                            if (parsed.numero && $('ps-num')) $('ps-num').value = parsed.numero;
-                            if (parsed.dateIso && $('ps-date')) $('ps-date').value = parsed.dateIso;
-                            if (parsed.nom && $('ps-nom')) $('ps-nom').value = parsed.nom;
-                            if (parsed.prenom && $('ps-pre')) $('ps-pre').value = parsed.prenom;
-                            _permitScanDraft.rawText = ocrRes.text || '';
-                            if (stEl) {
-                                stEl.textContent = ocrRes.text
-                                    ? `✓ Scan terminé (${ocrRes.confidence || 90}% fiabilité) — vérifiez et enregistrez.`
-                                    : '✓ Photo du permis capturée — complétez ou vérifiez les champs puis enregistrez.';
-                            }
-                        });
-                    });
-                };
-                img.src = rawUrl;
-            };
-            r.readAsDataURL(f);
-        }
-
-        function saveScannedPermitForHunter(e) {
-            if (e && e.preventDefault) e.preventDefault();
-            const hid = _permitScanDraft.hid;
-            const idx = (s.hunters || []).findIndex(h => String(h.id) === String(hid));
-            if (idx === -1) return;
-            const curH = s.hunters[idx];
-            const prevP = getPermitInfo(curH);
-            const nextNum = ($('ps-num')?.value || '').trim();
-            const nextDate = ($('ps-date')?.value || '').trim();
-            const nextPre = ($('ps-pre')?.value || '').trim();
-            const nextNom = ($('ps-nom')?.value || '').trim().toUpperCase();
-            const nextPhoto = _permitScanDraft.photo || prevP.photo || '';
-
-            s.hunters[idx] = {
-                ...curH,
-                prenom: nextPre || curH.prenom || '',
-                nom: nextNom || curH.nom || '',
-                permis: nextNum || prevP.numero || '',
-                permisNumero: nextNum || prevP.numero || '',
-                permisDate: nextDate || prevP.date || '',
-                permisPhoto: nextPhoto,
-                _docsIci: true, docsJoints: { ...(curH.docsJoints || {}), permis: Boolean(nextPhoto || (curH.docsJoints || {}).permis) },
-                permisVerrouille: false
-            };
-            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
-            saveState({ immediate: true });
-            renderLoginSelect();
-            renderAll();
-            closeModal();
-        }
-
-        function openPermitScannerModal(hid) { return; // v240 : plus aucune photo dans l'appli
-
-            const h = (s.hunters || []).find(x => String(x.id) === String(hid));
-            if (!h) return;
-            const pInfo = getPermitInfo(h);
-            _permitScanDraft = {
-                hid: String(h.id),
-                photo: pInfo.photo || '',
-                numero: pInfo.numero || '',
-                date: pInfo.date || '',
-                prenom: h.prenom || '',
-                nom: h.nom || '',
-                rawText: ''
-            };
-            $('mc').innerHTML = `
-                <div class="flex items-start justify-between gap-2">
-                    <div>
-                        <h3 class="font-display font-extrabold text-base text-[#13251e]">📷 Scan permis · ${E(hn(h))}</h3>
-                        <div class="text-[11px] font-bold text-[#235946]">Capture photo + reconnaissance automatique des informations</div>
-                    </div>
-                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">✕</button>
-                </div>
-                <form onsubmit="saveScannedPermitForHunter(event)" class="space-y-2.5 pt-1 text-xs">
-                    <div class="sheet-alt space-y-2">
-                        <label class="w-full py-2.5 px-3 rounded-xl bg-[#153b2e] text-white text-center font-extrabold text-xs cursor-pointer block !m-0">
-                            📸 Photographier ou importer le permis
-                            <input type="file" accept="image/*" capture="environment" onchange="handlePermitScanFile(this)" class="hidden">
-                        </label>
-                        <div id="permit-scan-status" class="text-[11px] font-bold text-[#235946]">Appuyez pour photographier ou choisir l’image du permis.</div>
-                        <img id="permit-scan-preview" src="${E(_permitScanDraft.photo)}" onclick="openLb(this.src)" class="${_permitScanDraft.photo ? '' : 'hidden'} w-full h-36 object-cover rounded-xl border border-[#d9d1c1] cursor-pointer" alt="Aperçu permis">
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label>Prénom</label>
-                            <input id="ps-pre" class="in text-xs" value="${E(_permitScanDraft.prenom)}" placeholder="Prénom">
-                        </div>
-                        <div>
-                            <label>Nom</label>
-                            <input id="ps-nom" class="in text-xs" value="${E(_permitScanDraft.nom)}" placeholder="NOM">
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label>N° de permis</label>
-                            <input id="ps-num" class="in text-xs font-extrabold" value="${E(_permitScanDraft.numero)}" placeholder="Numéro de permis">
-                        </div>
-                        <div>
-                            <label>Date de validation</label>
-                            <input id="ps-date" type="date" class="in text-xs" value="${E(_permitScanDraft.date)}">
-                        </div>
-                    </div>
-                    <button type="submit" class="btn btn-accent w-full py-2.5 text-xs">✓ Enregistrer toutes les infos du permis</button>
-                </form>
-            `;
-            $('modal').classList.remove('hidden');
-        }
 
         function openTopAccount() {
             go('compte');
@@ -663,34 +444,6 @@
         }
 
 
-        function updateAccountCredentialsFromSettings(e) {
-            e.preventDefault();
-            const me = getCurrentHunter();
-            if (!me) return alert('Connectez-vous pour modifier votre identifiant ou mot de passe.');
-            const nextId = ($('regl-new-login')?.value || '').trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '.').replace(/^\.+|\.+$/g, '');
-            const nextPinOrPass = ($('regl-new-pin')?.value || '').trim();
-            if (nextPinOrPass && !/^\d{4,8}$/.test(nextPinOrPass)) return alert('Le code PIN doit faire de 4 à 8 chiffres (chiffres uniquement).');
-            if (!nextId && !nextPinOrPass) {
-                alert('Saisissez un nouvel identifiant et/ou un nouveau mot de passe / code PIN.');
-                return;
-            }
-            const idx = (s.hunters || []).findIndex(h => String(h.id) === String(me.id));
-            if (idx === -1) return;
-            if (nextId) {
-                s.hunters[idx].identifiant = nextId;
-            }
-            if (nextPinOrPass) {
-                s.hunters[idx].password = nextPinOrPass;
-                if (/^\d{4,10}$/.test(nextPinOrPass)) {
-                    s.hunters[idx].pin = nextPinOrPass;
-                }
-            }
-            persistHunterSession(s.hunters[idx]);
-            saveState();
-            renderLoginSelect();
-            renderAll();
-            alert('Identifiant et/ou mot de passe / code PIN mis à jour.'); if (nextPinOrPass && typeof V2 !== 'undefined' && V2.codePartout) V2.codePartout(nextPinOrPass);
-        }
 
         
         
@@ -1063,48 +816,7 @@
         }
 
         
-        function inferSpeciesFromCodeOrLabel(rawCode = '', rawSpecies = '') {
-            const cUp = String(rawCode || '').trim().toUpperCase();
-            const spNorm = stripAccents(rawSpecies || '');
-            if (spNorm.includes('sanglier') || cUp === 'B' || cUp === 'SAN' || cUp === 'SANGLIER') {
-                return { sp: 'Sanglier', code: '' };
-            }
-            const codeMap = {
-                'CEM': 'Cerf',
-                'CEF': 'Biche',
-                'CEJ': 'Daguet',
-                'CEI': 'Cerf élaphe indéterminé',
-                'CHI': 'Brocard'
-            };
-            if (codeMap[cUp]) {
-                return { sp: codeMap[cUp], code: cUp };
-            }
-            for (const [label, code] of ANI) {
-                if (stripAccents(label) === spNorm || (spNorm && stripAccents(label).includes(spNorm))) {
-                    return { sp: label, code: code || '' };
-                }
-            }
-            if (spNorm.includes('biche')) return { sp: 'Biche', code: 'CEF' };
-            if (spNorm.includes('daguet')) return { sp: 'Daguet', code: 'CEJ' };
-            if (spNorm.includes('faon')) return { sp: 'Faon', code: 'CEJ' };
-            if (spNorm.includes('cerf')) return { sp: 'Cerf', code: 'CEM' };
-            if (spNorm.includes('chevrette')) return { sp: 'Chevrette', code: 'CHI' };
-            if (spNorm.includes('chevrillard')) return { sp: 'Chevrillard', code: 'CHI' };
-            if (spNorm.includes('chevreuil') || spNorm.includes('brocard')) return { sp: 'Brocard', code: 'CHI' };
-            return { sp: String(rawSpecies || cUp || 'Sanglier').trim() || 'Sanglier', code: cUp };
-        }
 
-        function parseDelimitedStatsRows(text) {
-            const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-            if (!lines.length) return [];
-            const delim = lines[0].includes(';') ? ';' : (lines[0].includes('\t') ? '\t' : ',');
-            const rows = lines.map(l => l.split(delim).map(cell => cell.replace(/^"|"$/g, '').trim()));
-            const firstLower = rows[0].map(c => stripAccents(c));
-            const hasHeader = firstLower.some(c =>
-                ['espece', 'categorie', 'catégorie', 'gibier', 'code', 'quantite', 'quantité', 'nombre', 'total', 'tue', 'tué', 'date', 'tireur', 'poste', 'poids'].some(k => c.includes(k))
-            );
-            return hasHeader ? rows.slice(1) : rows;
-        }
 
         
         function triggerDownloadFile(filename, content, mimeType = 'text/csv;charset=utf-8') {

@@ -285,9 +285,7 @@
         function gAttr(t, id) { if (!t) return 0; return id === 'A' ? (Number(t.q) || 0) : id === 'O' ? (Number(t.o) || 0) : (Number((t.att || {})[id]) || 0); }
         function gSetAttr(t, id, v) { v = Math.max(0, parseInt(v, 10) || 0); if (id === 'A') t.q = v; else if (id === 'O') t.o = v; else t.att = { ...(t.att && typeof t.att === 'object' ? t.att : {}), [id]: v }; }
         function gUsed(t, id, kills) { return (kills || []).filter(k => k && k.code === t.c && k.sp !== 'Sanglier' && gKillSrc(k) === id).length; }
-        function gRemTotal(id, kills) { return (s.tags || []).filter(Boolean).reduce((a, t) => a + Math.max(0, gAttr(t, id) - gUsed(t, id, kills)), 0); }
         function gSrcList(sep) { return gSources().map(x => x.nom).join(sep || ' / '); }
-        function gSrcCols(n) { const c = n === 4 ? 2 : Math.max(1, Math.min(3, n)); return 'display:grid;gap:8px;grid-template-columns:repeat(' + c + ',minmax(0,1fr))'; }
         function gSrcSave() { if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false); saveState({ immediate: true }); try { if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render) ChiefConsole.render(); } catch (e) {} try { renderAll(); } catch (e) {} }
         function gSrcRename(id, nom) { nom = String(nom || '').replace(/[<>]/g, '').trim().slice(0, 24); if (!nom) return gSrcSave(); const l = gSources().map(x => ({ ...x })); if (l.some(x => x.id !== id && stripAccents(x.nom) === stripAccents(nom))) { alert('Un autre statut porte déjà ce nom.'); return gSrcSave(); } const x = l.find(y => y.id === id); if (!x) return; x.nom = nom; s.gibierSources = l; gSrcSave(); }
         function gSrcAdd() { const i = $('c-src-new'), nom = String(i ? i.value : '').replace(/[<>]/g, '').trim().slice(0, 24); if (!nom) return alert('Saisissez le nom du statut (ex. Domaine privé).'); const l = gSources().map(x => ({ ...x })); if (l.length >= 6) return alert('6 statuts au maximum.'); if (l.some(x => stripAccents(x.nom) === stripAccents(nom))) return alert('Ce statut existe déjà.'); l.push({ id: 'S' + Date.now().toString(36), nom, sous: 'Plan de chasse' }); s.gibierSources = l; if (i) i.value = ''; gSrcSave(); }
@@ -392,232 +390,15 @@
             }
         }
 
-        function returnFromHomeShortcut() {
-            window._homeReturnFromSub = '';
-            go('accueil');
-        }
 
 
         let _permitScanDraft = { hid: '', photo: '', numero: '', date: '', prenom: '', nom: '', rawText: '' };
 
-        function enhancePermitImageForOcr(dataUrl, cb) {
-            const img = new Image();
-            img.onload = () => {
-                const maxW = 1400;
-                const scale = Math.min(1, maxW / Math.max(1, img.width));
-                const c = document.createElement('canvas');
-                c.width = Math.max(1, Math.round(img.width * scale));
-                c.height = Math.max(1, Math.round(img.height * scale));
-                const ctx = c.getContext('2d');
-                ctx.drawImage(img, 0, 0, c.width, c.height);
-                const id = ctx.getImageData(0, 0, c.width, c.height);
-                const d = id.data;
-                // High-contrast grayscale + adaptive threshold boost for crisp OCR on permits
-                for (let i = 0; i < d.length; i += 4) {
-                    const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                    const boosted = Math.min(255, Math.max(0, (lum - 128) * 1.45 + 128));
-                    d[i] = d[i + 1] = d[i + 2] = boosted;
-                }
-                ctx.putImageData(id, 0, 0);
-                cb(c.toDataURL('image/jpeg', 0.85));
-            };
-            img.src = dataUrl;
-        }
 
-        function parsePermitFieldsFromOcrText(rawTxt) {
-            const clean = String(rawTxt || '');
-            const upper = clean.toUpperCase();
-            // Detect French hunting permit number (typically 10 to 16 digits/spaces/dashes)
-            const numMatch = upper.match(/(?:PERMIS|N°|NO|NUM(?:ERO)?|VALIDATION)?[\s:.-]*(\d[\d\s\-]{8,18}\d)/);
-            const fallbackDigits = upper.match(/\d{10,16}/);
-            const numero = numMatch
-                ? numMatch[1].replace(/\s+/g, ' ').trim()
-                : (fallbackDigits ? fallbackDigits[0].trim() : '');
 
-            // Detect date (DD/MM/YYYY or YYYY-MM-DD)
-            let dateIso = '';
-            const frDate = clean.match(/(\d{2})[\/\-.](\d{2})[\/\-.](20\d{2})/);
-            if (frDate) {
-                dateIso = `${frDate[3]}-${frDate[2]}-${frDate[1]}`;
-            } else {
-                const isoDate = clean.match(/(20\d{2})-(\d{2})-(\d{2})/);
-                if (isoDate) dateIso = `${isoDate[1]}-${isoDate[2]}-${isoDate[3]}`;
-            }
 
-            // Detect Nom / Prénom lines if present
-            let nom = '';
-            let prenom = '';
-            const nomLine = clean.match(/(?:NOM|SURNAME)\s*[:\-]?\s*([A-ZÀ-Ÿ\- ]{2,35})/i);
-            if (nomLine) nom = nomLine[1].trim().toUpperCase();
-            const preLine = clean.match(/(?:PR[ÉE]NOM|GIVEN\s*NAME)\s*[:\-]?\s*([A-Za-zÀ-ÿ\- ]{2,35})/i);
-            if (preLine) prenom = preLine[1].trim();
 
-            return { numero, dateIso, nom, prenom };
-        }
 
-        function runTesseractOcrIfAvailable(dataUrl, onDone) {
-            const finishWithFallback = () => {
-                onDone({ text: '', confidence: 0 });
-            };
-            if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
-                window.Tesseract.recognize(dataUrl, 'fra+eng').then(res => {
-                    onDone({
-                        text: (res && res.data && res.data.text) ? res.data.text : '',
-                        confidence: (res && res.data && typeof res.data.confidence === 'number') ? Math.round(res.data.confidence) : 85
-                    });
-                }).catch(finishWithFallback);
-                return;
-            }
-            const sc = document.createElement('script');
-            sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-            sc.async = true;
-            sc.onload = () => {
-                if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
-                    window.Tesseract.recognize(dataUrl, 'fra+eng').then(res => {
-                        onDone({
-                            text: (res && res.data && res.data.text) ? res.data.text : '',
-                            confidence: (res && res.data && typeof res.data.confidence === 'number') ? Math.round(res.data.confidence) : 85
-                        });
-                    }).catch(finishWithFallback);
-                } else {
-                    finishWithFallback();
-                }
-            };
-            sc.onerror = finishWithFallback;
-            document.head.appendChild(sc);
-        }
-
-        function handlePermitScanFile(inp) { return; // v240 : plus aucune photo dans l'appli
-
-            const f = inp && inp.files && inp.files[0];
-            if (!f) return;
-            const stEl = $('permit-scan-status');
-            if (stEl) stEl.textContent = '⚙ Analyse haute précision & scan en cours...';
-            const r = new FileReader();
-            r.onload = ev => {
-                const rawUrl = String(ev.target.result || '');
-                const img = new Image();
-                img.onload = () => {
-                    const c = document.createElement('canvas');
-                    const ratio = Math.min(1, 1280 / Math.max(img.width, img.height));
-                    c.width = Math.max(1, Math.round(img.width * ratio));
-                    c.height = Math.max(1, Math.round(img.height * ratio));
-                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                    const savedPhoto = c.toDataURL('image/jpeg', 0.8);
-                    _permitScanDraft.photo = savedPhoto;
-                    const prevImg = $('permit-scan-preview');
-                    if (prevImg) {
-                        prevImg.src = savedPhoto;
-                        prevImg.classList.remove('hidden');
-                    }
-                    enhancePermitImageForOcr(savedPhoto, enhancedUrl => {
-                        runTesseractOcrIfAvailable(enhancedUrl, ocrRes => {
-                            const parsed = parsePermitFieldsFromOcrText(ocrRes.text || '');
-                            if (parsed.numero && $('ps-num')) $('ps-num').value = parsed.numero;
-                            if (parsed.dateIso && $('ps-date')) $('ps-date').value = parsed.dateIso;
-                            if (parsed.nom && $('ps-nom')) $('ps-nom').value = parsed.nom;
-                            if (parsed.prenom && $('ps-pre')) $('ps-pre').value = parsed.prenom;
-                            _permitScanDraft.rawText = ocrRes.text || '';
-                            if (stEl) {
-                                stEl.textContent = ocrRes.text
-                                    ? `✓ Scan terminé (${ocrRes.confidence || 90}% fiabilité) — vérifiez et enregistrez.`
-                                    : '✓ Photo du permis capturée — complétez ou vérifiez les champs puis enregistrez.';
-                            }
-                        });
-                    });
-                };
-                img.src = rawUrl;
-            };
-            r.readAsDataURL(f);
-        }
-
-        function saveScannedPermitForHunter(e) {
-            if (e && e.preventDefault) e.preventDefault();
-            const hid = _permitScanDraft.hid;
-            const idx = (s.hunters || []).findIndex(h => String(h.id) === String(hid));
-            if (idx === -1) return;
-            const curH = s.hunters[idx];
-            const prevP = getPermitInfo(curH);
-            const nextNum = ($('ps-num')?.value || '').trim();
-            const nextDate = ($('ps-date')?.value || '').trim();
-            const nextPre = ($('ps-pre')?.value || '').trim();
-            const nextNom = ($('ps-nom')?.value || '').trim().toUpperCase();
-            const nextPhoto = _permitScanDraft.photo || prevP.photo || '';
-
-            s.hunters[idx] = {
-                ...curH,
-                prenom: nextPre || curH.prenom || '',
-                nom: nextNom || curH.nom || '',
-                permis: nextNum || prevP.numero || '',
-                permisNumero: nextNum || prevP.numero || '',
-                permisDate: nextDate || prevP.date || '',
-                permisPhoto: nextPhoto,
-                _docsIci: true, docsJoints: { ...(curH.docsJoints || {}), permis: Boolean(nextPhoto || (curH.docsJoints || {}).permis) },
-                permisVerrouille: false
-            };
-            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
-            saveState({ immediate: true });
-            renderLoginSelect();
-            renderAll();
-            closeModal();
-        }
-
-        function openPermitScannerModal(hid) { return; // v240 : plus aucune photo dans l'appli
-
-            const h = (s.hunters || []).find(x => String(x.id) === String(hid));
-            if (!h) return;
-            const pInfo = getPermitInfo(h);
-            _permitScanDraft = {
-                hid: String(h.id),
-                photo: pInfo.photo || '',
-                numero: pInfo.numero || '',
-                date: pInfo.date || '',
-                prenom: h.prenom || '',
-                nom: h.nom || '',
-                rawText: ''
-            };
-            $('mc').innerHTML = `
-                <div class="flex items-start justify-between gap-2">
-                    <div>
-                        <h3 class="font-display font-extrabold text-base text-[#13251e]">📷 Scan permis · ${E(hn(h))}</h3>
-                        <div class="text-[11px] font-bold text-[#235946]">Capture photo + reconnaissance automatique des informations</div>
-                    </div>
-                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">✕</button>
-                </div>
-                <form onsubmit="saveScannedPermitForHunter(event)" class="space-y-2.5 pt-1 text-xs">
-                    <div class="sheet-alt space-y-2">
-                        <label class="w-full py-2.5 px-3 rounded-xl bg-[#153b2e] text-white text-center font-extrabold text-xs cursor-pointer block !m-0">
-                            📸 Photographier ou importer le permis
-                            <input type="file" accept="image/*" capture="environment" onchange="handlePermitScanFile(this)" class="hidden">
-                        </label>
-                        <div id="permit-scan-status" class="text-[11px] font-bold text-[#235946]">Appuyez pour photographier ou choisir l’image du permis.</div>
-                        <img id="permit-scan-preview" src="${E(_permitScanDraft.photo)}" onclick="openLb(this.src)" class="${_permitScanDraft.photo ? '' : 'hidden'} w-full h-36 object-cover rounded-xl border border-[#d9d1c1] cursor-pointer" alt="Aperçu permis">
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label>Prénom</label>
-                            <input id="ps-pre" class="in text-xs" value="${E(_permitScanDraft.prenom)}" placeholder="Prénom">
-                        </div>
-                        <div>
-                            <label>Nom</label>
-                            <input id="ps-nom" class="in text-xs" value="${E(_permitScanDraft.nom)}" placeholder="NOM">
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label>N° de permis</label>
-                            <input id="ps-num" class="in text-xs font-extrabold" value="${E(_permitScanDraft.numero)}" placeholder="Numéro de permis">
-                        </div>
-                        <div>
-                            <label>Date de validation</label>
-                            <input id="ps-date" type="date" class="in text-xs" value="${E(_permitScanDraft.date)}">
-                        </div>
-                    </div>
-                    <button type="submit" class="btn btn-accent w-full py-2.5 text-xs">✓ Enregistrer toutes les infos du permis</button>
-                </form>
-            `;
-            $('modal').classList.remove('hidden');
-        }
 
         function openTopAccount() {
             go('compte');
@@ -663,34 +444,6 @@
         }
 
 
-        function updateAccountCredentialsFromSettings(e) {
-            e.preventDefault();
-            const me = getCurrentHunter();
-            if (!me) return alert('Connectez-vous pour modifier votre identifiant ou mot de passe.');
-            const nextId = ($('regl-new-login')?.value || '').trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '.').replace(/^\.+|\.+$/g, '');
-            const nextPinOrPass = ($('regl-new-pin')?.value || '').trim();
-            if (nextPinOrPass && !/^\d{4,8}$/.test(nextPinOrPass)) return alert('Le code PIN doit faire de 4 à 8 chiffres (chiffres uniquement).');
-            if (!nextId && !nextPinOrPass) {
-                alert('Saisissez un nouvel identifiant et/ou un nouveau mot de passe / code PIN.');
-                return;
-            }
-            const idx = (s.hunters || []).findIndex(h => String(h.id) === String(me.id));
-            if (idx === -1) return;
-            if (nextId) {
-                s.hunters[idx].identifiant = nextId;
-            }
-            if (nextPinOrPass) {
-                s.hunters[idx].password = nextPinOrPass;
-                if (/^\d{4,10}$/.test(nextPinOrPass)) {
-                    s.hunters[idx].pin = nextPinOrPass;
-                }
-            }
-            persistHunterSession(s.hunters[idx]);
-            saveState();
-            renderLoginSelect();
-            renderAll();
-            alert('Identifiant et/ou mot de passe / code PIN mis à jour.'); if (nextPinOrPass && typeof V2 !== 'undefined' && V2.codePartout) V2.codePartout(nextPinOrPass);
-        }
 
         
         
@@ -1063,48 +816,7 @@
         }
 
         
-        function inferSpeciesFromCodeOrLabel(rawCode = '', rawSpecies = '') {
-            const cUp = String(rawCode || '').trim().toUpperCase();
-            const spNorm = stripAccents(rawSpecies || '');
-            if (spNorm.includes('sanglier') || cUp === 'B' || cUp === 'SAN' || cUp === 'SANGLIER') {
-                return { sp: 'Sanglier', code: '' };
-            }
-            const codeMap = {
-                'CEM': 'Cerf',
-                'CEF': 'Biche',
-                'CEJ': 'Daguet',
-                'CEI': 'Cerf élaphe indéterminé',
-                'CHI': 'Brocard'
-            };
-            if (codeMap[cUp]) {
-                return { sp: codeMap[cUp], code: cUp };
-            }
-            for (const [label, code] of ANI) {
-                if (stripAccents(label) === spNorm || (spNorm && stripAccents(label).includes(spNorm))) {
-                    return { sp: label, code: code || '' };
-                }
-            }
-            if (spNorm.includes('biche')) return { sp: 'Biche', code: 'CEF' };
-            if (spNorm.includes('daguet')) return { sp: 'Daguet', code: 'CEJ' };
-            if (spNorm.includes('faon')) return { sp: 'Faon', code: 'CEJ' };
-            if (spNorm.includes('cerf')) return { sp: 'Cerf', code: 'CEM' };
-            if (spNorm.includes('chevrette')) return { sp: 'Chevrette', code: 'CHI' };
-            if (spNorm.includes('chevrillard')) return { sp: 'Chevrillard', code: 'CHI' };
-            if (spNorm.includes('chevreuil') || spNorm.includes('brocard')) return { sp: 'Brocard', code: 'CHI' };
-            return { sp: String(rawSpecies || cUp || 'Sanglier').trim() || 'Sanglier', code: cUp };
-        }
 
-        function parseDelimitedStatsRows(text) {
-            const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-            if (!lines.length) return [];
-            const delim = lines[0].includes(';') ? ';' : (lines[0].includes('\t') ? '\t' : ',');
-            const rows = lines.map(l => l.split(delim).map(cell => cell.replace(/^"|"$/g, '').trim()));
-            const firstLower = rows[0].map(c => stripAccents(c));
-            const hasHeader = firstLower.some(c =>
-                ['espece', 'categorie', 'catégorie', 'gibier', 'code', 'quantite', 'quantité', 'nombre', 'total', 'tue', 'tué', 'date', 'tireur', 'poste', 'poids'].some(k => c.includes(k))
-            );
-            return hasHeader ? rows.slice(1) : rows;
-        }
 
         
         function triggerDownloadFile(filename, content, mimeType = 'text/csv;charset=utf-8') {
@@ -1774,341 +1486,7 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             if ($('data-export-msg')) $('data-export-msg').textContent = msg;
         }
 
-        function importStatsFile(inp, mode = 'category') {
-            const f = inp && inp.files && inp.files[0];
-            if (!f) return;
-            const r = new FileReader();
-            r.onload = ev => {
-                try {
-                    const rawText = String(ev.target.result || '').trim();
-                    if (!rawText) {
-                        alert('Le fichier sélectionné est vide.');
-                        return;
-                    }
-                    if (!Array.isArray(s.kills)) s.kills = [];
-                    let addedCount = 0;
-                    let addedCombinedTotal = 0;
 
-                    if (rawText.startsWith('{') || rawText.startsWith('[')) {
-                        const parsed = JSON.parse(rawText);
-                        if (mode === 'combined') {
-                            const totalVal = typeof parsed === 'number'
-                                ? parsed
-                                : Number(parsed?.combinedTotal ?? parsed?.total ?? parsed?.allGameTotal ?? parsed?.boarSeasonTotal ?? 0);
-                            if (!Number.isFinite(totalVal) || totalVal < 0) {
-                                alert('Total confondu invalide dans le fichier JSON.');
-                                return;
-                            }
-                            const currentDeclared = s.kills.length;
-                            const needed = Math.max(0, Math.round(totalVal) - currentDeclared);
-                            for (let i = 0; i < needed; i++) {
-                                s.kills.push({
-                                    id: 'k_imp_comb_' + Date.now() + '_' + i,
-                                    date: D,
-                                    session: SESS,
-                                    sp: 'Sanglier',
-                                    code: '',
-                                    src: 'B',
-                                    tireur: 'Import total confondu',
-                                    poste: '',
-                                    posteId: '',
-                                    w: '',
-                                    br: '',
-                                    importedCombined: true
-                                });
-                                addedCount++;
-                            }
-                            addedCombinedTotal = Math.round(totalVal);
-                        } else {
-                            const entries = Array.isArray(parsed)
-                                ? parsed
-                                : (Array.isArray(parsed?.kills) ? parsed.kills : (Array.isArray(parsed?.stats) ? parsed.stats : (parsed?.categories && typeof parsed.categories === 'object' ? Object.entries(parsed.categories).map(([categorie, count]) => ({ categorie, count })) : [])));
-                            entries.forEach((item, idx) => {
-                                if (!item) return;
-                                const qty = Math.max(1, parseInt(item.count ?? item.total ?? item.quantite ?? item.quantité ?? item.qte ?? item.nb ?? 1, 10) || 1);
-                                const inferred = inferSpeciesFromCodeOrLabel(item.code || item.tag || '', item.sp || item.espece || item.espèce || item.categorie || item.catégorie || item.gibier || '');
-                                const isBoar = inferred.sp === 'Sanglier';
-                                const rowDate = String(item.date || D).slice(0, 10) || D;
-                                const rowSess = (String(item.session || SESS) === '2') ? '2' : '1';
-                                const rowSrc = isBoar ? 'B' : ((String(item.src || 'A').toUpperCase() === 'O') ? 'O' : 'A');
-                                for (let c = 0; c < qty; c++) {
-                                    s.kills.push({
-                                        id: 'k_imp_' + Date.now() + '_' + idx + '_' + c,
-                                        date: rowDate,
-                                        session: rowSess,
-                                        sp: inferred.sp,
-                                        code: isBoar ? '' : (item.code || inferred.code || ''),
-                                        src: rowSrc,
-                                        tireur: String(item.tireur || item.chasseur || 'Import statistiques').trim(),
-                                        poste: String(item.poste || '').trim(),
-                                        posteId: String(item.posteId || '').trim(),
-                                        w: String(item.w ?? item.poids ?? '').trim(),
-                                        br: String(item.br ?? item.bracelet ?? '').trim()
-                                    });
-                                    addedCount++;
-                                }
-                            });
-                        }
-                    } else {
-                        const rows = parseDelimitedStatsRows(rawText);
-                        if (!rows.length) {
-                            alert('Aucune ligne exploitable trouvée dans ce fichier.');
-                            return;
-                        }
-                        if (mode === 'combined') {
-                            let sumAll = 0;
-                            rows.forEach(cols => {
-                                if (!cols.length) return;
-                                const numericCandidates = cols.map(v => Number(String(v || '').replace(/\s+/g, '').replace(',', '.'))).filter(n => Number.isFinite(n) && n > 0);
-                                if (numericCandidates.length) {
-                                    sumAll += Math.round(numericCandidates[numericCandidates.length - 1]);
-                                }
-                            });
-                            const currentDeclared = s.kills.length;
-                            const needed = Math.max(0, sumAll - currentDeclared);
-                            for (let i = 0; i < needed; i++) {
-                                s.kills.push({
-                                    id: 'k_imp_comb_' + Date.now() + '_' + i,
-                                    date: D,
-                                    session: SESS,
-                                    sp: 'Sanglier',
-                                    code: '',
-                                    src: 'B',
-                                    tireur: 'Import total confondu',
-                                    poste: '',
-                                    posteId: '',
-                                    w: '',
-                                    br: '',
-                                    importedCombined: true
-                                });
-                                addedCount++;
-                            }
-                            addedCombinedTotal = sumAll;
-                        } else {
-                            rows.forEach((cols, rIdx) => {
-                                if (!cols.length) return;
-                                const c0 = cols[0] || '';
-                                const c1 = cols[1] || '';
-                                const c2 = cols[2] || '';
-                                const c3 = cols[3] || '';
-                                const c4 = cols[4] || '';
-                                const qtyRaw = [c2, c1, c3].find(v => /^\d+$/.test(String(v || '').trim()));
-                                const qty = qtyRaw ? Math.max(1, parseInt(qtyRaw, 10)) : 1;
-                                const inferred = inferSpeciesFromCodeOrLabel(
-                                    /^[A-Z]{2,4}$/.test(c1.trim()) ? c1.trim() : '',
-                                    c0 || c1
-                                );
-                                const isBoar = inferred.sp === 'Sanglier';
-                                const rowDate = /^\d{4}-\d{2}-\d{2}$/.test(c3.trim()) ? c3.trim() : D;
-                                const rowSess = (String(c4 || SESS).trim() === '2') ? '2' : '1';
-                                const rowSrc = isBoar ? 'B' : 'A';
-                                for (let n = 0; n < qty; n++) {
-                                    s.kills.push({
-                                        id: 'k_imp_' + Date.now() + '_' + rIdx + '_' + n,
-                                        date: rowDate,
-                                        session: rowSess,
-                                        sp: inferred.sp,
-                                        code: isBoar ? '' : inferred.code,
-                                        src: rowSrc,
-                                        tireur: 'Import statistiques',
-                                        poste: '',
-                                        posteId: '',
-                                        w: '',
-                                        br: ''
-                                    });
-                                    addedCount++;
-                                }
-                            });
-                        }
-                    }
-
-                    const boarTotalDeclared = (s.kills || []).filter(k => k && stripAccents(k.sp || '').includes('sanglier')).length;
-                    s.boarSeasonTotal = Math.max(Number(s.boarSeasonTotal) || 0, boarTotalDeclared);
-                    saveState();
-                    renderAll();
-                    const msgText = mode === 'combined'
-                        ? `✓ Statistiques confondues importées (${addedCombinedTotal} animal/animaux au total, +${addedCount} entrée(s) ajoutée(s)).`
-                        : `✓ Statistiques par catégorie importées (+${addedCount} prélèvement(s) ajouté(s)).`;
-                    if ($('stats-import-msg')) $('stats-import-msg').textContent = msgText;
-                    if ($('json-import-msg')) $('json-import-msg').textContent = msgText;
-                    alert(msgText);
-                } catch (err) {
-                    alert('Impossible de lire ce fichier de statistiques (JSON, CSV ou TXT).');
-                }
-                if (inp) inp.value = '';
-            };
-            r.readAsText(f);
-        }
-
-        function importEssentialChiefDataFile(inp, scope = 'all') {
-            const f = inp && inp.files && inp.files[0];
-            if (!f) return;
-            const r = new FileReader();
-            r.onload = ev => {
-                try {
-                    const rawText = String(ev.target.result || '').trim();
-                    if (!rawText) {
-                        alert('Le fichier sélectionné est vide.');
-                        return;
-                    }
-                    let parsed = null;
-                    let isJson = false;
-                    if (rawText.startsWith('{') || rawText.startsWith('[')) {
-                        parsed = JSON.parse(rawText);
-                        isJson = true;
-                    }
-                    const rows = !isJson ? parseDelimitedStatsRows(rawText) : [];
-
-                    if (scope === 'equipe') {
-                        if (isJson) {
-                            const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.hunters) ? parsed.hunters : []);
-                            if (!list.length) {
-                                alert('Aucun chasseur trouvé dans ce fichier.');
-                                return;
-                            }
-                            s.hunters = list.filter(Boolean);
-                        } else {
-                            if (!rows.length) {
-                                alert('Aucune ligne de chasseur trouvée dans ce fichier.');
-                                return;
-                            }
-                            s.hunters = rows.map((cols, idx) => {
-                                const prenom = cols[0] || '';
-                                const nom = cols[1] || '';
-                                const role = cols[2] || 'Posté';
-                                const telephone = cols[3] || '';
-                                const permis = cols[4] || '';
-                                const identifiant = cols[5] || `${stripAccents(prenom)}.${stripAccents(nom)}`.replace(/^\.+|\.+$/g, '') || `chasseur_${idx + 1}`;
-                                const pin = cols[6] || String(1000 + ((idx * 137) % 8999));
-                                return {
-                                    id: 'h_imp_' + Date.now() + '_' + idx,
-                                    prenom,
-                                    nom,
-                                    role,
-                                    telephone,
-                                    permis,
-                                    identifiant,
-                                    pin,
-                                    present: false
-                                };
-                            }).filter(x => x.prenom || x.nom || x.identifiant);
-                        }
-                    } else if (scope === 'territoire') {
-                        if (isJson) {
-                            if (Array.isArray(parsed?.zones)) s.zones = parsed.zones.filter(Boolean);
-                            if (Array.isArray(parsed?.postes)) s.postes = parsed.postes.filter(Boolean);
-                            if (Array.isArray(parsed?.mossetPts) && parsed.mossetPts.length >= 3) s.mossetPts = parsed.mossetPts;
-                            if (!Array.isArray(parsed?.zones) && !Array.isArray(parsed?.postes) && Array.isArray(parsed)) {
-                                s.postes = parsed.filter(Boolean);
-                            }
-                        } else {
-                            if (!rows.length) {
-                                alert('Aucune ligne de poste ou zone trouvée dans ce fichier.');
-                                return;
-                            }
-                            const addedPostes = [];
-                            rows.forEach((cols, idx) => {
-                                const numero = cols[0] || `Poste N°${idx + 1}`;
-                                const nom = cols[1] || '';
-                                const zoneNom = cols[2] || '';
-                                const lat = parseFloat(String(cols[3] || '').replace(',', '.'));
-                                const lng = parseFloat(String(cols[4] || '').replace(',', '.'));
-                                if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-                                let zObj = (s.zones || []).find(z => stripAccents(z.nom) === stripAccents(zoneNom));
-                                if (zoneNom && !zObj) {
-                                    zObj = {
-                                        id: 'z_imp_' + Date.now() + '_' + idx,
-                                        nom: zoneNom,
-                                        col: '#235946',
-                                        pts: []
-                                    };
-                                    s.zones.push(zObj);
-                                }
-                                addedPostes.push({
-                                    id: 'm_imp_' + Date.now() + '_' + idx,
-                                    numero,
-                                    nom,
-                                    lat,
-                                    lng,
-                                    zoneId: zObj ? zObj.id : '',
-                                    zone2Id: '',
-                                    zoneIds: zObj ? [zObj.id] : [],
-                                    notes: '',
-                                    photo: ''
-                                });
-                            });
-                            if (!addedPostes.length) {
-                                alert('Coordonnées GPS (latitude / longitude) manquantes ou invalides dans ce fichier.');
-                                return;
-                            }
-                            s.postes = [...(s.postes || []), ...addedPostes];
-                        }
-                    } else if (scope === 'carnets') {
-                        if (isJson) {
-                            const importedKills = Array.isArray(parsed?.kills) ? parsed.kills.filter(Boolean) : [];
-                            if (parsed?.battues && typeof parsed.battues === 'object') {
-                                s.battues = { ...(s.battues || {}), ...parsed.battues };
-                            }
-                            if (importedKills.length) {
-                                s.kills = [...(Array.isArray(s.kills) ? s.kills : []), ...importedKills];
-                            }
-                        } else {
-                            if (!rows.length) {
-                                alert('Aucune ligne de carnet ou séance trouvée dans ce fichier.');
-                                return;
-                            }
-                            if (!s.battues || typeof s.battues !== 'object') s.battues = {};
-                            rows.forEach(cols => {
-                                const dIso = /^\d{4}-\d{2}-\d{2}$/.test((cols[0] || '').trim()) ? cols[0].trim() : D;
-                                const sn = (String(cols[1] || '1').trim() === '2') ? '2' : '1';
-                                const secteur = cols[2] || '';
-                                const chefBattue = cols[3] || '';
-                                const consignes = cols[4] || s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
-                                if (!s.battues[dIso]) {
-                                    s.battues[dIso] = { activeSession: sn, sessions: {} };
-                                }
-                                if (!s.battues[dIso].sessions || typeof s.battues[dIso].sessions !== 'object') {
-                                    s.battues[dIso].sessions = {};
-                                }
-                                const prevSess = s.battues[dIso].sessions[sn] || {};
-                                s.battues[dIso].sessions[sn] = {
-                                    ...prevSess,
-                                    secteur: secteur || prevSess.secteur || '',
-                                    chefBattue: chefBattue || prevSess.chefBattue || '',
-                                    consignes: consignes || prevSess.consignes || '',
-                                    as: prevSess.as || {},
-                                    trackers: prevSess.trackers || []
-                                };
-                            });
-                        }
-                    } else {
-                        if (!isJson) {
-                            alert('La sauvegarde complète attend un fichier JSON.');
-                            return;
-                        }
-                        const nextState = normalizeImportedBackup(parsed);
-                        if (!nextState) {
-                            alert('Données essentielles invalides.');
-                            return;
-                        }
-                        s = nextState;
-                    }
-
-                    saveState();
-                    renderLoginSelect();
-                    syncMapLayers();
-                    renderAll();
-                    const doneMsg = '✓ Importation réussie dans l’espace chef de battue.';
-                    if ($('stats-import-msg')) $('stats-import-msg').textContent = doneMsg;
-                    if ($('json-import-msg')) $('json-import-msg').textContent = doneMsg;
-                    alert(doneMsg);
-                } catch (err) {
-                    alert('Impossible de lire ce fichier (formats acceptés : CSV, TXT ou JSON).');
-                }
-                if (inp) inp.value = '';
-            };
-            r.readAsText(f);
-        }
 
         function backupFromOtherCommune(parsed) {
             const cc = parsed && findCommuneByLabel(parsed.commune);
@@ -2153,35 +1531,6 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             a.click();
         }
 
-                function restoreFromLocalRecoveryOrServer() {
-            let restored = false;
-            try {
-                const snapsRaw = JSON.parse(localStorage.getItem(RECOVERY_SNAPSHOTS_KEY) || '[]');
-                if (Array.isArray(snapsRaw) && snapsRaw.length > 0) {
-                    const snap = snapsRaw.find(x => x && x.battues && Object.keys(x.battues).length > 0) || snapsRaw[0];
-                    if (snap && snap.battues && typeof snap.battues === 'object') {
-                        s.battues = mergeBattuesObjects(s.battues || {}, snap.battues, s.deletedBattues || {}, s.deletedBattueSessions || {});
-                        restored = true;
-                    }
-                    if (snap && Array.isArray(snap.kills) && snap.kills.length > 0) {
-                        const existingIds = new Set((s.kills || []).filter(Boolean).map(k => String(k.id || '')));
-                        snap.kills.forEach(k => {
-                            if (k && k.id && !existingIds.has(String(k.id))) {
-                                s.kills.push(k);
-                                existingIds.add(String(k.id));
-                                restored = true;
-                            }
-                        });
-                    }
-                }
-            } catch (e) {}
-            if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
-            if (typeof forceSyncFromServer === 'function') forceSyncFromServer();
-            if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render) ChiefConsole.render();
-            alert(restored
-                ? 'Sauvegarde locale de secours fusionnée et synchronisation serveur lancée. Vérifiez l’historique et le carnet.'
-                : 'Aucune archive locale de secours supplémentaire trouvée ; synchronisation forcée avec le serveur lancée.');
-        }
 
         function forceSyncFromServer() {
             try {
@@ -3083,19 +2432,6 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
             } catch (e) {}
         }
 
-        function getLocalStorageUsageKb() {
-            try {
-                let totalBytes = 0;
-                for (let i = 0; i < localStorage.length; i++) {
-                    const k = localStorage.key(i);
-                    const v = k ? localStorage.getItem(k) : '';
-                    totalBytes += ((k ? k.length : 0) + (v ? v.length : 0)) * 2;
-                }
-                return Math.round(totalBytes / 1024);
-            } catch (e) {
-                return 0;
-            }
-        }
 
         function persistLocalStateNow() {
             if (_localSaveTimer) { clearTimeout(_localSaveTimer); _localSaveTimer = null; }
@@ -3194,136 +2530,9 @@ body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-s
         }
 
         // === VALIDATION & CONTRÔLE DES PRÉLÈVEMENTS (CHEF DE BATTUE) ===
-        function toggleKillValidation(killId) {
-            if (!isChiefAuthenticated() || !Array.isArray(s.kills)) return;
-            const idx = s.kills.findIndex(k => k && String(k.id) === String(killId));
-            if (idx === -1) return;
-            const cur = s.kills[idx];
-            const nowValidated = !Boolean(cur.validated);
-            s.kills[idx] = {
-                ...cur,
-                validated: nowValidated,
-                validatedAt: nowValidated ? new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
-                validatedBy: nowValidated ? (loggedHunterName || 'Chef de battue') : ''
-            };
-            if (typeof pushSharedChiefSliceNow === 'function') {
-                pushSharedChiefSliceNow(['kills', 'boarSeasonTotal']);
-            }
-            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
-            saveState({ immediate: true });
-            renderAll();
-        }
 
-        function validateAllSessionKills() {
-            if (!isChiefAuthenticated() || !Array.isArray(s.kills)) return;
-            const at = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-            const by = loggedHunterName || 'Chef de battue';
-            let changed = 0;
-            s.kills.forEach((k, idx) => {
-                if (k && k.date === D && ((k.session || '1') === SESS || (!k.session && SESS === '1')) && !k.validated) {
-                    s.kills[idx] = { ...k, validated: true, validatedAt: at, validatedBy: by };
-                    changed++;
-                }
-            });
-            if (!changed) {
-                alert('Tous les prélèvements de cette séance sont déjà validés.');
-                return;
-            }
-            if (typeof pushSharedChiefSliceNow === 'function') {
-                pushSharedChiefSliceNow(['kills', 'boarSeasonTotal']);
-            }
-            if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
-            saveState({ immediate: true });
-            renderAll();
-        }
 
         // === DIFFUSION CIBLÉE DES MESSAGES (TOUS / POSTÉS / TRAQUEURS / CHASSEUR PRÉCIS) ===
-        function sendTargetedChiefMessage() {
-            if (!isChiefAuthenticated()) return;
-            const target = ($('c-msg-target')?.value || 'all').trim();
-            const specificHid = ($('c-msg-hunter')?.value || '').trim();
-            const rawText = ($('c-msg-text')?.value || '').trim();
-            if (!rawText) {
-                alert('Saisissez le message à diffuser.');
-                return;
-            }
-            const obj = ChiefConsole.sess();
-            const zObj = (s.zones || []).find(z => String(z.id) === String(obj.zoneId || ''));
-            const zLbl = zObj ? zObj.nom : (obj.secteur || s.commune || 'Battue');
-            const at = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-            const allHunters = (s.hunters || []).filter(Boolean);
-
-            let recipients = [];
-            let audienceLabel = 'Tous les chasseurs';
-            if (target === 'postes') {
-                const assignedIds = new Set(Object.values(obj.as || {}).filter(Boolean).map(String));
-                recipients = allHunters.filter(h => assignedIds.has(String(h.id)) || (isHunterPresentForDate(h, D, SESS) && !stripAccents(h.role || '').includes('traqueur')));
-                audienceLabel = `Postés (${recipients.length})`;
-            } else if (target === 'traqueurs') {
-                const trIds = new Set((obj.trackers || []).map(t => String(t.hunterId)));
-                recipients = allHunters.filter(h => trIds.has(String(h.id)) || (isHunterPresentForDate(h, D, SESS) && stripAccents(h.role || '').includes('traqueur')));
-                audienceLabel = `Traqueurs (${recipients.length})`;
-            } else if (target === 'presents') {
-                recipients = allHunters.filter(h => isHunterPresentForDate(h, D, SESS));
-                audienceLabel = `Présents du jour (${recipients.length})`;
-            } else if (target === 'one') {
-                const oneH = allHunters.find(h => String(h.id) === specificHid);
-                if (!oneH) {
-                    alert('Sélectionnez le chasseur destinataire.');
-                    return;
-                }
-                recipients = [oneH];
-                audienceLabel = hn(oneH);
-            } else {
-                recipients = allHunters;
-                audienceLabel = `Tous (${recipients.length})`;
-            }
-
-            if (!recipients.length) {
-                alert('Aucun destinataire trouvé pour ce ciblage sur la séance.');
-                return;
-            }
-
-            if (!s.hunterNotifications || typeof s.hunterNotifications !== 'object') s.hunterNotifications = {};
-            const baseId = 'msg_' + Date.now();
-            const fullMsg = `📣 [${audienceLabel}] ${rawText}`;
-
-            recipients.forEach(h => {
-                const hid = String(h.id);
-                if (!Array.isArray(s.hunterNotifications[hid])) s.hunterNotifications[hid] = [];
-                const myP = getMyTodayPost(hid, obj);
-                s.hunterNotifications[hid].unshift({
-                    id: `${baseId}_${hid}`,
-                    date: D,
-                    dateFr: fd(D),
-                    sessionLabel: sessLabel(SESS),
-                    zone: zLbl,
-                    post: myP ? `${myP.numero}${myP.nom ? ' (' + myP.nom + ')' : ''}` : '',
-                    message: fullMsg,
-                    createdAt: at,
-                    audience: audienceLabel
-                });
-            });
-
-            if (target === 'all' || target === 'presents') {
-                if (!Array.isArray(s.hunterAlerts)) s.hunterAlerts = [];
-                s.hunterAlerts.unshift({
-                    id: baseId,
-                    date: D,
-                    dateFr: fd(D),
-                    session: SESS,
-                    sessionLabel: sessLabel(SESS),
-                    zone: zLbl,
-                    message: fullMsg,
-                    sentAt: at
-                });
-            }
-
-            if ($('c-msg-text')) $('c-msg-text').value = '';
-            saveState({ immediate: true });
-            renderAll();
-            alert(`✓ Message diffusé à : ${audienceLabel}.`);
-        }
 
         // === ARCHIVAGE & HISTORIQUE MULTI-SAISONS ===
         function archiveCurrentSeasonSnapshot() {
@@ -4621,11 +3830,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if ($('login-err')) $('login-err').textContent = '';
         }
 
-        function onSelectLoginChief() {
-            const cSel = $('login-chief-sel');
-            if (cSel && $('login-id')) $('login-id').value = cSel.value || '';
-            if ($('login-err')) $('login-err').textContent = '';
-        }
 
         function isChiefAuthenticated() {
             if (typeof forceWelcomeGate !== 'undefined' && forceWelcomeGate) return false;
@@ -4812,22 +4016,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
         }
 
-        function generateHunterAccessCode(hid) {
-            const idx = (s.hunters || []).findIndex(h => String(h.id) === String(hid));
-            if (idx === -1) return;
-            const nextCode = String(Math.floor(1000 + Math.random() * 9000));
-            s.hunters[idx] = {
-                ...s.hunters[idx],
-                pin: nextCode,
-                accessCode: nextCode
-            };
-            if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
-            if (typeof pushSharedChiefSliceNow === 'function') {
-                pushSharedChiefSliceNow(['battues', 'hunters']);
-            }
-            saveState({ immediate: true });
-            renderAll();
-        }
 
         function getDefaultSmsInviteTemplate() {
             return 'Bonjour {prenom}, voici votre accès pour {association} : Identifiant {identifiant} · Code {code}{lien_bloc}';
@@ -4967,33 +4155,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             return { error: 'Identifiant introuvable.' };
         }
 
-        function normalizePhoneDigitsForMatch(rawPhone) {
-            let d = String(rawPhone || '').replace(/\D+/g, '');
-            if (d.startsWith('0033')) d = '0' + d.slice(4);
-            else if (d.startsWith('33') && d.length >= 11) d = '0' + d.slice(2);
-            return d;
-        }
 
-        function enterSpaceWithIndividualCode(roleMode, loginId, codeVal) {
-            if (typeof setLoginRole === 'function') setLoginRole(roleMode === 'chief' ? 'chief' : 'hunter');
-            if ($('login-id')) $('login-id').value = loginId;
-            if ($('login-pin')) $('login-pin').value = codeVal;
-            if (roleMode === 'chief' && $('login-chief-sel')) {
-                const opt = Array.from($('login-chief-sel').options).find(o => stripAccents(o.value) === stripAccents(loginId));
-                if (opt) $('login-chief-sel').value = opt.value;
-            }
-            closeModal();
-            const formEl = document.querySelector('#auth-panel-login form');
-            if (formEl && typeof handleLogin === 'function') {
-                handleLogin({ preventDefault: () => {} });
-            }
-        }
 
-        function fpChan() {
-            const em = document.querySelector('input[name="fp-channel"]:checked')?.value === 'email';
-            if ($('fp-phone-wrap')) $('fp-phone-wrap').style.display = em ? 'none' : '';
-            if ($('fp-email-wrap')) $('fp-email-wrap').style.display = em ? '' : 'none';
-        }
 
         // v238 : le serveur génère le code et l'envoie par SMS / e-mail (le code n'est plus jamais affiché à l'écran)
         async function submitForgotPasswordReset(e) {
@@ -5034,119 +4197,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         }
 
         // (ancienne version, conservée inutilisée)
-        function submitForgotPasswordResetLegacy(e) {
-            e.preventDefault();
-            const lockedId = ($('fp-login-locked')?.value || $('login-id')?.value || '').trim();
-            const phoneInput = ($('fp-phone-verify')?.value || '').trim();
-            const channel = document.querySelector('input[name="fp-channel"]:checked')?.value || 'sms';
-            const errEl = $('fp-err');
-            if (errEl) errEl.textContent = '';
-
-            const chosenRole = activeRoleMode || 'hunter';
-            const resLookup = resolveStrictAccountForLoginId(lockedId, chosenRole);
-            if (!resLookup || !resLookup.account) {
-                if (errEl) errEl.textContent = (resLookup && resLookup.error) || 'Identifiant introuvable.';
-                return;
-            }
-            const acc = resLookup.account;
-
-            const accountPhoneDigits = normalizePhoneDigitsForMatch(acc.telephone || '');
-            const enteredPhoneDigits = normalizePhoneDigitsForMatch(phoneInput);
-            if (!accountPhoneDigits) {
-                if (errEl) errEl.textContent = 'Aucun numéro de téléphone enregistré sur cet identifiant.';
-                return;
-            }
-            if (!enteredPhoneDigits || enteredPhoneDigits !== accountPhoneDigits) {
-                if (errEl) errEl.textContent = 'Le numéro de téléphone ne correspond pas à cet identifiant.';
-                return;
-            }
-
-            const lastReset = Number(acc._lastResetAt || 0);
-            if (lastReset && (Date.now() - lastReset) < 60000) {
-                const waitSec = Math.ceil((60000 - (Date.now() - lastReset)) / 1000);
-                if (errEl) errEl.textContent = `Patientez ${waitSec} s avant de générer un nouveau code.`;
-                return;
-            }
-
-            const newCode = String(Math.floor(1000 + Math.random() * 9000));
-            const idx = (s.hunters || []).findIndex(h => h && String(h.id) === String(acc.id));
-            if (idx === -1) {
-                if (errEl) errEl.textContent = 'Impossible de mettre à jour ce compte.';
-                return;
-            }
-
-            const existingRole = String(s.hunters[idx].role || '').trim();
-            const isChiefAccount = chosenRole === 'chief' || stripAccents(existingRole).includes('chef');
-            const effRoleMode = isChiefAccount ? 'chief' : 'hunter';
-
-            s.hunters[idx] = {
-                ...s.hunters[idx],
-                pin: newCode,
-                password: newCode,
-                _lastResetAt: Date.now()
-            };
-
-            const updatedAcc = s.hunters[idx];
-            const targetPhone = String(updatedAcc.telephone || phoneInput).trim();
-            const targetEmail = String(updatedAcc.email || '').trim();
-            const clubName = String(s.name || 'ACCA MOSSET').trim();
-            const loginId = getHunterLoginId(updatedAcc) || lockedId;
-            const msgBody = `${clubName} : votre nouveau code pour l'identifiant « ${loginId} » est : ${newCode}`;
-
-            if (typeof setLoginRole === 'function') setLoginRole(effRoleMode);
-            if ($('login-id')) $('login-id').value = loginId;
-            if ($('login-pin')) $('login-pin').value = newCode;
-            if (effRoleMode === 'chief' && $('login-chief-sel')) {
-                window._preferredChiefLogin = loginId;
-                const opt = Array.from($('login-chief-sel').options).find(o => stripAccents(o.value) === stripAccents(loginId));
-                if (opt) $('login-chief-sel').value = opt.value;
-            }
-
-            let actionHref = '';
-            let destDisplay = '';
-            if (channel === 'email') {
-                destDisplay = targetEmail || 'non renseignée sur le compte';
-                if (targetEmail) {
-                    actionHref = `mailto:${encodeURIComponent(targetEmail)}?subject=${encodeURIComponent('Nouveau code d’accès – ' + clubName)}&body=${encodeURIComponent(msgBody)}`;
-                }
-            } else {
-                const cleanPhone = targetPhone.replace(/[^+\d]/g, '');
-                destDisplay = targetPhone || 'non renseigné';
-                if (cleanPhone) {
-                    actionHref = `sms:${encodeURIComponent(cleanPhone)}?body=${encodeURIComponent(msgBody)}`;
-                }
-            }
-
-            $('mc').innerHTML = `
-                <div class="flex items-start justify-between gap-2 pb-2 border-b border-[#d9d1c1]">
-                    <div>
-                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#153b2e]">Identité vérifiée · Code généré</div>
-                        <h3 class="font-display font-extrabold text-base text-[#13251e]">✓ Nouveau code : <span class="text-[#b85d19] tracking-widest">${E(newCode)}</span></h3>
-                    </div>
-                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">✕</button>
-                </div>
-                <div class="space-y-2.5 pt-2 text-xs">
-                    <div class="sheet-alt space-y-1">
-                        <div><b>Identifiant :</b> ${E(loginId)} (${E(hn(updatedAcc))})</div>
-                        <div><b>Canal :</b> ${channel === 'email' ? '✉ E-mail' : '📱 SMS'} · <b>Destination :</b> ${E(destDisplay)}</div>
-                        <div class="text-[11px] text-slate-600 whitespace-pre-wrap pt-1">${E(msgBody)}</div>
-                    </div>
-                    <button type="button" onclick="enterSpaceWithIndividualCode('${E(effRoleMode)}','${E(loginId)}','${E(newCode)}')" class="btn btn-accent w-full py-2.5 text-xs">🚀 Entrer avec mon identifiant</button>
-                    ${actionHref ? `<a href="${actionHref}" class="btn w-full py-2 text-xs text-center block">${channel === 'email' ? '✉ Ouvrir l’application Mail' : '📱 Ouvrir l’application SMS'}</a>` : ''}
-                    <button type="button" onclick="closeModal()" class="btn btn-soft w-full py-2 text-xs">Fermer (code pré-rempli)</button>
-                </div>
-            `;
-
-            setTimeout(() => {
-                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
-                try {
-                    if (false && typeof idx === 'number' && idx >= 0 && s.hunters[idx]) {
-                        
-                    }
-                } catch (err) {}
-            }, 0);
-        }
 
         function handleLogin(e) {
             e.preventDefault();
@@ -5716,12 +4766,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             return (s.postes || []).find(x => String(x.id) === String(pid)) || null;
         }
 
-        function isHunterAssignedToday(hid, sd = getSessionData(D, SESS)) {
-            if (!hid) return false;
-            const hasPost = Boolean(getMyTodayPost(hid, sd));
-            const isTr = (sd.trackers || []).some(t => String(t.hunterId) === String(hid));
-            return hasPost || isTr;
-        }
 
         function isPointInPolygon(lat, lng, pts) {
             if (!Array.isArray(pts) || pts.length < 3) return false;
@@ -5920,29 +4964,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             $('modal').classList.remove('hidden');
         }
 
-        function loadPermitPhoto(inp) { return; // v240 : plus aucune photo dans l'appli
-
-            const me = getCurrentHunter();
-            if (!me || isPermitLocked(me)) return;
-            const f = inp.files && inp.files[0];
-            if (!f) return;
-            const r = new FileReader();
-            r.onload = ev => {
-                const img = new Image();
-                img.onload = () => {
-                    const c = document.createElement('canvas');
-                    const ratio = Math.min(1, 900 / Math.max(img.width, img.height));
-                    c.width = Math.round(img.width * ratio);
-                    c.height = Math.round(img.height * ratio);
-                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                    permitPhotoDraft = c.toDataURL('image/jpeg', 0.72);
-                    const prev = $('permis-draft-img');
-                    if (prev) { prev.src = permitPhotoDraft; prev.classList.remove('hidden'); }
-                };
-                img.src = ev.target.result;
-            };
-            r.readAsDataURL(f);
-        }
 
         function savePermitOnce(e) {
             e.preventDefault();
@@ -7137,27 +6158,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
         function kfSrc(prefix, btn) { const el = $(prefix + 'src'); if (el) el.value = btn.dataset.v; document.querySelectorAll('#' + prefix + 'srcb button').forEach(b => b.classList.toggle('on', b === btn)); }
         function kfW(prefix, d) { const i = $(prefix + 'w'); if (!i) return; const v = parseFloat(i.value); i.value = Math.max(0, (isNaN(v) ? 50 : v) + d); }
 
-        function loadKillPhoto(inp, imgId) { return; // v240 : plus aucune photo dans l'appli
-
-            const f = inp.files && inp.files[0];
-            if (!f) return;
-            const r = new FileReader();
-            r.onload = ev => {
-                const img = new Image();
-                img.onload = () => {
-                    const c = document.createElement('canvas');
-                    const ratio = Math.min(1, 560 / Math.max(img.width, img.height));
-                    c.width = Math.round(img.width * ratio);
-                    c.height = Math.round(img.height * ratio);
-                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                    photoData = c.toDataURL('image/jpeg', 0.6);
-                    const el = $(imgId);
-                    if (el) { el.src = photoData; el.classList.remove('hidden'); }
-                };
-                img.src = ev.target.result;
-            };
-            r.readAsDataURL(f);
-        }
 
         function pushHunterKillsSliceNow() {
             try {
@@ -7269,20 +6269,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             if ($(prefix + 'msg')) $(prefix + 'msg').textContent = `Prélèvement enregistré (${sp}).`;
         }
 
-        function openKillModalForMyPost() {
-            if (isChiefAuthenticated()) {
-                openKillModal('', '', false, false);
-                return;
-            }
-            const me = getCurrentHunter();
-            const sd = getSessionData(D, SESS);
-            const myPost = me ? getMyTodayPost(me.id, sd) : null;
-            if (!myPost) {
-                alert('Vous ne pouvez mettre un prélèvement que sur votre poste affecté.');
-                return;
-            }
-            openKillModal(myPost.id, me.id, true, true);
-        }
 
         function openHunterKillDeclaration() {
             const me = getCurrentHunter();
@@ -7912,16 +6898,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             return sess;
         }
 
-        function chiefSetSession(sn) {
-            SESS = sn === '2' ? '2' : '1';
-            const rec = s.battues && s.battues[D] ? s.battues[D] : { activeSession: SESS, sessions: {} };
-            rec.activeSession = SESS;
-            if (!s.battues || typeof s.battues !== 'object') s.battues = {};
-            s.battues[D] = rec;
-            saveState();
-            syncMapLayers();
-            renderAll();
-        }
 
         function chiefSetZone(zid) {
             const sess = chiefEnsureSessionObj();
@@ -7941,107 +6917,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             }
         }
 
-        function chiefOpenMapTool(modeKind = 'drawZone') {
-            chiefMapPickMode = modeKind;
-            if (modeKind === 'drawZone') {
-                const nom = ($('cz-nom')?.value || '').trim() || ('Zone ' + ((s.zones || []).length + 1));
-                const col = $('cz-col')?.value || '#16a34a';
-                chiefDraftZonePts = [];
-                chiefDrawingZone = true;
-                subTabs.territoire = 'map';
-                go('territoire');
-                setTimeout(() => {
-                    if (!map) return;
-                    map.invalidateSize();
-                    const onTap = ev => {
-                        const pt = [+ev.latlng.lat.toFixed(6), +ev.latlng.lng.toFixed(6)];
-                        chiefDraftZonePts.push(pt);
-                        L.circleMarker(pt, { radius: 6, color: '#fff', fillColor: col, fillOpacity: 1 }).addTo(ML);
-                        if (chiefDraftZonePts.length >= 2) {
-                            L.polyline(chiefDraftZonePts, { color: col, weight: 3, dashArray: '5 4' }).addTo(ML);
-                        }
-                        if (chiefDraftZonePts.length >= 3) {
-                            if (confirm(`Zone « ${nom} » (${chiefDraftZonePts.length} points). Enregistrer cette zone maintenant ? (Annuler pour continuer à poser des points)`)) {
-                                map.off('click', onTap);
-                                chiefDrawingZone = false;
-                                chiefMapPickMode = null;
-                                const newZone = { id: 'z_' + Date.now(), nom, col, pts: chiefDraftZonePts.slice() };
-                                if (!Array.isArray(s.zones)) s.zones = [];
-                                s.zones.push(newZone);
-                                chiefDraftZonePts = [];
-                                chiefSetZone(newZone.id);
-                                go('chef');
-                            }
-                        }
-                    };
-                    map.on('click', onTap);
-                    alert(`Touchez la carte pour poser les sommets de « ${nom} » (3 points minimum).`);
-                }, 140);
-            } else {
-                chiefPendingPostCoords = null;
-                subTabs.territoire = 'map';
-                go('territoire');
-                setTimeout(() => {
-                    if (!map) return;
-                    map.invalidateSize();
-                    const onPlaceTap = ev => {
-                        map.off('click', onPlaceTap);
-                        chiefMapPickMode = null;
-                        const lat = +ev.latlng.lat.toFixed(6);
-                        const lng = +ev.latlng.lng.toFixed(6);
-                        const sess = getSessionData(D, SESS);
-                        const defaultNum = 'Poste N°' + ((s.postes || []).length + 1);
-                        const numero = (prompt('Numéro du poste :', defaultNum) || '').trim() || defaultNum;
-                        const nom = (prompt('Lieu-dit / repère (facultatif) :', '') || '').trim();
-                        if (!Array.isArray(s.postes)) s.postes = [];
-                        s.postes.push({
-                            id: 'p_' + Date.now(),
-                            numero,
-                            nom,
-                            zoneId: sess.zoneId || '',
-                            zoneIds: sess.zoneId ? [sess.zoneId] : [],
-                            lat,
-                            lng
-                        });
-                        posteAutoZones(s.postes[s.postes.length - 1]);
-                        saveState();
-                        syncMapLayers();
-                        go('chef');
-                    };
-                    map.on('click', onPlaceTap);
-                    alert('Touchez l’emplacement exact du nouveau poste sur la carte.');
-                }, 140);
-            }
-        }
 
-        function chiefAddZone(e) {
-            e.preventDefault();
-            const nom = ($('cz-nom')?.value || '').trim();
-            const col = $('cz-col')?.value || '#16a34a';
-            if (!nom) return alert('Indiquez un nom de zone.');
-            const center = map ? map.getCenter() : { lat: Number(s.weatherLat) || 42.675, lng: Number(s.weatherLng) || 2.314 };
-            const dLat = 0.008, dLng = 0.011;
-            const pts = [
-                [+(center.lat + dLat).toFixed(6), +(center.lng - dLng).toFixed(6)],
-                [+(center.lat + dLat).toFixed(6), +(center.lng + dLng).toFixed(6)],
-                [+(center.lat - dLat).toFixed(6), +(center.lng + dLng).toFixed(6)],
-                [+(center.lat - dLat).toFixed(6), +(center.lng - dLng).toFixed(6)]
-            ];
-            const newZone = { id: 'z_' + Date.now(), nom, col, pts };
-            if (!Array.isArray(s.zones)) s.zones = [];
-            s.zones.push(newZone);
-            chiefSetZone(newZone.id);
-        }
 
-        function chiefRenameZone(zid, nextName) {
-            const z = (s.zones || []).find(x => String(x.id) === String(zid));
-            if (!z) return;
-            z.nom = String(nextName || '').trim() || z.nom;
-            const sess = chiefEnsureSessionObj();
-            if (String(sess.zoneId) === String(zid)) sess.secteur = z.nom;
-            saveState();
-            syncMapLayers();
-        }
 
         function chiefChangeZoneColor(zid, nextCol) {
             const z = (s.zones || []).find(x => String(x.id) === String(zid));
@@ -8052,42 +6929,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             renderAll();
         }
 
-        function chiefDeleteZone(zid) {
-            if (!confirm('Supprimer cette zone ?')) return;
-            if (!s.deletedZoneIds || typeof s.deletedZoneIds !== 'object') s.deletedZoneIds = {}; s.deletedZoneIds[String(zid)] = Date.now(); s.zones = (s.zones || []).filter(z => String(z.id) !== String(zid));
-            if (String(selectedZoneFilter) === String(zid)) selectedZoneFilter = '';
-            const sess = chiefEnsureSessionObj();
-            if (String(sess.zoneId) === String(zid)) sess.zoneId = '';
-            saveState();
-            syncMapLayers();
-            renderAll();
-        }
 
-        function chiefAddPost(e) {
-            e.preventDefault();
-            const numero = ($('cp-num')?.value || '').trim() || ('Poste N°' + ((s.postes || []).length + 1));
-            const nom = ($('cp-nom')?.value || '').trim();
-            const zid = $('cp-zone')?.value || getSessionData(D, SESS).zoneId || '';
-            const center = map ? map.getCenter() : { lat: Number(s.weatherLat) || 42.675, lng: Number(s.weatherLng) || 2.314 };
-            const lat = parseFloat($('cp-lat')?.value) || +center.lat.toFixed(6);
-            const lng = parseFloat($('cp-lng')?.value) || +center.lng.toFixed(6);
-            const notes = ($('cp-notes')?.value || '').trim();
-            if (!Array.isArray(s.postes)) s.postes = [];
-            s.postes.push({
-                id: 'p_' + Date.now(),
-                numero,
-                nom,
-                zoneId: zid,
-                zoneIds: zid ? [zid] : [],
-                lat,
-                lng,
-                notes
-            });
-            posteAutoZones(s.postes[s.postes.length - 1]);
-            saveState();
-            syncMapLayers();
-            renderAll();
-        }
 
         function chiefEditPostModal(pid) {
             const p = (s.postes || []).find(x => String(x.id) === String(pid));
@@ -8183,162 +7025,17 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             renderAll();
         }
 
-        function chiefAddHunter(e) {
-            e.preventDefault();
-            const prenom = ($('ch-pre')?.value || '').trim();
-            const nom = ($('ch-nom')?.value || '').trim();
-            if (!prenom && !nom) return alert('Renseignez au moins un prénom ou un nom.');
-            const role = $('ch-role')?.value || 'Posté';
-            const telephone = ($('ch-tel')?.value || '').trim();
-            const permis = ($('ch-perm')?.value || '').trim();
-            const email = ($('ch-mail')?.value || '').trim().toLowerCase();
-            const pin = ($('ch-pin')?.value || '').trim() || String(Math.floor(1000 + Math.random() * 9000));
-            const id = 'h_' + Date.now();
-            const identifiant = `${stripAccents(prenom)}.${stripAccents(nom)}`.replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '') || id;
-            if (!Array.isArray(s.hunters)) s.hunters = [];
-            s.hunters.push({
-                id,
-                prenom,
-                nom: nom.toUpperCase(),
-                identifiant,
-                email,
-                pin,
-                role,
-                telephone,
-                permis,
-                present: true,
-                presentByDate: { [D]: true }
-            });
-            saveState();
-            renderLoginSelect();
-            renderAll();
-        }
 
-        function chiefDeleteHunter(hid) {
-            if (!confirm('Supprimer ce chasseur de la liste ?')) return;
-            s.hunters = (s.hunters || []).filter(h => String(h.id) !== String(hid));
-            try { if (typeof V2 !== 'undefined' && V2.pushDropHunter) V2.pushDropHunter(hid); } catch (e) {}
-            const sess = chiefEnsureSessionObj();
-            for (const k in sess.as) {
-                if (String(sess.as[k]) === String(hid)) delete sess.as[k];
-            }
-            saveState();
-            renderLoginSelect();
-            renderAll();
-        }
 
-        function chiefToggleHunterPresence(hid) {
-            const idx = (s.hunters || []).findIndex(h => String(h.id) === String(hid));
-            if (idx === -1) return;
-            const cur = isHunterPresentForDate(s.hunters[idx], D, SESS);
-            const prevMap = (s.hunters[idx].presentByDate && typeof s.hunters[idx].presentByDate === 'object') ? s.hunters[idx].presentByDate : {};
-            s.hunters[idx] = {
-                ...s.hunters[idx],
-                present: !cur,
-                presentByDate: { ...prevMap, [D]: !cur }
-            };
-            saveState();
-            renderAll();
-        }
 
-        function chiefToggleAck(hid) {
-            const sess = chiefEnsureSessionObj();
-            if (!hid) return;
-            if (sess.consignesAck[hid]) {
-                delete sess.consignesAck[hid];
-            } else {
-                const h = (s.hunters || []).find(x => String(x.id) === String(hid));
-                sess.consignesAck[hid] = {
-                    at: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
-                    by: h ? hn(h) : 'Chef de battue',
-                    signed: true
-                };
-            }
-            saveState();
-            renderAll();
-        }
 
-        function chiefSaveConsignes() {
-            const txt = ($('cc-consignes')?.value || '').trim();
-            const sess = chiefEnsureSessionObj();
-            sess.consignes = txt || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
-            saveState();
-            renderAll();
-            alert('Consignes enregistrées pour la séance.');
-        }
 
-        function chiefSendCollectiveAlert() {
-            const txt = ($('cc-consignes')?.value || '').trim() || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
-            const sd = getSessionData(D, SESS);
-            const zObj = (s.zones || []).find(z => String(z.id) === String(sd.zoneId));
-            const zoneLabel = zObj ? zObj.nom : (sd.secteur || s.commune || 'Mosset');
-            if (!Array.isArray(s.hunterAlerts)) s.hunterAlerts = [];
-            s.hunterAlerts.unshift({
-                id: 'alert_' + Date.now(),
-                date: D,
-                dateFr: fd(D),
-                zone: zoneLabel,
-                message: txt,
-                sentAt: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-            });
-            saveState();
-            alert('Message collectif diffusé aux chasseurs.');
-        }
 
-        function chiefAdjustBoar(delta) {
-            s.boarSeasonTotal = Math.max(0, (Number(s.boarSeasonTotal) || 0) + delta);
-            saveState();
-            renderAll();
-        }
 
-        function chiefSetTagQuota(code, field, val) {
-            if (!Array.isArray(s.tags)) s.tags = [];
-            let t = s.tags.find(x => x && x.c === code);
-            if (!t) {
-                t = { c: code, n: code, q: 0, o: 0 };
-                s.tags.push(t);
-            }
-            t[field] = Math.max(0, parseInt(val, 10) || 0);
-            saveState();
-            renderAll();
-        }
 
-        function chiefSaveCarnetMeta() {
-            const sess = chiefEnsureSessionObj();
-            sess.chefBattue = ($('cc-chef-nom')?.value || '').trim();
-            sess.heureDebutTraque = ($('cc-h-debut')?.value || '').trim();
-            sess.heureFinTraque = ($('cc-h-fin')?.value || '').trim();
-            sess.signalPose = Boolean($('cc-sig-pose')?.checked);
-            sess.signalRetire = Boolean($('cc-sig-retire')?.checked);
-            saveState();
-            renderAll();
-            alert('Informations de carnet enregistrées.');
-        }
 
-        function chiefUpdateSetting(key, val) {
-            s[key] = val;
-            saveState();
-            syncMapLayers();
-            renderAll();
-        }
 
-        function chiefAddCustomSafetyRule() {
-            const inp = $('cc-new-rule');
-            const txt = (inp?.value || '').trim();
-            if (!txt) return;
-            if (!Array.isArray(s.customSafetyRules)) s.customSafetyRules = [];
-            s.customSafetyRules.push(txt);
-            if (inp) inp.value = '';
-            saveState();
-            renderAll();
-        }
 
-        function chiefRemoveCustomSafetyRule(idx) {
-            if (!Array.isArray(s.customSafetyRules)) return;
-            s.customSafetyRules.splice(idx, 1);
-            saveState();
-            renderAll();
-        }
 
 
         const ChiefConsole = (() => {
@@ -9297,18 +7994,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 alert(`Chasseur ajouté : ${prenom} ${nom} (identifiant : ${baseLog} · PIN : ${pin.slice(0, 6)}).`);
             }
 
-            function updatePresenceDomFast(hid, nextPres) {
-                const btnEl = document.querySelector(`[data-pres-btn="${CSS.escape(String(hid))}"]`);
-                if (btnEl) {
-                    btnEl.classList.toggle('btn-soft', !nextPres);
-                    btnEl.textContent = nextPres ? '✓ Présent' : 'Absent';
-                }
-                const cntEl = $('c-team-pres-count');
-                if (cntEl) {
-                    const totalPres = (s.hunters || []).filter(h => isHunterPresentForDate(h, D, SESS)).length;
-                    cntEl.textContent = `${totalPres} / ${(s.hunters || []).length} présent(s)`;
-                }
-            }
 
             function togglePresence(hid) {
                 const obj = sess();
@@ -9400,18 +8085,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 render();
             }
 
-            function sessionHasRealActivity(d, sn) {
-                const sd = getSessionData(d, sn);
-                const hasZone = Boolean(sd.zoneId || (sd.secteur && String(sd.secteur).trim()));
-                const hasAs = Object.values(sd.as || {}).some(Boolean);
-                const hasTr = Array.isArray(sd.trackers) && sd.trackers.length > 0;
-                const hasKills = (s.kills || []).some(k => k && k.date === d && ((k.session || '1') === sn || (!k.session && sn === '1')));
-                return Boolean(hasZone || hasAs || hasTr || hasKills);
-            }
 
-            function dateHasRealBattue(d) {
-                return sessionHasRealActivity(d, '1') || sessionHasRealActivity(d, '2');
-            }
 
             function deleteBattueHistory(d, ev) {
                 if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -9495,53 +8169,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 render();
             }
 
-            function bindHistoSwipeListeners() {
-                const cards = document.querySelectorAll('[data-histo-date]');
-                cards.forEach(card => {
-                    const dVal = card.getAttribute('data-histo-date');
-                    let startX = 0;
-                    let currentX = 0;
-                    let dragging = false;
-
-                    const onStart = (clientX) => {
-                        startX = clientX;
-                        currentX = 0;
-                        dragging = true;
-                        card.style.transition = 'none';
-                    };
-
-                    const onMove = (clientX) => {
-                        if (!dragging) return;
-                        currentX = clientX - startX;
-                        card.style.transform = `translateX(${currentX}px)`;
-                        card.style.opacity = String(Math.max(0.35, 1 - Math.abs(currentX) / 220));
-                    };
-
-                    const onEnd = () => {
-                        if (!dragging) return;
-                        dragging = false;
-                        if (Math.abs(currentX) > 95) {
-                            card.style.transition = 'transform .18s ease, opacity .18s ease';
-                            card.style.transform = `translateX(${currentX > 0 ? 280 : -280}px)`;
-                            card.style.opacity = '0';
-                            setTimeout(() => deleteBattueHistory(dVal), 160);
-                        } else {
-                            card.style.transition = 'transform .18s ease, opacity .18s ease';
-                            card.style.transform = 'translateX(0px)';
-                            card.style.opacity = '1';
-                        }
-                    };
-
-                    card.addEventListener('touchstart', e => {
-                        if (e.touches && e.touches[0]) onStart(e.touches[0].clientX);
-                    }, { passive: true });
-                    card.addEventListener('touchmove', e => {
-                        if (e.touches && e.touches[0]) onMove(e.touches[0].clientX);
-                    }, { passive: true });
-                    card.addEventListener('touchend', onEnd);
-                    card.addEventListener('touchcancel', onEnd);
-                });
-            }
 
             function delHunter(hid) {
                 if (!confirm('Supprimer ce chasseur ?')) return;
@@ -10164,45 +8791,6 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         .sort()
                         .reverse();
 
-                    const renderCarnetTrackBox = (d, sn, lbl) => {
-                        const sd = getSessionData(d, sn);
-                        const zObj = (s.zones || []).find(z => String(z.id) === String(sd.zoneId));
-                        const zName = zObj ? zObj.nom : (sd.secteur || 'Non défini');
-                        const postsCount = Object.values(sd.as || {}).filter(Boolean).length;
-                        const trCount = Array.isArray(sd.trackers) ? sd.trackers.length : 0;
-                        const kList = (s.kills || []).filter(k => k && k.date === d && ((k.session || '1') === sn || (!k.session && sn === '1')));
-                        const kCount = kList.length;
-                        const active = hasSessionActivity(d, sn);
-                        const key = `${d}_${sn}`;
-                        const isExpanded = histoExpandedKey === key;
-                        const info = getSessionSummaryDetails(d, sn);
-
-                        return `<div class="sheet-alt !p-2.5 text-xs space-y-1.5 ${active ? 'bg-white border-emerald-200' : 'opacity-70'}">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-extrabold text-[#13251e]">${lbl}</span>
-                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${active ? 'bg-emerald-100 text-[#153b2e]' : 'bg-slate-100 text-slate-500'}">${active ? 'Renseignée' : 'Vide'}</span>
-                            </div>
-                            <div class="text-[11px] text-slate-600">Zone : <b>${E(zName)}</b></div>
-                            <div class="text-[11px] font-bold text-[#235946]">${postsCount} posté(s) · ${trCount} traqueur(s) · ${kCount} prélèvement(s)</div>
-                            <div class="flex gap-1.5 pt-0.5 flex-wrap">
-                                <button type="button" onclick="D='${E(d)}';SESS='${sn}';window._manualSessionOverride=true;ChiefConsole.setTab('carnet')" class="btn btn-soft text-[11px] py-1 px-2">Ouvrir</button>
-                                ${active ? `<button type="button" onclick="ChiefConsole.toggleHistoSummary('${E(d)}','${sn}')" class="btn btn-soft text-[11px] py-1 px-2">${isExpanded ? 'Masquer' : 'Résumé'}</button>` : ''}
-                                ${active ? `<button type="button" onclick="ChiefConsole.deleteHistoSession('${E(d)}','${sn}')" class="btn btn-danger text-[11px] py-1 px-2">Suppr.</button>` : ''}
-                            </div>
-                            ${isExpanded ? `
-                                <div class="mt-2 pt-2 border-t border-dashed border-[#d9d1c1] space-y-1.5 text-[11px] text-[#13251e] bg-[#f9f6ef] p-2 rounded-xl">
-                                    <div><b>Chef :</b> ${E(info.chef)} · <b>Secrétaire :</b> ${E(info.secretaire)}</div>
-                                    <div><b>Horaires :</b> Début ${E(info.debut)} · Fin ${E(info.fin)} · Clôture ${E(info.cloture)}</div>
-                                    <div><b>Émargements :</b> ${info.ackCount} / ${info.partCount} · <b>Signalisation :</b> ${info.signalPose ? 'Posée' : 'Non'} / ${info.signalRetire ? 'Retirée' : 'Non'}</div>
-                                    <div><b>Postes affectés (${info.postsAssigned.length}) :</b> ${info.postsAssigned.length ? E(info.postsAssigned.join(', ')) : 'Aucun'}</div>
-                                    <div><b>Traqueurs (${info.trackerNames.length}) :</b> ${info.trackerNames.length ? E(info.trackerNames.join(', ')) : 'Aucun'}</div>
-                                    ${renderChiefSessionKillsHtml(info.killsList)}
-                                    ${info.incList.length ? `<div><b>Incidents (${info.incList.length}) :</b> ${E(info.incList.map(x => `${x.type}: ${x.detail}`).join(' | '))}</div>` : ''}
-                                    ${info.consignes ? `<div><b>Consignes :</b> ${E(info.consignes)}</div>` : ''}
-                                </div>
-                            ` : ''}
-                        </div>`;
-                    };
 
                                    } else if (cTab === 'territoire') {
                     const zOpts = zid => `<option value="">— Zone —</option>` + (s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(zid) ? 'selected' : ''}>${E(z.nom)}</option>`).join('');
@@ -11856,32 +10444,6 @@ return {
         }
               
 
-        function openCommuneTeamInfoModal() {
-            const members = Array.isArray(window._hunterCommTeamCache) ? window._hunterCommTeamCache : [];
-            const commLabel = s.commune || MOSSET_COMMUNE_LABEL;
-            $('mc').innerHTML = `
-                <div class="flex items-start justify-between gap-2 pb-2 border-b border-[#d9d1c1]">
-                    <div>
-                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Listing d’information · ${E(commLabel)}</div>
-                        <h3 class="font-display font-extrabold text-lg text-[#13251e]">📞 Équipe de la commune (${members.length})</h3>
-                    </div>
-                    <button type="button" class="btn btn-soft text-xs py-1.5 px-3" onclick="closeModal()">Fermer</button>
-                </div>
-                <div class="space-y-1.5 max-h-80 overflow-y-auto pt-1">
-                    ${members.length ? members.map(m => {
-                        const cleanTel = String(m.tel || '').replace(/[^+\d]/g, '');
-                        return `<div class="sheet-alt flex items-center justify-between gap-2 py-2 px-3">
-                            <span class="font-extrabold text-xs text-[#13251e] break-words">${E(m.nom)}</span>
-                            ${m.tel
-                                ? `<a href="tel:${E(cleanTel)}" class="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-[#153b2e] shrink-0">📞 ${E(m.tel)}</a>`
-                                : `<span class="text-[11px] font-bold text-slate-400 shrink-0">—</span>`
-                            }
-                        </div>`;
-                    }).join('') : '<div class="text-xs text-slate-400 py-4 text-center">Aucun membre répertorié sur cette commune.</div>'}
-                </div>
-            `;
-            $('modal').classList.remove('hidden');
-        }
 
         let hunterPreviewMap = null;
         let hunterPreviewLayer = null;
@@ -14392,17 +12954,6 @@ V2.shrink = (src, max, q) => new Promise(res => {
   im.onload = () => { const r = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const o = c.toDataURL('image/jpeg', q); res(o.length < src.length ? o : src); };
   im.onerror = () => res(src); im.src = src;
 });
-async function alleger() {
-  const before = V2.storage(); let n = 0;
-  for (const k of (s.kills || [])) if (k && typeof k.photo === 'string' && k.photo.length > 60000) { k.photo = await V2.shrink(k.photo, 560, 0.6); n++; }
-  for (const h of (s.hunters || [])) {
-    if (!h) continue;
-    for (const f of ['permitPhoto', 'permisPhoto', 'photoPermis', 'permitPhotoData']) if (typeof h[f] === 'string' && h[f].length > 150000) { h[f] = await V2.shrink(h[f], 1000, 0.6); n++; }
-  }
-  V2.flush(); try { if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false); } catch (e) {}
-  const after = V2.storage(); V2.storageBanner();
-  alert(n + ' photo(s) allégée(s). Mémoire : ' + (before / 1e6).toFixed(2) + ' Mo → ' + (after / 1e6).toFixed(2) + ' Mo (sur ~5 Mo).');
-}
 // double tap sur « enregistrer un prélèvement »
 (() => {
   const orig = submitKillForm;
@@ -14517,24 +13068,6 @@ V2.purgeFirebase = function () {
     } catch (e) { res(false); }
   });
 };
-async function supprimerPhotos(scope) {
-  const st = V2.photoStats();
-  const nK = scope !== 'permis', nP = scope !== 'kills';
-  const cnt = (nK ? st.nk : 0) + (nP ? st.np + st.no : 0);
-  if (!cnt && scope !== 'all') return alert('Aucune photo à supprimer.');
-  const what = scope === 'kills' ? 'les photos des prélèvements' : scope === 'permis' ? 'les photos des permis' : 'TOUTES les photos (prélèvements, permis, historiques, archives)';
-  if (!confirm('Supprimer ' + what + ' ?\n\nElles seront aussi effacées pour tous les chasseurs et sur Firebase. Les prélèvements et les chasseurs restent, seule l’image disparaît. Impossible d’annuler (pensez à exporter une sauvegarde avant).')) return;
-  if (!confirm('Dernière confirmation : supprimer ' + what + ' définitivement ?')) return;
-  const bytesBefore = JSON.stringify(s).length;
-  const n = V2.stripAll({ killsOnly: scope === 'kills', permisOnly: scope === 'permis' }) + V2.purgeLocalCopies();
-  s.updatedAt = Date.now(); if (scope === 'all') s.photosPurgedAt = Date.now();
-  persistLocalStateNow();
-  try { snapshotCurrentCommuneToVault(false); } catch (e) {}
-  let ok = await syncNow();
-  let fb = true; if (navigator.onLine !== false) fb = await V2.purgeFirebase();
-  renderAll();
-  alert((n || 0) + ' photo(s) supprimée(s) sur ce téléphone. Données : ' + (bytesBefore / 1e6).toFixed(2) + ' Mo → ' + (JSON.stringify(s).length / 1e6).toFixed(2) + ' Mo. Mémoire du téléphone : ' + Math.round(V2.storage() / 5e4) + ' %.' + ((ok && fb) ? '\nFirebase nettoyé aussi.' : '\nEnvoi à Firebase en attente du réseau : refaites l’opération une fois connecté.') + '\nLes autres téléphones doivent recharger l’appli pour que leur copie disparaisse.');
-}
 // mode « sans photo » : toute photo ajoutée est retirée avant l'envoi
 (() => { const o = syncNow; syncNow = function () { try { if (s.noPhotos) V2.stripAll({ garderDocs: true }); } catch (e) {} return o.apply(this, arguments); }; })();
 

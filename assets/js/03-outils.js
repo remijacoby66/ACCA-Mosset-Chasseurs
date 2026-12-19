@@ -455,11 +455,6 @@
             if ($('login-err')) $('login-err').textContent = '';
         }
 
-        function onSelectLoginChief() {
-            const cSel = $('login-chief-sel');
-            if (cSel && $('login-id')) $('login-id').value = cSel.value || '';
-            if ($('login-err')) $('login-err').textContent = '';
-        }
 
         function isChiefAuthenticated() {
             if (typeof forceWelcomeGate !== 'undefined' && forceWelcomeGate) return false;
@@ -646,22 +641,6 @@
             }
         }
 
-        function generateHunterAccessCode(hid) {
-            const idx = (s.hunters || []).findIndex(h => String(h.id) === String(hid));
-            if (idx === -1) return;
-            const nextCode = String(Math.floor(1000 + Math.random() * 9000));
-            s.hunters[idx] = {
-                ...s.hunters[idx],
-                pin: nextCode,
-                accessCode: nextCode
-            };
-            if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
-            if (typeof pushSharedChiefSliceNow === 'function') {
-                pushSharedChiefSliceNow(['battues', 'hunters']);
-            }
-            saveState({ immediate: true });
-            renderAll();
-        }
 
         function getDefaultSmsInviteTemplate() {
             return 'Bonjour {prenom}, voici votre accès pour {association} : Identifiant {identifiant} · Code {code}{lien_bloc}';
@@ -801,33 +780,8 @@
             return { error: 'Identifiant introuvable.' };
         }
 
-        function normalizePhoneDigitsForMatch(rawPhone) {
-            let d = String(rawPhone || '').replace(/\D+/g, '');
-            if (d.startsWith('0033')) d = '0' + d.slice(4);
-            else if (d.startsWith('33') && d.length >= 11) d = '0' + d.slice(2);
-            return d;
-        }
 
-        function enterSpaceWithIndividualCode(roleMode, loginId, codeVal) {
-            if (typeof setLoginRole === 'function') setLoginRole(roleMode === 'chief' ? 'chief' : 'hunter');
-            if ($('login-id')) $('login-id').value = loginId;
-            if ($('login-pin')) $('login-pin').value = codeVal;
-            if (roleMode === 'chief' && $('login-chief-sel')) {
-                const opt = Array.from($('login-chief-sel').options).find(o => stripAccents(o.value) === stripAccents(loginId));
-                if (opt) $('login-chief-sel').value = opt.value;
-            }
-            closeModal();
-            const formEl = document.querySelector('#auth-panel-login form');
-            if (formEl && typeof handleLogin === 'function') {
-                handleLogin({ preventDefault: () => {} });
-            }
-        }
 
-        function fpChan() {
-            const em = document.querySelector('input[name="fp-channel"]:checked')?.value === 'email';
-            if ($('fp-phone-wrap')) $('fp-phone-wrap').style.display = em ? 'none' : '';
-            if ($('fp-email-wrap')) $('fp-email-wrap').style.display = em ? '' : 'none';
-        }
 
         // v238 : le serveur génère le code et l'envoie par SMS / e-mail (le code n'est plus jamais affiché à l'écran)
         async function submitForgotPasswordReset(e) {
@@ -868,119 +822,6 @@
         }
 
         // (ancienne version, conservée inutilisée)
-        function submitForgotPasswordResetLegacy(e) {
-            e.preventDefault();
-            const lockedId = ($('fp-login-locked')?.value || $('login-id')?.value || '').trim();
-            const phoneInput = ($('fp-phone-verify')?.value || '').trim();
-            const channel = document.querySelector('input[name="fp-channel"]:checked')?.value || 'sms';
-            const errEl = $('fp-err');
-            if (errEl) errEl.textContent = '';
-
-            const chosenRole = activeRoleMode || 'hunter';
-            const resLookup = resolveStrictAccountForLoginId(lockedId, chosenRole);
-            if (!resLookup || !resLookup.account) {
-                if (errEl) errEl.textContent = (resLookup && resLookup.error) || 'Identifiant introuvable.';
-                return;
-            }
-            const acc = resLookup.account;
-
-            const accountPhoneDigits = normalizePhoneDigitsForMatch(acc.telephone || '');
-            const enteredPhoneDigits = normalizePhoneDigitsForMatch(phoneInput);
-            if (!accountPhoneDigits) {
-                if (errEl) errEl.textContent = 'Aucun numéro de téléphone enregistré sur cet identifiant.';
-                return;
-            }
-            if (!enteredPhoneDigits || enteredPhoneDigits !== accountPhoneDigits) {
-                if (errEl) errEl.textContent = 'Le numéro de téléphone ne correspond pas à cet identifiant.';
-                return;
-            }
-
-            const lastReset = Number(acc._lastResetAt || 0);
-            if (lastReset && (Date.now() - lastReset) < 60000) {
-                const waitSec = Math.ceil((60000 - (Date.now() - lastReset)) / 1000);
-                if (errEl) errEl.textContent = `Patientez ${waitSec} s avant de générer un nouveau code.`;
-                return;
-            }
-
-            const newCode = String(Math.floor(1000 + Math.random() * 9000));
-            const idx = (s.hunters || []).findIndex(h => h && String(h.id) === String(acc.id));
-            if (idx === -1) {
-                if (errEl) errEl.textContent = 'Impossible de mettre à jour ce compte.';
-                return;
-            }
-
-            const existingRole = String(s.hunters[idx].role || '').trim();
-            const isChiefAccount = chosenRole === 'chief' || stripAccents(existingRole).includes('chef');
-            const effRoleMode = isChiefAccount ? 'chief' : 'hunter';
-
-            s.hunters[idx] = {
-                ...s.hunters[idx],
-                pin: newCode,
-                password: newCode,
-                _lastResetAt: Date.now()
-            };
-
-            const updatedAcc = s.hunters[idx];
-            const targetPhone = String(updatedAcc.telephone || phoneInput).trim();
-            const targetEmail = String(updatedAcc.email || '').trim();
-            const clubName = String(s.name || 'ACCA MOSSET').trim();
-            const loginId = getHunterLoginId(updatedAcc) || lockedId;
-            const msgBody = `${clubName} : votre nouveau code pour l'identifiant « ${loginId} » est : ${newCode}`;
-
-            if (typeof setLoginRole === 'function') setLoginRole(effRoleMode);
-            if ($('login-id')) $('login-id').value = loginId;
-            if ($('login-pin')) $('login-pin').value = newCode;
-            if (effRoleMode === 'chief' && $('login-chief-sel')) {
-                window._preferredChiefLogin = loginId;
-                const opt = Array.from($('login-chief-sel').options).find(o => stripAccents(o.value) === stripAccents(loginId));
-                if (opt) $('login-chief-sel').value = opt.value;
-            }
-
-            let actionHref = '';
-            let destDisplay = '';
-            if (channel === 'email') {
-                destDisplay = targetEmail || 'non renseignée sur le compte';
-                if (targetEmail) {
-                    actionHref = `mailto:${encodeURIComponent(targetEmail)}?subject=${encodeURIComponent('Nouveau code d’accès – ' + clubName)}&body=${encodeURIComponent(msgBody)}`;
-                }
-            } else {
-                const cleanPhone = targetPhone.replace(/[^+\d]/g, '');
-                destDisplay = targetPhone || 'non renseigné';
-                if (cleanPhone) {
-                    actionHref = `sms:${encodeURIComponent(cleanPhone)}?body=${encodeURIComponent(msgBody)}`;
-                }
-            }
-
-            $('mc').innerHTML = `
-                <div class="flex items-start justify-between gap-2 pb-2 border-b border-[#d9d1c1]">
-                    <div>
-                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#153b2e]">Identité vérifiée · Code généré</div>
-                        <h3 class="font-display font-extrabold text-base text-[#13251e]">✓ Nouveau code : <span class="text-[#b85d19] tracking-widest">${E(newCode)}</span></h3>
-                    </div>
-                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">✕</button>
-                </div>
-                <div class="space-y-2.5 pt-2 text-xs">
-                    <div class="sheet-alt space-y-1">
-                        <div><b>Identifiant :</b> ${E(loginId)} (${E(hn(updatedAcc))})</div>
-                        <div><b>Canal :</b> ${channel === 'email' ? '✉ E-mail' : '📱 SMS'} · <b>Destination :</b> ${E(destDisplay)}</div>
-                        <div class="text-[11px] text-slate-600 whitespace-pre-wrap pt-1">${E(msgBody)}</div>
-                    </div>
-                    <button type="button" onclick="enterSpaceWithIndividualCode('${E(effRoleMode)}','${E(loginId)}','${E(newCode)}')" class="btn btn-accent w-full py-2.5 text-xs">🚀 Entrer avec mon identifiant</button>
-                    ${actionHref ? `<a href="${actionHref}" class="btn w-full py-2 text-xs text-center block">${channel === 'email' ? '✉ Ouvrir l’application Mail' : '📱 Ouvrir l’application SMS'}</a>` : ''}
-                    <button type="button" onclick="closeModal()" class="btn btn-soft w-full py-2 text-xs">Fermer (code pré-rempli)</button>
-                </div>
-            `;
-
-            setTimeout(() => {
-                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
-                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
-                try {
-                    if (false && typeof idx === 'number' && idx >= 0 && s.hunters[idx]) {
-                        
-                    }
-                } catch (err) {}
-            }, 0);
-        }
 
         function handleLogin(e) {
             e.preventDefault();
@@ -1550,12 +1391,6 @@
             return (s.postes || []).find(x => String(x.id) === String(pid)) || null;
         }
 
-        function isHunterAssignedToday(hid, sd = getSessionData(D, SESS)) {
-            if (!hid) return false;
-            const hasPost = Boolean(getMyTodayPost(hid, sd));
-            const isTr = (sd.trackers || []).some(t => String(t.hunterId) === String(hid));
-            return hasPost || isTr;
-        }
 
         function isPointInPolygon(lat, lng, pts) {
             if (!Array.isArray(pts) || pts.length < 3) return false;
@@ -1754,29 +1589,6 @@
             $('modal').classList.remove('hidden');
         }
 
-        function loadPermitPhoto(inp) { return; // v240 : plus aucune photo dans l'appli
-
-            const me = getCurrentHunter();
-            if (!me || isPermitLocked(me)) return;
-            const f = inp.files && inp.files[0];
-            if (!f) return;
-            const r = new FileReader();
-            r.onload = ev => {
-                const img = new Image();
-                img.onload = () => {
-                    const c = document.createElement('canvas');
-                    const ratio = Math.min(1, 900 / Math.max(img.width, img.height));
-                    c.width = Math.round(img.width * ratio);
-                    c.height = Math.round(img.height * ratio);
-                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                    permitPhotoDraft = c.toDataURL('image/jpeg', 0.72);
-                    const prev = $('permis-draft-img');
-                    if (prev) { prev.src = permitPhotoDraft; prev.classList.remove('hidden'); }
-                };
-                img.src = ev.target.result;
-            };
-            r.readAsDataURL(f);
-        }
 
         function savePermitOnce(e) {
             e.preventDefault();

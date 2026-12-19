@@ -1012,27 +1012,6 @@
         function kfSrc(prefix, btn) { const el = $(prefix + 'src'); if (el) el.value = btn.dataset.v; document.querySelectorAll('#' + prefix + 'srcb button').forEach(b => b.classList.toggle('on', b === btn)); }
         function kfW(prefix, d) { const i = $(prefix + 'w'); if (!i) return; const v = parseFloat(i.value); i.value = Math.max(0, (isNaN(v) ? 50 : v) + d); }
 
-        function loadKillPhoto(inp, imgId) { return; // v240 : plus aucune photo dans l'appli
-
-            const f = inp.files && inp.files[0];
-            if (!f) return;
-            const r = new FileReader();
-            r.onload = ev => {
-                const img = new Image();
-                img.onload = () => {
-                    const c = document.createElement('canvas');
-                    const ratio = Math.min(1, 560 / Math.max(img.width, img.height));
-                    c.width = Math.round(img.width * ratio);
-                    c.height = Math.round(img.height * ratio);
-                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                    photoData = c.toDataURL('image/jpeg', 0.6);
-                    const el = $(imgId);
-                    if (el) { el.src = photoData; el.classList.remove('hidden'); }
-                };
-                img.src = ev.target.result;
-            };
-            r.readAsDataURL(f);
-        }
 
         function pushHunterKillsSliceNow() {
             try {
@@ -1144,20 +1123,6 @@
             if ($(prefix + 'msg')) $(prefix + 'msg').textContent = `Prélèvement enregistré (${sp}).`;
         }
 
-        function openKillModalForMyPost() {
-            if (isChiefAuthenticated()) {
-                openKillModal('', '', false, false);
-                return;
-            }
-            const me = getCurrentHunter();
-            const sd = getSessionData(D, SESS);
-            const myPost = me ? getMyTodayPost(me.id, sd) : null;
-            if (!myPost) {
-                alert('Vous ne pouvez mettre un prélèvement que sur votre poste affecté.');
-                return;
-            }
-            openKillModal(myPost.id, me.id, true, true);
-        }
 
         function openHunterKillDeclaration() {
             const me = getCurrentHunter();
@@ -1787,16 +1752,6 @@
             return sess;
         }
 
-        function chiefSetSession(sn) {
-            SESS = sn === '2' ? '2' : '1';
-            const rec = s.battues && s.battues[D] ? s.battues[D] : { activeSession: SESS, sessions: {} };
-            rec.activeSession = SESS;
-            if (!s.battues || typeof s.battues !== 'object') s.battues = {};
-            s.battues[D] = rec;
-            saveState();
-            syncMapLayers();
-            renderAll();
-        }
 
         function chiefSetZone(zid) {
             const sess = chiefEnsureSessionObj();
@@ -1816,107 +1771,8 @@
             }
         }
 
-        function chiefOpenMapTool(modeKind = 'drawZone') {
-            chiefMapPickMode = modeKind;
-            if (modeKind === 'drawZone') {
-                const nom = ($('cz-nom')?.value || '').trim() || ('Zone ' + ((s.zones || []).length + 1));
-                const col = $('cz-col')?.value || '#16a34a';
-                chiefDraftZonePts = [];
-                chiefDrawingZone = true;
-                subTabs.territoire = 'map';
-                go('territoire');
-                setTimeout(() => {
-                    if (!map) return;
-                    map.invalidateSize();
-                    const onTap = ev => {
-                        const pt = [+ev.latlng.lat.toFixed(6), +ev.latlng.lng.toFixed(6)];
-                        chiefDraftZonePts.push(pt);
-                        L.circleMarker(pt, { radius: 6, color: '#fff', fillColor: col, fillOpacity: 1 }).addTo(ML);
-                        if (chiefDraftZonePts.length >= 2) {
-                            L.polyline(chiefDraftZonePts, { color: col, weight: 3, dashArray: '5 4' }).addTo(ML);
-                        }
-                        if (chiefDraftZonePts.length >= 3) {
-                            if (confirm(`Zone « ${nom} » (${chiefDraftZonePts.length} points). Enregistrer cette zone maintenant ? (Annuler pour continuer à poser des points)`)) {
-                                map.off('click', onTap);
-                                chiefDrawingZone = false;
-                                chiefMapPickMode = null;
-                                const newZone = { id: 'z_' + Date.now(), nom, col, pts: chiefDraftZonePts.slice() };
-                                if (!Array.isArray(s.zones)) s.zones = [];
-                                s.zones.push(newZone);
-                                chiefDraftZonePts = [];
-                                chiefSetZone(newZone.id);
-                                go('chef');
-                            }
-                        }
-                    };
-                    map.on('click', onTap);
-                    alert(`Touchez la carte pour poser les sommets de « ${nom} » (3 points minimum).`);
-                }, 140);
-            } else {
-                chiefPendingPostCoords = null;
-                subTabs.territoire = 'map';
-                go('territoire');
-                setTimeout(() => {
-                    if (!map) return;
-                    map.invalidateSize();
-                    const onPlaceTap = ev => {
-                        map.off('click', onPlaceTap);
-                        chiefMapPickMode = null;
-                        const lat = +ev.latlng.lat.toFixed(6);
-                        const lng = +ev.latlng.lng.toFixed(6);
-                        const sess = getSessionData(D, SESS);
-                        const defaultNum = 'Poste N°' + ((s.postes || []).length + 1);
-                        const numero = (prompt('Numéro du poste :', defaultNum) || '').trim() || defaultNum;
-                        const nom = (prompt('Lieu-dit / repère (facultatif) :', '') || '').trim();
-                        if (!Array.isArray(s.postes)) s.postes = [];
-                        s.postes.push({
-                            id: 'p_' + Date.now(),
-                            numero,
-                            nom,
-                            zoneId: sess.zoneId || '',
-                            zoneIds: sess.zoneId ? [sess.zoneId] : [],
-                            lat,
-                            lng
-                        });
-                        posteAutoZones(s.postes[s.postes.length - 1]);
-                        saveState();
-                        syncMapLayers();
-                        go('chef');
-                    };
-                    map.on('click', onPlaceTap);
-                    alert('Touchez l’emplacement exact du nouveau poste sur la carte.');
-                }, 140);
-            }
-        }
 
-        function chiefAddZone(e) {
-            e.preventDefault();
-            const nom = ($('cz-nom')?.value || '').trim();
-            const col = $('cz-col')?.value || '#16a34a';
-            if (!nom) return alert('Indiquez un nom de zone.');
-            const center = map ? map.getCenter() : { lat: Number(s.weatherLat) || 42.675, lng: Number(s.weatherLng) || 2.314 };
-            const dLat = 0.008, dLng = 0.011;
-            const pts = [
-                [+(center.lat + dLat).toFixed(6), +(center.lng - dLng).toFixed(6)],
-                [+(center.lat + dLat).toFixed(6), +(center.lng + dLng).toFixed(6)],
-                [+(center.lat - dLat).toFixed(6), +(center.lng + dLng).toFixed(6)],
-                [+(center.lat - dLat).toFixed(6), +(center.lng - dLng).toFixed(6)]
-            ];
-            const newZone = { id: 'z_' + Date.now(), nom, col, pts };
-            if (!Array.isArray(s.zones)) s.zones = [];
-            s.zones.push(newZone);
-            chiefSetZone(newZone.id);
-        }
 
-        function chiefRenameZone(zid, nextName) {
-            const z = (s.zones || []).find(x => String(x.id) === String(zid));
-            if (!z) return;
-            z.nom = String(nextName || '').trim() || z.nom;
-            const sess = chiefEnsureSessionObj();
-            if (String(sess.zoneId) === String(zid)) sess.secteur = z.nom;
-            saveState();
-            syncMapLayers();
-        }
 
         function chiefChangeZoneColor(zid, nextCol) {
             const z = (s.zones || []).find(x => String(x.id) === String(zid));
@@ -1927,42 +1783,7 @@
             renderAll();
         }
 
-        function chiefDeleteZone(zid) {
-            if (!confirm('Supprimer cette zone ?')) return;
-            if (!s.deletedZoneIds || typeof s.deletedZoneIds !== 'object') s.deletedZoneIds = {}; s.deletedZoneIds[String(zid)] = Date.now(); s.zones = (s.zones || []).filter(z => String(z.id) !== String(zid));
-            if (String(selectedZoneFilter) === String(zid)) selectedZoneFilter = '';
-            const sess = chiefEnsureSessionObj();
-            if (String(sess.zoneId) === String(zid)) sess.zoneId = '';
-            saveState();
-            syncMapLayers();
-            renderAll();
-        }
 
-        function chiefAddPost(e) {
-            e.preventDefault();
-            const numero = ($('cp-num')?.value || '').trim() || ('Poste N°' + ((s.postes || []).length + 1));
-            const nom = ($('cp-nom')?.value || '').trim();
-            const zid = $('cp-zone')?.value || getSessionData(D, SESS).zoneId || '';
-            const center = map ? map.getCenter() : { lat: Number(s.weatherLat) || 42.675, lng: Number(s.weatherLng) || 2.314 };
-            const lat = parseFloat($('cp-lat')?.value) || +center.lat.toFixed(6);
-            const lng = parseFloat($('cp-lng')?.value) || +center.lng.toFixed(6);
-            const notes = ($('cp-notes')?.value || '').trim();
-            if (!Array.isArray(s.postes)) s.postes = [];
-            s.postes.push({
-                id: 'p_' + Date.now(),
-                numero,
-                nom,
-                zoneId: zid,
-                zoneIds: zid ? [zid] : [],
-                lat,
-                lng,
-                notes
-            });
-            posteAutoZones(s.postes[s.postes.length - 1]);
-            saveState();
-            syncMapLayers();
-            renderAll();
-        }
 
         function chiefEditPostModal(pid) {
             const p = (s.postes || []).find(x => String(x.id) === String(pid));
@@ -2058,162 +1879,17 @@
             renderAll();
         }
 
-        function chiefAddHunter(e) {
-            e.preventDefault();
-            const prenom = ($('ch-pre')?.value || '').trim();
-            const nom = ($('ch-nom')?.value || '').trim();
-            if (!prenom && !nom) return alert('Renseignez au moins un prénom ou un nom.');
-            const role = $('ch-role')?.value || 'Posté';
-            const telephone = ($('ch-tel')?.value || '').trim();
-            const permis = ($('ch-perm')?.value || '').trim();
-            const email = ($('ch-mail')?.value || '').trim().toLowerCase();
-            const pin = ($('ch-pin')?.value || '').trim() || String(Math.floor(1000 + Math.random() * 9000));
-            const id = 'h_' + Date.now();
-            const identifiant = `${stripAccents(prenom)}.${stripAccents(nom)}`.replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '') || id;
-            if (!Array.isArray(s.hunters)) s.hunters = [];
-            s.hunters.push({
-                id,
-                prenom,
-                nom: nom.toUpperCase(),
-                identifiant,
-                email,
-                pin,
-                role,
-                telephone,
-                permis,
-                present: true,
-                presentByDate: { [D]: true }
-            });
-            saveState();
-            renderLoginSelect();
-            renderAll();
-        }
 
-        function chiefDeleteHunter(hid) {
-            if (!confirm('Supprimer ce chasseur de la liste ?')) return;
-            s.hunters = (s.hunters || []).filter(h => String(h.id) !== String(hid));
-            try { if (typeof V2 !== 'undefined' && V2.pushDropHunter) V2.pushDropHunter(hid); } catch (e) {}
-            const sess = chiefEnsureSessionObj();
-            for (const k in sess.as) {
-                if (String(sess.as[k]) === String(hid)) delete sess.as[k];
-            }
-            saveState();
-            renderLoginSelect();
-            renderAll();
-        }
 
-        function chiefToggleHunterPresence(hid) {
-            const idx = (s.hunters || []).findIndex(h => String(h.id) === String(hid));
-            if (idx === -1) return;
-            const cur = isHunterPresentForDate(s.hunters[idx], D, SESS);
-            const prevMap = (s.hunters[idx].presentByDate && typeof s.hunters[idx].presentByDate === 'object') ? s.hunters[idx].presentByDate : {};
-            s.hunters[idx] = {
-                ...s.hunters[idx],
-                present: !cur,
-                presentByDate: { ...prevMap, [D]: !cur }
-            };
-            saveState();
-            renderAll();
-        }
 
-        function chiefToggleAck(hid) {
-            const sess = chiefEnsureSessionObj();
-            if (!hid) return;
-            if (sess.consignesAck[hid]) {
-                delete sess.consignesAck[hid];
-            } else {
-                const h = (s.hunters || []).find(x => String(x.id) === String(hid));
-                sess.consignesAck[hid] = {
-                    at: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
-                    by: h ? hn(h) : 'Chef de battue',
-                    signed: true
-                };
-            }
-            saveState();
-            renderAll();
-        }
 
-        function chiefSaveConsignes() {
-            const txt = ($('cc-consignes')?.value || '').trim();
-            const sess = chiefEnsureSessionObj();
-            sess.consignes = txt || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
-            saveState();
-            renderAll();
-            alert('Consignes enregistrées pour la séance.');
-        }
 
-        function chiefSendCollectiveAlert() {
-            const txt = ($('cc-consignes')?.value || '').trim() || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
-            const sd = getSessionData(D, SESS);
-            const zObj = (s.zones || []).find(z => String(z.id) === String(sd.zoneId));
-            const zoneLabel = zObj ? zObj.nom : (sd.secteur || s.commune || 'Mosset');
-            if (!Array.isArray(s.hunterAlerts)) s.hunterAlerts = [];
-            s.hunterAlerts.unshift({
-                id: 'alert_' + Date.now(),
-                date: D,
-                dateFr: fd(D),
-                zone: zoneLabel,
-                message: txt,
-                sentAt: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-            });
-            saveState();
-            alert('Message collectif diffusé aux chasseurs.');
-        }
 
-        function chiefAdjustBoar(delta) {
-            s.boarSeasonTotal = Math.max(0, (Number(s.boarSeasonTotal) || 0) + delta);
-            saveState();
-            renderAll();
-        }
 
-        function chiefSetTagQuota(code, field, val) {
-            if (!Array.isArray(s.tags)) s.tags = [];
-            let t = s.tags.find(x => x && x.c === code);
-            if (!t) {
-                t = { c: code, n: code, q: 0, o: 0 };
-                s.tags.push(t);
-            }
-            t[field] = Math.max(0, parseInt(val, 10) || 0);
-            saveState();
-            renderAll();
-        }
 
-        function chiefSaveCarnetMeta() {
-            const sess = chiefEnsureSessionObj();
-            sess.chefBattue = ($('cc-chef-nom')?.value || '').trim();
-            sess.heureDebutTraque = ($('cc-h-debut')?.value || '').trim();
-            sess.heureFinTraque = ($('cc-h-fin')?.value || '').trim();
-            sess.signalPose = Boolean($('cc-sig-pose')?.checked);
-            sess.signalRetire = Boolean($('cc-sig-retire')?.checked);
-            saveState();
-            renderAll();
-            alert('Informations de carnet enregistrées.');
-        }
 
-        function chiefUpdateSetting(key, val) {
-            s[key] = val;
-            saveState();
-            syncMapLayers();
-            renderAll();
-        }
 
-        function chiefAddCustomSafetyRule() {
-            const inp = $('cc-new-rule');
-            const txt = (inp?.value || '').trim();
-            if (!txt) return;
-            if (!Array.isArray(s.customSafetyRules)) s.customSafetyRules = [];
-            s.customSafetyRules.push(txt);
-            if (inp) inp.value = '';
-            saveState();
-            renderAll();
-        }
 
-        function chiefRemoveCustomSafetyRule(idx) {
-            if (!Array.isArray(s.customSafetyRules)) return;
-            s.customSafetyRules.splice(idx, 1);
-            saveState();
-            renderAll();
-        }
 
 
         const ChiefConsole = (() => {
@@ -3172,18 +2848,6 @@
                 alert(`Chasseur ajouté : ${prenom} ${nom} (identifiant : ${baseLog} · PIN : ${pin.slice(0, 6)}).`);
             }
 
-            function updatePresenceDomFast(hid, nextPres) {
-                const btnEl = document.querySelector(`[data-pres-btn="${CSS.escape(String(hid))}"]`);
-                if (btnEl) {
-                    btnEl.classList.toggle('btn-soft', !nextPres);
-                    btnEl.textContent = nextPres ? '✓ Présent' : 'Absent';
-                }
-                const cntEl = $('c-team-pres-count');
-                if (cntEl) {
-                    const totalPres = (s.hunters || []).filter(h => isHunterPresentForDate(h, D, SESS)).length;
-                    cntEl.textContent = `${totalPres} / ${(s.hunters || []).length} présent(s)`;
-                }
-            }
 
             function togglePresence(hid) {
                 const obj = sess();
@@ -3275,18 +2939,7 @@
                 render();
             }
 
-            function sessionHasRealActivity(d, sn) {
-                const sd = getSessionData(d, sn);
-                const hasZone = Boolean(sd.zoneId || (sd.secteur && String(sd.secteur).trim()));
-                const hasAs = Object.values(sd.as || {}).some(Boolean);
-                const hasTr = Array.isArray(sd.trackers) && sd.trackers.length > 0;
-                const hasKills = (s.kills || []).some(k => k && k.date === d && ((k.session || '1') === sn || (!k.session && sn === '1')));
-                return Boolean(hasZone || hasAs || hasTr || hasKills);
-            }
 
-            function dateHasRealBattue(d) {
-                return sessionHasRealActivity(d, '1') || sessionHasRealActivity(d, '2');
-            }
 
             function deleteBattueHistory(d, ev) {
                 if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -3370,53 +3023,6 @@
                 render();
             }
 
-            function bindHistoSwipeListeners() {
-                const cards = document.querySelectorAll('[data-histo-date]');
-                cards.forEach(card => {
-                    const dVal = card.getAttribute('data-histo-date');
-                    let startX = 0;
-                    let currentX = 0;
-                    let dragging = false;
-
-                    const onStart = (clientX) => {
-                        startX = clientX;
-                        currentX = 0;
-                        dragging = true;
-                        card.style.transition = 'none';
-                    };
-
-                    const onMove = (clientX) => {
-                        if (!dragging) return;
-                        currentX = clientX - startX;
-                        card.style.transform = `translateX(${currentX}px)`;
-                        card.style.opacity = String(Math.max(0.35, 1 - Math.abs(currentX) / 220));
-                    };
-
-                    const onEnd = () => {
-                        if (!dragging) return;
-                        dragging = false;
-                        if (Math.abs(currentX) > 95) {
-                            card.style.transition = 'transform .18s ease, opacity .18s ease';
-                            card.style.transform = `translateX(${currentX > 0 ? 280 : -280}px)`;
-                            card.style.opacity = '0';
-                            setTimeout(() => deleteBattueHistory(dVal), 160);
-                        } else {
-                            card.style.transition = 'transform .18s ease, opacity .18s ease';
-                            card.style.transform = 'translateX(0px)';
-                            card.style.opacity = '1';
-                        }
-                    };
-
-                    card.addEventListener('touchstart', e => {
-                        if (e.touches && e.touches[0]) onStart(e.touches[0].clientX);
-                    }, { passive: true });
-                    card.addEventListener('touchmove', e => {
-                        if (e.touches && e.touches[0]) onMove(e.touches[0].clientX);
-                    }, { passive: true });
-                    card.addEventListener('touchend', onEnd);
-                    card.addEventListener('touchcancel', onEnd);
-                });
-            }
 
             function delHunter(hid) {
                 if (!confirm('Supprimer ce chasseur ?')) return;
@@ -4039,45 +3645,6 @@
                         .sort()
                         .reverse();
 
-                    const renderCarnetTrackBox = (d, sn, lbl) => {
-                        const sd = getSessionData(d, sn);
-                        const zObj = (s.zones || []).find(z => String(z.id) === String(sd.zoneId));
-                        const zName = zObj ? zObj.nom : (sd.secteur || 'Non défini');
-                        const postsCount = Object.values(sd.as || {}).filter(Boolean).length;
-                        const trCount = Array.isArray(sd.trackers) ? sd.trackers.length : 0;
-                        const kList = (s.kills || []).filter(k => k && k.date === d && ((k.session || '1') === sn || (!k.session && sn === '1')));
-                        const kCount = kList.length;
-                        const active = hasSessionActivity(d, sn);
-                        const key = `${d}_${sn}`;
-                        const isExpanded = histoExpandedKey === key;
-                        const info = getSessionSummaryDetails(d, sn);
-
-                        return `<div class="sheet-alt !p-2.5 text-xs space-y-1.5 ${active ? 'bg-white border-emerald-200' : 'opacity-70'}">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-extrabold text-[#13251e]">${lbl}</span>
-                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${active ? 'bg-emerald-100 text-[#153b2e]' : 'bg-slate-100 text-slate-500'}">${active ? 'Renseignée' : 'Vide'}</span>
-                            </div>
-                            <div class="text-[11px] text-slate-600">Zone : <b>${E(zName)}</b></div>
-                            <div class="text-[11px] font-bold text-[#235946]">${postsCount} posté(s) · ${trCount} traqueur(s) · ${kCount} prélèvement(s)</div>
-                            <div class="flex gap-1.5 pt-0.5 flex-wrap">
-                                <button type="button" onclick="D='${E(d)}';SESS='${sn}';window._manualSessionOverride=true;ChiefConsole.setTab('carnet')" class="btn btn-soft text-[11px] py-1 px-2">Ouvrir</button>
-                                ${active ? `<button type="button" onclick="ChiefConsole.toggleHistoSummary('${E(d)}','${sn}')" class="btn btn-soft text-[11px] py-1 px-2">${isExpanded ? 'Masquer' : 'Résumé'}</button>` : ''}
-                                ${active ? `<button type="button" onclick="ChiefConsole.deleteHistoSession('${E(d)}','${sn}')" class="btn btn-danger text-[11px] py-1 px-2">Suppr.</button>` : ''}
-                            </div>
-                            ${isExpanded ? `
-                                <div class="mt-2 pt-2 border-t border-dashed border-[#d9d1c1] space-y-1.5 text-[11px] text-[#13251e] bg-[#f9f6ef] p-2 rounded-xl">
-                                    <div><b>Chef :</b> ${E(info.chef)} · <b>Secrétaire :</b> ${E(info.secretaire)}</div>
-                                    <div><b>Horaires :</b> Début ${E(info.debut)} · Fin ${E(info.fin)} · Clôture ${E(info.cloture)}</div>
-                                    <div><b>Émargements :</b> ${info.ackCount} / ${info.partCount} · <b>Signalisation :</b> ${info.signalPose ? 'Posée' : 'Non'} / ${info.signalRetire ? 'Retirée' : 'Non'}</div>
-                                    <div><b>Postes affectés (${info.postsAssigned.length}) :</b> ${info.postsAssigned.length ? E(info.postsAssigned.join(', ')) : 'Aucun'}</div>
-                                    <div><b>Traqueurs (${info.trackerNames.length}) :</b> ${info.trackerNames.length ? E(info.trackerNames.join(', ')) : 'Aucun'}</div>
-                                    ${renderChiefSessionKillsHtml(info.killsList)}
-                                    ${info.incList.length ? `<div><b>Incidents (${info.incList.length}) :</b> ${E(info.incList.map(x => `${x.type}: ${x.detail}`).join(' | '))}</div>` : ''}
-                                    ${info.consignes ? `<div><b>Consignes :</b> ${E(info.consignes)}</div>` : ''}
-                                </div>
-                            ` : ''}
-                        </div>`;
-                    };
 
                                    } else if (cTab === 'territoire') {
                     const zOpts = zid => `<option value="">— Zone —</option>` + (s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(zid) ? 'selected' : ''}>${E(z.nom)}</option>`).join('');

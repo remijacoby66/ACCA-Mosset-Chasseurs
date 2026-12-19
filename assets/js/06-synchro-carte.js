@@ -369,17 +369,6 @@ V2.shrink = (src, max, q) => new Promise(res => {
   im.onload = () => { const r = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const o = c.toDataURL('image/jpeg', q); res(o.length < src.length ? o : src); };
   im.onerror = () => res(src); im.src = src;
 });
-async function alleger() {
-  const before = V2.storage(); let n = 0;
-  for (const k of (s.kills || [])) if (k && typeof k.photo === 'string' && k.photo.length > 60000) { k.photo = await V2.shrink(k.photo, 560, 0.6); n++; }
-  for (const h of (s.hunters || [])) {
-    if (!h) continue;
-    for (const f of ['permitPhoto', 'permisPhoto', 'photoPermis', 'permitPhotoData']) if (typeof h[f] === 'string' && h[f].length > 150000) { h[f] = await V2.shrink(h[f], 1000, 0.6); n++; }
-  }
-  V2.flush(); try { if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false); } catch (e) {}
-  const after = V2.storage(); V2.storageBanner();
-  alert(n + ' photo(s) allégée(s). Mémoire : ' + (before / 1e6).toFixed(2) + ' Mo → ' + (after / 1e6).toFixed(2) + ' Mo (sur ~5 Mo).');
-}
 // double tap sur « enregistrer un prélèvement »
 (() => {
   const orig = submitKillForm;
@@ -494,24 +483,6 @@ V2.purgeFirebase = function () {
     } catch (e) { res(false); }
   });
 };
-async function supprimerPhotos(scope) {
-  const st = V2.photoStats();
-  const nK = scope !== 'permis', nP = scope !== 'kills';
-  const cnt = (nK ? st.nk : 0) + (nP ? st.np + st.no : 0);
-  if (!cnt && scope !== 'all') return alert('Aucune photo à supprimer.');
-  const what = scope === 'kills' ? 'les photos des prélèvements' : scope === 'permis' ? 'les photos des permis' : 'TOUTES les photos (prélèvements, permis, historiques, archives)';
-  if (!confirm('Supprimer ' + what + ' ?\n\nElles seront aussi effacées pour tous les chasseurs et sur Firebase. Les prélèvements et les chasseurs restent, seule l’image disparaît. Impossible d’annuler (pensez à exporter une sauvegarde avant).')) return;
-  if (!confirm('Dernière confirmation : supprimer ' + what + ' définitivement ?')) return;
-  const bytesBefore = JSON.stringify(s).length;
-  const n = V2.stripAll({ killsOnly: scope === 'kills', permisOnly: scope === 'permis' }) + V2.purgeLocalCopies();
-  s.updatedAt = Date.now(); if (scope === 'all') s.photosPurgedAt = Date.now();
-  persistLocalStateNow();
-  try { snapshotCurrentCommuneToVault(false); } catch (e) {}
-  let ok = await syncNow();
-  let fb = true; if (navigator.onLine !== false) fb = await V2.purgeFirebase();
-  renderAll();
-  alert((n || 0) + ' photo(s) supprimée(s) sur ce téléphone. Données : ' + (bytesBefore / 1e6).toFixed(2) + ' Mo → ' + (JSON.stringify(s).length / 1e6).toFixed(2) + ' Mo. Mémoire du téléphone : ' + Math.round(V2.storage() / 5e4) + ' %.' + ((ok && fb) ? '\nFirebase nettoyé aussi.' : '\nEnvoi à Firebase en attente du réseau : refaites l’opération une fois connecté.') + '\nLes autres téléphones doivent recharger l’appli pour que leur copie disparaisse.');
-}
 // mode « sans photo » : toute photo ajoutée est retirée avant l'envoi
 (() => { const o = syncNow; syncNow = function () { try { if (s.noPhotos) V2.stripAll({ garderDocs: true }); } catch (e) {} return o.apply(this, arguments); }; })();
 
