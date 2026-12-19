@@ -10220,6 +10220,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <select id="c-zcol" class="in">${COL.map(([c, n]) => `<option value="${E(c)}">${E(n)}</option>`).join('')}</select>
                                     <button type="submit" class="btn col-span-3 text-xs py-2">+ Créer la zone et l’activer</button>
                                 </form>
+                                <button type="button" onclick="V2.impPick()" class="btn btn-soft w-full text-xs py-2">📥 Importer une carte (fichier KML, GPX ou GeoJSON)</button>
+                                ${(typeof V2 !== 'undefined' && V2.poiList) ? V2.poiList() : ''}
                                 <input type="search" class="in text-sm" placeholder="🔍 Rechercher une zone ou un poste…" oninput="V2.srch(this.value,'c-zone-list')" style="min-height:42px">
                                 <div id="c-zone-list" class="space-y-1.5">
                                     ${(s.zones || []).map(z => `<div class="sheet-alt space-y-1.5 text-xs">
@@ -10602,6 +10604,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                                     <button type="button" onclick="exportStatsCombinedFile()" class="btn btn-accent text-xs py-2 px-2.5 text-center">
                                         🐗 Exporter total confondu
                                     </button>
+                                    <button type="button" onclick="V2.livret()" class="btn text-xs py-2 px-2.5 text-center sm:col-span-2">📖 Livret de la saison (à imprimer / PDF)</button>
                                 </div>
                                 <div id="stats-export-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
                             </div>
@@ -12082,6 +12085,7 @@ return {
                     ${esp.length ? `<div style="display:flex;flex-wrap:wrap;gap:5px">${esp.map(([n, v]) => `<span style="font-size:12px;font-weight:800;padding:4px 9px;border-radius:99px;background:#f0fdf4;border:1px solid #86efac;color:#14532d">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(n) : ''}${E(n)} <b>${v}</b></span>`).join('')}</div>` : ''}
                     <div style="display:flex;gap:5px">${tb('mois', 'Par mois')}${tb('zones', 'Zones')}${tb('postes', 'Postes')}${tb('tireurs', 'Tireurs')}</div>
                     ${rows.length ? `<div style="display:flex;flex-direction:column;gap:5px">${rows.map(([n, v]) => `<div style="display:flex;align-items:center;gap:7px"><span style="flex:0 0 38%;max-width:38%;font-size:12px;font-weight:700;color:#13251e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(n)}</span><div style="flex:1;height:14px;border-radius:8px;background:rgba(0,0,0,.06);overflow:hidden"><div style="height:100%;width:${Math.round(v / max * 100)}%;background:#15803d;border-radius:8px"></div></div><b style="min-width:22px;text-align:right;font-size:13px">${v}</b></div>`).join('')}</div>` : `<div class="text-xs text-slate-500">Aucun prélèvement pour l’instant.</div>`}
+                    <button type="button" onclick="V2.livret()" class="btn btn-soft w-full text-sm py-2">📖 Livret de la saison (à imprimer / PDF)</button>
                     <div style="font-size:11px;font-weight:600;color:#6b7a72">Le détail d’une date précise est juste en dessous.</div>
                 </div>`;
             } catch (e) { return ''; }
@@ -17171,3 +17175,89 @@ V2.zoneSpecDraw = g => { (s.zones || []).forEach(z => { if (!z || !Array.isArray
   L.polygon(z.pts, { color: col, weight: 3, dashArray: nt ? '4 5' : '10 6', fillColor: col, fillOpacity: nt ? .2 : .1, interactive: false }).addTo(g);
   const top = z.pts.reduce((a, p) => (+p[0] > +a[0] ? p : a), z.pts[0]); L.marker(top, { interactive: false, zIndexOffset: 900, icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="zone-lbl zsp-lbl"><span style="background:${nt ? '#b91c1c' : '#5b21b6'}">${nt ? '⛔ Non-tir' : '🛡 Réserve'} · ${E(z.nom || '')}</span></div>` }) }).addTo(g); }); };
 V2.zoneSetType = (id, t) => { const z = (s.zones || []).find(x => String(x.id) === String(id)); if (!z) return; if (t === 'battue') delete z.type; else z.type = t; z._updatedAt = Date.now(); try { pushSharedChiefSliceNow(['zones']); } catch (e) {} saveState(); syncMapLayers({ force: true }); renderAll(); V2.toast('✓ ' + V2.ZTYPE[t || 'battue']); };
+
+// ===== v373 : import d'une carte (KML, GPX, GeoJSON) =====
+V2.impParse = (name, txt) => {
+  const out = [], n = String(name || '').toLowerCase(), num = v => Number(v), pt = (la, lo) => [+num(la).toFixed(6), +num(lo).toFixed(6)];
+  const ring = a => { a = a.filter(p => isFinite(p[0]) && isFinite(p[1])); if (a.length > 2 && a[0][0] === a[a.length - 1][0] && a[0][1] === a[a.length - 1][1]) a.pop(); if (a.length > 300) { const k = Math.ceil(a.length / 300); a = a.filter((_, i) => i % k === 0); } return a; };
+  const closed = a => { if (a.length < 4) return false; const d = Math.hypot(a[0][0] - a[a.length - 1][0], a[0][1] - a[a.length - 1][1]); return d < 0.0006; };
+  if (/\.(geo)?json$/.test(n) || /^\s*\{/.test(txt)) {
+    const j = JSON.parse(txt), feats = j.type === 'FeatureCollection' ? j.features : j.type === 'Feature' ? [j] : [{ type: 'Feature', geometry: j, properties: {} }];
+    feats.forEach((f, i) => { const g = f && f.geometry, nm = (f.properties && (f.properties.nom || f.properties.name || f.properties.NOM)) || ''; if (!g) return;
+      const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+      polys.forEach((pc, k) => { const r = ring((pc[0] || []).map(c => pt(c[1], c[0]))); if (r.length >= 3) out.push({ kind: 'zone', nom: nm || ('Zone ' + (i + 1) + (polys.length > 1 ? '.' + (k + 1) : '')), pts: r }); });
+      if (g.type === 'LineString') { const r = (g.coordinates || []).map(c => pt(c[1], c[0])); if (closed(r)) out.push({ kind: 'zone', nom: nm || 'Zone ' + (i + 1), pts: ring(r) }); }
+      if (g.type === 'Point') out.push({ kind: 'point', nom: nm || 'Point ' + (i + 1), lat: +num(g.coordinates[1]).toFixed(6), lng: +num(g.coordinates[0]).toFixed(6) }); });
+    return out; }
+  const x = new DOMParser().parseFromString(txt, 'application/xml'); if (x.getElementsByTagName('parsererror').length) throw new Error('fichier illisible');
+  const tx = (el, tag) => { const e = el.getElementsByTagName(tag)[0]; return e ? e.textContent.trim() : ''; };
+  if (/\.kml$/.test(n) || x.getElementsByTagName('kml').length) {
+    [...x.getElementsByTagName('Placemark')].forEach((pm, i) => { const nm = tx(pm, 'name');
+      const coords = s0 => s0.trim().split(/\s+/).map(c => c.split(',')).filter(c => c.length >= 2).map(c => pt(c[1], c[0]));
+      [...pm.getElementsByTagName('Polygon')].forEach((pg, k) => { const ob = pg.getElementsByTagName('outerBoundaryIs')[0] || pg; const r = ring(coords(tx(ob, 'coordinates'))); if (r.length >= 3) out.push({ kind: 'zone', nom: nm || ('Zone ' + (i + 1) + (k ? '.' + (k + 1) : '')), pts: r }); });
+      [...pm.getElementsByTagName('LineString')].forEach(ls => { const r = coords(tx(ls, 'coordinates')); if (closed(r)) out.push({ kind: 'zone', nom: nm || 'Zone ' + (i + 1), pts: ring(r) }); });
+      [...pm.getElementsByTagName('Point')].forEach(p => { const c = coords(tx(p, 'coordinates'))[0]; if (c) out.push({ kind: 'point', nom: nm || 'Point ' + (i + 1), lat: c[0], lng: c[1] }); }); });
+    return out; }
+  if (/\.gpx$/.test(n) || x.getElementsByTagName('gpx').length) {
+    const seg = (els, nm) => { const r = [...els].map(e => pt(e.getAttribute('lat'), e.getAttribute('lon'))); if (closed(r)) out.push({ kind: 'zone', nom: nm, pts: ring(r) }); };
+    [...x.getElementsByTagName('trk')].forEach((t, i) => [...t.getElementsByTagName('trkseg')].forEach(sg => seg(sg.getElementsByTagName('trkpt'), tx(t, 'name') || 'Zone ' + (i + 1))));
+    [...x.getElementsByTagName('rte')].forEach((t, i) => seg(t.getElementsByTagName('rtept'), tx(t, 'name') || 'Zone ' + (i + 1)));
+    [...x.getElementsByTagName('wpt')].forEach((w, i) => out.push({ kind: 'point', nom: tx(w, 'name') || 'Point ' + (i + 1), lat: +num(w.getAttribute('lat')).toFixed(6), lng: +num(w.getAttribute('lon')).toFixed(6) }));
+    return out; }
+  throw new Error('format non reconnu');
+};
+V2.impPick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.kml,.gpx,.geojson,.json,application/vnd.google-earth.kml+xml,application/gpx+xml,application/geo+json'; i.onchange = () => { const f = i.files && i.files[0]; if (!f) return; if (/\.kmz$/i.test(f.name)) return alert('Les fichiers .kmz sont compressés : ouvre-le dans Google Earth et enregistre-le en .kml, puis importe le .kml.'); if (f.size > 5e6) return alert('Fichier trop lourd (5 Mo maximum).'); const r = new FileReader(); r.onload = () => { try { V2._imp = V2.impParse(f.name, String(r.result || '')); } catch (e) { return alert('Impossible de lire ce fichier (' + (e.message || e) + '). Formats acceptés : KML, GPX, GeoJSON.'); } if (!V2._imp.length) return alert('Aucune zone fermée ni point trouvé dans ce fichier.'); V2._imp.forEach(o => { o.on = true; o.t = o.kind === 'zone' ? 'battue' : 'poi'; }); V2.impShow(f.name); }; r.readAsText(f); }; i.click(); };
+V2.impShow = fname => { const L0 = V2._imp, z = L0.filter(o => o.kind === 'zone').length, p = L0.length - z;
+  const row = (o, k) => `<div class="sheet-alt flex items-center gap-2 text-xs"><input type="checkbox" ${o.on ? 'checked' : ''} onchange="V2._imp[${k}].on=this.checked" class="w-5 h-5"><div class="flex-1 min-w-0"><input class="in !py-1 !px-2 text-xs font-bold" value="${V2.esc(o.nom)}" onchange="V2._imp[${k}].nom=this.value"><div class="text-[11px] text-slate-500 mt-0.5">${o.kind === 'zone' ? o.pts.length + ' points · ' + (V2.zdHa(o.pts) >= 1 ? Math.round(V2.zdHa(o.pts)) : V2.zdHa(o.pts).toFixed(1)) + ' ha' : 'Point'}</div></div><select class="in !w-auto !py-1 !px-1.5 text-[11px] font-bold" onchange="V2._imp[${k}].t=this.value">${(o.kind === 'zone' ? Object.entries(V2.ZTYPE) : [['poi', 'Point d’intérêt'], ['poste', 'Poste']]).map(([v, l]) => `<option value="${v}" ${o.t === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+  $('mc').innerHTML = `<div class="flex items-start justify-between gap-2"><div><h3 class="font-display font-extrabold text-lg text-[#13251e]">📥 Importer une carte</h3><div class="text-xs font-bold text-[#235946]">${V2.esc(fname)} · ${z} zone(s) · ${p} point(s)</div></div><button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Annuler</button></div>
+    <div class="text-xs text-slate-600 my-2">Coche ce que tu veux garder, corrige les noms et choisis le type. Rien n’est enregistré avant « Importer ».</div>
+    <div class="space-y-1.5 overflow-y-auto" style="max-height:52vh">${L0.map(row).join('')}</div>
+    <button type="button" class="btn w-full py-2.5 mt-2" onclick="V2.impDo()">✓ Importer la sélection</button>`;
+  $('modal').classList.remove('hidden'); };
+V2.impDo = () => { const L0 = (V2._imp || []).filter(o => o.on); if (!L0.length) return alert('Rien n’est coché.'); let nz = 0, np = 0; const now = Date.now(); if (!Array.isArray(s.zones)) s.zones = []; if (!Array.isArray(s.postes)) s.postes = []; if (!Array.isArray(s.pois)) s.pois = [];
+  L0.forEach((o, i) => { const id = now + '_' + i;
+    if (o.kind === 'zone') { const z = { id: 'z_' + id, nom: String(o.nom || 'Zone').slice(0, 60), col: o.t === 'nontir' ? '#dc2626' : o.t === 'reserve' ? '#7c3aed' : '#16a34a', pts: o.pts, _updatedAt: now }; if (o.t !== 'battue') z.type = o.t; s.zones.push(z); nz++; }
+    else if (o.t === 'poste') { s.postes.push({ id: 'p_' + id, numero: String(o.nom || 'Poste').slice(0, 40), nom: '', zoneId: '', zoneIds: [], lat: o.lat, lng: o.lng }); try { posteAutoZones(s.postes[s.postes.length - 1]); } catch (e) {} np++; }
+    else { s.pois.push({ id: 'poi_' + id, type: 'autre', lat: o.lat, lng: o.lng, nom: String(o.nom || '').slice(0, 60), at: now }); np++; } });
+  V2._imp = null; try { pushSharedChiefSliceNow(['zones', 'postes', 'pois']); } catch (e) {} saveState({ immediate: true }); closeModal();
+  try { const all = L0.flatMap(o => o.kind === 'zone' ? o.pts : [[o.lat, o.lng]]); if (map && all.length) setTimeout(() => { try { map.fitBounds(L.latLngBounds(all), { padding: [30, 30] }); } catch (e) {} }, 400); } catch (e) {}
+  syncMapLayers({ force: true }); renderAll(); V2.toast('✓ Importé : ' + nz + ' zone(s), ' + np + ' point(s)'); };
+
+// ===== v373 : livret de la saison (à imprimer ou enregistrer en PDF) =====
+V2.livretHtml = () => {
+  const e = V2.esc, st = s.season || '1900-01-01', en = s.seasonEnd || '2999-12-31', K = (s.kills || []).filter(k => k && k.date && k.date >= st && k.date <= en);
+  const rows = (typeof getHunterBattueHistoryRows === 'function' ? getHunterBattueHistoryRows() : []).filter(r => r.dateIso >= st && r.dateIso <= en).sort((a, b) => a.dateIso < b.dateIso ? -1 : a.dateIso > b.dateIso ? 1 : a.session < b.session ? -1 : 1);
+  const cnt = (a, f) => { const m = new Map(); a.forEach(x => { const v = f(x); if (v) m.set(v, (m.get(v) || 0) + 1); }); return [...m.entries()].sort((x, y) => y[1] - x[1]); };
+  const esp = cnt(K, k => k.sp || 'Autre'), tir = cnt(K, k => { const h = (s.hunters || []).find(x => x && String(x.id) === String(k.hunterId)); return h ? hn(h) : (k.tireur || ''); });
+  const MO = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'], mois = new Map(); K.forEach(k => { const m = k.date.slice(0, 7); mois.set(m, (mois.get(m) || 0) + 1); });
+  const src = typeof gSources === 'function' ? gSources() : [], tags = (s.tags || []).filter(Boolean);
+  const plan = tags.map(t => '<tr><td>' + e(t.l || t.c) + ' <span class="mu">' + e(t.c || '') + '</span></td>' + src.map(x => { const a = gAttr(t, x.id), u = gUsed(t, x.id, K); return '<td>' + (a ? u + ' / ' + a : '—') + '</td>'; }).join('') + '</tr>').join('');
+  const logo = new URL(IS_MOSSET_PLACE ? 'images/blason-mosset.webp' : 'assets/icone-512.png', location.href).href;
+  const photos = K.filter(k => k.photo && /^data:image|^https?:/.test(k.photo)).slice(0, 24);
+  const club = s.name || ('ACCA ' + (typeof getHeaderCommuneName === 'function' ? getHeaderCommuneName() : ''));
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Livret de chasse ${e(s.seasonLabel || '')} · ${e(club)}</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+  @page{size:A4;margin:16mm 14mm}body{font-family:Georgia,'Times New Roman',serif;color:#1f2a24;margin:0}h1,h2,h3{color:#153b2e;margin:0}.pg{page-break-after:always;padding:6mm 0}.pg:last-child{page-break-after:auto}
+  .cover{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:240mm;border:3px double #C9A24A;border-radius:6mm}.cover img{width:62mm;height:62mm;object-fit:contain}.cover h1{font-size:30pt;margin-top:8mm}.cover .s{font-size:15pt;color:#8A6216;margin-top:3mm}.cover .d{font-size:11pt;color:#4b5b54;margin-top:10mm}
+  h2{font-size:17pt;border-bottom:2px solid #C9A24A;padding-bottom:2mm;margin-bottom:4mm}h3{font-size:12.5pt;margin:5mm 0 2mm}table{width:100%;border-collapse:collapse;font-size:10.5pt;margin-bottom:4mm}th,td{border:1px solid #d9d1c1;padding:1.6mm 2mm;text-align:left;vertical-align:top}th{background:#f4efe3;color:#153b2e}.mu{color:#6b7a72;font-size:9pt}
+  .kpi{display:flex;gap:4mm;margin-bottom:5mm}.kpi div{flex:1;border:1px solid #d9d1c1;border-radius:3mm;padding:3mm;text-align:center}.kpi b{display:block;font-size:20pt;color:#15803d}
+  .bt{border:1px solid #d9d1c1;border-radius:3mm;padding:3mm 4mm;margin-bottom:3mm;page-break-inside:avoid}.bt .h{display:flex;justify-content:space-between;font-weight:bold;color:#153b2e}.bt .l{font-size:10pt;margin-top:1.5mm}
+  .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}.ph figure{margin:0;page-break-inside:avoid}.ph img{width:100%;height:42mm;object-fit:cover;border-radius:2mm}.ph figcaption{font-size:9pt;color:#4b5b54}
+  .noprint{position:fixed;top:8px;right:8px}@media print{.noprint{display:none}}</style></head><body>
+  <div class="noprint"><button onclick="print()" style="font:bold 15px sans-serif;padding:10px 16px;border-radius:12px;background:#153b2e;color:#fff;border:0">🖨 Imprimer / PDF</button></div>
+  <section class="pg cover"><img src="${logo}" alt=""><h1>Livret de chasse</h1><div class="s">${e(club)} · Saison ${e(s.seasonLabel || '')}</div><div class="d">${rows.length} battue(s) · ${K.length} prélèvement(s)<br>Édité le ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</div></section>
+  <section class="pg"><h2>Bilan de la saison</h2><div class="kpi"><div><b>${K.length}</b>prélèvements</div><div><b>${rows.length}</b>battues</div><div><b>${new Set(rows.map(r => r.dateIso)).size}</b>jours de chasse</div></div>
+   <h3>Par espèce</h3><table><tr><th>Espèce</th><th>Nombre</th></tr>${esp.map(([n, v]) => `<tr><td>${e(n)}</td><td>${v}</td></tr>`).join('') || '<tr><td colspan="2">Aucun prélèvement</td></tr>'}</table>
+   <h3>Par mois</h3><table><tr><th>Mois</th><th>Prélèvements</th></tr>${[...mois.entries()].sort().map(([m, v]) => `<tr><td>${MO[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}</td><td>${v}</td></tr>`).join('') || '<tr><td colspan="2">—</td></tr>'}</table>
+   ${plan ? `<h3>Plan de chasse réalisé (tirés / attribués)</h3><table><tr><th>Espèce</th>${src.map(x => '<th>' + e(x.nom) + '</th>').join('')}</tr>${plan}</table>` : ''}
+   ${tir.length ? `<h3>Tableau des tireurs</h3><table><tr><th>Chasseur</th><th>Prélèvements</th></tr>${tir.map(([n, v]) => `<tr><td>${e(n)}</td><td>${v}</td></tr>`).join('')}</table>` : ''}</section>
+  <section class="pg"><h2>Les battues</h2>${rows.map(r => `<div class="bt"><div class="h"><span>${e(r.dateFr)} · ${e(r.sessionLabel)}</span><span>${r.totalKills} prélèvement(s)</span></div><div class="l"><b>Zone :</b> ${e(r.zoneName)}${r.chef ? ' · <b>Chef :</b> ' + e(r.chef) : ''} · <b>Présents :</b> ${(r.wPres || []).length} · <b>Postes :</b> ${r.postCount}${r.trCount ? ' · <b>Traqueurs :</b> ' + r.trCount : ''}</div>${r.killsDetails.length ? `<div class="l">${r.killsDetails.map(k => e(k.spLabel) + e(k.codeTxt) + ' — ' + e(k.shooter) + e(k.posteTxt) + e(k.poidsTxt)).join('<br>')}</div>` : ''}</div>`).join('') || '<p>Aucune battue enregistrée.</p>'}</section>
+  ${photos.length ? `<section class="pg"><h2>Souvenirs de la saison</h2><div class="ph">${photos.map(k => `<figure><img src="${e(k.photo)}" alt=""><figcaption>${e(k.sp || '')} · ${e(fd(k.date))}${k.tireur ? ' · ' + e(k.tireur) : ''}</figcaption></figure>`).join('')}</div></section>` : ''}
+  </body></html>`; };
+V2.livret = () => { const html = V2.livretHtml(), w = window.open('', '_blank');
+  if (!w) { const b = new Blob([html], { type: 'text/html' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'Livret de chasse ' + String(s.seasonLabel || '').replace(/[^0-9a-z -]/gi, '') + '.html'; document.body.appendChild(a); a.click(); a.remove(); return; }
+  w.document.open(); w.document.write(html); w.document.close(); w.focus(); };
+
+// v373 : liste des points d'intérêt dans l'onglet Zones (voir, centrer, supprimer)
+V2.poiList = () => { const L0 = (s.pois || []).filter(Boolean); if (!L0.length) return ''; const op = Boolean(window._poiOpen);
+  return `<div class="sheet-alt text-xs"><button type="button" onclick="window._poiOpen=!window._poiOpen;renderAll()" class="w-full flex items-center justify-between font-extrabold text-sm text-[#13251e]" style="min-height:40px"><span>📌 Points d’intérêt (${L0.length})</span><span>${op ? '▲' : '▼'}</span></button>
+  ${op ? `<div class="space-y-1.5 pt-1">${L0.map(p => { const t = V2.poiOf(p.type); return `<div class="flex items-center gap-2 bg-white rounded-xl p-2" style="border:1px solid #e6dcc8"><span style="font-size:18px">${t[1]}</span><div class="flex-1 min-w-0"><div class="font-extrabold">${E(t[2])}</div>${p.nom ? `<div class="text-slate-600 truncate">${E(p.nom)}</div>` : ''}</div><button type="button" class="btn btn-soft text-xs py-1 px-2" onclick="go('territoire');setTimeout(()=>{try{map.setView([${+p.lat},${+p.lng}],17)}catch(e){}},400)">Voir</button><button type="button" class="btn btn-danger text-xs py-1 px-2" title="Supprimer" onclick="V2.poiDel('${E(p.id)}');renderAll()">✕</button></div>`; }).join('')}</div>` : ''}</div>`; };

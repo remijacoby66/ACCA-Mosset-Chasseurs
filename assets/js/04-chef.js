@@ -4099,6 +4099,8 @@
                                     <select id="c-zcol" class="in">${COL.map(([c, n]) => `<option value="${E(c)}">${E(n)}</option>`).join('')}</select>
                                     <button type="submit" class="btn col-span-3 text-xs py-2">+ Créer la zone et l’activer</button>
                                 </form>
+                                <button type="button" onclick="V2.impPick()" class="btn btn-soft w-full text-xs py-2">📥 Importer une carte (fichier KML, GPX ou GeoJSON)</button>
+                                ${(typeof V2 !== 'undefined' && V2.poiList) ? V2.poiList() : ''}
                                 <input type="search" class="in text-sm" placeholder="🔍 Rechercher une zone ou un poste…" oninput="V2.srch(this.value,'c-zone-list')" style="min-height:42px">
                                 <div id="c-zone-list" class="space-y-1.5">
                                     ${(s.zones || []).map(z => `<div class="sheet-alt space-y-1.5 text-xs">
@@ -4481,6 +4483,7 @@
                                     <button type="button" onclick="exportStatsCombinedFile()" class="btn btn-accent text-xs py-2 px-2.5 text-center">
                                         🐗 Exporter total confondu
                                     </button>
+                                    <button type="button" onclick="V2.livret()" class="btn text-xs py-2 px-2.5 text-center sm:col-span-2">📖 Livret de la saison (à imprimer / PDF)</button>
                                 </div>
                                 <div id="stats-export-msg" class="text-xs font-extrabold text-[#153b2e]"></div>
                             </div>
