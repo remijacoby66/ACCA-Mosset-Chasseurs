@@ -26,9 +26,12 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || './';
+  let url = (e.notification.data && e.notification.data.url) || './';
+  // v407 : une notification du chat ouvre directement la bonne discussion
+  const tag = String(e.notification.tag || ''), chat = /^cabane(-|$)/.test(tag) ? (tag.slice(7) || 'equipe') : '';
+  if (chat) url = './?chat=' + encodeURIComponent(chat);
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) { if ('focus' in c) return c.focus(); }
+    for (const c of list) { if ('focus' in c) { if (chat) try { c.postMessage({ type: 'chat', cid: chat }); } catch (x) {} return c.focus(); } }
     return self.clients.openWindow(url);
   }));
 });

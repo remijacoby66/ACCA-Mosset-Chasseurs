@@ -1231,19 +1231,7 @@
                     <div class="p-2.5 rounded-xl bg-white border border-[#d9d1c1]">
                         ${dayParticipantsHtml}
                     </div>
-                    ${(isTrackerToday && sd && sd.zoneId) ? `
-                        <div class="p-2.5 rounded-2xl bg-blue-50/80 border-2 border-blue-200 space-y-2">
-                            <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <div>
-                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-blue-800">🐕 Aperçu carte Traqueur · Zone ${E(zoneLabel)}</div>
-                                    <div class="text-xs font-extrabold text-[#13251e]">Votre rond &amp; postés autour</div>
-                                </div>
-                                <button type="button" onclick="subTabs.territoire='map';go('territoire')" class="btn !py-1 !px-2.5 !text-[11px]">Plein écran 🗺</button>
-                            </div>
-                            <div id="tracker-home-minimap" class="w-full h-48 rounded-xl overflow-hidden border border-blue-300 bg-slate-100"></div>
-                            <div id="tracker-home-posts-summary" class="text-[11px] text-slate-700 space-y-1"></div>
-                        </div>
-                    ` : ''}
+                    ${'' /* v407 : l'ancien mini-aperçu « traqueur » (vide, en doublon avec Repérage terrain) est retiré */}
                     ${myTodayKills.length ? `<div class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-[#153b2e]">
                         <b>🎯 Mes déclarations du jour (${myTodayKills.length}) :</b> ${myTodayKills.map(k => `${E(k.sp)}${k.validated ? ' ✓' : ' (en attente)'}`).join(', ')}
                     </div>` : ''}

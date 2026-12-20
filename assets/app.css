@@ -1202,3 +1202,16 @@ small.vert{color:#16a34a!important;font-weight:800!important}
 .cab-sdq2 b{color:#13251e}
 .cab-sdl{display:flex;gap:6px;margin-bottom:6px}
 .cab-sdl input{flex:1}.cab-sdl button{width:44px;border-radius:12px;border:1px solid #E3DCC8;background:#fff;color:#4B5B54}
+/* v407 : historique des médias */
+.cab-mt{display:flex;gap:6px;margin-bottom:10px}
+.cab-mt button{flex:1;min-height:42px;border-radius:12px;border:1px solid #E3DCC8;background:#fff;font-weight:800;color:#13251e;font-size:13.5px}
+.cab-mt button.on{background:#153b2e;color:#fff;border-color:#153b2e}
+.cab-mt small{opacity:.75;font-weight:700}
+.cab-mg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.cab-mgi{aspect-ratio:1/1;border:0;padding:0;border-radius:8px;overflow:hidden;background:#E9E2D0}
+.cab-mgi img,.cab-mgi span{width:100%;height:100%;object-fit:cover;display:block}
+.cab-ml{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:56px;padding:8px 10px;margin-bottom:6px;border-radius:14px;border:1px solid #E3DCC8;background:#fff;color:#13251e;text-decoration:none}
+.cab-ml b{display:block;font-size:14px}.cab-ml small{display:block;font-size:12px;color:#4B5B54}
+.cab-mv{font-size:13.5px;color:#4B5B54;padding:16px 4px;text-align:center}
+.cab-pva{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 24px);min-height:48px;padding:0 20px;border-radius:99px;border:0;background:#fff;color:#13251e;font-weight:800;font-size:14px}
+.cab-flash{box-shadow:0 0 0 3px #eab308!important;transition:box-shadow .3s}
