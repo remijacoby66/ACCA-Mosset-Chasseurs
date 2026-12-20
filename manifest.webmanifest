@@ -20,5 +20,15 @@
       "purpose": "any maskable"
     }
   ],
-  "description": "Carnet de battue et suivi des chasseurs"
+  "description": "Carnet de battue et suivi des chasseurs",
+  "share_target": {
+    "action": "./?partage=1",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "titre",
+      "text": "texte",
+      "url": "lien"
+    }
+  }
 }

@@ -1215,3 +1215,27 @@ small.vert{color:#16a34a!important;font-weight:800!important}
 .cab-mv{font-size:13.5px;color:#4B5B54;padding:16px 4px;text-align:center}
 .cab-pva{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 24px);min-height:48px;padding:0 20px;border-radius:99px;border:0;background:#fff;color:#13251e;font-weight:800;font-size:14px}
 .cab-flash{box-shadow:0 0 0 3px #eab308!important;transition:box-shadow .3s}
+/* v408 : vocaux, mentions, épingle, vu par, écrit…, en attente */
+.cab-row .cab-mic{margin-left:-2px}
+.cab-voc{display:flex;align-items:center;gap:10px;margin-top:6px;padding:8px 10px;border-radius:16px;background:#fff;border:1.5px solid #fca5a5;font-weight:700;color:#13251e}
+.cab-voc-r{width:12px;height:12px;border-radius:99px;background:#dc2626;animation:vxp 1.2s infinite}
+.cab-voc-x{width:40px;height:40px;border-radius:99px;border:0;background:#F4F0E6;color:#4B5B54}
+.cab-voc-ok{min-height:40px;padding:0 14px;border-radius:99px;border:0;background:#153b2e;color:#fff;font-weight:800}
+.cab-au{display:flex;align-items:center;gap:10px;min-width:200px;margin:2px 0 4px;padding:6px 10px 6px 6px;border-radius:99px;border:0;background:rgba(19,37,30,.07);color:#13251e}
+.cab-au-p{width:36px;height:36px;border-radius:99px;background:#153b2e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.cab-au-w{flex:1;height:5px;border-radius:99px;background:rgba(19,37,30,.18);overflow:hidden}.cab-au-w i{display:block;height:100%;width:0;background:#153b2e}
+.cab-au small{font-size:12px;font-weight:700;color:#4B5B54}
+.cab-at{color:#1d4ed8;font-weight:800}.cab-at.moi{background:#FEF3C7;border-radius:6px;padding:0 3px;color:#92400e}
+.cab-men{display:none;flex-direction:column;gap:2px;margin-bottom:6px;max-height:200px;overflow-y:auto;background:#fff;border:1px solid #E3DCC8;border-radius:14px;padding:4px}
+.cab-men.on{display:flex}
+.cab-men button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 8px;border:0;background:none;text-align:left;color:#13251e;border-radius:10px}
+.cab-ecr{min-height:0;font-size:12px;font-weight:700;color:#166534;padding:0 6px;transition:opacity .2s;opacity:0;height:0;overflow:hidden}
+.cab-ecr.on{opacity:1;height:auto;margin-bottom:4px}
+.cab-pin{flex-shrink:0;display:flex;align-items:center;gap:10px;margin:6px 10px 0;padding:8px 12px;border-radius:14px;border:1px solid #F3D9A4;background:#FFF7E6;text-align:left;color:#13251e}
+.cab-pin b{display:block;font-size:12px;color:#92400e}.cab-pin small{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cab-anc{display:block;margin:4px auto 8px;min-height:40px;padding:0 16px;border-radius:99px;border:1px solid #E3DCC8;background:rgba(255,255,255,.95);font-weight:800;font-size:13px;color:#153b2e}
+.cab-vu{flex-basis:100%;text-align:right;font-size:11.5px;font-weight:700;color:#4B5B54;margin:2px 4px 0;text-shadow:0 1px 2px rgba(255,255,255,.8)}
+.cab-vup{font-size:12.5px;color:#3f4d46;padding:8px 6px;line-height:1.4}.cab-vup b{color:#13251e}
+.cab-attente{font-size:11px}.cab-err{color:#b91c1c;font-weight:800}
+.cab-horsl{flex-shrink:0;margin:6px 10px 0;padding:8px 12px;border-radius:12px;background:#FEF3C7;color:#92400e;font-size:12.5px;font-weight:700}
+.cab-partx{padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #E3DCC8;font-size:13px;color:#13251e;overflow-wrap:anywhere;margin-bottom:4px}
