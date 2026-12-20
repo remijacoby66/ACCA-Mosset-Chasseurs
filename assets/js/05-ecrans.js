@@ -1443,14 +1443,10 @@
                     <div class="sheet space-y-3" style="border-top:4px solid #d97706;border-color:#fcd34d;background:linear-gradient(180deg,#ffffff 0%,#fffbeb 100%)">
                         <div class="flex items-start justify-between gap-2 flex-wrap">
                             <div class="min-w-0 flex-1">
-                                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#153b2e]/10 text-[#153b2e] text-[10px] font-extrabold uppercase tracking-wider">
-                                    <span>🎯 Espace Chasseur</span>
-                                    <span>·</span>
-                                    <span>${E(s.commune || 'Mosset (66500)')}</span>
-                                </div>
-                                <div class="flex items-center justify-between gap-2 mt-1"><h2 class="font-display font-extrabold text-lg sm:text-xl text-[#13251e] break-words">
-                                    Ma journée
-                                </h2>${typeof V2 !== 'undefined' && V2.bsIco ? V2.bsIco() : ''}</div>
+                                <div class="flex items-center justify-between gap-2"><div class="min-w-0">
+                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">${E(s.commune || 'Mosset (66500)')}</div>
+                                    <h2 class="font-display font-extrabold text-lg sm:text-xl text-[#13251e] break-words leading-tight">Ma journée</h2>
+                                </div>${typeof V2 !== 'undefined' && V2.bsIco ? V2.bsIco() : ''}</div>
                                 <div class="text-xs font-bold text-[#57675f] flex items-center gap-1.5 flex-wrap mt-0.5">
                                     <span>${D === new Date().toLocaleDateString('sv-SE') ? 'Aujourd’hui · ' + E(String(dayInfo.label || '').replace(/^[^·]*·\s*/, '')) : fd(D) + ' · ' + E(dayInfo.label)}</span>
                                     <span class="inline-flex items-center p-0.5 rounded-lg bg-[#f4f0e6] border border-[#d9d1c1]">

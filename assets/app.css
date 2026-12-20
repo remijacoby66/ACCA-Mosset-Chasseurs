@@ -1294,7 +1294,6 @@ body.nav-sortie #nav-poignee{display:none}
 
 /* v411 : en-tête jusqu'en haut de l'iPhone, plus fin, sans cloche */
 #main-hdr{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!important;padding-bottom:8px!important}
-#notif-top-btn{display:none!important}
 #main-hdr #ttl{text-transform:none}
 .bs-cloche{position:relative}
 .bs-cl-n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:#dc2626;color:#fff;font-size:10.5px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 2px #fff}

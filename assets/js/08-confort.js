@@ -2707,9 +2707,7 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
 (() => { const r0 = V2.cabRendu; V2.cabRendu = bas => { if (V2._voc) { V2._cabRenduAp = true; return; } r0(bas); }; setInterval(() => { if (!V2._voc && V2._cabRenduAp) { V2._cabRenduAp = false; V2.cabRendu(); } }, 400); })();
 
 // v411 : en-tête allégé — seulement notre nom, la cloche passe sur l'accueil à côté de la boussole et de la vue caméra
-(() => { const i0 = V2.bsIco; V2.bsIco = () => { const h = i0(); const b = document.getElementById('notif-badge-count'); const n = b && !b.classList.contains('hidden') ? (b.textContent || '').trim() : '';
-  const cl = `<button type="button" class="bs-ico bs-cloche" onclick="openPersonalNotifModal()" aria-label="Notifications" title="Notifications"><span class="bs-ico-f"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#235946" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><b class="bs-cl-n"${n ? '' : ' hidden'}>${n}</b></button>`;
-  return h.replace('<span class="bs-duo">', '<span class="bs-duo">' + cl); };
+(() => {
   const maj = () => { const b = document.getElementById('notif-badge-count'); const n = b && !b.classList.contains('hidden') ? (b.textContent || '').trim() : '';
     document.querySelectorAll('.bs-cl-n').forEach(x => { x.textContent = n; x.hidden = !n; }); };
   const go = () => { const b = document.getElementById('notif-badge-count'); if (!b) return setTimeout(go, 500);
