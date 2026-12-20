@@ -4139,7 +4139,6 @@
                                 </div>
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <button type="button" onclick="archiveCurrentSeasonSnapshot()" class="btn btn-soft text-[11px] py-1.5 px-2.5">💾 Archiver saison ${E(s.seasonLabel || '2026-2027')}</button>
-                                    <button type="button" onclick="V2.nsOuvrir()" class="btn btn-accent text-[11px] py-1.5 px-2.5">✨ Nouvelle saison</button>
                                 </div>
                             </div>
                             <div class="flex gap-1.5 overflow-x-auto pb-1">
@@ -4301,6 +4300,8 @@
                                         <div><label>Début</label><input type="date" class="in text-xs" value="${E(s.season||'2026-09-13')}" onchange="s.season=this.value;saveState();renderAll()"></div>
                                         <div><label>Fin</label><input type="date" class="in text-xs" value="${E(s.seasonEnd||'2027-02-28')}" onchange="s.seasonEnd=this.value;saveState();renderAll()"></div>
                                     </div>
+                                    <button type="button" onclick="V2.nsOuvrir()" class="btn btn-accent w-full text-sm py-2.5">✨ Passer à la nouvelle saison</button>
+                                    <div class="text-[11px] text-slate-500 leading-snug">En 5 étapes : dates, chasseurs reconduits ou masqués, documents à renouveler, attributions, puis validation avec sauvegarde.</div>
                                 </div>
                             </details>
 
