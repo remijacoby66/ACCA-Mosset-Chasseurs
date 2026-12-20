@@ -1269,7 +1269,7 @@
                         <button type="button" onclick="ChiefConsole.setTab('gibier')" class="home-mega-tab hmt-amber">
                             <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
                             <span>Plan de chasse</span>
-                            ${gResteTuile() || `<span class="mega-sub">${E(gSrcList(' & '))}</span>`}
+                            ${gResteTuile() || `<span class="mega-sub">${gSources().length ? E(gSrcList(' & ')) : 'Statuts à créer'}</span>`}
                         </button>
                         <button type="button" onclick="selectHomeRubrique('historique')" class="home-mega-tab hmt-violet ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
                             <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h6"/></svg></span>
@@ -1385,6 +1385,7 @@
 
                     ${homeInteractiveMode === 'battue' ? (() => {
                         const homeSrcList = gSources();
+                        if (!homeSrcList.length) return `<div class="sheet space-y-2"><div class="font-display font-extrabold text-base text-[#13251e]">Plan de chasse</div><div class="text-sm text-slate-600">Aucun statut de plan de chasse pour l’instant. ${isChiefAuthenticated() ? 'Crée-les (par exemple ACCA, ONF, Domaine privé…) dans <b>Plan de chasse › Statuts du plan de chasse</b>.' : 'Le chef de battue doit d’abord les créer.'}</div>${isChiefAuthenticated() ? '<button type="button" class="btn w-full text-sm py-2" onclick="window._gSrcOpen=true;ChiefConsole.setTab(\'gibier\')">⚙ Créer les statuts</button>' : ''}</div>`;
                         let homeBattueSrc = gSrcId(window._homeBattueSourceView); if (!homeSrcList.some(x => x.id === homeBattueSrc)) homeBattueSrc = homeSrcList[0].id;
                         const HP = gSrcPal(homeBattueSrc), homeNom = gSrcName(homeBattueSrc);
                         const homeTagsList = Array.isArray(s.tags) ? s.tags.filter(Boolean) : [];
@@ -1477,7 +1478,7 @@
                             <button type="button" onclick="window._hunterBaguesTab=window._hunterBaguesTab||'ACCA';selectHomeRubrique('bagues')" class="home-mega-tab hmt-indigo !min-h-[82px] !py-2.5 !px-2 ${(homeInteractiveMode==='bagues' || homeInteractiveMode==='bagues_acca' || homeInteractiveMode==='bagues_onf') ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg></span>
                                 <span class="text-sm font-extrabold">Plan de chasse</span>
-                                ${gResteTuile() || `<span class="mega-sub">Bagues ${E(gSrcList(' / '))} · restants</span>`}
+                                ${gResteTuile() || `<span class="mega-sub">${gSources().length ? 'Bagues ' + E(gSrcList(' / ')) + ' · restants' : 'Statuts à créer'}</span>`}
                             </button>
                             <button type="button" onclick="selectHomeRubrique('historique')" class="home-mega-tab hmt-violet !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h6"/></svg></span>
@@ -1947,7 +1948,7 @@
                     <div class="flex items-center justify-between gap-2">
                         <div>
                             <div class="font-display font-extrabold text-base text-[#13251e]">Bagues &amp; Quotas · ${E(s.seasonLabel || '')}</div>
-                            <div class="text-xs text-slate-500">Suivi des bracelets ${E(gSrcList(' / '))} et sangliers</div>
+                            <div class="text-xs text-slate-500">Suivi des bracelets${gSources().length ? ' ' + E(gSrcList(' / ')) : ''} et sangliers</div>
                         </div>
                         <button type="button" onclick="openSeasonBoardModal()" class="btn btn-soft text-xs py-1 px-2.5">Détails</button>
                     </div>

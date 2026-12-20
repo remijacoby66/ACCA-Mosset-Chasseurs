@@ -3982,7 +3982,7 @@
                     const allTags = (s.tags || []).filter(Boolean);
                     const srcList = gSources();
                     let gibierSource = window._gibierSourceView === 'TABLEAU' ? 'TABLEAU' : gSrcId(window._gibierSourceView);
-                    if (gibierSource !== 'TABLEAU' && !srcList.some(x => x.id === gibierSource)) gibierSource = srcList[0].id;
+                    if (gibierSource !== 'TABLEAU' && !srcList.some(x => x.id === gibierSource)) gibierSource = srcList.length ? srcList[0].id : 'TABLEAU'; // v435 : équipe sans statut → tableau de chasse
                     const srcCards = id => allTags.map(t => {
                         const P = gSrcPal(id), attr = gAttr(t, id), used = gUsed(t, id, seasonKills), rem = Math.max(0, attr - used);
                         return `<div class="p-2.5 rounded-xl bg-white flex items-center justify-between gap-2 text-xs" style="border:1px solid ${P.bd}">
@@ -4029,7 +4029,7 @@
                                 </div>
                             </div>
 
-                            <button type="button" onclick="window._gibierSourceView=${gibierSource === 'TABLEAU' ? `'${E(srcList[0].id)}'` : `'TABLEAU'`};ChiefConsole.render();" class="w-full p-2.5 rounded-2xl font-extrabold text-sm cursor-pointer border-2 border-[#153b2e] ${gibierSource === 'TABLEAU' ? 'bg-[#153b2e] text-white' : 'bg-white text-[#153b2e]'}">🏆 ${gibierSource === 'TABLEAU' ? 'Fermer le tableau de chasse' : 'Tableau de chasse'}</button>
+                            <button type="button" onclick="window._gibierSourceView=${gibierSource === 'TABLEAU' ? (srcList.length ? `'${E(srcList[0].id)}'` : `'TABLEAU'`) : `'TABLEAU'`};ChiefConsole.render();" class="w-full p-2.5 rounded-2xl font-extrabold text-sm cursor-pointer border-2 border-[#153b2e] ${gibierSource === 'TABLEAU' ? 'bg-[#153b2e] text-white' : 'bg-white text-[#153b2e]'}">🏆 ${gibierSource === 'TABLEAU' ? 'Fermer le tableau de chasse' : 'Tableau de chasse'}</button>
                             ${gSrcManageHtml()}
 
                             <details class="sheet !p-2.5" style="border-top:3px solid #153b2e">
