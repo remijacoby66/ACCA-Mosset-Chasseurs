@@ -199,7 +199,7 @@
                 const savedM = vault[k] || MOSSET_REF_DATA;
                 s = {
                     ...s,
-                    name: savedM.name || 'ACCA MOSSET',
+                    name: savedM.name || accaDefaut(),
                     departement: savedM.departement || 'Pyrénées-Orientales (66)',
                     commune: MOSSET_COMMUNE_LABEL,
                     weatherCityLabel: MOSSET_COMMUNE_LABEL,
@@ -302,7 +302,7 @@
         }
 
         function renderLoginSelect() {
-            if ($('login-club')) $('login-club').textContent = s.name || 'ACCA MOSSET';
+            if ($('login-club')) $('login-club').textContent = s.name || accaDefaut();
             try {
                 const remRaw = JSON.parse(localStorage.getItem('acca_mosset_remembered_id_v1') || 'null');
                 const idInput = $('login-id');
@@ -484,7 +484,7 @@
                 const customTxt = ($('reg-custom-commune-in')?.value || '').trim();
                 return customTxt || 'Nouvelle Commune';
             }
-            return rawSel || 'Mosset (66500)';
+            return rawSel || communeDefaut();
         }
 
         function onRegCustomCommuneInput(val) {
@@ -492,7 +492,7 @@
             if (!txt) return;
             s.commune = txt;
             s.weatherCityLabel = txt;
-            s.name = isMossetLabel(txt) ? 'ACCA MOSSET' : `ACCA ${txt.split(' (')[0].toUpperCase()}`;
+            s.name = (typeof ACTIVE_TEAM !== 'undefined' && ACTIVE_TEAM) ? accaDefaut() : isMossetLabel(txt) ? 'ACCA MOSSET' : `ACCA ${txt.split(' (')[0].toUpperCase()}`;
             if ($('ttl')) $('ttl').textContent = getHeaderCommuneName().toUpperCase();
             if ($('login-club')) $('login-club').textContent = s.name;
         }
@@ -509,7 +509,7 @@
                 return;
             }
             if ($('reg-custom-commune-in')) $('reg-custom-commune-in').classList.add('hidden');
-            const cVal = rawSel || 'Mosset (66500)';
+            const cVal = rawSel || communeDefaut();
             switchActiveCommune(cVal, null);
             saveState();
             if ($('ttl')) $('ttl').textContent = getHeaderCommuneName().toUpperCase();
@@ -529,7 +529,7 @@
             s.departement = dept;
             s.commune = commune;
             s.weatherCityLabel = commune;
-            s.name = isMossetLabel(commune) ? 'ACCA MOSSET' : `ACCA ${commune.split(' (')[0].toUpperCase()}`;
+            s.name = (typeof ACTIVE_TEAM !== 'undefined' && ACTIVE_TEAM) ? accaDefaut() : isMossetLabel(commune) ? 'ACCA MOSSET' : `ACCA ${commune.split(' (')[0].toUpperCase()}`;
             const role = $('reg-role')?.value || 'Chasseur';
             const prenom = ($('reg-pre')?.value || '').trim();
             const nom = ($('reg-nom')?.value || '').trim().toUpperCase();
@@ -667,7 +667,7 @@
                 .replace(/\{nom\}/gi, String(h?.nom || '').trim())
                 .replace(/\{identifiant\}/gi, login)
                 .replace(/\{code\}/gi, code)
-                .replace(/\{association\}/gi, String(s.name || 'ACCA Mosset').trim())
+                .replace(/\{association\}/gi, String(s.name || accaDefaut()).trim())
                 .replace(/\{url\}|\{lien\}/gi, appUrl)
                 .replace(/\{lien_bloc\}/gi, lienBloc)
                 .trim();

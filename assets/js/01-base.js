@@ -29,6 +29,9 @@
         const ACTIVE_TEAM = (() => { try { const m = JSON.parse(localStorage.getItem(ACTIVE_TEAM_KEY) || '{}') || {}, e = String(m[ACTIVE_INSEE] || ''); return /^e([2-9]|[12]\d|30)$/.test(e) ? e : ''; } catch (e) { return ''; } })();
         const IS_MOSSET_PLACE = ACTIVE_INSEE === MOSSET_INSEE; // carte, blason, météo
         const IS_MOSSET_ROOT = IS_MOSSET_PLACE && !ACTIVE_TEAM; // données historiques de Mosset
+        // v434 : noms par défaut de l'équipe et de la commune actives (plus jamais « ACCA MOSSET » / « Mosset » dans une autre équipe)
+        const communeDefaut = () => { const cc = COMMUNES_66.find(c => c[0] === ACTIVE_INSEE); return cc ? _communeLabel(cc) : 'Mosset (66500)'; };
+        const accaDefaut = () => { if (IS_MOSSET_ROOT) return 'ACCA MOSSET'; try { const n = ACTIVE_TEAM && typeof V2 !== 'undefined' && V2.teamName && V2.teamName(); if (n) return n; } catch (e) {} const cc = COMMUNES_66.find(c => c[0] === ACTIVE_INSEE); return 'ACCA ' + (cc ? cc[1] : 'Commune').toUpperCase(); };
         // Mosset garde exactement ses données actuelles ; chaque autre commune a sa propre base, vierge
         const ROOT_NAME = ACTIVE_TEAM ? 'acca_c' + ACTIVE_INSEE + '_' + ACTIVE_TEAM + '_v1' : IS_MOSSET_ROOT ? 'acca_mosset_chasseur_autonome_v1' : 'acca_c' + ACTIVE_INSEE + '_v1';
         const fbRef = db.ref(ROOT_NAME);
@@ -801,7 +804,7 @@
                 deletedBattues: delBattues,
                 deletedBattueSessions: delSess,
                 deletedKillIds: delKills,
-                name: String(parsed.name || s.name || 'ACCA MOSSET').trim() || 'ACCA MOSSET',
+                name: String(parsed.name || s.name || accaDefaut()).trim() || accaDefaut(),
                 seasonLabel: String(parsed.seasonLabel || s.seasonLabel || '2026-2027'),
                 season: String(parsed.season || s.season || '2026-09-13'),
                 seasonEnd: String(parsed.seasonEnd || s.seasonEnd || '2027-02-28'),
@@ -932,7 +935,7 @@
             const zoneTitleNom = chosenZone
                 ? String(chosenZone.nom || 'Zone').trim()
                 : `Toutes les zones (${allZones.length})`;
-            const headerLeft = `${String(s.name || 'ACCA MOSSET').trim()} – ${zoneTitleNom}`;
+            const headerLeft = `${String(s.name || accaDefaut()).trim()} – ${zoneTitleNom}`;
             const headerRight = `${fd(D)} · ${sessLabel(SESS)}`;
             const footerLeft = `Vue satellite/hybride · Postes : ${postesToInclude.length} · Occupés : ${occupiedCount}`;
             const zoneBorderColor = (chosenZone && chosenZone.col) ? chosenZone.col : '#facc15';
@@ -1281,7 +1284,7 @@ if (boundsPts.length) {
                     <article class="bg-white rounded-3xl p-4 border-2 border-[#d9d1c1] shadow-sm space-y-1 break-inside-avoid">
                         <div class="flex items-center justify-between gap-2 border-b-2 border-[#153b2e] pb-2">
                             <div>
-                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">${E(s.name || 'ACCA MOSSET')} · ${E(s.commune || 'Mosset (66500)')}</div>
+                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">${E(s.name || accaDefaut())} · ${E(s.commune || communeDefaut())}</div>
                                 <h3 class="font-display font-extrabold text-lg text-[#13251e]">📖 Carnet de battue · ${fd(dKey)}</h3>
                             </div>
                             <span class="px-3 py-1 rounded-full bg-[#f4f0e6] text-[#153b2e] text-xs font-extrabold">${E(getHuntDayInfo(dKey).dayName)}</span>
@@ -1300,7 +1303,7 @@ if (boundsPts.length) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Carnet de battue – ${E(s.name || 'ACCA MOSSET')} (${E(titleBadge)})</title>
+<title>Carnet de battue – ${E(s.name || accaDefaut())} (${E(titleBadge)})</title>
 <link rel="stylesheet" href="${new URL('assets/tw.css', location.href).href}">
 <style>
 body{background:#f4f0e6;color:#13251e;font-family:system-ui,-apple-system,sans-serif}

@@ -1068,7 +1068,7 @@ V2.bilanText = function () {
   const pres = (s.hunters || []).filter(h => h && isHunterPresentForDate(h, D, SESS));
   const ks = (s.kills || []).filter(k => k && k.date === D && String(k.session) === String(SESS));
   const by = {}; ks.forEach(k => { const e = by[k.sp] = by[k.sp] || { n: 0, kg: 0 }; e.n++; e.kg += parseFloat(k.w) || 0; });
-  const lines = ['🦌 BILAN DE BATTUE · ' + (s.name || 'ACCA Mosset'), fd(D) + ' · ' + sessLabel(SESS), 'Secteur : ' + ((z && z.nom) || sd.secteur || '—') + (ss.chef ? ' · Chef : ' + ss.chef : ''),
+  const lines = ['🦌 BILAN DE BATTUE · ' + (s.name || accaDefaut()), fd(D) + ' · ' + sessLabel(SESS), 'Secteur : ' + ((z && z.nom) || sd.secteur || '—') + (ss.chef ? ' · Chef : ' + ss.chef : ''),
     'Présents : ' + pres.length + ' · Émargés : ' + pres.filter(h => ss.consignesAck && ss.consignesAck[h.id]).length, '', 'PRÉLÈVEMENTS : ' + ks.length];
   Object.keys(by).forEach(sp => lines.push('• ' + sp + ' : ' + by[sp].n + (by[sp].kg ? ' (' + Math.round(by[sp].kg) + ' kg)' : '')));
   if (ks.length) { lines.push('', 'Détail :'); ks.forEach(k => lines.push('- ' + (k.tireur || '?') + ' · ' + k.sp + (k.w ? ' ' + k.w + ' kg' : '') + (k.poste ? ' · ' + k.poste : ''))); }

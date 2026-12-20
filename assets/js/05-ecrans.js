@@ -39,7 +39,7 @@
                 const on = (mappedActive === k);
                 const cls = isHomeHighlight ? ('home ' + (on ? 'map-tab-center is-active-map' : 'map-tab-center')) : ((k === 'carnet' ? 'carnet ' : '') + (on ? 'on' : ''));
                 const actionExpr = k === 'accueil' ? "go('accueil')" : (k === 'chat' ? "go('chat')" : (k === 'carnet' ? "ChiefConsole.setTab('carnet');go('carnet')" : (k === 'territoire' ? "go('territoire')" : `ChiefConsole.setTab('${k}')`)));
-                return `<button type="button" onclick="${actionExpr}" title="${E(lbl)}" class="nvb ${cls}">${isHomeHighlight && IS_MOSSET_PLACE ? '<img class="nav-blason" src="images/blason-mosset.webp" alt="">' : navSvg(ico)}<span class="nav-lbl">${E(lbl === 'Zones/Postes' ? 'Zones' : lbl)}</span></button>`;
+                return `<button type="button" onclick="${actionExpr}" title="${E(lbl)}" class="nvb ${cls}">${isHomeHighlight && IS_MOSSET_ROOT ? '<img class="nav-blason" src="images/blason-mosset.webp" alt="">' : navSvg(ico)}<span class="nav-lbl">${E(lbl === 'Zones/Postes' ? 'Zones' : lbl)}</span></button>`;
             }).join('');
             if (navEl.__h !== _navHtml) { navEl.innerHTML = _navHtml; navEl.__h = _navHtml; }
         }
@@ -1244,7 +1244,7 @@
                 <div class="sheet space-y-3" style="border-top:4px solid #153b2e">
                     <div class="rubrique-hdr">
                         <div class="min-w-0">
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">${E(s.commune || 'Mosset (66500)')}</div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">${E(s.commune || communeDefaut())}</div>
                             <h2 class="font-display font-extrabold text-base sm:text-lg text-[#13251e] break-words">${D === new Date().toLocaleDateString('sv-SE') ? 'Aujourd’hui' : fd(D)} · ${sessLabel(SESS)}</h2>
                         </div>
                         ${typeof V2 !== 'undefined' && V2.bsIco ? V2.bsIco() : ''}
@@ -1376,7 +1376,7 @@
                     ${homeInteractiveMode === 'meteo' ? `
                         <div class="space-y-2 pt-1">
                             <div class="flex items-center justify-between gap-2">
-                                <div class="text-xs font-extrabold text-[#b85d19]">🌤️ Météo · ${E(s.weatherCityLabel || 'Mosset (66500)')}</div>
+                                <div class="text-xs font-extrabold text-[#b85d19]">🌤️ Météo · ${E(s.weatherCityLabel || communeDefaut())}</div>
                                 <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-[11px] py-1 px-2.5">Retour essentiel</button>
                             </div>
                             <div id="home-weather-box" class="text-xs text-slate-600">Chargement de la météo...</div>
@@ -1449,7 +1449,7 @@
                         <div class="flex items-start justify-between gap-2 flex-wrap">
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center justify-between gap-2"><div class="min-w-0">
-                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">${E(s.commune || 'Mosset (66500)')}</div>
+                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">${E(s.commune || communeDefaut())}</div>
                                     <h2 class="font-display font-extrabold text-lg sm:text-xl text-[#13251e] break-words leading-tight">Ma journée</h2>
                                 </div>${typeof V2 !== 'undefined' && V2.bsIco ? V2.bsIco() : ''}</div>
                                 <div class="text-xs font-bold text-[#57675f] flex items-center gap-1.5 flex-wrap mt-0.5">
@@ -1544,7 +1544,7 @@
                         ${homeInteractiveMode === 'meteo' ? `
                             <div class="sheet space-y-2" style="border-top:4px solid #0284c7;border-color:#7dd3fc;background:linear-gradient(180deg,#ffffff 0%,#f0f9ff 100%)">
                                 <div class="rubrique-hdr">
-                                    <div class="font-display font-extrabold text-base text-[#13251e]">🌤️ Météo terrain · ${E(s.weatherCityLabel || 'Mosset (66500)')}</div>
+                                    <div class="font-display font-extrabold text-base text-[#13251e]">🌤️ Météo terrain · ${E(s.weatherCityLabel || communeDefaut())}</div>
                                     <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
                                 </div>
                                 <div id="home-weather-box" class="sheet-alt"></div>
@@ -1582,7 +1582,7 @@
                             <div class="sheet space-y-2.5" style="border-top:4px solid #7c3aed;border-color:#c4b5fd;background:linear-gradient(180deg,#ffffff 0%,#f5f3ff 100%)">
                                 <div class="rubrique-hdr">
                                     <div>
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Listing d’information · ${E(s.commune || 'Mosset (66500)')}</div>
+                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Listing d’information · ${E(s.commune || communeDefaut())}</div>
                                         <div class="font-display font-extrabold text-base text-[#13251e]">👥 Équipe de la commune (${commTeamList.length})</div>
                                     </div>
                                     <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>

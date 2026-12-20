@@ -223,7 +223,7 @@
                     const isCenterHome = k === 'accueil';
                     const cls = isCenterHome ? ('home ' + (on ? 'map-tab-center is-active-map' : 'map-tab-center')) : (on ? 'on' : '');
                     const ik = k === 'territoire' ? 'carte' : k;
-                    return `<button type="button" onclick="go('${k}')" title="${E(lbl || k)}" class="nvb ${cls}">${isCenterHome && IS_MOSSET_PLACE ? '<img class="nav-blason" src="images/blason-mosset.webp" alt="">' : navSvg(ik)}<span class="nav-lbl">${E(lbl || k)}</span></button>`;
+                    return `<button type="button" onclick="go('${k}')" title="${E(lbl || k)}" class="nvb ${cls}">${isCenterHome && IS_MOSSET_ROOT ? '<img class="nav-blason" src="images/blason-mosset.webp" alt="">' : navSvg(ik)}<span class="nav-lbl">${E(lbl || k)}</span></button>`;
                 }).join('');
             }
             renderAll();
@@ -2324,7 +2324,7 @@
                 const zLbl = z ? z.nom : (obj.secteur || '');
                 const kList = (s.kills || []).filter(k => k && k.date == D && (k.session || '1') == SESS);
                 const rows = [
-                    ['Association', s.name || 'ACCA MOSSET'],
+                    ['Association', s.name || accaDefaut()],
                     ['Date', fd(D)],
                     ['Seance', sessLabel(SESS)],
                     ['Zone', zLbl],
@@ -2821,7 +2821,7 @@
                 const rawIdent = ($('c-hident')?.value || '').trim().toLowerCase();
                 const baseLog = (rawIdent || `${stripAccents(prenom)}.${stripAccents(nom)}`).replace(/[^a-z0-9._-]+/g, '.').replace(/^\.+|\.+$/g, '') || id;
                 const pin = ($('c-hpin')?.value || '').trim().replace(/\D/g, '') || String(Math.floor(1000 + Math.random() * 9000));
-                const communeVal = ($('c-hcommune')?.value || s.commune || 'Mosset (66500)').trim();
+                const communeVal = ($('c-hcommune')?.value || s.commune || communeDefaut()).trim();
                 const presentChecked = $('c-hpresent') ? Boolean($('c-hpresent').checked) : true;
                 s.hunters.push({
                     id,
@@ -3169,7 +3169,7 @@
                                     <span>📖 FEUILLE DE BATTUE OFFICIELLE · FDC 66 / SDGC</span>
                                 </div>
                                 <h2 class="font-display font-extrabold text-lg sm:text-xl text-white mt-1 leading-tight">📋 CARNET DE BATTUE · ${fd(D)} (${sessLabel(SESS)})</h2>
-                                <div class="text-xs font-bold text-amber-100/95 mt-0.5">${E(s.name || 'ACCA MOSSET')} · ${E(s.commune || 'Mosset (66500)')}</div>
+                                <div class="text-xs font-bold text-amber-100/95 mt-0.5">${E(s.name || accaDefaut())} · ${E(s.commune || communeDefaut())}</div>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
                                 <button type="button" onclick="ChiefConsole.openGuestModal()" class="px-3 py-1.5 rounded-xl bg-white text-[#9a470e] hover:bg-amber-50 text-xs font-extrabold shadow-sm cursor-pointer">+ Invité</button>
@@ -3897,7 +3897,7 @@
                                 </div>
                                 <div>
                                     <label>Commune / ACCA</label>
-                                    <input id="c-hcommune" class="in" value="${E(s.commune || 'Mosset (66500)')}" placeholder="Commune">
+                                    <input id="c-hcommune" class="in" value="${E(s.commune || communeDefaut())}" placeholder="Commune">
                                 </div>
                                 <div>
                                     <label>Téléphone portable</label>
@@ -4298,12 +4298,12 @@
                             <details class="sheet" ${regSec === 'saison' ? 'open' : ''}>
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between gap-2">
                                     <span>🐗 Association &amp; Saison</span>
-                                    <span class="text-[10.5px] font-bold text-slate-500 truncate">${E(s.name || 'ACCA MOSSET')} · ${E(s.seasonLabel || '2026-2027')}</span>
+                                    <span class="text-[10.5px] font-bold text-slate-500 truncate">${E(s.name || accaDefaut())} · ${E(s.seasonLabel || '2026-2027')}</span>
                                 </summary>
                                 <div class="pt-3 space-y-2">
                                     <div class="grid grid-cols-2 gap-2">
-                                        <div><label>Nom association</label><input class="in text-xs" value="${E(s.name||'ACCA MOSSET')}" onchange="s.name=this.value.trim()||'ACCA MOSSET';saveState();renderAll()"></div>
-                                        <div><label>Commune</label><input class="in text-xs" value="${E(s.commune||'Mosset (66500)')}" onchange="s.commune=this.value.trim()||'Mosset (66500)';s.weatherCityLabel=s.commune;saveState();renderAll()"></div>
+                                        <div><label>Nom association</label><input class="in text-xs" value="${E(s.name||accaDefaut())}" onchange="s.name=this.value.trim()||accaDefaut();saveState();renderAll()"></div>
+                                        <div><label>Commune</label><input class="in text-xs" value="${E(s.commune||communeDefaut())}" onchange="s.commune=this.value.trim()||communeDefaut();s.weatherCityLabel=s.commune;saveState();renderAll()"></div>
                                     </div>
                                     <div class="grid grid-cols-3 gap-2">
                                         <div><label>Saison</label><input class="in text-xs" value="${E(s.seasonLabel||'2026-2027')}" onchange="s.seasonLabel=this.value.trim()||'2026-2027';saveState();renderAll()"></div>
@@ -4525,10 +4525,10 @@
                             <details class="sheet" ${regSec === 'meteo' ? 'open' : ''}>
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between gap-2">
                                     <span>🌤️ Météo &amp; Station</span>
-                                    <span class="text-[10.5px] font-bold text-slate-500 truncate">${E(s.weatherCityLabel || 'Mosset (66500)')}</span>
+                                    <span class="text-[10.5px] font-bold text-slate-500 truncate">${E(s.weatherCityLabel || communeDefaut())}</span>
                                 </summary>
                                 <div class="pt-3 grid grid-cols-3 gap-2">
-                                    <div><label>Lieu</label><input class="in text-xs" value="${E(s.weatherCityLabel||'Mosset (66500)')}" onchange="s.weatherCityLabel=this.value;saveState();renderAll()"></div>
+                                    <div><label>Lieu</label><input class="in text-xs" value="${E(s.weatherCityLabel||communeDefaut())}" onchange="s.weatherCityLabel=this.value;saveState();renderAll()"></div>
                                     <div><label>Latitude</label><input type="number" step="any" class="in text-xs" value="${E(s.weatherLat??42.6692)}" onchange="s.weatherLat=+this.value||42.6692;_weatherCache={};saveState();renderAll()"></div>
                                     <div><label>Longitude</label><input type="number" step="any" class="in text-xs" value="${E(s.weatherLng??2.3489)}" onchange="s.weatherLng=+this.value||2.3489;_weatherCache={};saveState();renderAll()"></div>
                                 </div>
