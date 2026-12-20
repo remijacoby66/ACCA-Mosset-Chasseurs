@@ -415,7 +415,7 @@ V2.cdoPts = () => { const pts = []; V2.apCur().forEach(x => { const p = x.pos ||
   V2.cdoBt().filter(k => !k._root || k._root === ROOT_NAME).forEach(k => { try { const sd = getSessionData(k.date, String(k.session || '1')), as = (sd && sd.as) || {}, pid = Object.keys(as).find(q => String(as[q]) === String(k.hunterId)), p = pid && (s.postes || []).find(x => String(x.id) === String(pid)); if (p && isFinite(p.lat)) pts.push({ lat: +p.lat, lng: +p.lng, sp: k.sp, k, d: k.date }); } catch (e) {} });
   return pts; };
 V2.cdoChip = (t, on, attr) => `<button type="button" ${attr} class="cdo-chip${on ? ' on' : ''}">${t}</button>`;
-V2.cdoTabs = v => `<div class="cdo-tabs">${[['accueil', 'Accueil'], ['journal', 'Journal'], ['carte', 'Carte'], ['bilan', 'Bilan perso']].map(([k, n]) => `<button type="button" data-cdo="v" data-v="${k}" class="${v === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+V2.cdoTabs = v => `<div class="cdo-tabs">${[['accueil', 'Accueil'], ['journal', 'Journal'], ['carte', 'Carte'], ['bagues', 'Bagues']].map(([k, n]) => `<button type="button" data-cdo="v" data-v="${k}" class="${v === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
 V2.cdoAccueil = () => {
   const e = V2.esc, cur = V2.apCur(), pr = V2.apPrises(), bt = V2.cdoBt(), tot = pr.length + bt.length, eq = V2.cdoEquipe(), y = V2.apSeason(V2.apToday());
   const fams = {}; pr.forEach(a => { const f = V2.apFam(a.sp); fams[f] = (fams[f] || 0) + 1; }); bt.forEach(k => { const f = V2.apFam(k.sp); fams[f] = (fams[f] || 0) + 1; });
@@ -432,7 +432,7 @@ V2.cdoAccueil = () => {
       <div style="font-size:11px;font-weight:600;color:#6b7a72;margin-top:6px">🔒 Ton carnet lit les chiffres de l’équipe sans rien envoyer : personne d’autre ne voit tes sorties perso.</div></div>` : ''}
     ${bags.length ? `<div class="cdo-card" style="margin-bottom:9px"><div style="display:flex;align-items:center;margin-bottom:6px"><div class="cdo-k" style="color:#A8762A;flex:1">🏷 Mes bagues</div><button type="button" data-ap="bagues" class="cdo-mini">Gérer ›</button></div>${bags.map(b => { const u = used(b), n = +b.nb || 0; return `<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="flex:1;font-size:13px;font-weight:800">${e(V2.apBagName(b))}</span><span style="font-size:12px;font-weight:800;color:${n - u > 0 ? '#1f5241' : '#b91c1c'}">${Math.max(0, n - u)} restante(s) / ${n}</span></div><div class="cdo-bar"><div style="width:${n ? Math.min(100, u / n * 100) : 0}%"></div></div>`; }).join('')}</div>` : ''}
     ${last ? `<button type="button" data-ap="voir" data-id="${e(last.id)}" class="cdo-card cdo-win" style="width:100%;text-align:left;margin-bottom:9px"><div class="cdo-ic">${last.prises[0] && V2.cdoImg(last.prises[0].sp) ? `<img src="${V2.cdoImg(last.prises[0].sp)}" style="width:44px">` : '👣'}</div><div style="flex:1;min-width:0"><div class="cdo-k" style="color:#A8762A">Dernière sortie · ${fd(last.date)}</div><div style="font-size:15px;font-weight:800">${e(V2.apTitre(last))}</div><div style="font-size:12px;color:#4B5B54;font-weight:600">${e(V2.apCond(last))}</div></div></button>` : ''}
-    <div class="cdo-g2"><button type="button" class="cdo-tool" onclick="V2.ventOuvrir()">🌬<b>Cône de vent</b></button><button type="button" class="cdo-tool" data-ap="cal">📅<b>Calendrier</b></button>${bags.length ? '' : '<button type="button" class="cdo-tool" data-ap="bagues">🏷<b>Mes bagues</b></button>'}<button type="button" class="cdo-tool" data-ap="papiers">🏛<b>Fédération</b></button></div>`;
+    <div class="cdo-g2"><button type="button" class="cdo-tool" onclick="V2.ventOuvrir()">🌬<b>Cône de vent</b></button><button type="button" class="cdo-tool" data-ap="cal">📅<b>Calendrier</b></button><button type="button" class="cdo-tool" data-cdo="v" data-v="bilan">📊<b>Bilan perso</b></button><button type="button" class="cdo-tool" data-ap="papiers">🏛<b>Fédération</b></button></div>`;
 };
 V2.cdoJournal = () => {
   const e = V2.esc, A = V2.ap, f = A.jf || 'tout', spf = A.spf || '';
@@ -1904,3 +1904,23 @@ V2.famPill = rest => rest ? `<span style="flex-shrink:0;padding:6px 12px;border-
     </div></div>`;
   };
 })();
+
+
+// v398 : une seule barre dans Mon Carnet d'Or — Accueil · Journal · Carte · Bagues, toujours la même.
+// Bilan perso et Fédération s'ouvrent depuis les tuiles de l'accueil, avec « ‹ Retour ».
+V2.CDO_TITRES = { bilan: 'Bilan perso', details: 'Bilan détaillé', papiers: 'Fédération' };
+V2.cdoRetour = v => `<div style="display:flex;align-items:center;gap:10px;margin:2px 0 10px"><button type="button" class="btn btn-soft text-sm" style="min-height:44px;padding:0 14px" data-cdo="v" data-v="${v === 'details' ? 'bilan' : 'accueil'}" aria-label="Retour">‹ Retour</button><b class="font-display" style="font-size:18px;color:#13251e">${V2.CDO_TITRES[v] || ''}</b></div>`;
+V2.cdoBarre = () => {
+  try {
+    const d = document.getElementById('v2-ap'), A = V2.ap; if (!d || !A) return; const v = A.view;
+    if (v === 'bilan') { const t = d.querySelector('.cdo-tabs'); if (t && !d.querySelector('.cdo-ret')) t.insertAdjacentHTML('afterend', '<div class="cdo-ret">' + V2.cdoRetour('bilan') + '</div>'); return; }
+    if (!['bagues', 'papiers', 'details'].includes(v)) return;
+    const vieux = d.querySelector('button[data-ap="bilan"][aria-pressed]'); if (!vieux) return; const barre = vieux.parentElement, box = barre.parentElement;
+    // on enlève l'ancien en-tête (grand bandeau, boutons) : la page commence par la barre commune
+    let x = barre.previousElementSibling; while (x) { const p = x.previousElementSibling; const garder = /b91c1c/.test(x.outerHTML.slice(0, 200)) || x.querySelector('[data-ap="close"],[aria-label="Fermer"],[aria-label="Retour"]') || x === box.firstElementChild; if (!garder) x.remove(); x = p; }
+    const w = document.createElement('div'); w.className = 'cdo'; w.style.cssText = 'margin:0';
+    w.innerHTML = V2.cdoTabs(v) + (v === 'bagues' ? '' : V2.cdoRetour(v)); barre.replaceWith(w);
+    const n = box.querySelector('[data-ap="cal"].btn'); if (n && v !== 'liste') { /* bouton calendrier de l'ancienne liste : sans objet ici */ }
+  } catch (e) {}
+};
+(() => { const d0 = V2.apDraw; V2.apDraw = (...a) => { const r = d0(...a); V2.cdoBarre(); return r; }; })();
