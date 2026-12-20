@@ -516,7 +516,6 @@ document.addEventListener('click', ev => { const b = ev.target.closest && ev.tar
   if (a === 'xp-full') return V2.cdoXpSave(!A.xp.sp, true);
 });
 V2.fondSet = v => { try { localStorage.setItem('acca_fond_anime_v1', v ? '1' : '0'); } catch (e) {} if (v) V2.fondVideo(); else document.querySelectorAll('video.cdo-vid,.cdo-vid-t').forEach(x => { try { x.pause && x.pause(); } catch (e) {} x.remove(); }); V2.toast(v ? '✓ Fond animé activé' : 'Fond animé coupé : image fixe'); };
-V2.fondHtml = () => { let on = true; try { on = localStorage.getItem('acca_fond_anime_v1') !== '0'; } catch (e) {} return `<label class="flex items-center justify-between gap-3 cursor-pointer !normal-case !tracking-normal !m-0" style="background:#FFF7E8;border:2px solid #D9A441;border-radius:14px;padding:10px 12px"><span><b style="font-size:14px;color:#13251e">🎞 Fond animé</b><br><span style="font-size:12px;color:#4B5B54;font-weight:600">Paysage qui bouge derrière l’appli (thème Carnet d’Or). Décoche pour économiser la batterie.</span></span><input type="checkbox" ${on ? 'checked' : ''} onchange="V2.fondSet(this.checked)" style="width:26px;height:26px;flex:none"></label>`; };
 // ===== v331 : fond animé (vidéo en boucle) derrière l'appli et l'écran de connexion — chargé après l'ouverture =====
 V2.fondVideo = () => {
   try {
@@ -690,7 +689,6 @@ V2.heroMeteo = async () => {
   const now = Date.now(); if (now - V2._hwAt < 20 * 60000 || now - V2._hwTry < 60000) return; V2._hwTry = now;
   try { const x = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + (Number(s.weatherLat) || 42.6692) + '&longitude=' + (Number(s.weatherLng) || 2.3489) + '&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&timezone=auto')).json(); if (x && x.current && Number.isFinite(x.current.temperature_2m)) { V2._hw = x.current; V2._hwAt = now; try { localStorage.setItem('cdo_meteo', JSON.stringify({ c: x.current.weather_code, t: now })); } catch (e) {} V2.paint(); document.querySelectorAll('[data-hero-w]').forEach(e => { e.innerHTML = V2.heroW(); }); } } catch (e) {}
 };
-V2.heroNext = () => { try { const t0 = V2.apToday(), n = getUpcomingHuntDays(t0, 1)[0]; if (!n) return '<b>Prochaine chasse</b>À venir'; const d = new Date(n.iso + 'T12:00:00'), k = Math.round((d - new Date(t0 + 'T12:00:00')) / 864e5); return '<b>' + (k === 0 ? 'Jour de chasse' : k === 1 ? 'Chasse demain' : 'Chasse dans ' + k + ' jours') + '</b>' + d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return '<b>Prochaine chasse</b>À venir'; } };
 V2.hero = me => {
   setTimeout(V2.heroMeteo, 400); setTimeout(V2.paint, 0); setTimeout(V2.paint, 300); const n = new Date(), h = n.getHours(), dt = n.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   return `<div class="cdo-hero"><div class="bg"></div><div class="fx"></div><div class="hrow"><div class="tx"><div class="bj">${h >= 18 || h < 4 ? 'Bonsoir' : 'Bonjour'}${me ? ' ' + V2.esc(me.prenom || hn(me)) : ''}</div></div><div class="ch"><button type="button" data-hero-w onclick="selectHomeRubrique('meteo')">${V2.heroW()}</button></div></div></div>`;
@@ -1473,7 +1471,6 @@ V2.bsDessin = () => {
 };
 
 // ---------- Boutons d'accès ----------
-V2.bsBtn = () => `<button type="button" class="btn btn-accent w-full text-xs py-2.5" onclick="V2.bsOpen()">🧭 Boussole de sécurité</button>`;
 // bouton rond sur la carte (chef et chasseur)
 setInterval(() => { try { const mp = document.getElementById('map'); if (!mp || document.getElementById('bs-fab')) return; const host = mp.parentElement; if (!host) return; const b = document.createElement('button'); b.id = 'bs-fab'; b.type = 'button'; b.setAttribute('aria-label', 'Boussole de sécurité'); b.title = 'Boussole de sécurité'; b.innerHTML = '🧭'; b.onclick = e => { e.stopPropagation(); V2.bsOpen(); }; host.appendChild(b); } catch (e) {} }, 2000);
 
@@ -2214,12 +2211,6 @@ V2.cabNonLusDe = cid => { const me = V2.cabMoi(), vu = V2.cabVu(cid); return Obj
 V2.cabNonLus = () => V2.cabConvs().reduce((n, [cid]) => n + (V2.cabMuet(cid) ? 0 : V2.cabNonLusDe(cid)), 0);
 V2.cabBadge = () => { try { const n = V2.cabPref().badge === false ? 0 : V2.cabNonLus(); document.querySelectorAll('#nav button[onclick="go(\'chat\')"]').forEach(b => { let i = b.querySelector('.cab-bd'); if (!n) { if (i) i.remove(); return; } if (!i) { i = document.createElement('i'); i.className = 'cab-bd'; b.appendChild(i); } i.textContent = n > 9 ? '9+' : String(n); }); try { if (navigator.setAppBadge) { n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } } catch (e) {} } catch (e) {} };
 // ----- écoute de la base -----
-V2.cabEcouteConv = cid => {
-  if (V2.CAB.ecoute[cid]) return; V2.CAB.ecoute[cid] = 1;
-  fbRef.child(V2.cabP(cid, 'm')).on('value', x => { V2.CAB.msgs[cid] = x.val() || {}; V2.cabMaj(); V2.cabBadge(); }, () => { V2.CAB.ecoute[cid] = 0; });
-  fbRef.child(V2.cabP(cid, 're')).on('value', x => { V2.CAB.re[cid] = x.val() || {}; V2.cabMaj(); }, () => {});
-  fbRef.child(V2.cabP(cid, 'vo')).on('value', x => { V2.CAB.vo[cid] = x.val() || {}; V2.cabMaj(); }, () => {});
-};
 V2.cabEcoute = () => {
   if (V2.CAB.on || typeof fbRef === 'undefined' || !fbRef || !V2.moi()) return; V2.CAB.on = true; const me = V2.cabMoi();
   V2.cabEcouteConv(V2.CAB_EQ);
@@ -2350,20 +2341,6 @@ V2.cabCompo = () => { const z = document.getElementById('cab-joint'); if (!z) re
 V2.cabPlus = () => { const html = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b class="font-display" style="flex:1;font-size:19px;color:#13251e">Joindre</b><button type="button" class="btn btn-soft" style="min-width:44px;min-height:44px;border-radius:99px" aria-label="Fermer" onclick="document.getElementById('ocr-f').remove()">✕</button></div>
   <button type="button" class="cab-opt" onclick="document.getElementById('ocr-f').remove();V2.cabPhChoisir()"><span class="cab-ca" style="width:40px;height:40px;background:#E9E2D0;color:#153b2e;font-weight:800">📷</span><span><b>Photos</b><small>Jusqu’à 4 photos</small></span></button>
   <button type="button" class="cab-opt" onclick="V2.cabSondCreer()"><span class="cab-ca" style="width:40px;height:40px;background:#E9E2D0;color:#153b2e;font-weight:800">📊</span><span><b>Sondage</b><small>Ex. « Qui vient dimanche ? »</small></span></button>`; V2.ocrFeuille(html); };
-V2.cabEnvoyer = async (extra) => {
-  const me = V2.cabMoi(), cid = V2.CAB.vue, t = document.getElementById('cab-txt'); if (!me || cid === 'accueil') return; const txt = extra ? '' : ((t && t.value) || '').trim().slice(0, 2000), ph = extra ? [] : V2.CAB.envoi.slice(0, 4);
-  if (!txt && !ph.length && !extra) return; const id = 'm' + Date.now() + Math.random().toString(36).slice(2, 6);
-  const msg = { a: me.k, n: me.n, t: Date.now(), txt }; if (ph.length) msg.nph = ph.length; if (V2.CAB.rep && !extra) msg.rep = V2.CAB.rep; if (extra && extra.sond) msg.sond = extra.sond;
-  const b = document.getElementById('cab-go'); if (b) b.disabled = true;
-  try {
-    if (cid !== V2.CAB_EQ && !V2.CAB.conv[cid] && V2.CAB._brouillon && V2.CAB._brouillonId === cid) { await fbRef.child('cabane/c/' + cid).set(V2.CAB._brouillon); V2.CAB.conv[cid] = V2.CAB._brouillon; V2.CAB._brouillon = null; V2.cabEcouteConv(cid); }
-    if (ph.length) await fbRef.child(V2.cabP(cid, 'ph') + '/' + id).set(ph);
-    await fbRef.child(V2.cabP(cid, 'm') + '/' + id).set(msg);
-  } catch (e) { if (b) b.disabled = false; return alert(navigator.onLine ? 'Envoi impossible pour l’instant. Réessaie.' : 'Pas de réseau : ton message partira quand le téléphone captera.'); }
-  V2.CAB.ph[id] = ph; if (t && !extra) t.value = ''; if (!extra) { V2.CAB.envoi = []; V2.CAB.rep = null; }
-  V2.CAB.msgs[cid] = V2.CAB.msgs[cid] || {}; V2.CAB.msgs[cid][id] = msg; V2.cabMarquer(cid); V2.cabRendu(true);
-  try { const m = V2.mes && V2.mes(); if (m && m.s && V2.WORKER_URL) fetch(V2.WORKER_URL + '/cabane', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ root: ROOT_NAME, s: m.s, id, c: cid }) }).catch(() => {}); } catch (e) {}
-};
 // ----- affichage -----
 V2.cabBulle = (cid, [id, x], prec) => {
   const e = V2.esc, me = V2.cabMoi(), moi = me && x.a === me.k, suite = prec && prec[1].a === x.a && x.t - prec[1].t < 5 * 60000 && new Date(prec[1].t).toDateString() === new Date(x.t).toDateString() && !x.sond && !prec[1].sond;
@@ -2530,14 +2507,7 @@ V2.cabVocal = async () => {
   b.querySelector('.cab-voc-ok').onclick = () => { try { rec.stop(); } catch (e) {} };
   z.appendChild(b); V2._vocT = setInterval(() => { const s2 = Math.round((Date.now() - t0) / 1000), el = document.getElementById('cab-voc-t'); if (el) el.textContent = Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0'); if (s2 >= 90) { try { rec.stop(); } catch (e) {} } }, 500);
 };
-V2.cabAuHtml = (cid, id, x) => { if (!x.au) return ''; const d = Number(x.au.d) || 0, e = V2.esc; return `<div class="cab-au"><button type="button" class="cab-au-p" aria-label="Écouter le message vocal" onclick="event.stopPropagation();V2.cabJouer('${e(cid)}','${e(id)}',this.parentElement)">▶</button><span class="cab-au-w"><i></i></span><small>${Math.floor(d / 60)}:${String(d % 60).padStart(2, '0')}</small></div>`; }; // v416 : seul le rond ▶ lit le vocal ; un appui long sur le reste ouvre le menu
-V2.cabJouer = async (cid, id, b) => {
-  try { if (V2._cabAudio && !V2._cabAudio.paused) { V2._cabAudio.pause(); if (V2._cabAudioId === id) return; } } catch (e) {}
-  let d = V2.CAB.au[id]; if (!d) { b.querySelector('.cab-au-p').textContent = '…'; try { d = (await fbRef.child(V2.cabPAu(cid) + '/' + id).once('value')).val(); } catch (e) {} if (typeof d !== 'string') { b.querySelector('.cab-au-p').textContent = '▶'; return alert('Message vocal introuvable (réseau ?).'); } V2.CAB.au[id] = d; }
-  const a = new Audio(d); V2._cabAudio = a; V2._cabAudioId = id; const p = b.querySelector('.cab-au-p'), w = b.querySelector('.cab-au-w i'); p.textContent = '❚❚';
-  a.ontimeupdate = () => { if (a.duration && isFinite(a.duration)) w.style.width = Math.round(a.currentTime * 100 / a.duration) + '%'; };
-  a.onended = a.onpause = () => { p.textContent = '▶'; }; a.play().catch(() => { p.textContent = '▶'; alert('Ce téléphone ne sait pas lire ce message vocal.'); });
-};
+ // v416 : seul le rond ▶ lit le vocal ; un appui long sur le reste ouvre le menu
 // ----- « Je viens » relié à la battue -----
 V2.cabProchaineBattue = () => { const auj = new Date().toLocaleDateString('sv-SE'); const l = Object.keys(s.battues || {}).filter(d => d >= auj).sort(); if (l.length) return l[0]; const n = new Date(); n.setDate(n.getDate() + ((7 - n.getDay()) % 7 || 7)); return n.toLocaleDateString('sv-SE'); };
 (() => { const c0 = V2.cabSondCreer; V2.cabSondCreer = () => { c0(); try { const z = document.getElementById('sd-o'); if (!z) return; z.insertAdjacentHTML('afterend', `<label class="cab-opt sw" id="sd-lie-l" style="margin-top:8px"><span style="flex:1"><b>Relier à la battue</b><small>« Je viens » marque présent, « Je ne viens pas » marque absent</small><input id="sd-date" type="date" class="in text-sm" style="margin-top:6px;max-width:190px" value="${V2.cabProchaineBattue()}" onclick="event.stopPropagation()"></span><input id="sd-lie" type="checkbox" checked style="width:24px;height:24px;accent-color:#153b2e"></label>`); } catch (e) {} }; })();
@@ -2630,26 +2600,6 @@ document.addEventListener('pointerdown', ev => { if (document.body.classList.con
 (() => { const g0 = go; go = function (t) { const r = g0.apply(this, arguments); try { V2.cabPlein(t === 'chat'); } catch (e) {} return r; }; })();
 
 // v409 : message vocal en restant appuyé sur le micro (relâcher = envoyer, glisser à gauche = annuler), sur la même ligne
-V2.cabVocDown = async ev => {
-  ev.preventDefault(); const btn = ev.currentTarget, x0 = ev.clientX; if (V2._voc) { if (V2._voc.fin) V2._voc.fin(false); return; } // v411 : toucher le micro rouge arrête toujours
-  if (!navigator.mediaDevices || !window.MediaRecorder) return alert('Ce téléphone ne permet pas d’enregistrer un message vocal dans l’appli.');
-  const V = V2._voc = { annule: false, fini: false, t0: Date.now(), x0 }; try { btn.setPointerCapture && btn.setPointerCapture(ev.pointerId); } catch (e) {}
-  const row = btn.closest('.cab-row'); if (row) { row.classList.add('rec'); if (!row.querySelector('.cab-rec')) row.insertAdjacentHTML('afterbegin', '<div class="cab-rec" onpointerdown="V2._voc&&V2._voc.fin&&V2._voc.fin(false)"><span class="cab-voc-r"></span><b id="cab-rec-t">0:00</b><span class="cab-rec-a">‹ Glisse à gauche pour annuler</span></div>'); }
-  const fin = (annuler) => { if (V.fini) return; V.fini = true; V.annule = annuler; if (V.nettoie) V.nettoie(); clearInterval(V.tm); const row = document.querySelector('.cab-row'); if (row) { row.classList.remove('rec'); const r = row.querySelector('.cab-rec'); if (r) r.remove(); } if (V.rec && V.rec.state !== 'inactive') try { V.rec.stop(); } catch (e) {} else { if (V.flux) V.flux.getTracks().forEach(x => x.stop()); V2._voc = null; } };
-  const up = () => fin(false), cancel = () => fin(V.rec ? false : true), mv = e2 => { if (e2.clientX - V.x0 < -80) { fin(true); if (navigator.vibrate) navigator.vibrate(30); } };
-  // v411 : le relâchement est capté sur toute la page (le bouton peut être remplacé pendant l'enregistrement)
-  window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel); window.addEventListener('pointermove', mv); window.addEventListener('touchend', up); V.fin = fin;
-  V.nettoie = () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); window.removeEventListener('pointermove', mv); window.removeEventListener('touchend', up); };
-  V.tm = setInterval(() => { const s2 = Math.round((Date.now() - V.t0) / 1000), el = document.getElementById('cab-rec-t'); if (el) el.textContent = Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0'); if (s2 >= 90) fin(false); }, 300);
-  let flux; try { flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { fin(true); V2._voc = null; return alert('Le micro n’est pas autorisé pour l’appli. Autorise-le dans les réglages du téléphone, puis reste appuyé sur le micro pour parler.'); }
-  V.flux = flux; if (V.fini) { flux.getTracks().forEach(x => x.stop()); V2._voc = null; if (Date.now() - V.t0 < 700 && !V.annule) V2.toast && V2.toast('Reste appuyé sur le micro pour parler'); return; }
-  if (navigator.vibrate) navigator.vibrate(20);
-  const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find(x => { try { return MediaRecorder.isTypeSupported(x); } catch (e) { return false; } }) || '';
-  const rec = V.rec = new MediaRecorder(flux, Object.assign({ audioBitsPerSecond: 24000 }, type ? { mimeType: type } : {})), morceaux = []; V.t0 = Date.now();
-  rec.ondataavailable = e3 => { if (e3.data && e3.data.size) morceaux.push(e3.data); };
-  rec.onstop = async () => { flux.getTracks().forEach(x => x.stop()); V2._voc = null; if (V.annule) return; const dur = Math.round((Date.now() - V.t0) / 1000); if (dur < 1) { V2.toast && V2.toast('Reste appuyé plus longtemps pour enregistrer'); return; } const blob = new Blob(morceaux, { type: rec.mimeType || type || 'audio/webm' }); if (blob.size > 400000) return alert('Message trop long : 1 min 30 au maximum.'); const d = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); }); V2.cabEnvoyer({ au: { d: dur, ty: (blob.type || '').split(';')[0] }, audio: d }); };
-  rec.start(500);
-};
 (() => { const c0 = V2.cabConvHtml; V2.cabConvHtml = cid => c0(cid).replace('class="cab-pj cab-mic" onclick="V2.cabVocal()"', 'class="cab-pj cab-mic" onpointerdown="V2.cabVocDown(event)" oncontextmenu="return false" style="touch-action:none"').replace('aria-label="Enregistrer un message vocal"', 'aria-label="Rester appuyé pour enregistrer un message vocal"'); })();
 
 // v409 : liste des discussions — glisser à gauche (ou rester appuyé) pour supprimer / quitter / mettre en sourdine

@@ -441,13 +441,6 @@ V2.deepStrip = function (o, onlyKeys, garderDocs) {
   };
   walk(o, ''); return n;
 };
-V2.photoStats = () => {
-  let nk = 0, bk = 0, np = 0, bp = 0, no = 0;
-  const count = (x, isK) => { if (Array.isArray(x)) return x.forEach(v => count(v, isK)); if (!x || typeof x !== 'object') return; Object.keys(x).forEach(k => { const v = x[k]; if (typeof v === 'string' && V2.IMG.test(v)) { if (isK === 1) { nk++; bk += v.length; } else if (isK === 2) { np++; bp += v.length; } else no++; } else if (v && typeof v === 'object') count(v, isK); }); };
-  count(s.kills, 1); count(s.hunters, 2);
-  Object.keys(s).forEach(k => { if (k !== 'kills' && k !== 'hunters' && !/logo|icon|emblem/i.test(k)) count(s[k], 0); });
-  return { nk, bk, np, bp, no };
-};
 V2.memHtml = () => {
   const pct = Math.min(100, Math.round(V2.storage() / 5e4)), col = pct >= 80 ? '#dc2626' : pct >= 60 ? '#f59e0b' : '#16a34a';
   return `<div class="text-xs font-bold text-[#13251e]">Mémoire de ce téléphone : ${pct} % utilisée</div>
@@ -523,7 +516,6 @@ V2.tileUrls = (zmin, zmax) => {
   for (let z = 8; z <= 14; z++) { const a = V2.tileXY(b.n, b.w, z), c = V2.tileXY(b.s, b.e, z); for (let x = a[0]; x <= c[0]; x++) for (let y = a[1]; y <= c[1]; y++) out.push('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/' + z + '/' + x + '/' + y + '.png'); }
   return out;
 };
-V2.offInfo = () => { try { return JSON.parse(localStorage.getItem('acca_offline_map_v1') || 'null'); } catch (e) { return null; } };
 V2._off = null;
 V2.offDownload = async () => {
   if (!('caches' in window)) return alert('Ce navigateur ne permet pas de garder la carte hors réseau.');
@@ -554,7 +546,6 @@ V2.offDownload = async () => {
   else alert('Téléchargement incomplet (' + st.err + ' images en échec). Réessaie avec une meilleure connexion.');
   V2.offPaint();
 };
-V2.offStop = () => { if (V2._off) V2._off.run = false; };
 V2.offClear = async () => { if (!confirm('Supprimer la carte hors réseau de ce téléphone ?')) return; try { await caches.delete(V2.TILE_CACHE); localStorage.removeItem('acca_offline_map_v1'); } catch (e) {} V2.offPaint(); };
 V2.offHtml = () => {
   const o = V2._off, i = V2.offInfo();
@@ -563,9 +554,6 @@ V2.offHtml = () => {
   return `<button type="button" onclick="V2.offDownload()" class="btn btn-accent w-full text-xs py-2.5">Télécharger la carte</button>`;
 };
 V2.offPaint = () => { const b = document.getElementById('v2-off-state'); if (b) b.innerHTML = V2.offHtml(); };
-V2.offCard = () => `<div class="sheet space-y-2"><div class="text-sm font-extrabold text-[#13251e]">🗺 Carte hors réseau</div>
-  <div class="text-xs text-slate-600 leading-snug">Garde la carte IGN (plan et photo aérienne) de la commune sur ton téléphone : elle s’affiche même sans réseau en forêt. Choisis « Fond : IGN » dans la carte. À télécharger une fois en wifi.</div>
-  <div id="v2-off-state" class="space-y-2">${V2.offHtml()}</div></div>`;
 // bascule automatique du fond selon le réseau
 window.addEventListener('offline', () => { try { const sel = document.getElementById('map-layer-sel'); if (sel && typeof setBaseLayer === 'function' && !/^ign/.test(sel.value)) { sel.value = 'ign'; setBaseLayer('ign'); V2.toast('Hors réseau : fond IGN'); } } catch (e) {} });
 window.addEventListener('online', () => { try { const sel = document.getElementById('map-layer-sel'); if (sel && sel.value === 'ign' && typeof setBaseLayer === 'function') { const k = ['hyb', 'sat', 'topo'].includes(s.defaultMapLayer) ? s.defaultMapLayer : 'hyb'; sel.value = k; setBaseLayer(k); } } catch (e) {} });
@@ -661,46 +649,6 @@ V2.loadML = () => new Promise((res, rej) => {
 });
 V2.m3 = null;
 V2.close3d = () => { try { V2.m3 && V2.m3.remove(); } catch (e) {} V2.m3 = null; const d = document.getElementById('v2-3d'); if (d) d.remove(); };
-V2.open3d = async () => {
-  if (document.getElementById('v2-3d')) return;
-  try { await V2.loadML(); } catch (e) { return alert('Vue 3D indisponible : ' + e.message + '\nElle a besoin d’être ouverte au moins une fois avec du réseau.'); }
-  const d = document.createElement('div'); d.id = 'v2-3d'; d.style.cssText = 'position:fixed;inset:0;z-index:3000;background:#0f2e24';
-  d.innerHTML = '<div id="v2-3d-map" style="position:absolute;inset:0"></div><div style="position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;z-index:2;pointer-events:none"><button id="v2-3d-x" style="pointer-events:auto;background:#153b2e;color:#fff;border-radius:12px;padding:8px 14px;font:800 13px sans-serif">✕ Fermer</button><button id="v2-3d-t" style="pointer-events:auto;background:#fff;color:#153b2e;border-radius:12px;padding:8px 12px;font:800 13px sans-serif">Plan / Photo</button><button id="v2-3d-r" style="pointer-events:auto;background:#fff;color:#153b2e;border-radius:12px;padding:8px 12px;font:800 13px sans-serif">↻ Tourner</button></div><div style="position:absolute;bottom:14px;left:10px;right:10px;z-index:2;pointer-events:none;text-align:center;color:#fff;font:700 11px sans-serif;text-shadow:0 1px 3px #000">Deux doigts : incliner et tourner · pincer : zoom</div>';
-  document.body.appendChild(d);
-  const zones = (s.zones || []).filter(z => z && Array.isArray(z.pts) && z.pts.length >= 3);
-  const feat = zones.map(z => ({ type: 'Feature', properties: { col: z.col || '#16a34a', nom: z.nom || '', act: (typeof selectedZoneFilter !== 'undefined' && String(z.id) === String(selectedZoneFilter)) ? 1 : 0 }, geometry: { type: 'Polygon', coordinates: [z.pts.map(p => [+p[1], +p[0]]).concat([[+z.pts[0][1], +z.pts[0][0]]])] } }));
-  const mp = (s.mossetPts && s.mossetPts.length >= 3) ? s.mossetPts : MOS;
-  const terr = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [mp.map(p => [+p[1], +p[0]]).concat([[+mp[0][1], +mp[0][0]]])] } };
-  const allPts = (zones.length ? [].concat(...zones.map(z => z.pts)) : mp).map(p => [+p[1], +p[0]]);
-  const b = allPts.reduce((a, p) => [[Math.min(a[0][0], p[0]), Math.min(a[0][1], p[1])], [Math.max(a[1][0], p[0]), Math.max(a[1][1], p[1])]], [[180, 90], [-180, -90]]);
-  const style = { version: 8, sources: {
-    ortho: { type: 'raster', tiles: [IGN_ORTHO_URL.replace('{z}', '{z}').replace('{y}', '{y}').replace('{x}', '{x}')], tileSize: 256, maxzoom: 18, attribution: '© IGN' },
-    plan: { type: 'raster', tiles: [IGN_PLAN_URL], tileSize: 256, maxzoom: 18, attribution: '© IGN' },
-    dem: { type: 'raster-dem', tiles: [V2.DEM_URL], tileSize: 256, maxzoom: 14, encoding: 'terrarium', attribution: 'Relief : Mapzen/AWS' },
-    zones: { type: 'geojson', data: { type: 'FeatureCollection', features: feat } },
-    terr: { type: 'geojson', data: terr }
-  }, layers: [
-    { id: 'plan', type: 'raster', source: 'plan', layout: { visibility: 'none' } },
-    { id: 'ortho', type: 'raster', source: 'ortho' },
-    { id: 'hill', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.35 } },
-    { id: 'terr-l', type: 'line', source: 'terr', paint: { 'line-color': '#dc2626', 'line-width': 2.5 } },
-    { id: 'z-f', type: 'fill', source: 'zones', paint: { 'fill-color': ['get', 'col'], 'fill-opacity': ['case', ['==', ['get', 'act'], 1], 0.4, 0.22] } },
-    { id: 'z-x', type: 'fill-extrusion', source: 'zones', paint: { 'fill-extrusion-color': ['get', 'col'], 'fill-extrusion-height': 60, 'fill-extrusion-opacity': 0.18 } },
-    { id: 'z-l', type: 'line', source: 'zones', paint: { 'line-color': ['get', 'col'], 'line-width': 3 } }
-  ], terrain: { source: 'dem', exaggeration: 1.4 } };
-  const m = new maplibregl.Map({ container: 'v2-3d-map', style, bounds: b, fitBoundsOptions: { padding: 40, pitch: 62, bearing: -20 }, pitch: 62, bearing: -20, maxPitch: 80, attributionControl: { compact: true } });
-  V2.m3 = m;
-  m.once('load', () => { try { const cam = m.cameraForBounds(b, { padding: 50, bearing: -20, pitch: 62 }); if (cam) m.jumpTo({ center: cam.center, zoom: Math.min(cam.zoom + 0.9, 16), bearing: -20, pitch: 62 }); } catch (e) {} });
-  m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
-  const showPost = p => { const el = document.createElement('div'); el.style.cssText = 'background:#16a34a;color:#fff;border:2px solid #fff;border-radius:999px;min-width:26px;height:26px;padding:0 5px;display:flex;align-items:center;justify-content:center;font:800 11px sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.5)'; el.textContent = String(p.numero || p.nom || '').replace(/^Poste\s*N°\s*/i, ''); el.className = 'v2-3d-post'; new maplibregl.Marker({ element: el , opacityWhenCovered: '1' }).setLngLat([+p.lng, +p.lat]).addTo(m); };
-  (s.postes || []).filter(p => p && isFinite(+p.lat) && isFinite(+p.lng)).forEach(showPost);
-  let photo = true, spin = null;
-  const zoomPosts = () => { const on = m.getZoom() >= 14; d.querySelectorAll('.v2-3d-post').forEach(e => { e.style.display = on ? 'flex' : 'none'; }); };
-  m.on('zoom', zoomPosts); m.once('load', () => setTimeout(zoomPosts, 400));
-  document.getElementById('v2-3d-x').onclick = () => { clearInterval(spin); V2.close3d(); };
-  document.getElementById('v2-3d-t').onclick = () => { photo = !photo; m.setLayoutProperty('ortho', 'visibility', photo ? 'visible' : 'none'); m.setLayoutProperty('plan', 'visibility', photo ? 'none' : 'visible'); };
-  document.getElementById('v2-3d-r').onclick = () => { if (spin) { clearInterval(spin); spin = null; return; } spin = setInterval(() => m.setBearing(m.getBearing() + 0.6), 40); };
-};
 // ===== v249 : carte interactive en 3D (reprend ce que la carte plate affiche) =====
 V2.e3 = { m: null, el: null, sig: '', markers: [], on: false, busy: false, fail: false, badge: null };
 // v375 : sur un téléphone peu puissant (peu de mémoire ou processeur faible), la carte s'ouvre en 2D tant que le chasseur n'a pas choisi la 3D lui-même
@@ -708,7 +656,6 @@ V2.weak = () => { try { const n = navigator, ios = /iPhone|iPad|iPod/.test(n.use
 V2.e3pref = () => { try { const v = localStorage.getItem('acca_map3d_v1'); if (v === '0') return false; if (v === '1') return true; return !V2.weak(); } catch (e) { return true; } };
 V2.e3webgl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
 V2.e3visible = () => { const p = document.getElementById('ter-panel-map'), v = document.getElementById('v-territoire'); return !!(p && v && !v.classList.contains('hidden') && !p.classList.contains('hidden') && p.clientWidth > 50 && p.clientHeight > 50); };
-V2.e3tools = () => { try { const bar = document.getElementById('map-tools-bar'); return !!(activeMapToolMode || window._editingZoneContourId || (bar && !bar.classList.contains('hidden'))); } catch (e) { return false; } };
 V2.e3circle = (c, r) => { const out = [], k = 48, dLat = r / 111320, dLng = r / (111320 * Math.cos(c.lat * Math.PI / 180)); for (let i = 0; i <= k; i++) { const a = i / k * 2 * Math.PI; out.push([c.lng + dLng * Math.cos(a), c.lat + dLat * Math.sin(a)]); } return [out]; };
 V2.e3collect = () => {
   const fills = [], lines = [], mk = [], pts = [];
@@ -1019,15 +966,6 @@ V2.myPlace = function () {
   const me = V2.me(); if (!me) return null;
   const o = ((s.battues || {})[D] || {}).sessions; const ss = o && o[SESS];
   return (ss && ss.inPlace && ss.inPlace[me.id]) || null;
-};
-V2.inPlaceCard = function () {
-  const me = V2.me(); if (!me) return '';
-  const o = ((s.battues || {})[D] || {}).sessions; const ss = o && o[SESS]; const st = ss && ss.inPlace && ss.inPlace[me.id]; const on = st && st.on;
-  return `<div class="sheet !py-2.5 flex items-center gap-2" style="border-top:4px solid ${on ? '#15803d' : '#235946'}">
-    <div class="min-w-0 flex-1"><div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">📍 Mon poste</div>
-    <div class="font-display font-extrabold text-sm text-[#13251e] leading-tight">${on ? '✓ En place depuis ' + V2.esc(st.at || '') : 'Pas encore en place'}</div></div>
-    <button type="button" onclick="V2.setPlace(${on ? 'false' : 'true'})" class="btn py-2.5 px-3 text-xs shrink-0" style="background:${on ? '#6b7280' : '#153b2e'}">${on ? '🚶 Je quitte' : '📍 Je suis en place'}</button>
-  </div>`;
 };
 // Alerte plein écran (STOP TIR, traque en cours…) : s'affiche, vibre, sonne ; le chef voit qui l'a reçue
 V2.seenKey = hid => 'acca_alert_seen_' + hid;
@@ -1558,7 +1496,6 @@ V2._pend = {}; V2._pendHide = '';
 V2.pendKey = 'acca_pending_signup_v1_' + ROOT_NAME; // une demande par commune : s'inscrire dans deux communes ne mélange rien
 V2.pendMine = () => { try { const x = JSON.parse(localStorage.getItem(V2.pendKey) || 'null'); return x && x.root === ROOT_NAME ? x : null; } catch (e) { return null; } };
 V2.pendNorm = x => stripAccents(x).replace(/[^a-z]/g, '');
-V2.pendTel = x => { const d = String(x || '').replace(/\D/g, ''); return d.length >= 9 ? d.slice(-9) : ''; };
 V2.pendMatch = r => { // déjà une fiche créée par le chef pour cette personne ? (même nom et prénom)
   const n = V2.pendNorm(r.nom), p = V2.pendNorm(r.prenom);
   const m = (s.hunters || []).filter(h => h && V2.pendNorm(h.nom) === n && V2.pendNorm(h.prenom) === p);
