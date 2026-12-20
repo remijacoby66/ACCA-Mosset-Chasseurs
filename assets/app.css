@@ -1384,9 +1384,21 @@ body.ios-app{height:100vh!important;height:100lvh!important}
 #sb-fond{opacity:0;transition:opacity .2s}
 body.hdr-masque #sb-fond,body.hdr-part #sb-fond{opacity:1}
 body.chat-plein #sb-fond,body.map-full #sb-fond{opacity:0}
-body.chat-plein:not(.chat-conv) #nav{display:grid!important;position:static!important;animation:none!important;margin-bottom:max(10px,calc(env(safe-area-inset-bottom,0px) - 14px))!important}
+body.chat-plein:not(.chat-conv) #nav{display:grid!important;animation:none!important}
 body.chat-plein:not(.chat-conv) #nav-poignee{display:none!important}
 html body.chat-plein:not(.chat-conv) section#v-chat[id]{padding-bottom:8px!important}
 /* v420 : logo plus grand, nom un peu plus petit */
 #main-hdr>div:first-child>div:first-child{width:60px!important;height:60px!important}
 #main-hdr #ttl{font-size:15.5px!important}
+
+/* v421 : la barre d'onglets flotte par-dessus le contenu (plus d'espace vide entre les rubriques et les onglets) */
+#nav{position:fixed!important;left:0;right:0;bottom:max(10px,calc(env(safe-area-inset-bottom,0px) - 14px))!important;margin-top:0!important;margin-bottom:0!important;z-index:1500}
+body.chat-plein.nav-sortie #nav{bottom:max(10px,calc(env(safe-area-inset-bottom,0px) - 14px))!important}
+html body main>section[id^="v-"]:not(#v-chat):not(#hdr-x){padding-bottom:calc(var(--nav-esp,90px) + 14px)!important}
+html body main>section.flex-col[id^="v-"]:not(#v-chat):not(#hdr-x){padding-bottom:var(--nav-esp,90px)!important}
+html body main>section.flex-col>.overflow-y-auto{padding-bottom:16px}
+body.map-full main>section#v-territoire[id]:not(#hdr-x){padding-bottom:0!important}
+/* v421 : Saison et Déclarations — l'en-tête se range aussi, la barre Bilan / Équipe / Bagues reste en haut sous l'heure */
+html body.hdr-sur main>section.hdr-flex[id]:not(#hdr-x){padding-top:var(--hdr-h,0px)!important;bottom:calc(-1 * var(--hdr-d,0px));will-change:transform}
+html body.hdr-sur main>section.hdr-flex>.overflow-y-auto{padding-bottom:calc(var(--hdr-d,0px) + 16px)!important}
+#main-hdr{z-index:1450!important}#sb-fond{z-index:1460}
