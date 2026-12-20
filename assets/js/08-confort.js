@@ -1931,8 +1931,10 @@ V2.cdoBarre = () => {
 // Chaque téléphone garde les photos en mémoire et ne retélécharge une photo que si elle a changé (v).
 V2.PF = V2.PF || {};
 V2.pfCle = id => V2.cleFb(String(id || ''));
-V2.pfMem = k => { try { return JSON.parse(localStorage.getItem('acca_pf_' + ROOT_NAME + '_' + k) || 'null'); } catch (e) { return null; } };
-V2.pfGarde = (k, o) => { try { if (o) localStorage.setItem('acca_pf_' + ROOT_NAME + '_' + k, JSON.stringify(o)); else localStorage.removeItem('acca_pf_' + ROOT_NAME + '_' + k); } catch (e) {} };
+V2._pfRam = V2._pfRam || {};
+V2.pfMem = k => { if (V2._pfRam[k]) return V2._pfRam[k]; try { const o = JSON.parse(localStorage.getItem('acca_pf_' + ROOT_NAME + '_' + k) || 'null'); if (o) V2._pfRam[k] = o; return o; } catch (e) { return null; } };
+// v402 : la photo est d'abord gardée en mémoire vive ; si la mémoire du téléphone est pleine, elle s'affiche quand même
+V2.pfGarde = (k, o) => { if (o) V2._pfRam[k] = o; else delete V2._pfRam[k]; try { if (o) localStorage.setItem('acca_pf_' + ROOT_NAME + '_' + k, JSON.stringify(o)); else localStorage.removeItem('acca_pf_' + ROOT_NAME + '_' + k); } catch (e) {} };
 V2.pfPhoto = id => { const k = V2.pfCle(id), p = V2.PF[k], m = V2.pfMem(k); if (!p || !p.v) return ''; return m && m.v === p.v ? m.d : ''; };
 V2.pfSurnom = id => { const p = V2.PF[V2.pfCle(id)]; return p && p.sn ? String(p.sn) : ''; };
 V2.pfImg = id => { const d = V2.pfPhoto(id); return d ? `<img src="${d}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">` : ''; };
@@ -1952,8 +1954,24 @@ V2.pfEcoute = () => {
 };
 setTimeout(V2.pfEcoute, 2000); setInterval(V2.pfEcoute, 30000);
 // réduit la photo choisie à 160 × 160 (recadrée au centre), environ 8 Ko
-V2.pfReduire = f => new Promise((ok, ko) => { const r = new FileReader(); r.onerror = ko; r.onload = () => { const im = new Image(); im.onerror = ko; im.onload = () => { const c = document.createElement('canvas'), T = 160; c.width = c.height = T; const g = c.getContext('2d'), m = Math.min(im.width, im.height); g.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, T, T); let d = c.toDataURL('image/webp', .78); if (!/^data:image\/webp/.test(d)) d = c.toDataURL('image/jpeg', .78); ok(d); }; im.src = r.result; }; r.readAsDataURL(f); });
-V2.pfChoisir = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = async () => { const f = i.files && i.files[0]; if (!f) return; try { const d = await V2.pfReduire(f); await V2.pfEnregistrer({ photo: d }); } catch (e) { alert('Cette photo n’a pas pu être lue. Essaie une autre photo.'); } }; i.click(); };
+V2.pfReduire = async f => {
+  const T = 160, c = document.createElement('canvas'); c.width = c.height = T; const g = c.getContext('2d');
+  const dessine = (src, w, h) => { const m = Math.min(w, h); g.fillStyle = '#E9E2D0'; g.fillRect(0, 0, T, T); g.drawImage(src, (w - m) / 2, (h - m) / 2, m, m, 0, 0, T, T); };
+  let fait = false;
+  if (window.createImageBitmap) { try { const b = await createImageBitmap(f); dessine(b, b.width, b.height); try { b.close(); } catch (e) {} fait = true; } catch (e) {} }
+  if (!fait) { const url = URL.createObjectURL(f); try { const im = await new Promise((ok, ko) => { const x = new Image(); x.onload = () => ok(x); x.onerror = ko; x.src = url; }); dessine(im, im.naturalWidth || im.width, im.naturalHeight || im.height); } finally { URL.revokeObjectURL(url); } }
+  const d = c.toDataURL('image/jpeg', .8); if (!/^data:image\/jpeg;base64,/.test(d) || d.length < 500) throw new Error('vide'); return d;
+};
+V2.pfChoisir = () => {
+  // v402 : le champ est posé dans la page (sinon l'iPhone ne rend pas la photo choisie)
+  let i = document.getElementById('pf-fichier'); if (i) i.remove();
+  i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.id = 'pf-fichier';
+  i.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0'; document.body.appendChild(i);
+  i.addEventListener('change', async () => { const f = i.files && i.files[0]; if (!f) return; V2.toast && V2.toast('Photo en cours…');
+    let d = ''; try { d = await V2.pfReduire(f); } catch (e) { i.remove(); return alert('Cette photo n’a pas pu être lue (format non pris en charge). Essaie une autre photo, ou une capture d’écran de la photo.'); }
+    i.remove(); await V2.pfEnregistrer({ photo: d }); });
+  i.click();
+};
 V2.pfEnregistrer = async ({ photo, sn, sansPhoto } = {}) => {
   const me = V2.moi(); if (!me) return; const k = V2.pfCle(me.id), p = { ...(V2.PF[k] || {}) }; p.n = hn(me);
   if (typeof sn === 'string') p.sn = sn.trim().slice(0, 24);
@@ -1962,7 +1980,7 @@ V2.pfEnregistrer = async ({ photo, sn, sansPhoto } = {}) => {
     if (sansPhoto) { await fbRef.child('profilsPhotos').child(k).remove(); p.v = 0; V2.pfGarde(k, null); }
     if (!p.sn && !p.v) await fbRef.child('profils').child(k).remove(); else await fbRef.child('profils').child(k).set(p);
     V2.PF[k] = p; V2.pfRedessine(); V2.toast && V2.toast('✓ Profil enregistré');
-  } catch (e) { alert('Enregistrement impossible pour l’instant (réseau ?). Réessaie avec du réseau.'); }
+  } catch (e) { const m = String((e && (e.code || e.message)) || ''); alert(/permission|denied/i.test(m) ? 'La base de l’équipe refuse l’enregistrement de la photo (droits). Préviens le chef.' : 'Enregistrement impossible pour l’instant (réseau ?). Réessaie avec du réseau.'); try { V2.logErr && V2.logErr('profil: ' + m); } catch (x) {} }
 };
 V2.pfSurnomEdit = () => { const me = V2.moi(); if (!me) return; const x = prompt('Ton surnom (vu par l’équipe, laisse vide pour l’enlever) :', V2.pfSurnom(me.id)); if (x === null) return; V2.pfEnregistrer({ sn: x }); };
 V2.pfCarte = () => {
