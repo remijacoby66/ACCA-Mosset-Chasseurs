@@ -1299,7 +1299,7 @@ body.nav-sortie #nav-poignee{display:none}
 .bs-cl-n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:#dc2626;color:#fff;font-size:10.5px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 2px #fff}
 .bs-cl-n[hidden]{display:none}
 /* v411 : plein écran iPhone — la barre du bas reste au-dessus du trait d'accueil, les fenêtres sous l'heure */
-#nav{margin-bottom:max(10px,env(safe-area-inset-bottom,0px))!important}
+#nav{margin-bottom:max(10px,calc(env(safe-area-inset-bottom,0px) - 14px))!important}
 body.chat-plein #nav,body.chat-plein #nav-poignee{margin-bottom:0!important}
 #modal{padding-top:max(12px,env(safe-area-inset-top,0px))!important;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))!important}
 #v2-3d>div:nth-child(2){top:calc(10px + env(safe-area-inset-top,0px))!important}
@@ -1309,3 +1309,20 @@ body.chat-plein #nav,body.chat-plein #nav-poignee{margin-bottom:0!important}
 #main-hdr #ttl{white-space:normal;line-height:1.15}
 #main-hdr .hdr-date{font-size:12px!important;padding:3px 10px!important}#main-hdr .hdr-date svg{width:16px!important;height:16px!important}
 #hdr-cmd{display:none!important}
+
+/* v415 : en-tête compact adapté à chaque téléphone, qui se range quand on descend */
+#main-hdr{gap:10px!important;padding-left:14px!important;padding-right:14px!important;max-height:260px;overflow:hidden;transition:max-height .28s ease,padding .28s ease}
+#main-hdr>div:first-child{gap:10px!important}
+#main-hdr>div:first-child>div:first-child{width:46px!important;height:46px!important}
+#main-hdr #ttl{font-size:17px!important;line-height:1.2!important}
+#main-hdr #hdr-team{margin-top:3px!important;font-size:10.5px!important;padding:1px 8px!important}
+#main-hdr>div:last-child{flex-direction:column!important;align-items:flex-end!important;gap:6px!important}
+#main-hdr>div:last-child>div:first-child .top-ctrl{padding:6px 8px!important}
+#main-hdr>div:last-child>div:first-child .top-ctrl svg{width:20px!important;height:20px!important}
+#main-hdr .hdr-date{font-size:11.5px!important;padding:2px 9px!important;margin:0!important}
+#main-hdr>div{transition:opacity .2s}
+body.hdr-masque #main-hdr{max-height:env(safe-area-inset-top,0px)!important;padding-top:env(safe-area-inset-top,0px)!important;padding-bottom:0!important;border-bottom-width:0!important}
+body.hdr-masque #main-hdr>div{opacity:0;pointer-events:none}
+html body.chat-plein section#v-chat[id]{padding-top:calc(env(safe-area-inset-top,0px) + 6px)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 30px)!important}
+#nav-poignee{bottom:calc(env(safe-area-inset-bottom,0px) - 4px)!important}
+@media (display-mode:browser){#nav-poignee{bottom:2px!important}}

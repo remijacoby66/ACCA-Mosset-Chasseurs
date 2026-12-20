@@ -2727,3 +2727,18 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
   if (!chief) return h;
   const ic = (V2.EMI && V2.EMI['🎖']) ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#235946" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${V2.EMI['🎖']}</svg>` : '🎖';
   return h.replace('<span class="bs-duo">', `<span class="bs-duo"><button type="button" class="bs-ico bs-cmd" onclick="V2.openAppel()" aria-label="Poste de commandement" title="Poste de commandement"><span class="bs-ico-f">${ic}</span></button>`); }; })();
+
+// v415 : l'en-tête se range quand on fait défiler vers le bas, et revient dès qu'on remonte
+(() => { const last = new WeakMap(); let t0 = 0;
+  const montre = () => document.body.classList.remove('hdr-masque');
+  document.addEventListener('scroll', e => { const el = e.target === document ? document.scrollingElement : e.target; if (!el || !el.closest || !el.closest('main')) return;
+    if (el.closest('.leaflet-container')) return;
+    const y = el.scrollTop, y0 = last.has(el) ? last.get(el) : y; last.set(el, y); const d = y - y0;
+    if (y < 12) return montre();
+    if (el.scrollHeight - el.clientHeight < 160) return; // page trop courte : on ne range pas
+    const now = Date.now(); if (now - t0 < 380) return; // laisse finir l'animation (sinon la page « rebondit »)
+    if (d < 0 && y + el.clientHeight >= el.scrollHeight - 4) return; // en bas de page : la place gagnée ne doit pas faire revenir l'en-tête
+    if (d > 6 && y > 50) { document.body.classList.add('hdr-masque'); t0 = now; } else if (d < -6) { montre(); t0 = now; } }, true);
+  const g0 = window.go; if (typeof g0 === 'function') window.go = function () { montre(); return g0.apply(this, arguments); };
+  document.addEventListener('visibilitychange', montre);
+})();

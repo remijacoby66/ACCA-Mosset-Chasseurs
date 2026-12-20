@@ -57,8 +57,8 @@
     <style>body{background-color:#13251e}</style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=Plus+Jakarta+Sans:wght@600;700;800&family=EB+Garamond:wght@500;600;700&display=swap"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=Plus+Jakarta+Sans:wght@600;700;800&family=EB+Garamond:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="assets/app.css?v=2026.12.19.414">
-<link rel="stylesheet" href="assets/tw.css?v=2026.12.19.414">
+    <link rel="stylesheet" href="assets/app.css?v=2026.12.19.415">
+<link rel="stylesheet" href="assets/tw.css?v=2026.12.19.415">
 </head>
 <body class="flex flex-col text-sm" style="height:100dvh">
 <div id="cdo-splash" aria-hidden="true" style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(180deg,rgba(10,30,22,.55),rgba(10,30,22,.92)),url('paysages/vallee-v.webp') 50% 40%/cover no-repeat,#0f2e24;color:#F6D58E;transition:opacity .45s ease">
@@ -215,7 +215,6 @@
             <div class="min-w-0">
                 <h1 id="ttl" class="font-display font-extrabold text-xl sm:text-3xl leading-tight tracking-tight truncate">Mousset</h1>
                 <div id="sub-info" class="text-xs sm:text-sm font-bold text-emerald-100/90 truncate mt-0.5">Espace Chasseur</div>
-            <button type="button" id="dt-btn" onclick="V2.calOpen('pick')" aria-label="Choisir le jour" class="top-ctrl hdr-date !px-2.5 !py-1 text-xs rounded-xl inline-flex items-center gap-1.5 mt-1"><span>📅</span><span id="dt-lbl"></span></button>
                 <button type="button" id="hdr-team" onclick="V2.teamsOpen()" class="hidden mt-1 max-w-full truncate text-[11px] font-extrabold rounded-full px-2.5 py-0.5" style="background:rgba(246,213,142,.22);color:#F6D58E;border:1px solid rgba(246,213,142,.45)"></button>
             </div>
         </div>
@@ -228,6 +227,7 @@
                     <span id="notif-badge-count" class="hidden" style="position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:#dc2626;color:#fff;font-size:10.5px;font-weight:800;line-height:15px;text-align:center;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)">0</span>
                 </button>
             </div>
+            <button type="button" id="dt-btn" onclick="V2.calOpen('pick')" aria-label="Choisir le jour" class="top-ctrl hdr-date !px-2.5 !py-1 text-xs rounded-xl inline-flex items-center gap-1.5"><span>📅</span><span id="dt-lbl"></span></button>
             <input type="date" id="dt" class="hidden" tabindex="-1" aria-hidden="true">
             <span id="hdr-live" class="hidden items-center gap-1.5 text-[11px] font-extrabold rounded-full px-2.5 py-0.5" style="background:#dc2626;color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)"><i style="width:7px;height:7px;border-radius:99px;background:#fff;display:inline-block;animation:cdoLive 1.2s ease-in-out infinite"></i>Chasse en cours</span>
         </div>
@@ -376,9 +376,9 @@
         };
     })();
     </script>
-    <script>const APP_BUILD_VERSION = '2026.12.19.414';</script>
+    <script>const APP_BUILD_VERSION = '2026.12.19.415';</script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-    <script src="assets/app.js?v=2026.12.19.414"></script>
+    <script src="assets/app.js?v=2026.12.19.415"></script>
 <script>
 // v286 : l'indicateur de synchro quitte l'en-tête (il gênait le logo) et passe dans Réglages › Mise à jour & Déconnexion
 (function(){try{
