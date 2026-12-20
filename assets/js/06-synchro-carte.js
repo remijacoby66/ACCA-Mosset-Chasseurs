@@ -1328,7 +1328,7 @@ V2.pushCard = () => {
       <div class="space-y-1.5 pt-2"><div class="text-[11px] text-slate-600">Adresse et clé facultatives : sans elles, l’envoi se fait avec votre compte chef.</div><input id="v2-push-url" class="in text-xs" placeholder="Adresse du serveur d’envoi (https://…workers.dev)" value="${V2.esc(c.url || '')}">
       <input id="v2-push-key" class="in text-xs" placeholder="Clé d’envoi" value="${V2.esc(c.key || '')}">
       <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="v2-push-a-carnet" ${c.carnet === false ? '' : 'checked'}> Prévenir quand le carnet de battue est publié (présents et postés)</label>
-      <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="v2-push-a-kill" ${c.kill === false ? '' : 'checked'}> Prévenir tout le monde à chaque prélèvement déclaré</label>
+      <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="v2-push-a-kill" ${c.kill === false ? '' : 'checked'}> Prévenir les chasseurs présents ce jour-là à chaque prélèvement déclaré</label>
       <div class="grid grid-cols-2 gap-2"><button type="button" onclick="V2.pushSaveCfg()" class="btn btn-soft text-xs py-2">Enregistrer</button><button type="button" onclick="V2.pushTest()" class="btn text-xs py-2">Envoyer un test</button></div></div></details>` : '';
   return `<div class="sheet space-y-2"><div class="text-sm font-extrabold text-[#13251e]">🔔 Notifications (téléphone verrouillé)</div>
     <div class="text-xs text-slate-600 leading-snug">${chief ? 'Les chasseurs reçoivent les alertes STOP TIR, le carnet de battue et le bilan, même téléphone verrouillé.' : 'Reçois les alertes du chef et ton poste, même téléphone verrouillé.'}</div>
@@ -1362,6 +1362,8 @@ V2.push = async o => {
   subs = subs.filter(x => !V2.pushStale(x));
   if (o.audience === 'concerned') { const sd = getSessionData(D, SESS); const ids = new Set((s.hunters || []).filter(h => h && isHunterPresentForDate(h, D, SESS)).map(h => String(h.id)).concat(Object.values(sd.as || {}).filter(Boolean).map(String), (sd.trackers || []).map(x => String(x.hunterId)))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
   if (o.audience === 'posted') { const sd = getSessionData(D, SESS); const ids = new Set(Object.values(sd.as || {}).filter(Boolean).map(String).concat((sd.trackers || []).map(x => String(x.hunterId)))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
+  // v399 : prélèvement → seulement les chasseurs présents ce jour-là (demi-journée du prélèvement), postés, traqueurs, signataires, le tireur et le chef
+  if (o.audience === 'jour') { const dd = o.date || D, ss = String(o.sess || SESS), sd = getSessionData(dd, ss) || {}; const ids = new Set((s.hunters || []).filter(h => h && isHunterPresentForDate(h, dd, ss)).map(h => String(h.id)).concat(Object.values(sd.as || {}).filter(Boolean).map(String), (sd.trackers || []).map(x => String(x && x.hunterId)), (o.plus || []).filter(Boolean).map(String))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
   if (o.audience === 'present') { const ids = new Set((s.hunters || []).filter(h => h && isHunterPresentForDate(h, D, SESS)).map(h => String(h.id))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
   const groups = new Map();
   subs.forEach(x => { const body = typeof o.body === 'function' ? o.body(x) : o.body; if (!groups.has(body)) groups.set(body, []); groups.get(body).push(x); });
@@ -1409,7 +1411,7 @@ V2.pushKill = k => {
     const c = V2.pushCfg(); if (!V2.pushReady() || c.kill === false || !k) return;
     const sd = getSessionData(k.date, k.session || '1'); const z = (s.zones || []).find(x => String(x.id) === String(sd && sd.zoneId));
     const body = [k.sp + (k.code ? ' (' + k.code + ')' : ''), k.w ? k.w + ' kg' : '', k.br ? 'bague n°' + k.br : '', k.tireur ? 'tireur : ' + k.tireur : '', k.poste || '', z ? z.nom : (sd && sd.secteur) || ''].filter(Boolean).join(' · ') + (k.validated ? '' : ' · à valider par le chef');
-    V2.push({ title: '🎯 Prélèvement : ' + k.sp, body, tag: 'kill-' + k.id, audience: 'all' });
+    V2.push({ title: '🎯 Prélèvement : ' + k.sp, body, tag: 'kill-' + k.id, audience: 'jour', date: k.date, sess: k.session || '1', plus: [k.hunterId] });
   } catch (e) {}
 };
 // si le serveur Cloudflare lit lui-même les prélèvements (cron actif), le téléphone du chef n'envoie plus rien : pas de doublon
