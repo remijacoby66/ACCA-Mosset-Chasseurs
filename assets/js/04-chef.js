@@ -3677,7 +3677,7 @@
                                     <select id="c-zcol" class="in" aria-label="Couleur de la zone">${COL.map(([c, n]) => `<option value="${E(c)}">${E(n)}</option>`).join('')}</select>
                                     <button type="submit" class="btn col-span-3 text-xs py-2">+ Dessiner la zone sur la carte</button>
                                 </form>
-                                <button type="button" onclick="V2.impPick()" class="btn btn-soft w-full text-xs py-2">📥 Importer une carte (fichier KML, GPX ou GeoJSON)</button>
+                                <button type="button" onclick="V2.impPick()" class="btn btn-soft w-full text-xs py-2">📥 Importer une zone (GPX, KML, KMZ ou GeoJSON)</button>
                                 ${(typeof V2 !== 'undefined' && V2.poiList) ? V2.poiList() : ''}
                                 <input type="search" class="in text-sm" placeholder="🔍 Rechercher une zone ou un poste…" oninput="V2.srch(this.value,'c-zone-list')" style="min-height:42px">
                                 <div id="c-zone-list" class="space-y-1.5">

@@ -956,7 +956,7 @@ V2.impParse = (name, txt) => {
 V2.impPick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.kml,.gpx,.geojson,.json,application/vnd.google-earth.kml+xml,application/gpx+xml,application/geo+json'; i.onchange = () => { const f = i.files && i.files[0]; if (!f) return; if (/\.kmz$/i.test(f.name)) return alert('Les fichiers .kmz sont compressés : ouvre-le dans Google Earth et enregistre-le en .kml, puis importe le .kml.'); if (f.size > 5e6) return alert('Fichier trop lourd (5 Mo maximum).'); const r = new FileReader(); r.onload = () => { try { V2._imp = V2.impParse(f.name, String(r.result || '')); } catch (e) { return alert('Impossible de lire ce fichier (' + (e.message || e) + '). Formats acceptés : KML, GPX, GeoJSON.'); } if (!V2._imp.length) return alert('Aucune zone fermée ni point trouvé dans ce fichier.'); V2._imp.forEach(o => { o.on = true; o.t = o.kind === 'zone' ? 'battue' : 'poi'; }); V2.impShow(f.name); }; r.readAsText(f); }; i.click(); };
 V2.impShow = fname => { const L0 = V2._imp, z = L0.filter(o => o.kind === 'zone').length, p = L0.length - z;
   const row = (o, k) => `<div class="sheet-alt flex items-center gap-2 text-xs"><input type="checkbox" ${o.on ? 'checked' : ''} onchange="V2._imp[${k}].on=this.checked" class="w-5 h-5"><div class="flex-1 min-w-0"><input class="in !py-1 !px-2 text-xs font-bold" value="${V2.esc(o.nom)}" onchange="V2._imp[${k}].nom=this.value"><div class="text-[11px] text-slate-500 mt-0.5">${o.kind === 'zone' ? o.pts.length + ' points · ' + (V2.zdHa(o.pts) >= 1 ? Math.round(V2.zdHa(o.pts)) : V2.zdHa(o.pts).toFixed(1)) + ' ha' : 'Point'}</div></div><select class="in !w-auto !py-1 !px-1.5 text-[11px] font-bold" onchange="V2._imp[${k}].t=this.value">${(o.kind === 'zone' ? Object.entries(V2.ZTYPE) : [['poi', 'Point d’intérêt'], ['poste', 'Poste']]).map(([v, l]) => `<option value="${v}" ${o.t === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
-  $('mc').innerHTML = `<div class="flex items-start justify-between gap-2"><div><h3 class="font-display font-extrabold text-lg text-[#13251e]">📥 Importer une carte</h3><div class="text-xs font-bold text-[#235946]">${V2.esc(fname)} · ${z} zone(s) · ${p} point(s)</div></div><button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Annuler</button></div>
+  $('mc').innerHTML = `<div class="flex items-start justify-between gap-2"><div><h3 class="font-display font-extrabold text-lg text-[#13251e]">📥 Importer une zone</h3><div class="text-xs font-bold text-[#235946]">${V2.esc(fname)} · ${z} zone(s) · ${p} point(s)</div></div><button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Annuler</button></div>
     <div class="text-xs text-slate-600 my-2">Coche ce que tu veux garder, corrige les noms et choisis le type. Rien n’est enregistré avant « Importer ».</div>
     <div class="space-y-1.5 overflow-y-auto" style="max-height:52vh">${L0.map(row).join('')}</div>
     <button type="button" class="btn w-full py-2.5 mt-2" onclick="V2.impDo()">✓ Importer la sélection</button>`;
@@ -2984,3 +2984,43 @@ V2.adminEqDecider = async (id, ok, b) => { if (!ok && !confirm('Refuser la créa
     const parDefaut = !s.name || /^ACCA\s/i.test(String(s.name)) && (stripAccents(String(s.name)) === stripAccents('ACCA ' + String(s.commune || '').split(' (')[0]) || /^ACCA MOSSET$/i.test(String(s.name)));
     if (parDefaut && s.name !== nom) { s.name = nom; try { s.updatedAt = Date.now(); persistLocalStateNow(); saveState({ immediate: true }); } catch (e) {} try { renderAll(); } catch (e) {} } } catch (e) {} };
   setTimeout(fixe, 3000); setInterval(fixe, 15000); })();
+
+// ===== v436 : import de zones plus simple — GPX/KML/GeoJSON/KMZ, tracés ouverts acceptés, aperçu sur la carte avant d'enregistrer =====
+V2.impLignes = (name, txt) => { // tracés ouverts (fichier GPX d'une marche autour de la zone) : on les ferme automatiquement
+  const out = [], n = String(name || '').toLowerCase(), pt = (la, lo) => [+Number(la).toFixed(6), +Number(lo).toFixed(6)];
+  const fin = (r, nm) => { r = r.filter(p => isFinite(p[0]) && isFinite(p[1])); if (r.length < 3) return; if (r.length > 300) { const k = Math.ceil(r.length / 300); r = r.filter((_, i) => i % k === 0); } out.push({ kind: 'zone', nom: nm, pts: r, ouvert: true }); };
+  try {
+    if (/\.(geo)?json$/.test(n) || /^\s*\{/.test(txt)) { const j = JSON.parse(txt), f = j.type === 'FeatureCollection' ? j.features : j.type === 'Feature' ? [j] : [{ geometry: j, properties: {} }];
+      f.forEach((x, i) => { const g = x && x.geometry, nm = (x.properties && (x.properties.nom || x.properties.name)) || 'Zone ' + (i + 1); if (!g) return; const L0 = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []; L0.forEach((c, k) => fin((c || []).map(q => pt(q[1], q[0])), nm + (L0.length > 1 ? ' ' + (k + 1) : ''))); }); return out; }
+    const x = new DOMParser().parseFromString(txt, 'application/xml'), tx = (el, t) => { const e = el.getElementsByTagName(t)[0]; return e ? e.textContent.trim() : ''; };
+    if (x.getElementsByTagName('kml').length) { [...x.getElementsByTagName('Placemark')].forEach((pm, i) => [...pm.getElementsByTagName('LineString')].forEach(ls => fin(tx(ls, 'coordinates').split(/\s+/).map(c => c.split(',')).filter(c => c.length >= 2).map(c => pt(c[1], c[0])), tx(pm, 'name') || 'Zone ' + (i + 1)))); return out; }
+    if (x.getElementsByTagName('gpx').length) { [...x.getElementsByTagName('trk')].forEach((t, i) => { const pts = [...t.getElementsByTagName('trkpt')].map(e => pt(e.getAttribute('lat'), e.getAttribute('lon'))); fin(pts, tx(t, 'name') || 'Zone ' + (i + 1)); });
+      [...x.getElementsByTagName('rte')].forEach((t, i) => fin([...t.getElementsByTagName('rtept')].map(e => pt(e.getAttribute('lat'), e.getAttribute('lon'))), tx(t, 'name') || 'Zone ' + (i + 1))); }
+  } catch (e) {} return out; };
+(() => { const p0 = V2.impParse; V2.impParse = (name, txt) => { let a = []; try { a = p0(name, txt); } catch (e) { a = []; if (!/(gpx|kml|json|\{)/i.test(String(name) + txt.slice(0, 200))) throw e; }
+  // un tracé déjà pris comme zone fermée n'est pas repris deux fois
+  const cles = new Set(a.filter(o => o.kind === 'zone').map(o => o.pts.length + '|' + o.pts[0])); V2.impLignes(name, txt).forEach(o => { if (!cles.has(o.pts.length + '|' + o.pts[0]) && !a.some(z => z.kind === 'zone' && z.nom === o.nom && Math.abs(z.pts.length - o.pts.length) < 3)) a.push(o); });
+  return a; }; })();
+// KMZ : fichier KML compressé (zip) — lu directement
+V2.kmzTexte = async buf => { const u = new Uint8Array(buf), dv = new DataView(buf); let o = 0;
+  while (o + 30 <= u.length && dv.getUint32(o, true) === 0x04034b50) { const meth = dv.getUint16(o + 8, true), csz = dv.getUint32(o + 18, true), nl = dv.getUint16(o + 26, true), xl = dv.getUint16(o + 28, true), nom = new TextDecoder().decode(u.slice(o + 30, o + 30 + nl)), d0 = o + 30 + nl + xl, data = u.slice(d0, d0 + csz);
+    if (/\.kml$/i.test(nom)) { if (meth === 0) return new TextDecoder().decode(data); if (meth === 8 && window.DecompressionStream) { const s0 = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return await new Response(s0).text(); } throw new Error('KMZ non pris en charge sur ce téléphone : enregistre-le en .kml'); }
+    o = d0 + csz; } throw new Error('aucun fichier KML dans ce KMZ'); };
+V2.impPick = () => { let i = document.getElementById('imp-fichier'); if (i) i.remove(); i = document.createElement('input'); i.type = 'file'; i.id = 'imp-fichier';
+  // sur iPhone, un filtre de types grise les GPX/KML : on accepte tout et on vérifie après
+  if (!(V2.isIos && V2.isIos())) i.accept = '.kml,.kmz,.gpx,.geojson,.json,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/gpx+xml,application/geo+json';
+  i.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0'; document.body.appendChild(i);
+  i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.remove(); if (!f) return; if (f.size > 8e6) return alert('Fichier trop lourd (8 Mo maximum).');
+    let txt = ''; try { txt = /\.kmz$/i.test(f.name) ? await V2.kmzTexte(await f.arrayBuffer()) : await f.text(); } catch (e) { return alert('Impossible de lire ce fichier : ' + (e.message || e)); }
+    try { V2._imp = V2.impParse(f.name.replace(/\.kmz$/i, '.kml'), txt); } catch (e) { return alert('Impossible de lire ce fichier (' + (e.message || e) + '). Formats acceptés : GPX, KML, KMZ, GeoJSON.'); }
+    if (!V2._imp.length) return alert('Aucune zone ni point trouvé dans ce fichier.');
+    V2._imp.forEach(o => { o.on = true; o.t = o.kind === 'zone' ? 'battue' : 'poi'; }); V2.impShow(f.name); });
+  i.click(); };
+// aperçu sur une petite carte dans la fenêtre d'import
+(() => { const s0 = V2.impShow; V2.impShow = fname => { s0(fname); try { const mc = document.getElementById('mc'), L0 = V2._imp || []; if (!mc || typeof L === 'undefined') return;
+    const h = mc.querySelector('.space-y-1\\.5'); const d = document.createElement('div'); d.id = 'imp-carte'; d.style.cssText = 'height:190px;border-radius:14px;overflow:hidden;margin:6px 0 8px;border:1px solid #D9C9A0'; (h || mc).parentNode.insertBefore(d, h || mc.lastChild);
+    if (L0.some(o => o.ouvert)) d.insertAdjacentHTML('afterend', '<div class="text-[11px] text-slate-600 mb-1">↻ Les tracés ouverts (une marche autour de la zone, par exemple) sont fermés automatiquement.</div>');
+    const m = L.map(d, { zoomControl: false, attributionControl: false }); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(m);
+    const grp = L.featureGroup().addTo(m); L0.forEach(o => { if (o.kind === 'zone') L.polygon(o.pts, { color: '#16a34a', weight: 2, fillOpacity: .18 }).bindTooltip(V2.esc(o.nom)).addTo(grp); else L.circleMarker([o.lat, o.lng], { radius: 5, color: '#b85d19' }).addTo(grp); });
+    setTimeout(() => { try { m.invalidateSize(); m.fitBounds(grp.getBounds(), { padding: [14, 14] }); } catch (e) {} }, 120); V2._impCarte = m; } catch (e) {} }; })();
+(() => { const d0 = V2.impDo; V2.impDo = function () { const r = d0.apply(this, arguments); try { if (V2._impCarte) { V2._impCarte.remove(); V2._impCarte = null; } } catch (e) {} try { if (typeof go === 'function') go('territoire'); } catch (e) {} return r; }; })();
