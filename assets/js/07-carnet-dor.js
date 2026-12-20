@@ -140,7 +140,7 @@ V2.apDraw = () => {
     ${V2.apCondStats(cur)}
     <button type="button" class="btn btn-soft w-full text-xs py-2.5" data-ap="cal" style="margin-bottom:8px">📅 Mon calendrier : sorties et battues</button>
     <button type="button" class="btn btn-soft w-full text-xs py-2.5" data-ap="detail">Voir le détail de mes battues</button>
-    <div class="sheet text-[11px] text-slate-600 space-y-2" style="margin-top:12px"><div>🔒 Tes prélèvements personnels et tes bagues restent dans <b>ce téléphone</b>. Ils ne touchent ni la battue, ni le tableau de chasse. Si tu changes de téléphone ou effaces l’application, ils sont perdus : fais une sauvegarde de temps en temps.</div>
+    <div class="sheet text-[11px] text-slate-600 space-y-2" style="margin-top:12px"><div>🔒 Tes prélèvements personnels et tes bagues restent <b>à toi seul</b> (chiffrés, sur tous tes appareils). Ils ne touchent ni la battue, ni le tableau de chasse. Si tu changes de téléphone ou effaces l’application, ils sont perdus : fais une sauvegarde de temps en temps.</div>
     <div class="flex gap-2"><button type="button" class="btn btn-soft text-xs py-2 flex-1" data-ap="sauver" ${A.list.length || A.bag.length ? '' : 'disabled'}>💾 Sauvegarder</button><label class="btn btn-soft text-xs py-2 flex-1 text-center cursor-pointer !m-0 !normal-case">📂 Restaurer<input type="file" accept=".json,application/json" class="hidden" id="ap-rest"></label></div>
     <div><b>Rappel :</b> ce carnet ne remplace pas les déclarations obligatoires (plan de chasse, bracelet, demandes de ta société ou de la fédération).</div></div>`;
   }
@@ -337,7 +337,7 @@ V2.papHtml = () => { const P = V2.ap.pap || V2.papClean(null), e = V2.esc, F = V
     <div class="grid grid-cols-2 gap-2"><a href="tel:${F.tel}" class="btn btn-soft text-xs py-2.5 text-center" style="display:block;text-decoration:none">📞 Appeler</a>${lien(F.site, '🌐 Leur site')}</div></div>
   <div class="sheet space-y-2" style="margin-bottom:10px"><div class="font-display" style="font-size:16px;color:#13251e">Mes papiers</div>
     ${V2.PAP.map(ph).join('')}
-    <div style="font-size:11.5px;color:#6b7a72">🔒 Visibles par toi seul, gardées dans ce téléphone.</div></div>`; };
+    <div style="font-size:11.5px;color:#6b7a72">🔒 Visibles par toi seul, chiffrées, sur tous tes appareils.</div></div>`; };
 V2.papVoir = k => { const u = (V2.ap.pap.ph || {})[k]; if (!u) return; const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:2600;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:12px'; o.innerHTML = `<img src="${V2.esc(u)}" alt="" style="max-width:100%;max-height:100%;border-radius:10px">`; o.onclick = () => o.remove(); document.body.appendChild(o); };
 // lune : calcul local, sans réseau
 V2.lune = (date, heure) => { const t = new Date((date || V2.apToday()) + 'T' + (/^\d{2}:\d{2}$/.test(heure || '') ? heure : '12:00') + ':00'); const j = ((t.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % 29.530588853, a = (j + 29.530588853) % 29.530588853;

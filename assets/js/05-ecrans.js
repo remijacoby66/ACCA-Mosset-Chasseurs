@@ -2067,7 +2067,7 @@
                                 <label>Adresse</label>
                                 <input id="acc-adr" class="in" value="${E(me.adresse || '')}" placeholder="Rue, code postal, ville">
 
-                                <div class="text-[11px] text-slate-500 leading-snug">📱 Les photos de vos documents restent sur ce téléphone : elles ne sont pas envoyées dans la base de l’équipe. Le chef voit seulement qu’un document est joint.</div>
+                                <div class="text-[11px] text-slate-500 leading-snug">🔒 Les photos de vos documents ne sont pas dans la base de l’équipe : elles sont chiffrées et ne s’ouvrent que sur vos appareils. Le chef voit seulement qu’un document est joint.</div>
                                 <div class="sheet-alt space-y-1.5">
                                     <label class="!m-0">Assurance RC Chasse (compagnie / n° police)</label>
                                     <input id="acc-assur" class="in" value="${E(me.assurance || '')}" placeholder="Ex. Groupama n° 987654">

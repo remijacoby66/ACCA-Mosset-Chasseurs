@@ -25,7 +25,7 @@ V2.secuCard = () => {
   const wait = (txt) => `<div class="flex gap-2 items-start text-xs text-slate-700"><span style="color:#b85d19;font-weight:800">…</span><span>${txt}</span></div>`;
   const nOk = 2 + (u ? 1 : 0) + (f ? 1 : 0), op = Boolean(window._secOpen);
   return `<div class="sheet"><button type="button" onclick="window._secOpen=!window._secOpen;renderAll()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer"><div><div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Protection · ${nOk}/4 actives</div><div class="font-display font-extrabold text-base text-[#13251e]">🔒 Sécurité des données</div></div><span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${op ? '▲ Fermer' : '▼ Voir'}</span></button>${op ? `<div class="space-y-1.5 pt-2 mt-2 border-t border-dashed border-[#d9d1c1]">
-    ${ok('Mon Carnet d’Or (sorties, photos, papiers, traces) reste uniquement sur ce téléphone. Seule exception, si tu rejoins un « Carnet commun » : le lot de bagues et, pour chaque bague utilisée, ton nom, la date et l’espèce sont partagés avec ses membres.')}
+    ${ok('Mon Carnet d’Or (sorties, photos, papiers, traces) et les photos de tes documents sont chiffrés dans ton téléphone avant d’être copiés en ligne pour tes autres appareils : personne d’autre (ni le chef, ni l’administrateur) ne peut les lire. Seule exception, si tu rejoins un « Carnet commun » : le lot de bagues et, pour chaque bague utilisée, ton nom, la date et l’espèce sont partagés avec ses membres.')}
     ${ok('Codes PIN vérifiés par le serveur, essais limités (15 minutes d’attente après trop d’erreurs).')}
     ${u ? ok('Ce téléphone est reconnu par la base (accès réservé à vos équipes).') : wait('Ce téléphone n’est pas encore reconnu par la base : reconnectez-vous une fois avec votre code PIN.')}
     ${f ? ok('Base fermée : seuls les membres de chaque équipe peuvent lire ses données ; les codes ne sont plus dans les fiches.') : wait('Fermeture de la base en préparation : elle se fera quand tous les chasseurs auront la dernière version.')}
@@ -891,7 +891,7 @@ V2.AIDE = [
   ['J’ai oublié mon code PIN', 'Sur l’écran de connexion, touche <b>Mot de passe oublié ?</b>. Sinon, demande à ton chef de battue, il peut te donner un nouveau code.'],
   ['Matin et après-midi', 'À midi, l’application passe d’elle-même sur l’après-midi. Il faut <b>signer les consignes à chaque demi-journée</b> : la signature du matin ne compte pas pour l’après-midi.'],
   ['Déclarer un tir', 'Sur l’accueil, touche <b>Déclarer un tir</b>, choisis l’animal et valide. Le chef le reçoit tout de suite (ou dès que le réseau revient).'],
-  ['Qui voit Mon Carnet d’Or ?', 'Personne d’autre que toi. Il reste sur ton téléphone : ni le chef ni les autres chasseurs ne le voient.'],
+  ['Qui voit Mon Carnet d’Or ?', 'Personne d’autre que toi. Il est chiffré et suit ton compte sur tous tes appareils : ni le chef, ni les autres chasseurs, ni l’administrateur ne peuvent le lire.'],
   ['Installer l’application sur l’écran d’accueil', 'iPhone : dans Safari, <b>Partager › Sur l’écran d’accueil</b>. Android : <b>Installer</b> dans le bandeau, ou menu ⋮ › Installer l’application.']
 ];
 V2.aideCard = () => { const op = Boolean(window._aideOpen), q = window._aideQ;
@@ -1209,7 +1209,7 @@ V2.mesDonnees = () => {
   const kills = (s.kills || []).filter(k => k && (String(k.hunterId || '') === id || k.tireur === nom)).map(k => { const o = { ...k }; delete o.photo; return o; });
   const battues = [];
   Object.keys(s.battues || {}).sort().forEach(d => Object.entries((s.battues[d] || {}).sessions || {}).forEach(([sn, x]) => { if (!x) return; const poste = Object.keys(x.as || {}).find(p => String(x.as[p]) === id); const trq = (x.trackers || []).some(t => String(t && t.hunterId) === id); const em = x.consignesAck && x.consignesAck[id]; if (poste || trq || em) battues.push({ date: d, demiJournee: sn, poste: poste || '', traqueur: trq, emargement: em || null }); }));
-  V2.fichier('mes-donnees-' + nom.replace(/[^\wÀ-ÿ-]+/g, '-') + '-' + V2.jour() + '.json', { equipe: s.name || '', commune: s.commune || '', exporteLe: new Date().toISOString(), profil: prof, battues, prelevements: kills, aSavoir: 'Les photos de vos documents et Mon Carnet d’Or sont uniquement sur votre téléphone. Votre code PIN n’est pas inclus.' });
+  V2.fichier('mes-donnees-' + nom.replace(/[^\wÀ-ÿ-]+/g, '-') + '-' + V2.jour() + '.json', { equipe: s.name || '', commune: s.commune || '', exporteLe: new Date().toISOString(), profil: prof, battues, prelevements: kills, aSavoir: 'Les photos de vos documents et Mon Carnet d’Or ne sont pas inclus : ils sont chiffrés et ne s’ouvrent que sur vos appareils. Votre code PIN n’est pas inclus.' });
 };
 V2.demSuppr = () => {
   const me = V2.moi(); if (!me) return;
@@ -1233,7 +1233,7 @@ V2.confidentialite = () => {
   ${T('À quoi servent-elles ?', 'Organiser les battues : liste des membres, présences, postes, émargement des consignes de sécurité, prélèvements et plan de chasse, alertes et notifications. Ces traitements sont nécessaires à la vie de l’association et à la sécurité des battues. Aucune publicité, aucune revente, aucun suivi commercial.')}
   ${T('Quelles données ?', 'Identité, téléphone, e-mail, adresse, contact d’urgence, numéro et date du permis, assurance, validation annuelle ; présences, postes, émargements ; prélèvements (espèce, poids, lieu, tireur).<br>• <b>Photos de documents</b> (permis, assurance, timbre) : uniquement sur votre téléphone, jamais envoyées.<br>• <b>Mon Carnet d’Or</b> : uniquement sur votre téléphone.<br>• <b>Position en direct</b> : seulement si vous l’activez, visible par le chef de battue, effacée dès l’arrêt (au plus tard 12 h après). Aucun historique de vos déplacements.<br>• <b>Commentaires des battues</b> : visibles par l’équipe ; chacun peut effacer les siens, le chef peut modérer.<br>• <b>Photo de profil et surnom</b> (facultatifs) : visibles par l’équipe ; vous pouvez les changer ou les enlever à tout moment dans Mon compte.<br>• <b>La Cabane (chat de l’équipe)</b> : messages écrits et vocaux, photos, sondages. les messages de « Toute l’équipe » sont visibles par l’équipe ; ceux d’un groupe ou d’un message privé ne s’affichent qu’à leurs membres (ils ne sont pas chiffrés et restent dans la base de l’équipe). L’équipe voit aussi si vous êtes en ligne, quand vous avez été vu, quand vous écrivez et jusqu’où vous avez lu une discussion. Chacun peut supprimer ses messages, le chef peut modérer ; effacés au bout d’un an ou avec le compte. Les vidéos TikTok ou YouTube ne se chargent que si vous touchez « Lire ».<br>• <b>Dictée, photo de bague, vue caméra</b> : seulement quand vous les utilisez. La photo de bague et l’image de la caméra restent sur le téléphone (rien n’est envoyé ni gardé). La dictée passe par la reconnaissance vocale de votre téléphone (Google ou Apple), selon ses propres règles ; seul le texte obtenu est utilisé.<br>• <b>Journal des erreurs</b> : version, modèle de téléphone et message technique, sans nom, gardé 30 jours.')}
   ${T('Combien de temps ?', 'Tant que vous êtes membre. Au-delà de 3 saisons, les noms sont retirés des prélèvements et des battues (seuls les chiffres restent pour les bilans), et les membres partis sont supprimés.')}
-  ${T('Qui y a accès ?', 'Les membres de votre équipe (le chef voit les fiches complètes, les chasseurs voient les noms et les postes). Hébergement des données : Google Firebase (serveurs en Belgique, Union européenne) ; application servie par GitHub Pages ; notifications par Cloudflare. Cartes : IGN. Météo : Open-Meteo (position de la commune, pas la vôtre).')}
+  ${T('Qui y a accès ?', 'Les membres de votre équipe (le chef voit les fiches complètes, les chasseurs voient les noms et les postes). Hébergement des données : Google Firebase (serveurs en Belgique, Union européenne) ; application servie par GitHub Pages ; notifications par Cloudflare. Cartes : IGN. Météo : Open-Meteo (position de la commune ou du point choisi par le chef, pas la vôtre). Mon Carnet d’Or et les photos de documents : copie chiffrée dans votre téléphone avant l’envoi, lisible seulement sur vos appareils avec votre code.')}
   ${T('Vos droits', 'Vous pouvez consulter, corriger (Mon compte), télécharger vos données et demander la suppression de votre compte (Réglages › Mes données). Vous pouvez aussi vous opposer à un traitement ou en demander la limitation auprès du président de l’association. En cas de désaccord, vous pouvez saisir la CNIL (cnil.fr).')}
   ${T('Mentions légales', 'Éditeur : Rémi Jacoby, à titre bénévole et non commercial. Hébergeur du site : GitHub Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis. Hébergeur des données : Google Ireland Ltd, Gordon House, Barrow Street, Dublin 4, Irlande. Fonds de carte © IGN. L’application aide à l’organisation ; elle ne remplace pas le carnet de battue officiel ni les consignes de la fédération.')}`;
   $('modal').classList.remove('hidden');
@@ -3108,3 +3108,99 @@ setInterval(() => { const box = document.getElementById('home-weather-box'); if 
   const d = document.createElement('div'); d.id = 'meteo-pt-btn'; d.className = 'meteo-pt';
   d.innerHTML = `<span>☁ Météo : <b>${V2.esc(s.weatherCityLabel || 'commune')}</b></span><button type="button" onclick="V2.meteoPoint()">Choisir le point sur la carte</button>${/Point choisi/.test(s.weatherCityLabel || '') ? '<button type="button" class="b2" onclick="V2.meteoCommune()">Commune</button>' : ''}`;
   box.parentNode.insertBefore(d, box); }, 800);
+
+// ===== v444 : Mon Carnet d'Or et les photos de documents sur tous ses appareils =====
+// Tout est chiffré dans le téléphone (clé du carnet, elle-même protégée par le code du chasseur) avant d'aller sur le serveur.
+// Chaque appareil n'envoie et ne télécharge que les fiches qui ont changé.
+V2.CS = { etat: '', at: 0, busy: false, again: false, err: '', codes: {} };
+V2.csB64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+V2.csUnB64 = s => { const b = atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+V2.csCtx = () => { try { const m = V2.mes(), me = getCurrentHunter(); if (!m || !m.s || !m.uid || !me || !V2.ap || !V2.ap.key) return null;
+  if (!m.equipes.some(q => q.root === ROOT_NAME && String(q.id) === String(me.id))) return null; return { uid: m.uid, s: m.s, me, key: V2.apKeyOf(me.id) }; } catch (e) { return null; } };
+V2.csKek = async (code, uid) => { const b = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(code).trim()), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: new TextEncoder().encode('carnetdor|' + uid), iterations: 210000, hash: 'SHA-256' }, b, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); };
+V2.csAes = raw => crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+V2.csSeal = async (key, u8) => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, u8)), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); return V2.csB64(o); };
+V2.csOpen = async (key, s) => { const u = V2.csUnB64(s); return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12) }, key, u.subarray(12))); };
+V2.csZip = async (u8, sens) => { const S = sens ? window.CompressionStream : window.DecompressionStream; return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new S('gzip'))).arrayBuffer()); };
+V2.csChiffre = async (dk, txt) => { let u = new TextEncoder().encode(txt), f = 0; if (window.CompressionStream) { try { u = await V2.csZip(u, true); f = 1; } catch (e) { u = new TextEncoder().encode(txt); } } const o = new Uint8Array(u.length + 1); o[0] = f; o.set(u, 1); return V2.csSeal(dk, o); };
+V2.csDechiffre = async (dk, s) => { const u = await V2.csOpen(dk, s), b = u.subarray(1); return new TextDecoder().decode(u[0] === 1 ? await V2.csZip(b, false) : b); };
+V2.csHash = async txt => V2.csB64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)))).slice(0, 22);
+V2.csDkGet = uid => { try { const x = localStorage.getItem('acca_cs_dk_' + uid); return x ? V2.csUnB64(x) : null; } catch (e) { return null; } };
+V2.csMeta = (uid, v) => { const k = 'acca_cs_meta_' + uid; try { if (v) localStorage.setItem(k, JSON.stringify(v)); else return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return {}; } };
+// le code tapé à la connexion (gardé seulement en mémoire, le temps de préparer la clé)
+(() => { const w0 = V2.wcall; V2.wcall = async (p, o) => { const r = await w0(p, o); try {
+  if (p === '/login' && o && o.code && r && r.ok && r.uid) { V2.CS.codes[r.uid] = String(o.code); setTimeout(() => V2.csCle(r.uid), 2500); }
+  if (p === '/code-partout' && o && o.code && r && r.ok) { const m = V2.mes(); if (m && m.uid) { V2.CS.codes[m.uid] = String(o.code); setTimeout(() => V2.csCle(m.uid, true), 1500); } }
+} catch (e) {} return r; }; })();
+// prépare la clé du carnet : la reprend du serveur avec le code, ou la crée la première fois
+V2.csCle = async (uid, nouveauCode, codeTape) => { const m = V2.mes(); if (!m || !m.s || m.uid !== uid) return false;
+  const code = codeTape || V2.CS.codes[uid]; let dk = V2.csDkGet(uid);
+  if (dk && !nouveauCode && !codeTape) return true; if (!code) return Boolean(dk);
+  const e = await V2.wcall('/perso-etat', { s: m.s, code }); if (!e.ok) { V2.CS.err = e.error || 'serveur injoignable'; return Boolean(dk); }
+  const kek = await V2.csKek(code, uid), w = Array.isArray(e.w) ? e.w : [];
+  if (!dk) for (const x of w) { try { dk = await V2.csOpen(kek, x); break; } catch (er) {} }
+  if (!dk && w.length && !e.codeOk) { V2.CS.err = 'code incorrect'; return false; }
+  if (!dk && w.length) { V2.CS.err = 'ancien'; return false; } // carnet protégé par un ancien code : il faut l'ancien code ou l'ancien appareil
+  if (!e.codeOk) { if (dk) try { localStorage.setItem('acca_cs_dk_' + uid, V2.csB64(dk)); } catch (er) {} return Boolean(dk); }
+  let neuf = false; if (!dk) { dk = crypto.getRandomValues(new Uint8Array(32)); neuf = true; }
+  let deja = false; for (const x of w) { try { await V2.csOpen(kek, x); deja = true; break; } catch (er) {} }
+  if (!deja) { const r = await V2.wcall('/perso-ecrire', { s: m.s, code, w: w.concat(await V2.csSeal(kek, dk)).slice(-6) }); if (!r.ok) { V2.CS.err = r.error || 'serveur injoignable'; if (neuf) return false; } }
+  try { localStorage.setItem('acca_cs_dk_' + uid, V2.csB64(dk)); } catch (er) {} delete V2.CS.codes[uid]; V2.CS.err = ''; setTimeout(V2.csSync, 300); return true; };
+// photos de documents du compte (permis, assurance, validation) : même chemin, une fiche par équipe
+V2.csDocsId = me => 'docs|' + ROOT_NAME + '|' + me.id;
+V2.csDocsLire = me => { const o = {}; ['permitPhoto', 'permisPhoto', 'photoPermis', 'permitPhotoData', 'assuranceDoc', 'validationDoc'].forEach(f => { if (me[f]) o[f] = me[f]; }); if (me.permis && typeof me.permis === 'object' && me.permis.photo) o.permisPhotoObj = me.permis.photo; return Object.keys(o).length ? o : undefined; };
+V2.csDocsMettre = (me, o) => { ['permitPhoto', 'permisPhoto', 'photoPermis', 'permitPhotoData', 'assuranceDoc', 'validationDoc'].forEach(f => { if (o && o[f]) me[f] = o[f]; else delete me[f]; });
+  if (o && o.permisPhotoObj) me.permis = { ...(me.permis && typeof me.permis === 'object' ? me.permis : {}), photo: o.permisPhotoObj }; else if (me.permis && typeof me.permis === 'object' && me.permis.photo) { me.permis = { ...me.permis }; delete me.permis.photo; }
+  try { persistLocalStateNow(); } catch (e) {} };
+V2.csSync = async () => { const C = V2.CS; if (C.busy) { C.again = true; return; } const x = V2.csCtx(); if (!x || !navigator.onLine) return;
+  const raw = V2.csDkGet(x.uid); if (!raw) { C.etat = 'code'; V2.csBarre(); return; }
+  C.busy = true; C.etat = 'cours'; V2.csBarre();
+  try { const dk = await V2.csAes(raw), key = x.key;
+    const [list, bag, pap] = await Promise.all([V2.apRead(key), V2.apRead(key + '|bagues'), V2.apRead(key + '|papiers')]);
+    const loc = {}; list.forEach(a => { if (a && a.id) loc['s:' + a.id] = a; }); if (bag.length) loc.bagues = bag; if (pap.length) loc.papiers = pap; const did = V2.csDocsId(x.me), dd = V2.csDocsLire(x.me); if (dd) loc[did] = dd;
+    const e = await V2.wcall('/perso-etat', { s: x.s }); if (!e.ok) throw new Error(e.error || 'serveur');
+    const I = e.i || {}, M = V2.csMeta(x.uid), mine = id => id.startsWith('s:') || id === 'bagues' || id === 'papiers' || id === did;
+    const ids = [...new Set([...Object.keys(loc), ...Object.keys(I), ...Object.keys(M)])].filter(mine), H = {};
+    for (const id of Object.keys(loc)) H[id] = await V2.csHash(JSON.stringify(loc[id]));
+    const aLire = [], aEnv = [], conflit = []; let change = false;
+    for (const id of ids) { const m = M[id], T = I[id], lc = m ? (H[id] || null) !== m.h : loc[id] !== undefined, sc = T !== undefined && (!m || T !== m.t);
+      if (sc && !lc) { if (T < 0) { if (loc[id] !== undefined) { delete loc[id]; change = true; } M[id] = { h: null, t: T }; } else aLire.push(id); }
+      else if (lc && !sc) aEnv.push(id);
+      else if (lc && sc) { if (T < 0 || id.startsWith('s:') || id === did) aEnv.push(id); else { aLire.push(id); conflit.push(id); } } }
+    for (let i = 0; i < aLire.length; i += 20) { const r = await V2.wcall('/perso-lire', { s: x.s, ids: aLire.slice(i, i + 20) }); if (!r.ok) throw new Error(r.error || 'lecture');
+      for (const id of aLire.slice(i, i + 20)) { const d = r.r && r.r[id]; if (!d) continue; let v; try { v = JSON.parse(await V2.csDechiffre(dk, d)); } catch (er) { continue; }
+        if (conflit.includes(id)) { if (id === 'bagues') { const ids2 = new Set(v.map(b => b && b.id)); v = v.concat((loc.bagues || []).filter(b => b && !ids2.has(b.id))); } else if (id === 'papiers' && (Number((loc.papiers || [])[0]?.maj) || 0) > (Number(v[0]?.maj) || 0)) v = loc.papiers; aEnv.push(id); }
+        loc[id] = v; H[id] = await V2.csHash(JSON.stringify(v)); M[id] = { h: H[id], t: I[id] }; change = true; } }
+    let lot = {}, taille = 0; const envoie = async () => { if (!Object.keys(lot).length) return; const r = await V2.wcall('/perso-ecrire', { s: x.s, r: lot }); if (!r.ok) throw new Error(r.error || 'envoi'); Object.entries(lot).forEach(([id, o]) => { M[id] = { h: o.del ? null : H[id], t: o.del ? -o.t : o.t }; }); V2.csMeta(x.uid, M); lot = {}; taille = 0; };
+    for (const id of aEnv) { const t = Date.now(); if (loc[id] === undefined) lot[id] = { del: 1, t }; else { const d = await V2.csChiffre(dk, JSON.stringify(loc[id])); if (taille + d.length > 5e6) await envoie(); lot[id] = { d, t }; taille += d.length; }
+      if (Object.keys(lot).length >= 30) await envoie(); }
+    await envoie();
+    if (change) { const nl = list.filter(a => a && loc['s:' + a.id] !== undefined).map(a => loc['s:' + a.id]); Object.keys(loc).filter(id => id.startsWith('s:') && !nl.some(a => 's:' + a.id === id)).forEach(id => nl.push(loc[id]));
+      V2._csEcrit = true; try { await V2.apWrite(key, nl); if (loc.bagues) await V2.apWrite(key + '|bagues', loc.bagues); if (loc.papiers) await V2.apWrite(key + '|papiers', loc.papiers); } finally { V2._csEcrit = false; }
+      if (JSON.stringify(loc[did]) !== JSON.stringify(dd)) V2.csDocsMettre(x.me, loc[did]);
+      if (V2.ap.key === key) { V2.ap.list = nl.map(V2.apClean).filter(Boolean); if (loc.bagues) V2.ap.bag = loc.bagues; if (loc.papiers) V2.ap.pap = V2.papClean(loc.papiers[0]); V2.apHomePaint(); if (document.getElementById('v2-ap') && !V2.ap.draft && !V2.ap.bd) try { V2.apRedraw(); } catch (er) {} } }
+    V2.csMeta(x.uid, M); C.etat = 'ok'; C.at = Date.now(); C.err = '';
+  } catch (er) { C.etat = 'err'; C.err = String(er && er.message || er).slice(0, 80); }
+  C.busy = false; V2.csBarre(); if (C.again) { C.again = false; setTimeout(V2.csSync, 1500); } };
+// après chaque changement du carnet (ou des photos de documents) : envoi quelques secondes plus tard
+(() => { const w0 = V2.apWrite; V2.apWrite = async (k, l) => { const r = await w0(k, l); if (!V2._csEcrit) { clearTimeout(V2._csT); V2._csT = setTimeout(V2.csSync, 3000); } return r; }; })();
+(() => { let dernier = ''; setInterval(() => { try { const me = getCurrentHunter(); if (!me) return; const d = JSON.stringify(V2.csDocsLire(me) || null).length + ':' + (V2.csDocsLire(me) ? Object.keys(V2.csDocsLire(me)).join() : ''); if (dernier && d !== dernier) { clearTimeout(V2._csT); V2._csT = setTimeout(V2.csSync, 3000); } dernier = d; } catch (e) {} }, 5000); })();
+(() => { const l0 = V2.apLoad; V2.apLoad = async (...a) => { const r = await l0(...a); setTimeout(V2.csSync, 1200); return r; }; })();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - (V2.CS.at || 0) > 120000) setTimeout(V2.csSync, 1500); });
+window.addEventListener('online', () => setTimeout(V2.csSync, 2000));
+setTimeout(() => { try { if (getCurrentHunter() && !V2.ap.ready) V2.apLoad(); else V2.csSync(); } catch (e) {} }, 6000);
+// bandeau dans Mon Carnet d'Or
+V2.csBarreHtml = () => { const x = V2.csCtx(), C = V2.CS, e = V2.esc;
+  if (/clé refusée/.test(C.err || '')) return `<div class="cs-bar"><span>☁ Bientôt : ton carnet sur tous tes appareils (mise à jour du serveur en attente).</span></div>`;
+  if (!x) return `<div class="cs-bar"><span>☁ Pour retrouver ton carnet sur tous tes appareils, connecte-toi avec ton adresse mail et ton code.</span></div>`;
+  if (!V2.csDkGet(x.uid)) return `<div class="cs-bar cs-code"><span>${C.err === 'ancien' ? '☁ Ton carnet en ligne est protégé par ton <b>ancien code</b>. Tape l’ancien code, ou ouvre l’appli sur ton ancien appareil.' : C.err === 'code incorrect' ? '☁ Code incorrect. Réessaie.' : '☁ <b>Sur tous tes appareils</b> : tape ton code une fois pour retrouver ton carnet partout.'}</span><span class="cs-row"><input id="cs-code" type="password" inputmode="numeric" autocomplete="off" placeholder="Ton code"><button type="button" onclick="V2.csCodeOk()">Valider</button></span></div>`;
+  const h = C.at ? new Date(C.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+  return `<div class="cs-bar cs-on"><span>☁ Sur tous tes appareils · ${C.etat === 'cours' ? 'mise à jour…' : C.etat === 'err' ? 'pas de réseau, réessai plus tard' : h ? 'à jour à ' + h : 'activé'}</span><button type="button" onclick="V2.csSync()" aria-label="Mettre à jour">↻</button></div>`; };
+V2.csBarre = () => { const b = document.getElementById('ap-box') || document.querySelector('#v2-ap .sheet'); if (!b) return; let d = document.getElementById('cs-bar'); const h = V2.csBarreHtml();
+  if (!d) { d = document.createElement('div'); d.id = 'cs-bar'; b.insertBefore(d, b.firstChild); } if (d._h !== h) { const f = document.activeElement && document.activeElement.id === 'cs-code'; if (f) return; d.innerHTML = h; d._h = h; } };
+V2.csCodeOk = async () => { const i = document.getElementById('cs-code'), x = V2.csCtx(); if (!i || !x || !i.value.trim()) return; const b = i.nextElementSibling; if (b) { b.disabled = true; b.textContent = '…'; }
+  const ok = await V2.csCle(x.uid, false, i.value.trim()); i.blur(); V2.csBarre(); if (ok) V2.toast && V2.toast('✓ Carnet relié à tous tes appareils'); };
+(() => { const d0 = V2.apDraw; V2.apDraw = (...a) => { const r = d0(...a); try { V2.csBarre(); } catch (e) {} return r; }; })();
+// « Supprimer mes données » efface aussi la copie en ligne
+V2.csEffacer = async () => { const m = V2.mes(); if (!m || !m.s) return; try { await V2.wcall('/perso-effacer', { s: m.s }); localStorage.removeItem('acca_cs_dk_' + m.uid); localStorage.removeItem('acca_cs_meta_' + m.uid); } catch (e) {} };
