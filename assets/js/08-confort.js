@@ -693,7 +693,7 @@ V2.heroMeteo = async () => {
 V2.heroNext = () => { try { const t0 = V2.apToday(), n = getUpcomingHuntDays(t0, 1)[0]; if (!n) return '<b>Prochaine chasse</b>À venir'; const d = new Date(n.iso + 'T12:00:00'), k = Math.round((d - new Date(t0 + 'T12:00:00')) / 864e5); return '<b>' + (k === 0 ? 'Jour de chasse' : k === 1 ? 'Chasse demain' : 'Chasse dans ' + k + ' jours') + '</b>' + d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return '<b>Prochaine chasse</b>À venir'; } };
 V2.hero = me => {
   setTimeout(V2.heroMeteo, 400); setTimeout(V2.paint, 0); setTimeout(V2.paint, 300); const n = new Date(), h = n.getHours(), dt = n.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<div class="cdo-hero"><div class="bg"></div><div class="fx"></div><div class="hrow"><div class="tx"><div class="bj">${h >= 18 || h < 4 ? 'Bonsoir' : 'Bonjour'}${me ? ' ' + V2.esc(me.prenom || hn(me)) : ''}</div><div class="dt">${V2.esc(dt.charAt(0).toUpperCase() + dt.slice(1))}</div></div><div class="ch"><button type="button" data-hero-w onclick="selectHomeRubrique('meteo')">${V2.heroW()}</button></div></div></div>`;
+  return `<div class="cdo-hero"><div class="bg"></div><div class="fx"></div><div class="hrow"><div class="tx"><div class="bj">${h >= 18 || h < 4 ? 'Bonsoir' : 'Bonjour'}${me ? ' ' + V2.esc(me.prenom || hn(me)) : ''}</div><div class="dt">${V2.esc(dt.charAt(0).toUpperCase() + dt.slice(1))}</div></div><div class="ch"><button type="button" data-hero-w onclick="selectHomeRubrique('meteo')">${V2.heroW()}</button></div></div><button type="button" class="hero-bs" onclick="V2.bsOpen()"><span class="hb-i">🧭</span><span class="hb-t"><b>Boussole de sécurité</b><small>Angles de tir interdits autour de mon poste</small></span><span class="hb-f">›</span></button></div>`;
 };
 V2.bravo = () => { const o = document.createElement('div'); o.className = 'cdo-ok'; o.setAttribute('aria-hidden', 'true'); o.innerHTML = '<div><svg width="70" height="70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'; document.body.appendChild(o); setTimeout(() => o.remove(), 1500); };
 // ===== v265 : accès admin (identifiant « admin »). Le code est vérifié par le serveur, il n'est écrit nulle part ici. =====
@@ -1360,3 +1360,127 @@ V2.rev = 0;
 // v383 : à l'heure de début ou de fin de traque, les bandeaux « chasse en cours » apparaissent ou disparaissent tout seuls
 V2._encoursSig = '';
 setInterval(cdoBg(() => { try { const sd = typeof getSessionData === 'function' ? getSessionData(D, SESS) : null; const sig = String(V2.chasseEnCours()) + '|' + String(sd ? getTraqueLiveStatus(sd, D, new Date()).isLive : ''); if (V2._encoursSig && sig !== V2._encoursSig) { V2.liveTick(); renderAll(); if (tab === 'chef' && typeof ChiefConsole !== 'undefined' && ChiefConsole.render) ChiefConsole.render(); } V2._encoursSig = sig; } catch (e) {} }), 20000);
+
+// ===================== v386 : boussole de sécurité (réalité augmentée) =====================
+// nouveaux points d'intérêt : ce sont des directions de tir interdites
+V2.POI.splice(V2.POI.length - 1, 0, ['maison', '🏠', 'Habitation'], ['route', '🛣️', 'Route / chemin']);
+V2.geo = {
+  rad: d => d * Math.PI / 180,
+  dist: (a, b) => { const R = 6371000, la1 = V2.geo.rad(a[0]), la2 = V2.geo.rad(b[0]), dl = V2.geo.rad(b[0] - a[0]), dn = V2.geo.rad(b[1] - a[1]); const x = Math.sin(dl / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); },
+  cap: (a, b) => { const la1 = V2.geo.rad(a[0]), la2 = V2.geo.rad(b[0]), dn = V2.geo.rad(b[1] - a[1]); const y = Math.sin(dn) * Math.cos(la2), x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dn); return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; },
+  ecart: (a, b) => { let d = ((a - b) % 360 + 540) % 360 - 180; return d; }
+};
+
+// ---------- Boussole de sécurité ----------
+V2.ANGLE = 30; // règle des 30° : on ne tire jamais à moins de 30° de la ligne d'un voisin
+V2.bs = { on: false, pos: null, acc: null, cap: null, mode: 'radar', stream: null, wid: null };
+V2.bsPoste = () => {
+  try {
+    const sd = getSessionData(D, SESS) || {}, me = V2.moi(), as = sd.as || {};
+    const pid = me ? Object.keys(as).find(k => String(as[k]) === String(me.id)) : '';
+    let p = pid ? (s.postes || []).find(x => String(x.id) === String(pid)) : null;
+    if (!p && V2.bs.pos) { let best = null, bd = 1e9; (s.postes || []).forEach(x => { if (!x || !Number.isFinite(+x.lat)) return; const d = V2.geo.dist(V2.bs.pos, [+x.lat, +x.lng]); if (d < bd) { bd = d; best = x; } }); if (best && bd < 150) p = best; }
+    return p || null;
+  } catch (e) { return null; }
+};
+V2.bsCibles = () => {
+  const ici = V2.bs.pos || (() => { const p = V2.bsPoste(); return p ? [+p.lat, +p.lng] : null; })(); if (!ici) return [];
+  const sd = (() => { try { return getSessionData(D, SESS) || {}; } catch (e) { return {}; } })(), as = sd.as || {}, mine = V2.bsPoste(), out = [];
+  (s.postes || []).forEach(p => {
+    if (!p || !Number.isFinite(+p.lat) || (mine && String(p.id) === String(mine.id))) return;
+    const d = V2.geo.dist(ici, [+p.lat, +p.lng]); if (d > 1200 || d < 3) return;
+    const hid = as[p.id], h = hid ? (s.hunters || []).find(x => String(x.id) === String(hid)) : null;
+    out.push({ k: 'poste', nom: 'Poste ' + (p.numero || p.nom || ''), qui: h ? hn(h) : '', d, cap: V2.geo.cap(ici, [+p.lat, +p.lng]), occupe: Boolean(h) });
+  });
+  (s.pois || []).forEach(p => {
+    if (!p || !/^(maison|route)$/.test(p.type) || !Number.isFinite(+p.lat)) return;
+    const d = V2.geo.dist(ici, [+p.lat, +p.lng]); if (d > 1500) return;
+    out.push({ k: p.type, nom: (p.type === 'maison' ? 'Habitation' : 'Route') + (p.nom ? ' · ' + p.nom : ''), d, cap: V2.geo.cap(ici, [+p.lat, +p.lng]) });
+  });
+  if (hasLocal && hasLocal()) { const d = V2.geo.dist(ici, [+s.localChasse.lat, +s.localChasse.lng]); if (d < 1500 && d > 20) out.push({ k: 'maison', nom: 'Local de chasse', d, cap: V2.geo.cap(ici, [+s.localChasse.lat, +s.localChasse.lng]) }); }
+  return out.sort((a, b) => a.d - b.d);
+};
+V2.bsDanger = (cap, cibles) => { if (cap == null) return null; let pire = null; cibles.forEach(c => { const e = Math.abs(V2.geo.ecart(cap, c.cap)); if (e < V2.ANGLE && (!pire || c.d < pire.d)) pire = { ...c, e }; }); return pire; };
+V2.bsOpen = async () => {
+  if (V2.bs.on) return;
+  // iPhone : l'accès à la boussole se demande au moment du toucher
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') await DeviceOrientationEvent.requestPermission().catch(() => {}); } catch (e) {}
+  V2.bs.on = true; V2.bs.cap = null;
+  const el = document.createElement('div'); el.id = 'bs'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Boussole de sécurité');
+  el.innerHTML = `<video id="bs-vid" playsinline muted autoplay></video><div id="bs-ar"></div>
+    <div class="bs-top"><div><div class="bs-k">Boussole de sécurité</div><div id="bs-sub" class="bs-s">Recherche de la position…</div></div><button type="button" class="bs-x" onclick="V2.bsClose()" aria-label="Fermer">✕</button></div>
+    <div id="bs-radar"></div>
+    <div id="bs-etat" class="bs-etat"></div>
+    <div class="bs-bas"><div class="bs-modes"><button type="button" id="bs-m-radar" onclick="V2.bsMode('radar')">Radar</button><button type="button" id="bs-m-cam" onclick="V2.bsMode('cam')">Caméra</button></div>
+    <div class="bs-avert">Aide visuelle : précision de quelques mètres et quelques degrés. Elle ne remplace jamais l’identification de la cible ni les consignes du chef. Règle des ${V2.ANGLE}° : jamais de tir à moins de ${V2.ANGLE}° de la direction d’un voisin, d’une habitation ou d’une route.</div></div>`;
+  document.body.appendChild(el); document.body.classList.add('bs-ouvert');
+  const onO = e => {
+    let c = null;
+    if (typeof e.webkitCompassHeading === 'number') c = e.webkitCompassHeading;
+    else if (e.absolute !== false && typeof e.alpha === 'number') { c = 360 - e.alpha; const so = (screen.orientation && screen.orientation.angle) || window.orientation || 0; c = (c + so + 360) % 360; }
+    if (c != null && Number.isFinite(c)) { V2.bs.cap = V2.bs.cap == null ? c : (V2.bs.cap + V2.geo.ecart(c, V2.bs.cap) * 0.35 + 360) % 360; }
+  };
+  V2.bs.onO = onO;
+  window.addEventListener('deviceorientationabsolute', onO, true); window.addEventListener('deviceorientation', onO, true);
+  try { V2.bs.wid = navigator.geolocation.watchPosition(p => { V2.bs.pos = [p.coords.latitude, p.coords.longitude]; V2.bs.acc = Math.round(p.coords.accuracy || 0); }, () => {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }); } catch (e) {}
+  V2.bsMode(V2.e3pref && V2.weak && V2.weak() ? 'radar' : V2.bs.mode);
+  const tick = () => { if (!V2.bs.on) return; V2.bsDessin(); V2.bs.raf = requestAnimationFrame(tick); };
+  V2.bs.last = 0; V2.bs.raf = requestAnimationFrame(tick);
+};
+V2.bsClose = () => {
+  V2.bs.on = false; cancelAnimationFrame(V2.bs.raf);
+  try { window.removeEventListener('deviceorientationabsolute', V2.bs.onO, true); window.removeEventListener('deviceorientation', V2.bs.onO, true); } catch (e) {}
+  try { if (V2.bs.wid != null) navigator.geolocation.clearWatch(V2.bs.wid); } catch (e) {} V2.bs.wid = null;
+  try { V2.bs.stream && V2.bs.stream.getTracks().forEach(t => t.stop()); } catch (e) {} V2.bs.stream = null;
+  const el = document.getElementById('bs'); if (el) el.remove(); document.body.classList.remove('bs-ouvert');
+};
+V2.bsMode = async m => {
+  V2.bs.mode = m; const v = document.getElementById('bs-vid'); if (!v) return;
+  ['radar', 'cam'].forEach(k => { const b = document.getElementById('bs-m-' + k); if (b) b.classList.toggle('on', k === m); });
+  document.getElementById('bs').classList.toggle('cam', m === 'cam');
+  if (m === 'cam') {
+    try { if (!V2.bs.stream) V2.bs.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); v.srcObject = V2.bs.stream; await v.play().catch(() => {}); }
+    catch (e) { V2.toast ? V2.toast('Caméra indisponible : mode radar.') : 0; V2.bsMode('radar'); }
+  } else { try { V2.bs.stream && V2.bs.stream.getTracks().forEach(t => t.stop()); } catch (e) {} V2.bs.stream = null; v.srcObject = null; }
+  V2.bs.last = 0;
+};
+V2.bsDessin = () => {
+  const now = performance.now(); if (now - V2.bs.last < 70) return; V2.bs.last = now;
+  const cibles = V2.bsCibles(), cap = V2.bs.cap, mine = V2.bsPoste(), esc = V2.esc;
+  const sub = document.getElementById('bs-sub');
+  if (sub) sub.textContent = (mine ? 'Poste ' + (mine.numero || mine.nom || '') : 'Hors poste') + ' · ' + (V2.bs.pos ? 'GPS ± ' + (V2.bs.acc || '?') + ' m' : (mine ? 'position du poste' : 'GPS en attente')) + ' · ' + (cap == null ? 'boussole indisponible' : 'cap ' + Math.round(cap) + '°');
+  const dg = V2.bsDanger(cap, cibles), etat = document.getElementById('bs-etat');
+  if (etat) {
+    if (cap == null) { etat.className = 'bs-etat neutre'; etat.innerHTML = cibles.length ? 'Tournez le téléphone : la boussole n’envoie pas encore de cap. Le radar est orienté nord en haut.' : 'Aucun poste voisin, habitation ou route connue autour de vous.'; }
+    else if (dg) { etat.className = 'bs-etat rouge'; etat.innerHTML = `<b>TIR INTERDIT dans cette direction</b>${esc(dg.nom)}${dg.qui ? ' (' + esc(dg.qui) + ')' : ''} à ${Math.round(dg.d)} m`; if (navigator.vibrate && !V2.bs.vib) { navigator.vibrate(120); V2.bs.vib = true; } }
+    else { etat.className = 'bs-etat vert'; etat.innerHTML = '<b>Direction hors des angles interdits</b>Identifiez toujours votre cible et votre arrière-plan avant de tirer.'; V2.bs.vib = false; }
+  }
+  if (V2.bs.mode === 'cam') {
+    const ar = document.getElementById('bs-ar'); if (!ar) return; const W = ar.clientWidth || innerWidth, H = ar.clientHeight || innerHeight, FOV = 62;
+    let h = '';
+    if (cap != null) {
+      // bandes rouges des angles interdits
+      cibles.forEach(c => { const e = V2.geo.ecart(c.cap, cap); if (Math.abs(e) > FOV / 2 + V2.ANGLE) return; const x1 = W / 2 + (e - V2.ANGLE) / FOV * W, x2 = W / 2 + (e + V2.ANGLE) / FOV * W; h += `<div class="bs-band" style="left:${Math.max(0, x1)}px;width:${Math.min(W, x2) - Math.max(0, x1)}px"></div>`; });
+      cibles.forEach(c => { const e = V2.geo.ecart(c.cap, cap); if (Math.abs(e) > FOV / 2 + 4) return; const x = W / 2 + e / FOV * W, y = H * 0.36 + Math.min(120, c.d / 8); h += `<div class="bs-tag ${c.k}" style="left:${x}px;top:${y}px"><span>${c.k === 'poste' ? '📍' : c.k === 'maison' ? '🏠' : '🛣️'} ${esc(c.nom)}</span><small>${Math.round(c.d)} m${c.qui ? ' · ' + esc(c.qui) : ''}</small></div>`; });
+      h += `<div class="bs-mire"></div>`;
+    }
+    ar.innerHTML = h; return;
+  }
+  // radar vu du dessus, cap du téléphone en haut
+  const R = 140, max = Math.max(150, Math.min(1500, (cibles[Math.min(cibles.length - 1, 5)] || { d: 300 }).d * 1.15)), rot = cap == null ? 0 : cap;
+  const pt = (b, d) => { const a = V2.geo.rad(b - rot - 90), r = Math.min(1, d / max) * R; return [R + 10 + r * Math.cos(a), R + 10 + r * Math.sin(a)]; };
+  const arc = (b1, b2) => { const [x1, y1] = pt(b1, max), [x2, y2] = pt(b2, max); return `M${R + 10},${R + 10} L${x1},${y1} A${R},${R} 0 0 1 ${x2},${y2} Z`; };
+  let svg = `<svg viewBox="0 0 ${2 * R + 20} ${2 * R + 20}" width="100%" style="max-width:340px" aria-hidden="true"><circle cx="${R + 10}" cy="${R + 10}" r="${R}" fill="rgba(34,197,94,.18)" stroke="rgba(255,255,255,.5)"/>`;
+  svg += `<g opacity=".5">${cibles.map(c => `<path d="${arc(c.cap - V2.ANGLE, c.cap + V2.ANGLE)}" fill="#dc2626"/>`).join('')}</g>`;
+  [0.33, 0.66].forEach(f => { svg += `<circle cx="${R + 10}" cy="${R + 10}" r="${R * f}" fill="none" stroke="rgba(255,255,255,.22)" stroke-dasharray="3 4"/>`; });
+  [['N', 0], ['E', 90], ['S', 180], ['O', 270]].forEach(([t, b]) => { const [x, y] = pt(b, max * 1.0); svg += `<text x="${x}" y="${y}" fill="${t === 'N' ? '#fca5a5' : '#fff'}" font-size="13" font-weight="800" text-anchor="middle" dominant-baseline="middle">${t}</text>`; });
+  cibles.slice(0, 12).forEach(c => { const [x, y] = pt(c.cap, c.d); svg += `<circle cx="${x}" cy="${y}" r="7" fill="${c.k === 'poste' ? (c.occupe ? '#f97316' : '#22c55e') : '#ef4444'}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y - 12}" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">${esc(c.k === 'poste' ? c.nom.replace('Poste ', 'P') : c.k === 'maison' ? '🏠' : '🛣️')} · ${Math.round(c.d)} m</text>`; });
+  svg += `<line x1="${R + 10}" y1="${R + 10}" x2="${R + 10}" y2="16" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/><circle cx="${R + 10}" cy="${R + 10}" r="8" fill="#fde68a" stroke="#13251e" stroke-width="2"/></svg>
+  <div class="bs-leg">↑ direction du téléphone · rayon ${Math.round(max)} m · <span style="color:#fca5a5">rouge = angle interdit</span></div>`;
+  const rd = document.getElementById('bs-radar'); if (rd) rd.innerHTML = svg;
+};
+
+// ---------- Boutons d'accès ----------
+V2.bsBtn = () => `<button type="button" class="btn btn-accent w-full text-xs py-2.5" onclick="V2.bsOpen()">🧭 Boussole de sécurité</button>`;
+// bouton rond sur la carte (chef et chasseur)
+setInterval(() => { try { const mp = document.getElementById('map'); if (!mp || document.getElementById('bs-fab')) return; const host = mp.parentElement; if (!host) return; const b = document.createElement('button'); b.id = 'bs-fab'; b.type = 'button'; b.setAttribute('aria-label', 'Boussole de sécurité'); b.title = 'Boussole de sécurité'; b.innerHTML = '🧭'; b.onclick = e => { e.stopPropagation(); V2.bsOpen(); }; host.appendChild(b); } catch (e) {} }, 2000);
