@@ -720,6 +720,7 @@
                             ` : '<div class="text-[11px] text-slate-500">Aucun prélèvement sur cette séance.</div>'}
                         </div>
                     ` : ''}
+                    ${activeDate && typeof V2 !== 'undefined' && V2.cjHtml ? V2.cjHtml(activeDate) : ''}
                 ` : '<div class="text-xs text-slate-400 text-center py-4">Aucune battue enregistrée pour le moment.</div>'}
             </div>`;
         }
