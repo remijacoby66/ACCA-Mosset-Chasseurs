@@ -1471,4 +1471,5 @@ body.hdr-flou #main-hdr,body.hdr-part #main-hdr{-webkit-backdrop-filter:blur(14p
 #cab-msgs .cab-au-p{width:34px!important;height:34px!important;font-size:12px!important}
 #cab-msgs .wa-w{height:24px!important}
 #cab-msgs .cab-b:has(.cab-au) .cab-h{margin-top:2px}
-.cab-top.conv .cab-tt2>span:first-child,.cab-top.conv .cab-tt2>span:first-child>*{width:34px!important;height:34px!important;min-width:34px;font-size:13px!important}
+.cab-top.conv .cab-tt2>span:first-child,.cab-top.conv .cab-tt2>span:first-child>*:not(.cab-pt){width:34px!important;height:34px!important;min-width:34px;font-size:13px!important}
+.pf-av.pf-ini{font-weight:800;box-shadow:inset 0 0 0 1.5px currentColor}

@@ -2919,3 +2919,9 @@ V2.cabNomCoul = k => { let h = 0; for (const c of String(k || '')) h = (h * 31 +
 (() => { const b0 = V2.cabBulle; V2.cabBulle = (cid, m, prec) => { const h = b0(cid, m, prec), x = m[1]; return h.replace('<b class="cab-n">', `<b class="cab-n" style="color:${V2.cabNomCoul(x.a)}">`); }; })();
 // v426 : après un changement de photo, de surnom ou de statut, les réglages du chat ouverts se mettent à jour
 (() => { const e0 = V2.pfEnregistrer; V2.pfEnregistrer = async function () { const r = await e0.apply(this, arguments); try { const f = document.getElementById('ocr-f'); if (f && f.querySelector('.cab-prof')) V2.cabReglages(true); } catch (e) {} return r; }; })();
+// v430 : ronds façon WhatsApp — initiales sur une couleur propre à chacun (ou la photo), aussi dans les messages privés
+(() => { const a0 = V2.pfAv; V2.pfAv = (id, taille, nom) => { const h = a0(id, taille, nom); if (/<img /.test(h)) return h; const c = V2.cabNomCoul ? V2.cabNomCoul(V2.pfCle(id)) : '#235946'; return h.replace('<span class="pf-av" style="', `<span class="pf-av pf-ini" style="background:linear-gradient(${c}24,${c}24),#fffdf8;color:${c};`); }; })();
+(() => { const b0 = V2.cabBulle; V2.cabBulle = (cid, m, prec) => { const h = b0(cid, m, prec), x = m[1], me = V2.cabMoi(), moi = me && x.a === me.k, c = V2.CAB.conv[cid] || V2.CAB._brouillon || {};
+  if (moi || c.type !== 'prive' || /class="cab-av"/.test(h)) return h;
+  const suite = /class="cab-l [^"]*suite/.test(h.slice(0, 80));
+  return h.replace(/^(\s*<div class="cab-l[^"]*">)/, `$1<span class="cab-av">${suite ? '' : V2.pfAv((V2.cabH(x.a) || {}).id || x.a, 34, x.n)}</span>`); }; })();
