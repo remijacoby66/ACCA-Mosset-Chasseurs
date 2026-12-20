@@ -1749,10 +1749,11 @@ V2.famHtml = () => {
     try {
       const lots = V2.famLots(); if (!lots.length || !V2.famCode()) return h;
       const x = V2.ap.draft || {}, e = V2.esc;
-      const opts = lots.map(([id, l]) => { const val = V2.famVal(id), autres = (x.prises || []).filter((p, k) => k !== i && p.bague === val).length, rest = l.nb - V2.famUses(id, '_' + x.id + '_').length - autres; return rest > 0 || a.bague === val ? `<option value="${e(val)}" ${a.bague === val ? 'selected' : ''}>Commun · ${e(l.sp)}${l.nom ? ' · ' + e(l.nom) : ''} (reste ${Math.max(0, rest)})</option>` : ''; }).join('');
+      const opts = lots.slice().sort((p, q) => (q[1].sp === a.sp) - (p[1].sp === a.sp)).map(([id, l]) => { const val = V2.famVal(id), autres = (x.prises || []).filter((p, k) => k !== i && p.bague === val).length, rest = l.nb - V2.famUses(id, '_' + x.id + '_').length - autres; return rest > 0 || a.bague === val ? `<option value="${e(val)}" ${a.bague === val ? 'selected' : ''}>${e(l.sp)}${l.nom ? ' · ' + e(l.nom) : ''} (reste ${Math.max(0, rest)})</option>` : ''; }).join('');
       if (!opts) return h;
-      if (h.indexOf('data-an="bague"') >= 0) h = h.replace(/(<select[^>]*data-an="bague"[^>]*>[\s\S]*?)(<\/select>)/, '$1' + opts + '$2');
-      else h = h.replace('<div class="grid grid-cols-2 gap-2"><div><label>Poids (kg)</label>', `<div><label>Bague utilisée</label><select class="in text-sm" data-an="bague"><option value="">Aucune</option>${opts}</select></div><div class="grid grid-cols-2 gap-2"><div><label>Poids (kg)</label>`);
+      const grp = '<optgroup label="Carnet commun">' + opts + '</optgroup>';
+      if (h.indexOf('data-an="bague"') >= 0) h = h.replace('<label>Ma bague utilisée</label>', '<label>Bague utilisée</label>').replace(/(<select[^>]*data-an="bague"[^>]*>)(<option value="">Aucune<\/option>)([\s\S]*?)(<\/select>)/, (m, a1, a2, a3, a4) => a1 + a2 + (a3.trim() ? '<optgroup label="Mes bagues perso">' + a3 + '</optgroup>' : '') + grp + a4);
+      else h = h.replace('<div class="grid grid-cols-2 gap-2"><div><label>Poids (kg)</label>', `<div><label>Bague utilisée</label><select class="in text-sm" data-an="bague"><option value="">Aucune</option>${grp}</select></div><div class="grid grid-cols-2 gap-2"><div><label>Poids (kg)</label>`);
     } catch (e) {}
     return h;
   };
@@ -1848,5 +1849,58 @@ V2.famRetirer = async k => {
     const mem = Object.entries(F.membres || {}).filter(([, m]) => m).sort((a, b) => (a[0] === me.k ? -1 : b[0] === me.k ? 1 : String(a[1].n).localeCompare(String(b[1].n))));
     const bloc = `<div style="margin:6px 0 4px"><div style="font-size:11.5px;color:#4B5B54;margin-bottom:4px">${mem.length} membre${mem.length > 1 ? 's' : ''}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${mem.map(([k, m]) => `<span style="display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 11px;border-radius:99px;background:#fff;border:1px solid #E3DCC8;font-size:12.5px;font-weight:700;color:#13251e">${e(m.n)}${k === me.k ? ' <span style="font-weight:600;color:#4B5B54">(toi)</span>&nbsp;' : `<button type="button" aria-label="Retirer ${e(m.n)}" onclick="V2.famRetirer('${e(k)}')" style="width:30px;height:30px;border:0;border-radius:99px;background:#F4F0E6;color:#4B5B54;font-size:14px">✕</button>`}</span>`).join('')}<button type="button" class="btn btn-soft text-[12px] py-1.5 px-3" style="min-height:36px" onclick="V2.famAjouter()">+ Ajouter quelqu’un</button></div></div>`;
     return h.replace(/<div style="font-size:11\.5px;color:#4B5B54;margin:6px 0">\d+ membres? : [\s\S]*?<\/div>/, bloc);
+  };
+})();
+
+// v397 : Carnet commun plus lisible — les bagues d'abord, le détail sur appui, la gestion rangée à part
+V2._famOuv = V2._famOuv || {};
+V2.famDate = d => { try { return new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return d || ''; } };
+V2.famPrenom = (n, k) => { const me = V2.famMoi(); if (me && k === me.k) return 'Toi'; const p = String(n || '').trim().split(/\s+/); const pr = p.find(w => w !== w.toUpperCase()) || p[0] || ''; return pr.charAt(0).toUpperCase() + pr.slice(1).toLowerCase(); };
+V2.famPill = rest => rest ? `<span style="flex-shrink:0;padding:6px 12px;border-radius:99px;font-weight:800;font-size:13px;background:#DCFCE7;color:#166534">Reste ${rest}</span>` : `<span style="flex-shrink:0;padding:6px 12px;border-radius:99px;font-weight:800;font-size:13px;background:#FEE2E2;color:#B91C1C">Épuisé</span>`;
+(() => {
+  const avant = V2.famHtml;
+  V2.famHtml = () => {
+    const F = V2.FAM, me = V2.famMoi(), code = V2.famCode();
+    if (!code || !F || F.absent || !me) return avant();
+    const e = V2.esc, ouv = k => (V2._famOuv[k] ? ' open' : ''), tog = k => `ontoggle="V2._famOuv['${k}']=this.open"`;
+    const mem = Object.entries(F.membres || {}).filter(([, m]) => m).sort((a, b) => (a[0] === me.k ? -1 : b[0] === me.k ? 1 : String(a[1].n).localeCompare(String(b[1].n))));
+    const lots = V2.famLots().sort((a, b) => String(a[1].sp).localeCompare(String(b[1].sp)));
+    let tot = 0, lib = 0;
+    const rows = lots.map(([id, l]) => {
+      const us = V2.famUses(id).sort((a, b) => String(b[1].date).localeCompare(String(a[1].date))), nb = Number(l.nb) || 0, rest = Math.max(0, nb - us.length); tot += nb; lib += rest;
+      const pc = nb ? Math.min(100, Math.round(us.length * 100 / nb)) : 0;
+      const liste = us.length ? us.map(([, u]) => `<div style="display:flex;gap:8px;align-items:baseline;padding:6px 0;border-top:1px dashed #E3DCC8;font-size:13px;color:#13251e"><span style="width:92px;flex-shrink:0;color:#4B5B54">${e(V2.famDate(u.date))}</span><b style="font-weight:700">${e(V2.famPrenom(u.n, u.a))}</b></div>`).join('') : '<div style="font-size:12.5px;color:#4B5B54;padding:6px 0;border-top:1px dashed #E3DCC8">Aucune bague utilisée pour l’instant.</div>';
+      return `<details${ouv('l' + id)} ${tog('l' + id)} style="border-top:1px solid #E3DCC8">
+        <summary style="list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 0;min-height:56px">
+          <span style="flex:1;min-width:0"><b style="display:block;font-size:15px;color:#13251e">${e(l.sp)}${l.nom ? ` <span style="font-weight:600;color:#4B5B54">· ${e(l.nom)}</span>` : ''}</b>
+            <span style="display:block;height:6px;border-radius:99px;background:#E9E2D0;margin:6px 0 4px;overflow:hidden"><span style="display:block;height:100%;width:${pc}%;background:${rest ? '#153b2e' : '#B91C1C'}"></span></span>
+            <span style="display:block;font-size:12px;color:#4B5B54">${us.length} utilisée${us.length > 1 ? 's' : ''} sur ${nb}</span></span>
+          ${V2.famPill(rest)}<span aria-hidden="true" style="color:#4B5B54;font-size:18px">›</span></summary>
+        <div style="padding:0 0 12px">${liste}
+          ${l.par ? `<div style="font-size:11.5px;color:#4B5B54;margin-top:6px">Lot ajouté par ${e(V2.famPrenom(l.par))}</div>` : ''}
+          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn btn-soft text-xs py-2 px-3" style="min-height:40px" onclick="V2.famLotNb('${e(id)}',-1)" ${nb <= Math.max(1, us.length) ? 'disabled' : ''}>Une bague de moins</button><button type="button" class="btn btn-soft text-xs py-2 px-3" style="min-height:40px" onclick="V2.famLotNb('${e(id)}',1)">Une bague de plus</button>${us.length ? '' : `<button type="button" class="btn btn-soft text-xs py-2 px-3" style="min-height:40px;color:#B91C1C!important" onclick="V2.famLotSuppr('${e(id)}')">Supprimer</button>`}</div>
+        </div></details>`;
+    }).join('');
+    const sps = (V2.apSp || ['Sanglier', 'Cerf', 'Biche', 'Chevreuil', 'Isard', 'Mouflon']).filter(x => x !== 'Autre');
+    const perso = (V2.apBagCur ? V2.apBagCur() : []).filter(b => V2.apBagRest(b) > 0);
+    const ico = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+    const sec = t => `<div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8a6d2b;margin:14px 0 2px">${t}</div>`;
+    return `<div id="fam-card"><div class="sheet" style="margin:10px 0">
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:40px;height:40px;border-radius:12px;background:#F4F0E6;border:1px solid #E3DCC8;color:#153b2e;display:flex;align-items:center;justify-content:center;flex-shrink:0">${ico}</span>
+        <div style="min-width:0;flex:1"><div class="font-display font-extrabold text-[17px] text-[#13251e]">Carnet commun</div><div style="font-size:12.5px;color:#4B5B54;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(F.nom || '')} · ${mem.map(([k, m]) => e(V2.famPrenom(m.n, k))).join(', ')}</div></div></div>
+      ${lots.length ? `<div style="display:flex;align-items:baseline;gap:8px;margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:#153b2e;color:#F6F2E8"><b style="font-size:30px;line-height:1;color:#F6D58E">${lib}</b><span style="font-size:13.5px;font-weight:600">bague${lib > 1 ? 's' : ''} libre${lib > 1 ? 's' : ''} sur ${tot} cette saison</span></div>` : ''}
+      ${sec('Les bagues du lot')}
+      ${rows || '<div style="font-size:13px;color:#4B5B54;padding:8px 0">Aucune bague dans le lot pour cette saison.</div>'}
+      <details${ouv('aj')} ${tog('aj')} style="border-top:1px solid #E3DCC8;padding-top:2px"><summary style="list-style:none;font-size:13.5px;font-weight:800;color:#153b2e;cursor:pointer;min-height:48px;display:flex;align-items:center">+ Ajouter des bagues au lot</summary>
+        <div class="grid grid-cols-2 gap-2"><div><label for="fam-sp">Espèce</label><select id="fam-sp" class="in text-sm">${sps.map(v => `<option>${e(v)}</option>`).join('')}</select></div><div><label for="fam-nb">Nombre</label><input id="fam-nb" class="in text-sm" inputmode="numeric" maxlength="2" placeholder="Ex. 3"></div></div>
+        <div style="margin-top:6px"><label for="fam-nom">Précision (facultatif)</label><input id="fam-nom" class="in text-sm" maxlength="40" placeholder="Ex. communal, mâle"></div>
+        <button type="button" class="btn text-xs py-2.5 w-full" style="margin:8px 0 10px" onclick="V2.famLotAjouter()">Ajouter au lot</button></details>
+      ${perso.length ? sec('Mes bagues perso libres') + `<div style="font-size:12px;color:#4B5B54;margin-bottom:2px">Tu peux les mettre dans le lot commun.</div>` + perso.map(b => `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #E3DCC8"><span style="flex:1;min-width:0;font-size:14px;font-weight:700;color:#13251e">${e(V2.apBagName(b))} <span style="font-weight:600;color:#4B5B54">· ${V2.apBagRest(b)} libre${V2.apBagRest(b) > 1 ? 's' : ''}</span></span><button type="button" class="btn btn-soft text-xs py-2 px-3" style="min-height:40px" onclick="V2.famVerser('${e(b.id)}')">Mettre dans le commun</button></div>`).join('') : ''}
+      <details${ouv('ge')} ${tog('ge')} style="border-top:1px solid #E3DCC8;margin-top:12px"><summary style="list-style:none;font-size:13.5px;font-weight:800;color:#153b2e;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between">Membres et réglages <span aria-hidden="true" style="color:#4B5B54">›</span></summary>
+        ${mem.map(([k, m]) => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed #E3DCC8"><span style="flex:1;font-size:14px;font-weight:700;color:#13251e">${e(m.n)}${k === me.k ? ' <span style="font-weight:600;color:#4B5B54">(toi)</span>' : ''}</span>${k === me.k ? '' : `<button type="button" class="btn btn-soft text-xs py-2 px-3" style="min-height:40px" onclick="V2.famRetirer('${e(k)}')">Retirer</button>`}</div>`).join('')}
+        <button type="button" class="btn btn-soft text-xs py-2.5 w-full" style="margin-top:8px" onclick="V2.famAjouter()">+ Ajouter quelqu’un de l’équipe</button>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 4px;font-size:12.5px;color:#4B5B54"><span>Code pour rejoindre : <b style="color:#13251e;letter-spacing:.06em">${e(code)}</b></span><button type="button" class="btn btn-soft text-xs py-2 px-3" style="min-height:40px" onclick="V2.famQuitter()">Quitter le carnet</button></div>
+      </details>
+    </div></div>`;
   };
 })();

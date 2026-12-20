@@ -1023,3 +1023,8 @@ body.map-full #bs-fab{bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
 .bs-ico-f img{width:33px;height:33px;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3));pointer-events:none}
 .bs-ico-t{display:none}
 .bs-ico:active{transform:translateY(2px)}
+/* v397 : Carnet commun — flèche qui tourne quand un détail est ouvert */
+#fam-card summary::-webkit-details-marker{display:none}
+#fam-card details>summary>span[aria-hidden]:last-child{transition:transform .2s}
+#fam-card details[open]>summary>span[aria-hidden]:last-child{transform:rotate(90deg)}
+#fam-card button[disabled]{opacity:.45}
