@@ -2679,3 +2679,9 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
   document.addEventListener('click', ev => { const r = ev.target.closest && ev.target.closest('.cab-swr'); if (r && (Date.now() - (V2._cabAppui || 0) < 400 || r.classList.contains('ouv'))) { ev.stopPropagation(); ev.preventDefault(); if (r.classList.contains('ouv')) fermer(); } }, true);
   document.addEventListener('contextmenu', ev => { const r = ev.target.closest && ev.target.closest('.cab-swr'); if (r) { ev.preventDefault(); V2.cabActions(r.parentElement.dataset.cid); } });
 })();
+
+// v410 : accueil du chat sans cadre « La Cabane » : deux petites icônes rondes en haut à droite (nouveau, réglages)
+(() => { const a0 = V2.cabAccueilHtml; V2.cabAccueilHtml = () => { let h = a0(); const i = h.indexOf('<div class="cab-top">'), k = h.indexOf('aria-label="Réglages du chat">'); if (i < 0 || k < 0) return h; const j = h.indexOf('</button></div>', k) + '</button></div>'.length;
+  const sourd = V2.cabSourd();
+  const barre = `<div class="cab-tbar"><button type="button" class="cab-ic" onclick="V2.cabNouveau()" aria-label="Nouveau groupe ou message privé"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="cab-ic" onclick="V2.cabReglages()" aria-label="Réglages du chat${sourd ? ' (en sourdine)' : ''}">${V2.CAB_GEAR}${sourd ? '<i class="cab-ic-b">🔕</i>' : ''}</button></div>`;
+  return h.slice(0, i) + barre + h.slice(j); }; })();

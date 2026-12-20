@@ -1266,3 +1266,19 @@ body.nav-sortie #nav-poignee{display:none}
 .cab-sww .cab-cv{background:#fff}
 .cab-sww .cab-sact{opacity:0;transition:opacity .15s}
 .cab-sww .cab-swr[style*="translateX"]~*,.cab-sww:has(.cab-swr[style*="translateX(-"]) .cab-sact{opacity:1}
+/* v410 : icônes rondes en haut du chat, barre d'écriture arrondie */
+.cab-tbar{display:flex;justify-content:flex-end;gap:8px;padding:10px 12px 0;flex-shrink:0}
+.cab-ic{position:relative;width:42px;height:42px;border-radius:99px;border:1px solid rgba(217,201,160,.9);background:rgba(246,242,232,.94);color:#153b2e;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(19,37,30,.18)}
+.cab-ic svg{width:20px;height:20px}
+.cab-ic-b{position:absolute;right:-4px;top:-4px;font-style:normal;font-size:12px;background:#fff;border-radius:99px;width:20px;height:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.cab-tbar+.cab-enl{padding-top:2px}
+.cab-tbar~.cab-liste{padding-top:6px}
+.cab-compo{margin:0 8px 6px;padding:6px;border:1px solid rgba(217,201,160,.9);border-top:1px solid rgba(217,201,160,.9);border-radius:28px;background:rgba(246,242,232,.97);box-shadow:0 4px 16px rgba(19,37,30,.18)}
+.cab-compo .cab-in{border-radius:22px;border-color:#E3DCC8;min-height:42px;padding:10px 14px}
+.cab-compo .cab-pj,.cab-compo .cab-go{width:42px;height:42px}
+.cab-compo #cab-joint:empty,.cab-compo .cab-men:not(.on),.cab-compo .cab-ecr:not(.on){margin:0}
+.cab-compo .cab-repz,.cab-compo .cab-envph,.cab-compo .cab-men.on{margin:2px 2px 6px}
+.cab-compo .cab-rec{border-radius:22px}
+#nav-poignee{width:auto;height:24px;padding:0 14px;border-radius:99px;background:rgba(246,242,232,.92);border:1px solid rgba(217,201,160,.9);box-shadow:0 2px 6px rgba(19,37,30,.2);flex-direction:row;gap:6px}
+#nav-poignee i{width:22px;height:4px;background:#153b2e}
+#nav-poignee span{font-size:11px;color:#153b2e}
