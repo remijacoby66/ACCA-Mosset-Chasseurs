@@ -1387,3 +1387,6 @@ body.chat-plein #sb-fond,body.map-full #sb-fond{opacity:0}
 body.chat-plein:not(.chat-conv) #nav{display:grid!important;position:static!important;animation:none!important;margin-bottom:max(10px,calc(env(safe-area-inset-bottom,0px) - 14px))!important}
 body.chat-plein:not(.chat-conv) #nav-poignee{display:none!important}
 html body.chat-plein:not(.chat-conv) section#v-chat[id]{padding-bottom:8px!important}
+/* v420 : logo plus grand, nom un peu plus petit */
+#main-hdr>div:first-child>div:first-child{width:60px!important;height:60px!important}
+#main-hdr #ttl{font-size:15.5px!important}
