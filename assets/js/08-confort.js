@@ -2925,3 +2925,41 @@ V2.cabNomCoul = k => { let h = 0; for (const c of String(k || '')) h = (h * 31 +
   if (moi || c.type !== 'prive' || /class="cab-av"/.test(h)) return h;
   const suite = /class="cab-l [^"]*suite/.test(h.slice(0, 80));
   return h.replace(/^(\s*<div class="cab-l[^"]*">)/, `$1<span class="cab-av">${suite ? '' : V2.pfAv((V2.cabH(x.a) || {}).id || x.a, 34, x.n)}</span>`); }; })();
+
+// ===== v431 : pluie réaliste — gouttes en profondeur, vent, éclaboussures, rideau de brume, éclairs par orage =====
+(() => {
+  const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  const etat = new Map(); let raf = 0, t0 = 0;
+  const force = () => { const c = Number(V2.wcode && V2.wcode()); if (c >= 95) return { n: 1.15, l: 1.25, v: 1.25, orage: true }; if (c >= 80) return { n: 1.1, l: 1.2, v: 1.2 }; if (c >= 61 && c <= 67) return { n: c >= 65 ? 1 : .8, l: 1, v: 1 }; if (c >= 51 && c <= 57) return { n: .55, l: .55, v: .75, bruine: true }; return { n: .8, l: 1, v: 1 }; };
+  const vent = () => { const w = V2._hw ? Number(V2._hw.wind_speed_10m) || 0 : 8, d = V2._hw ? Number(V2._hw.wind_direction_10m) || 270 : 270; const s = Math.sin(d * Math.PI / 180) >= 0 ? -1 : 1; return s * Math.min(0.42, 0.06 + w / 90); };
+  const neuve = (W, H, F, debut) => { const z = Math.pow(Math.random(), 1.6); // 0 = loin, 1 = près
+    return { x: Math.random() * W * 1.3 - W * .15, y: debut ? Math.random() * H : -Math.random() * H * .3, z, l: (10 + z * 26) * F.l, v: (420 + z * 900) * F.v, a: .12 + z * .38 }; };
+  const prepare = el => { let st = etat.get(el); if (st) return st; const cv = document.createElement('canvas'); cv.className = 'fx-cv'; el.appendChild(cv); el.classList.add('fx-anime');
+    st = { el, cv, g: cv.getContext('2d'), gouttes: [], eclab: [], flash: 0, prochainEclair: performance.now() + 4000 + Math.random() * 9000, W: 0, H: 0 }; etat.set(el, st); return st; };
+  const taille = st => { const r = st.el.getBoundingClientRect(), dpr = Math.min(1.5, window.devicePixelRatio || 1); const W = Math.max(1, Math.round(r.width)), H = Math.max(1, Math.round(r.height));
+    if (W === st.W && H === st.H) return; st.W = W; st.H = H; st.cv.width = W * dpr; st.cv.height = H * dpr; st.cv.style.width = W + 'px'; st.cv.style.height = H + 'px'; st.g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const F = force(), lite = document.body.classList.contains('perf-lite') ? .6 : 1, n = Math.round(W * H * 0.00062 * F.n * lite); st.gouttes = Array.from({ length: Math.min(420, n) }, () => neuve(W, H, F, true)); };
+  const dessine = (st, dt, now) => { const { g, W, H } = st, F = force(), vx = vent(); g.clearRect(0, 0, W, H);
+    // rideau de pluie lointain (voile qui bouge à peine)
+    g.lineCap = 'round';
+    for (const d of st.gouttes) { d.y += d.v * dt; d.x += d.v * vx * dt;
+      if (d.y - d.l > H || d.x < -60 || d.x > W + 60) { // l'arrivée au sol : petite éclaboussure pour les gouttes proches
+        if (d.z > .55 && !F.bruine && st.eclab.length < 60 && Math.random() < .5) st.eclab.push({ x: d.x - vx * 20, y: H * (.82 + Math.random() * .17), t: 0, r: 1 + d.z * 2.2 });
+        Object.assign(d, neuve(W, H, F, false)); }
+      const x2 = d.x - vx * d.l, y2 = d.y - d.l; const gr = g.createLinearGradient(d.x, d.y, x2, y2); gr.addColorStop(0, `rgba(225,233,240,${d.a})`); gr.addColorStop(1, 'rgba(225,233,240,0)');
+      g.strokeStyle = gr; g.lineWidth = .6 + d.z * 1.1; g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(x2, y2); g.stroke(); }
+    // éclaboussures : petites couronnes qui s'ouvrent
+    for (let i = st.eclab.length - 1; i >= 0; i--) { const e = st.eclab[i]; e.t += dt; const k = e.t / .28; if (k >= 1) { st.eclab.splice(i, 1); continue; }
+      g.strokeStyle = `rgba(230,236,242,${.35 * (1 - k)})`; g.lineWidth = .8; g.beginPath(); g.ellipse(e.x, e.y, e.r + k * 7, (e.r + k * 7) * .3, 0, Math.PI, 2 * Math.PI); g.stroke(); }
+    // orage : éclair de temps en temps
+    if (F.orage) { if (now > st.prochainEclair) { st.flash = 1; st.prochainEclair = now + 6000 + Math.random() * 14000; }
+      if (st.flash > 0) { const f = st.flash; g.fillStyle = `rgba(235,240,255,${.55 * f * (Math.random() < .3 ? .4 : 1)})`; g.fillRect(0, 0, W, H); st.flash = Math.max(0, f - dt * 3.2); } } };
+  const boucle = now => { raf = 0; if (document.hidden) return; const dt = Math.min(.05, (now - (t0 || now)) / 1000); t0 = now; let actif = false;
+    for (const [el, st] of etat) { if (!el.isConnected || !el.classList.contains('fx-pluie')) { st.cv.remove(); el.classList.remove('fx-anime'); etat.delete(el); continue; }
+      if (!el.offsetParent && getComputedStyle(el).position !== 'fixed' && !el.closest('#cdo-fond')) continue; taille(st); dessine(st, dt, now); actif = true; }
+    if (actif) raf = requestAnimationFrame(boucle); };
+  const scan = () => { if (reduit()) return; document.querySelectorAll('.fx.fx-pluie').forEach(prepare); if (etat.size && !raf) { t0 = 0; raf = requestAnimationFrame(boucle); } };
+  setInterval(scan, 1500); setTimeout(scan, 600); document.addEventListener('visibilitychange', () => { if (!document.hidden) scan(); });
+  window.addEventListener('resize', () => etat.forEach(st => { st.W = 0; }));
+  V2.pluieTest = c => { V2._hw = Object.assign({}, V2._hw || {}, { weather_code: c, wind_speed_10m: 18, wind_direction_10m: 250, temperature_2m: 7 }); V2.paint(); scan(); };
+})();
