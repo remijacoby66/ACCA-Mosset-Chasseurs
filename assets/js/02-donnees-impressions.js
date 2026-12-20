@@ -314,11 +314,20 @@
             try { prevBuild = String(localStorage.getItem(APP_VERSION_KEY) || ''); } catch (e) {}
             if (prevBuild !== APP_BUILD_VERSION) {
                 try { localStorage.setItem(APP_VERSION_KEY, APP_BUILD_VERSION); } catch (e) {}
-                if (typeof caches !== 'undefined' && caches.keys) {
+                // v396 : on ne vide plus la copie du téléphone (sinon, sans réseau ensuite, écran blanc).
+                // On range d'abord la nouvelle version complète ; si le réseau ne suffit pas, l'appli actuelle reste en place.
+                if (typeof caches !== 'undefined' && caches.open) {
                     try {
-                        const keys = await caches.keys();
-                        await Promise.all(keys.filter(k => !/^acca-tiles/.test(k)).map(k => caches.delete(k)));
-                    } catch (e) {}
+                        const c = await caches.open('acca-shell-v1'), scope = new URL('./', location.href).href;
+                        const r = await fetch(scope, { cache: 'no-store' }); if (!r.ok) throw new Error('page');
+                        const html = await r.text();
+                        const parts = [...new Set([...html.matchAll(/(?:src|href)="(assets\/[^"]+\?v=[^"]+)"/g)].map(x => new URL(x[1], scope).href))];
+                        for (const a of parts) { if (await c.match(a)) continue; const x = await fetch(a, { cache: 'reload' }); if (!x.ok) throw new Error('part'); await c.put(a, x); }
+                        const page = () => new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+                        await c.put(scope, page()); await c.put(scope + 'index.html', page());
+                    } catch (e) {
+                        if (!navigator.onLine || /page|part|fetch|network/i.test(String(e && e.message))) { alert('Le réseau ne suffit pas pour mettre à jour maintenant.\n\nTon appli actuelle reste utilisable, même sans réseau. Réessaie avec une meilleure connexion.'); return; }
+                    }
                 }
                 if (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
                     try {
@@ -351,11 +360,20 @@
                         new Promise(r => setTimeout(r, 1500))
                     ]);
                 } catch (e) {}
-                if (typeof caches !== 'undefined' && caches.keys) {
+                // v396 : on ne vide plus la copie du téléphone (sinon, sans réseau ensuite, écran blanc).
+                // On range d'abord la nouvelle version complète ; si le réseau ne suffit pas, l'appli actuelle reste en place.
+                if (typeof caches !== 'undefined' && caches.open) {
                     try {
-                        const keys = await caches.keys();
-                        await Promise.all(keys.filter(k => !/^acca-tiles/.test(k)).map(k => caches.delete(k)));
-                    } catch (e) {}
+                        const c = await caches.open('acca-shell-v1'), scope = new URL('./', location.href).href;
+                        const r = await fetch(scope, { cache: 'no-store' }); if (!r.ok) throw new Error('page');
+                        const html = await r.text();
+                        const parts = [...new Set([...html.matchAll(/(?:src|href)="(assets\/[^"]+\?v=[^"]+)"/g)].map(x => new URL(x[1], scope).href))];
+                        for (const a of parts) { if (await c.match(a)) continue; const x = await fetch(a, { cache: 'reload' }); if (!x.ok) throw new Error('part'); await c.put(a, x); }
+                        const page = () => new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+                        await c.put(scope, page()); await c.put(scope + 'index.html', page());
+                    } catch (e) {
+                        if (!navigator.onLine || /page|part|fetch|network/i.test(String(e && e.message))) { alert('Le réseau ne suffit pas pour mettre à jour maintenant.\n\nTon appli actuelle reste utilisable, même sans réseau. Réessaie avec une meilleure connexion.'); return; }
+                    }
                 }
                 const url = new URL(window.location.href);
                 url.searchParams.set('v', APP_BUILD_VERSION + '_' + Date.now());

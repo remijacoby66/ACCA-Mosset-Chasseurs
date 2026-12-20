@@ -1,10 +1,10 @@
 // Service worker Carnet d’Or : reçoit les notifications même téléphone verrouillé / app fermée.
 // v247 : garde en mémoire les tuiles IGN téléchargées (carte hors réseau) et les bibliothèques de l'app.
 // La page de l'app reste toujours chargée en priorité depuis le réseau (mises à jour inchangées).
-self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(Promise.race([prerange(), new Promise(r => setTimeout(r, 20000))])); });
 // v378 : la carte hors réseau est rangée dans une base à part (IndexedDB « acca-offmap »), lue seulement quand la carte s'affiche.
 // L'ancien stockage des tuiles (Cache « acca-tiles-v1 ») ralentissait l'ouverture sur iPhone : il est supprimé.
-self.addEventListener('activate', e => e.waitUntil((async () => { try { await caches.delete('acca-tiles-v1'); } catch (x) {} await self.clients.claim(); })()));
+self.addEventListener('activate', e => e.waitUntil((async () => { try { await caches.delete('acca-tiles-v1'); } catch (x) {} await self.clients.claim(); prerange(); })()));
 const OFFDB = () => new Promise((ok, ko) => { const r = indexedDB.open('acca-offmap', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
 let _offdb = null; const offdb = () => (_offdb = _offdb || OFFDB().catch(x => { _offdb = null; throw x; }));
 const offGet = async k => { const db = await offdb(); return new Promise(ok => { const q = db.transaction('t').objectStore('t').get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); };
@@ -34,6 +34,27 @@ self.addEventListener('notificationclick', e => {
 });
 
 const TILES = 'acca-tiles-v1', SHELL = 'acca-shell-v1';
+// v396 : hors réseau, l'appli ne doit jamais s'ouvrir sur un écran blanc
+const SCOPE = new URL(self.registration.scope).pathname;
+const propre = async r => (r.redirected ? new Response(await r.blob(), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }) : r);
+const pageQuelconque = async c => { try { for (const k of await c.keys()) { const ku = new URL(k.url); if (ku.origin === self.location.origin && (ku.pathname === SCOPE || /\/(index\.html)?$/.test(ku.pathname)) && !/\/(assets|images|paysages)\//.test(ku.pathname)) { const r = await c.match(k); if (r) return r; } } } catch (x) {} return null; };
+// la nouvelle page n'est gardée qu'une fois tous ses morceaux (assets/…?v=) téléchargés : jamais de mélange de versions hors réseau.
+// S'il n'y a encore aucune copie sur le téléphone, on la garde quand même (mieux qu'un écran blanc).
+const garderPage = async (c, r, aucune) => {
+  const html = await r.clone().text(), base = new URL(SCOPE, self.location.origin);
+  const parts = [...new Set([...html.matchAll(/(?:src|href)="(assets\/[^"]+\?v=[^"]+)"/g)].map(x => new URL(x[1], base).href))];
+  const miss = []; for (const a of parts) { if (!(await c.match(a))) miss.push(a); }
+  const got = await Promise.all(miss.map(a => fetch(a).then(x => (x && x.ok ? c.put(a, x) : Promise.reject())).then(() => true, () => false)));
+  if (!got.every(Boolean) && !aucune) return false;
+  const page = () => new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+  await c.put(SCOPE, page()); await c.put(SCOPE + 'index.html', page());
+  // v376 : on efface les morceaux des anciennes versions (assets/…?v=ancienne) pour garder le stock léger
+  if (got.every(Boolean)) try { const keep = new Set(parts); for (const k of await c.keys()) { const ku = new URL(k.url); if (ku.origin === self.location.origin && /\/assets\//.test(ku.pathname) && ku.search.startsWith('?v=') && !keep.has(ku.href)) await c.delete(k); } } catch (x) {}
+  return true;
+};
+const pageSecours = () => new Response(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Carnet d’Or</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#13251e;color:#F6F2E8;font:16px/1.45 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}b{display:block;font-size:22px;color:#F6D58E;margin-bottom:8px}button{margin-top:18px;background:#F6D58E;color:#13251e;border:0;border-radius:99px;padding:14px 26px;font-weight:800;font-size:16px}</style></head><body><div><b>Pas de réseau</b>Le Carnet d’Or n’a pas encore pu être rangé sur ce téléphone.<br>Ouvre-le une fois avec du réseau : ensuite il marchera aussi sans.<br><button onclick="location.reload()">Réessayer</button></div><script>addEventListener('online',()=>location.reload())</script></body></html>`, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+// à l'installation et à chaque mise à jour du service worker : on range tout de suite la page et ses morceaux
+const prerange = async () => { try { const c = await caches.open(SHELL); const r = await fetch(SCOPE, { cache: 'no-store' }); if (r && r.ok && !r.redirected) await garderPage(c, r, !(await c.match(SCOPE))); } catch (x) {} };
 const SHELL_HOSTS = ['cdn.tailwindcss.com', 'unpkg.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -74,21 +95,16 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       const c = await caches.open(SHELL);
       // v336 : ouverture immédiate depuis la copie du téléphone, la nouvelle version se télécharge en arrière-plan
-      const hit = (await c.match(u.pathname)) || (await c.match(u.pathname, { ignoreSearch: true })) || (await c.match('/', { ignoreSearch: true })); // v376 : recherche directe d'abord
-      // v363 : la nouvelle page n'est gardée qu'une fois tous ses morceaux (assets/…?v=) téléchargés : jamais de mélange de versions hors réseau
-      const net = fetch(req).then(async r => { if (r && r.ok) { try { const html = await r.clone().text(), base = new URL(u.pathname, self.location.origin);
-            const parts = [...new Set([...html.matchAll(/(?:src|href)="(assets\/[^"]+\?v=[^"]+)"/g)].map(x => new URL(x[1], base).href))];
-            const miss = []; for (const a of parts) { if (!(await c.match(a))) miss.push(a); }
-            const got = await Promise.all(miss.map(a => fetch(a).then(x => (x && x.ok ? c.put(a, x) : Promise.reject())).then(() => true, () => false)));
-            if (got.every(Boolean)) { await c.put(u.pathname, r.clone());
-              // v376 : on efface les morceaux des anciennes versions (assets/…?v=ancienne) pour garder le stock léger
-              try { const keep = new Set(parts); for (const k of await c.keys()) { const ku = new URL(k.url); if (ku.origin === self.location.origin && /\/assets\//.test(ku.pathname) && ku.search.startsWith('?v=') && !keep.has(ku.href)) await c.delete(k); } } catch (x) {} }
-          } catch (x) {} } return r; }).catch(() => null);
-      if (hit) { e.waitUntil(net); return hit; }
+      // v396 : on cherche la copie sous toutes ses adresses (avec ou sans index.html), puis n'importe quelle page gardée
+      const hit = (await c.match(u.pathname)) || (await c.match(u.pathname, { ignoreSearch: true })) || (await c.match(SCOPE)) || (await c.match(SCOPE + 'index.html', { ignoreSearch: true })) || (await pageQuelconque(c));
+      const net = fetch(req).then(async r => { if (r && r.ok && !r.redirected) { try { await garderPage(c, r.clone(), !hit); } catch (x) {} } return r; }).catch(() => null);
+      if (hit) { e.waitUntil(net); return propre(hit); }
       try {
         const r = await Promise.race([net, new Promise((_, rej) => setTimeout(() => rej(new Error('t')), 8000))]);
-        return r || Response.error();
-      } catch (x) { return Response.error(); }
+        if (r && r.ok) return r;
+      } catch (x) {}
+      const tard = (await c.match(SCOPE)) || (await pageQuelconque(c)); if (tard) return propre(tard);
+      return pageSecours();
     })());
   }
 });
