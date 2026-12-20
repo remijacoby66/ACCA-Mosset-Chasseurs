@@ -3808,7 +3808,8 @@
                                     
                                     <button type="button" data-pres-btn="${E(h.id)}" onclick="ChiefConsole.togglePresence('${E(h.id)}')" class="btn ${pres ? '' : 'btn-soft'} text-[11px] py-1.5 px-2 flex-1">${pres ? '✓ Présent' : 'Absent'}</button>
                                     <button type="button" onclick="sendHunterCodeBySms('${E(h.id)}')" class="btn btn-accent text-[11px] py-1.5 px-2 flex-1">SMS</button>
-                                    <button type="button" onclick="ChiefConsole.delHunter('${E(h.id)}')" class="btn btn-danger text-[11px] py-1.5 px-3">✕</button>
+                                    ${(typeof V2 !== 'undefined' && V2.nsMasquer && !V2.nsChef(h)) ? `<button type="button" onclick="V2.nsMasquer('${E(h.id)}')" class="btn btn-soft text-[11px] py-1.5 px-2" title="Masquer ce chasseur (il ne pourra plus se connecter, son historique est gardé)">Masquer</button>` : ''}
+                                    <button type="button" onclick="ChiefConsole.delHunter('${E(h.id)}')" class="btn btn-danger text-[11px] py-1.5 px-3" aria-label="Supprimer ${E(hn(h))}">✕</button>
                                 </div>
                             </div>
 
@@ -3947,6 +3948,7 @@
                             <input type="search" class="in text-xs" value="${E(eqQ)}" placeholder="Rechercher un chasseur, téléphone ou n° permis..." oninput="ChiefConsole.setEqQ(this.value)">
                             <div class="space-y-1.5">
                                 ${list.length ? list.map(h => renderMemberCardHtml(h, false)).join('') : '<div class="text-xs text-slate-400">Aucun chasseur trouvé avec ce filtre.</div>'}
+                                ${(typeof V2 !== 'undefined' && V2.nsMasquesHtml) ? V2.nsMasquesHtml() : ''}
                             </div>
                         </div>
 

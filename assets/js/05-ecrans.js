@@ -1256,7 +1256,7 @@
                     <div class="rubrique-hdr">
                         <div class="min-w-0">
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">${E(s.commune || 'Mosset (66500)')}</div>
-                            <h2 class="font-display font-extrabold text-base sm:text-lg text-[#13251e] break-words">${fd(D)} · ${sessLabel(SESS)}</h2>
+                            <h2 class="font-display font-extrabold text-base sm:text-lg text-[#13251e] break-words">${D === new Date().toLocaleDateString('sv-SE') ? 'Aujourd’hui' : fd(D)} · ${sessLabel(SESS)}</h2>
                         </div>
                         ${typeof V2 !== 'undefined' && V2.bsIco ? V2.bsIco() : ''}
                     </div>
@@ -1463,7 +1463,7 @@
                                     Ma journée
                                 </h2>${typeof V2 !== 'undefined' && V2.bsIco ? V2.bsIco() : ''}</div>
                                 <div class="text-xs font-bold text-[#57675f] flex items-center gap-1.5 flex-wrap mt-0.5">
-                                    <span>${fd(D)} · ${E(dayInfo.label)}</span>
+                                    <span>${D === new Date().toLocaleDateString('sv-SE') ? 'Aujourd’hui · ' + E(String(dayInfo.label || '').replace(/^[^·]*·\s*/, '')) : fd(D) + ' · ' + E(dayInfo.label)}</span>
                                     <span class="inline-flex items-center p-0.5 rounded-lg bg-[#f4f0e6] border border-[#d9d1c1]">
                                         <button type="button" onclick="window._manualSessionOverride=true;SESS='1';syncMapLayers();renderAll()" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold cursor-pointer ${SESS === '1' ? 'bg-[#153b2e] text-white' : 'text-[#57675f]'}">Matin</button>
                                         <button type="button" onclick="window._manualSessionOverride=true;SESS='2';syncMapLayers();renderAll()" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold cursor-pointer ${SESS === '2' ? 'bg-[#153b2e] text-white' : 'text-[#57675f]'}">Après-midi</button>
