@@ -2946,7 +2946,7 @@ V2.hcVerifie = async () => {
 document.addEventListener('change', ev => { if (ev.target && ['c-hmail', 'c-htel', 'c-hpre', 'c-hnom'].includes(ev.target.id)) V2.hcVerifie(); }, true);
 document.addEventListener('focusout', ev => { if (ev.target && ['c-hmail', 'c-htel'].includes(ev.target.id)) V2.hcVerifie(); }, true);
 // zone d'information sous les champs mail / code du formulaire
-setInterval(() => { const m = document.getElementById('c-hmail'); if (!m || document.getElementById('c-hconnu')) return; const f = m.closest('form'); if (!f) return; const d = document.createElement('div'); d.id = 'c-hconnu'; d.className = 'hc-z'; f.appendChild(d); }, 800);
+setInterval(() => { const m = document.getElementById('c-hmail'); if (!m || document.getElementById('c-hconnu')) return; const f = m.closest('form'); if (!f) return; const d = document.createElement('div'); d.id = 'c-hconnu'; d.className = 'hc-z'; const w = m.parentElement && m.parentElement !== f ? m.parentElement : m; w.insertAdjacentElement('afterend', d); }, 800);
 (() => { const go = () => { if (typeof ChiefConsole === 'undefined' || !ChiefConsole.addHunter) return setTimeout(go, 500); const a0 = ChiefConsole.addHunter;
   ChiefConsole.addHunter = function (e) { const connu = V2._hconnu, avant = new Set((s.hunters || []).map(h => h && String(h.id))); const al = window.alert;
     if (connu) window.alert = () => {}; let r; try { r = a0.apply(this, arguments); } finally { window.alert = al; }
