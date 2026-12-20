@@ -1962,13 +1962,14 @@ V2.pfChoisir = () => {
     i.remove(); await V2.pfEnregistrer({ photo: d }); });
   i.click();
 };
-V2.pfEnregistrer = async ({ photo, sn, sansPhoto } = {}) => {
+V2.pfEnregistrer = async ({ photo, sn, sansPhoto, st } = {}) => {
   const me = V2.moi(); if (!me) return; const k = V2.pfCle(me.id), p = { ...(V2.PF[k] || {}) }; p.n = hn(me);
   if (typeof sn === 'string') p.sn = sn.trim().slice(0, 24);
+  if (typeof st === 'string') { const t = st.trim().slice(0, 40); if (t) p.st = t; else delete p.st; }
   try {
     if (photo) { const v = Date.now(); await fbRef.child('profilsPhotos').child(k).set(photo); p.v = v; V2.pfGarde(k, { v, d: photo }); }
     if (sansPhoto) { await fbRef.child('profilsPhotos').child(k).remove(); p.v = 0; V2.pfGarde(k, null); }
-    if (!p.sn && !p.v) await fbRef.child('profils').child(k).remove(); else await fbRef.child('profils').child(k).set(p);
+    if (!p.sn && !p.v && !p.st) await fbRef.child('profils').child(k).remove(); else await fbRef.child('profils').child(k).set(p);
     V2.PF[k] = p; V2.pfRedessine(); V2.toast && V2.toast('✓ Profil enregistré');
   } catch (e) { const m = String((e && (e.code || e.message)) || ''); alert(/permission|denied/i.test(m) ? 'La base de l’équipe refuse l’enregistrement de la photo (droits). Préviens le chef.' : 'Enregistrement impossible pour l’instant (réseau ?). Réessaie avec du réseau.'); try { V2.logErr && V2.logErr('profil: ' + m); } catch (x) {} }
 };
@@ -2926,3 +2927,38 @@ V2.adminAbonne = async () => { try { if (!V2.adminOn || !V2.pushSupported()) ret
 
 // v424 : les noms de zones s'affichent en entier (hauteur ajustée)
 setInterval(() => { document.querySelectorAll('#c-zone-list .zn-nom').forEach(t => { if (!t.dataset.h || t.dataset.h !== t.value) { t.dataset.h = t.value; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; } }); }, 700);
+
+// ===== v425 : bulles façon WhatsApp — coches d'envoi et de lecture, « Vu à … », couleur au choix ; profil dans les réglages du chat =====
+V2.CAB_COUL = [['vert', 'Vert', '#D9FDD3'], ['foret', 'Forêt', '#CFE8D8'], ['or', 'Doré', '#F6E7C1'], ['ciel', 'Ciel', '#D6ECFB'], ['rose', 'Rose', '#F9DDE5'], ['sable', 'Sable', '#ECE6DA']];
+V2.cabCoul = () => { try { return localStorage.getItem('acca_cab_coul') || 'vert'; } catch (e) { return 'vert'; } };
+V2.cabCoulSet = k => { try { localStorage.setItem('acca_cab_coul', k); } catch (e) {} V2.cabCoulApplique(); const f = document.getElementById('ocr-f'); if (f) f.querySelectorAll('.cab-coul button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); };
+V2.cabCoulApplique = () => { const c = (V2.CAB_COUL.find(x => x[0] === V2.cabCoul()) || V2.CAB_COUL[0])[2]; document.documentElement.style.setProperty('--cab-moi', c); };
+V2.cabCoulApplique();
+V2.pfStatut = id => { const p = V2.PF[V2.pfCle(id)]; return p && p.st ? String(p.st) : ''; };
+V2.pfStatutEdit = () => { const me = V2.moi(); if (!me) return; const x = prompt('Ton statut, vu dans le chat (ex. « Au poste 12 », « Dispo samedi ») — laisse vide pour l’enlever :', V2.pfStatut(me.id)); if (x === null) return; V2.pfEnregistrer({ st: x }); setTimeout(() => { if (document.getElementById('ocr-f')) V2.cabReglages(true); }, 600); };
+const TIK = n => n === 1 ? '<svg class="cab-tik" width="15" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6l3 3L11 2"/></svg>' : '<svg class="cab-tik" width="18" height="11" viewBox="0 0 19 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6l3 3L11 2"/><path d="M7.5 8.6 8 9 14.5 2"/></svg>';
+V2.cabDestinataires = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(); if (c.type === 'prive') return 1; if (cid === V2.CAB_EQ) return 1; return Math.max(1, Object.keys(c.membres || {}).filter(k => k !== (me && me.k)).length); };
+(() => { const b0 = V2.cabBulle; V2.cabBulle = (cid, m, prec) => {
+  let h = b0(cid, m, prec); const [id, x] = m, me = V2.cabMoi(), moi = me && x.a === me.k; if (!moi) return h;
+  if (V2.CAB.att[id]) return h; // 🕓 en attente de réseau : déjà affiché
+  const vus = V2.cabVuPar(cid, x), tous = vus.length >= V2.cabDestinataires(cid);
+  const tik = vus.length ? `<span class="cab-tks${tous ? ' lu' : ''}" aria-label="${tous ? 'Lu' : 'Vu par certains'}">${TIK(2)}</span>` : `<span class="cab-tks" aria-label="Envoyé">${TIK(1)}</span>`;
+  h = h.replace(/(<span class="cab-h">[^<]*)(<\/span>)/, (a, p1, p2) => p1 + tik + p2);
+  // sous le dernier message : « Vu à 18:32 » (privé) ou « Vu par … »
+  const c = V2.CAB.conv[cid] || {}; if (c.type === 'prive' && vus.length) { const t = Number((V2.CAB.lu[cid] || {})[vus[0]]) || 0; h = h.replace(/<div class="cab-vu">[^<]*<\/div>/, `<div class="cab-vu">Vu ${new Date(t).toDateString() === new Date().toDateString() ? 'à ' + new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'le ' + new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</div>`); }
+  return h; }; })();
+// statut sous le nom dans les messages privés
+(() => { const v0 = V2.cabVuTxt; V2.cabVuTxt = k => { const st = V2.pfStatut(k), h = V2.cabH(k), st2 = st || (h ? V2.pfStatut(h.id) : ''); const r = v0(k); return st2 ? st2 + ' · ' + r : r; }; })();
+// réglages du chat : Mon profil + couleur de mes bulles
+(() => { const r0 = V2.cabReglages; V2.cabReglages = maj => { r0(maj); try { const f = document.getElementById('ocr-f'); if (!f || f.querySelector('.cab-prof')) return; const me = V2.moi(); if (!me) return; const e = V2.esc;
+  const sec = f.querySelector('.cab-sec'); if (!sec) return;
+  const sn = V2.pfSurnom(me.id), st = V2.pfStatut(me.id), cou = V2.cabCoul();
+  sec.insertAdjacentHTML('beforebegin', `<div class="cab-sec">Mon profil</div>
+    <div class="cab-prof"><button type="button" class="cab-prof-ph" onclick="V2.pfChoisir()" aria-label="Changer ma photo">${V2.pfAv(me.id, 64, hn(me))}<i>📷</i></button>
+      <div class="cab-prof-t"><b>${e(hn(me))}</b>
+        <button type="button" onclick="V2.pfSurnomEdit();setTimeout(()=>V2.cabReglages(true),600)">${sn ? '« ' + e(sn) + ' » · modifier' : '+ Ajouter un surnom'}</button>
+        <button type="button" onclick="V2.pfStatutEdit()">${st ? '💬 ' + e(st) + ' · modifier' : '+ Ajouter un statut'}</button></div></div>
+    <div class="cab-sec">Couleur de mes bulles</div>
+    <div class="cab-coul">${V2.CAB_COUL.map(([k, n, c]) => `<button type="button" data-k="${k}" class="${k === cou ? 'on' : ''}" onclick="V2.cabCoulSet('${k}')" aria-label="${n}"><i style="background:${c}"></i><small>${n}</small></button>`).join('')}</div>`);
+} catch (e) {} }; })();
+(() => { const r0 = V2.pfRedessine; V2.pfRedessine = function () { const r = r0.apply(this, arguments); try { if (document.body.classList.contains('chat-plein') && !V2._voc) V2.cabRendu(); } catch (e) {} return r; }; })();

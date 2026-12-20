@@ -1419,3 +1419,30 @@ body.hdr-flou #main-hdr,body.hdr-part #main-hdr{-webkit-backdrop-filter:blur(14p
 #c-zone-list .zn-nom{flex:1 1 calc(100% - 40px);min-width:0;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.3;min-height:34px}
 #c-zone-list .sheet-alt>.flex:first-child>button{flex:1 1 auto}
 #c-zone-list .sheet-alt>.flex:first-child>button.btn-danger{flex:0 0 48px}
+
+/* v425 : bulles façon WhatsApp */
+#cab-msgs .cab-b{border-radius:12px!important;padding:6px 10px 6px!important;box-shadow:0 1px 1.5px rgba(11,20,26,.18)!important;max-width:80%}
+#cab-msgs .cab-l:not(.suite) .cab-b{border-top-left-radius:3px!important}
+#cab-msgs .cab-l.moi .cab-b{background:var(--cab-moi,#D9FDD3)!important;border-top-left-radius:12px!important}
+#cab-msgs .cab-l.moi:not(.suite) .cab-b{border-top-right-radius:3px!important}
+#cab-msgs .cab-l:not(.suite) .cab-b::before{content:'';position:absolute;top:0;left:-7px;width:8px;height:13px;background:#fff;clip-path:polygon(100% 0,0 0,100% 100%)}
+#cab-msgs .cab-l.moi:not(.suite) .cab-b::before{left:auto;right:-7px;background:var(--cab-moi,#D9FDD3);clip-path:polygon(0 0,100% 0,0 100%)}
+#cab-msgs .cab-b.sd::before{display:none}
+#cab-msgs .cab-tx{display:inline}
+#cab-msgs .cab-h{position:relative!important;right:auto!important;bottom:auto!important;float:right;margin:6px -2px -3px 10px;display:inline-flex;align-items:center;gap:3px;font-size:11px!important;color:#667781!important;font-weight:500!important;white-space:nowrap;line-height:1}
+#cab-msgs .cab-b::after{content:'';display:block;clear:both}
+.cab-tks{display:inline-flex;color:#8696a0}.cab-tks.lu{color:#53bdeb}
+.cab-tik{display:block}
+#cab-msgs .cab-vu{font-size:11px!important;font-weight:600!important;color:#5b6b63!important;margin-top:3px!important}
+#cab-msgs .cab-n{font-size:12.5px!important;font-weight:700!important}
+/* profil et couleur dans les réglages du chat */
+.cab-prof{display:flex;align-items:center;gap:14px;padding:12px;border-radius:16px;background:#fff;border:1px solid #E3DCC8;margin-bottom:6px}
+.cab-prof-ph{position:relative;border:0;background:none;padding:0;flex-shrink:0}.cab-prof-ph i{position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:99px;background:#153b2e;color:#fff;font-style:normal;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.cab-prof-t{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}.cab-prof-t b{font-size:16px;color:#13251e}
+.cab-prof-t button{border:0;background:none;padding:2px 0;font-size:13px;font-weight:700;color:#235946;text-align:left}
+.cab-coul{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:6px}
+.cab-coul button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0}
+.cab-coul i{width:38px;height:38px;border-radius:99px;border:2px solid #fff;box-shadow:0 0 0 1px #D9C9A0}
+.cab-coul button.on i{box-shadow:0 0 0 3px #153b2e}
+.cab-coul small{font-size:11px;font-weight:700;color:#4B5B54}
+#cab-msgs .cab-vu{flex-basis:auto!important;align-self:flex-end;margin-left:auto!important;background:rgba(255,255,255,.88);color:#3f4d46!important;padding:2px 8px;border-radius:99px;text-shadow:none!important;box-shadow:0 1px 2px rgba(0,0,0,.12)}
