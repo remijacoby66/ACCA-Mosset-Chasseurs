@@ -1239,3 +1239,30 @@ small.vert{color:#16a34a!important;font-weight:800!important}
 .cab-attente{font-size:11px}.cab-err{color:#b91c1c;font-weight:800}
 .cab-horsl{flex-shrink:0;margin:6px 10px 0;padding:8px 12px;border-radius:12px;background:#FEF3C7;color:#92400e;font-size:12.5px;font-weight:700}
 .cab-partx{padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #E3DCC8;font-size:13px;color:#13251e;overflow-wrap:anywhere;margin-bottom:4px}
+/* v409 : chat en grand, onglets qui se rangent ; vocal en restant appuyé */
+body.chat-plein #main-hdr{display:none!important}
+body.chat-plein #nav{display:none!important}
+body.chat-plein.nav-sortie #nav{display:grid!important;position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px));z-index:1500;animation:navmonte .22s ease-out}
+@keyframes navmonte{from{transform:translateY(110%)}to{transform:none}}
+body.chat-plein #v-chat{padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}
+#nav-poignee{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 2px);z-index:1400;width:140px;height:22px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;touch-action:none}
+#nav-poignee i{display:block;width:44px;height:5px;border-radius:99px;background:rgba(19,37,30,.55)}
+#nav-poignee span{font-size:9.5px;font-weight:800;color:rgba(19,37,30,.7);letter-spacing:.04em;line-height:1}
+body.nav-sortie #nav-poignee{display:none}
+.cab-row{position:relative}
+.cab-row.rec .cab-in,.cab-row.rec .cab-pj:not(.cab-mic),.cab-row.rec #cab-go{visibility:hidden}
+.cab-rec{position:absolute;left:0;right:56px;top:0;bottom:0;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:22px;background:#fff;border:1.5px solid #fca5a5;font-weight:800;color:#13251e;z-index:2}
+.cab-rec-a{flex:1;font-size:12.5px;font-weight:700;color:#6b7a72;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cab-row.rec .cab-mic{background:#dc2626;color:#fff;border-color:#dc2626;transform:scale(1.25);transition:transform .15s}
+.cab-mic{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* v409 : glisser une discussion */
+.cab-sww{position:relative;margin-bottom:6px;border-radius:18px;overflow:hidden}
+.cab-sww .cab-cv{margin-bottom:0;position:relative;z-index:1;transition:transform .2s ease-out;will-change:transform;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cab-sact{position:absolute;right:0;top:0;bottom:0;display:flex;z-index:0}
+.cab-sact.n1{width:84px}.cab-sact.n2{width:168px}
+.cab-sa{flex:1;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:20px;color:#fff;font-weight:800}
+.cab-sa small{font-size:11.5px}
+.cab-sa.rouge{background:#dc2626}.cab-sa.gris{background:#64748b}
+.cab-sww .cab-cv{background:#fff}
+.cab-sww .cab-sact{opacity:0;transition:opacity .15s}
+.cab-sww .cab-swr[style*="translateX"]~*,.cab-sww:has(.cab-swr[style*="translateX(-"]) .cab-sact{opacity:1}

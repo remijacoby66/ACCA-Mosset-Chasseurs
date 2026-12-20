@@ -375,7 +375,7 @@ V2.swOverlay = () => { const ids = ['v2-vent', 'v2-gpx3d', 'v2-ap']; for (const 
 V2.swBack = root => { const bs = [...root.querySelectorAll('button')].filter(b => V2.swVisible(b) && /^\s*(←|‹)/.test(b.textContent || '')); if (bs.length) { bs[0].click(); return true; } return false; };
 V2.swTab = step => { const nav = document.getElementById('nav'); if (!nav) return false; const bs = [...nav.querySelectorAll('button.nvb')]; const i = bs.findIndex(b => / on\b|is-active-map/.test(' ' + b.className)); if (i < 0) return false; const j = i + step; if (j < 0 || j >= bs.length) return false; bs[j].click(); V2.swAnim(step); try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} return true; };
 (() => { let x0 = 0, y0 = 0, t0 = 0, ok = false;
-  const bloque = t => !t || !t.closest || t.closest('input,textarea,select,[contenteditable],.leaflet-container,.maplibregl-map,#map,#map3d,#vent-map,[data-histo-date],[data-noswipe],canvas,.hb-time') || (() => { for (let e = t; e && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && e.scrollWidth > e.clientWidth + 4) return true; } return false; })();
+  const bloque = t => !t || !t.closest || t.closest('input,textarea,select,[contenteditable],.leaflet-container,.maplibregl-map,#map,#map3d,#vent-map,[data-histo-date],[data-noswipe],#v-chat,canvas,.hb-time') || (() => { for (let e = t; e && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && e.scrollWidth > e.clientWidth + 4) return true; } return false; })();
   document.addEventListener('touchstart', ev => { if (ev.touches.length !== 1) { ok = false; return; } const p = ev.touches[0]; x0 = p.clientX; y0 = p.clientY; t0 = Date.now(); ok = !bloque(ev.target); }, { passive: true });
   document.addEventListener('touchend', ev => { if (!ok) return; ok = false; const p = ev.changedTouches[0], dx = p.clientX - x0, dy = p.clientY - y0, dt = Date.now() - t0;
     if (dt > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2 || Math.abs(dy) > 60) return;
@@ -2388,7 +2388,7 @@ V2.cabConvHtml = cid => {
   let h = '', jour = '';
   l.forEach((m, i) => { const j = new Date(m[1].t).toDateString(); if (j !== jour) { jour = j; h += `<div class="cab-jour"><span>${e(V2.cabJour(m[1].t))}</span></div>`; } h += V2.cabBulle(cid, m, i ? l[i - 1] : null); });
   const mb = V2.cabMembres(cid), enl = mb.filter(k => V2.cabEnLigne(k)).length;
-  const sous = cid === V2.CAB_EQ ? `${mb.filter(k => V2.cabAppli(V2.cabH(k))).length} chasseurs ont l’appli${enl ? ' · ' + enl + ' en ligne' : ''}` : c.type === 'prive' ? V2.cabVuTxt(V2.cabAutre(c)) : `${mb.length} membres${enl ? ' · ' + enl + ' en ligne' : ''}`;
+  const sous = cid === V2.CAB_EQ ? (n => `${n} chasseur${n > 1 ? 's ont' : ' a'} l’appli`)(mb.filter(k => V2.cabAppli(V2.cabH(k))).length) + (enl ? ' · ' + enl + ' en ligne' : '') : c.type === 'prive' ? V2.cabVuTxt(V2.cabAutre(c)) : `${mb.length} membres${enl ? ' · ' + enl + ' en ligne' : ''}`;
   return `<div class="cab-top conv"><button type="button" class="cab-back" onclick="V2.cabRetour()" aria-label="Retour aux discussions">‹</button><button type="button" class="cab-tt2" onclick="V2.cabInfos('${e(cid)}')">${V2.cabAvConv(cid, 40)}<span style="min-width:0"><b>${e(V2.cabNom(cid))}</b><small class="${c.type === 'prive' && V2.cabEnLigne(V2.cabAutre(c)) ? 'vert' : ''}">${e(sous)}${V2.cabMuet(cid) ? ' · 🔕' : ''}</small></span></button><button type="button" class="cab-reg" onclick="V2.cabInfos('${e(cid)}')" aria-label="Infos de la discussion">i</button></div>
     <div id="cab-msgs" class="cab-msgs">${h || `<div class="cab-vide"><b>${cid === V2.CAB_EQ ? 'Bienvenue à la cabane' : 'Nouvelle discussion'}</b>${cid === V2.CAB_EQ ? 'Écris le premier message à l’équipe : une photo de la journée, une vidéo, un sondage…' : 'Écris le premier message.'}</div>`}</div>
     <div class="cab-compo"><div id="cab-joint"></div><div class="cab-row">
@@ -2612,3 +2612,70 @@ V2.cabAllerMsg = (c, id) => { try { if (typeof tab === 'undefined' || tab !== 'c
 // accès : fiche d'une discussion, et réglages du chat (tous les médias)
 (() => { const i0 = V2.cabInfos; V2.cabInfos = cid => { i0(cid); try { const f = document.getElementById('ocr-f'), sec = f && f.querySelector('.cab-sec'); if (sec) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cab-opt'; b.innerHTML = `<span class="cab-ca" style="width:40px;height:40px;background:#E9E2D0;color:#153b2e;font-weight:800">🖼</span><span><b>Photos, liens et sondages</b><small>Tout ce qui a été partagé ici</small></span>`; b.onclick = () => V2.cabMedias(cid); sec.parentNode.insertBefore(b, sec); } } catch (e) {} }; })();
 (() => { const r0 = V2.cabReglages; V2.cabReglages = maj => { r0(maj); try { const f = document.getElementById('ocr-f'), secs = f && [...f.querySelectorAll('.cab-sec')], last = secs && secs[secs.length - 1]; if (last && !f.querySelector('.cab-tousmed')) { last.insertAdjacentHTML('beforebegin', '<div class="cab-sec">Historique</div><button type="button" class="cab-opt cab-tousmed" onclick="V2.cabMedias(\'*\')"><span class="cab-ca" style="width:40px;height:40px;background:#E9E2D0;color:#153b2e;font-weight:800">🖼</span><span><b>Tous les médias</b><small>Photos, liens et sondages de toutes tes discussions</small></span></button>'); } } catch (e) {} }; })();
+
+// v409 : le chat s'affiche en grand ; les onglets se rangent en bas et remontent en glissant la poignée
+V2.cabPlein = on => {
+  document.body.classList.toggle('chat-plein', !!on); document.body.classList.remove('nav-sortie');
+  let p = document.getElementById('nav-poignee');
+  if (on && !p) { p = document.createElement('button'); p.type = 'button'; p.id = 'nav-poignee'; p.setAttribute('aria-label', 'Afficher les onglets'); p.innerHTML = '<i></i><span>Onglets</span>';
+    let y0 = null; p.addEventListener('touchstart', ev => { y0 = ev.touches[0].clientY; }, { passive: true });
+    p.addEventListener('touchmove', ev => { if (y0 != null && y0 - ev.touches[0].clientY > 18) { y0 = null; V2.cabOnglets(true); } }, { passive: true });
+    p.onclick = () => V2.cabOnglets(true); document.body.appendChild(p); }
+  if (!on && p) p.remove();
+};
+V2.cabOnglets = v => { document.body.classList.toggle('nav-sortie', !!v); clearTimeout(V2._ongT); if (v) V2._ongT = setTimeout(() => document.body.classList.remove('nav-sortie'), 6000); };
+document.addEventListener('pointerdown', ev => { if (document.body.classList.contains('nav-sortie') && !ev.target.closest('#nav') && !ev.target.closest('#nav-poignee')) V2.cabOnglets(false); }, true);
+(() => { let y0 = null; const nav = () => document.getElementById('nav'); document.addEventListener('touchstart', ev => { const n = nav(); y0 = n && n.contains(ev.target) && document.body.classList.contains('nav-sortie') ? ev.touches[0].clientY : null; }, { passive: true }); document.addEventListener('touchmove', ev => { if (y0 != null && ev.touches[0].clientY - y0 > 24) { y0 = null; V2.cabOnglets(false); } }, { passive: true }); })();
+(() => { const g0 = go; go = function (t) { const r = g0.apply(this, arguments); try { V2.cabPlein(t === 'chat'); } catch (e) {} return r; }; })();
+
+// v409 : message vocal en restant appuyé sur le micro (relâcher = envoyer, glisser à gauche = annuler), sur la même ligne
+V2.cabVocDown = async ev => {
+  ev.preventDefault(); const btn = ev.currentTarget, x0 = ev.clientX; if (V2._voc) return;
+  if (!navigator.mediaDevices || !window.MediaRecorder) return alert('Ce téléphone ne permet pas d’enregistrer un message vocal dans l’appli.');
+  const V = V2._voc = { annule: false, fini: false, t0: Date.now(), x0 }; try { btn.setPointerCapture && btn.setPointerCapture(ev.pointerId); } catch (e) {}
+  const row = btn.closest('.cab-row'); if (row) { row.classList.add('rec'); if (!row.querySelector('.cab-rec')) row.insertAdjacentHTML('afterbegin', '<div class="cab-rec"><span class="cab-voc-r"></span><b id="cab-rec-t">0:00</b><span class="cab-rec-a">‹ Glisse à gauche pour annuler</span></div>'); }
+  const fin = (annuler) => { if (V.fini) return; V.fini = true; V.annule = annuler; btn.removeEventListener('pointerup', up); btn.removeEventListener('pointercancel', cancel); btn.removeEventListener('pointermove', mv); clearInterval(V.tm); if (row) { row.classList.remove('rec'); const r = row.querySelector('.cab-rec'); if (r) r.remove(); } if (V.rec && V.rec.state !== 'inactive') try { V.rec.stop(); } catch (e) {} else { if (V.flux) V.flux.getTracks().forEach(x => x.stop()); V2._voc = null; } };
+  const up = () => fin(false), cancel = () => fin(true), mv = e2 => { if (e2.clientX - V.x0 < -80) { fin(true); if (navigator.vibrate) navigator.vibrate(30); } };
+  btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', cancel); btn.addEventListener('pointermove', mv);
+  V.tm = setInterval(() => { const s2 = Math.round((Date.now() - V.t0) / 1000), el = document.getElementById('cab-rec-t'); if (el) el.textContent = Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0'); if (s2 >= 90) fin(false); }, 300);
+  let flux; try { flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { fin(true); V2._voc = null; return alert('Le micro n’est pas autorisé pour l’appli. Autorise-le dans les réglages du téléphone, puis reste appuyé sur le micro pour parler.'); }
+  V.flux = flux; if (V.fini) { flux.getTracks().forEach(x => x.stop()); V2._voc = null; if (Date.now() - V.t0 < 700 && !V.annule) V2.toast && V2.toast('Reste appuyé sur le micro pour parler'); return; }
+  if (navigator.vibrate) navigator.vibrate(20);
+  const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find(x => { try { return MediaRecorder.isTypeSupported(x); } catch (e) { return false; } }) || '';
+  const rec = V.rec = new MediaRecorder(flux, Object.assign({ audioBitsPerSecond: 24000 }, type ? { mimeType: type } : {})), morceaux = []; V.t0 = Date.now();
+  rec.ondataavailable = e3 => { if (e3.data && e3.data.size) morceaux.push(e3.data); };
+  rec.onstop = async () => { flux.getTracks().forEach(x => x.stop()); V2._voc = null; if (V.annule) return; const dur = Math.round((Date.now() - V.t0) / 1000); if (dur < 1) { V2.toast && V2.toast('Reste appuyé plus longtemps pour enregistrer'); return; } const blob = new Blob(morceaux, { type: rec.mimeType || type || 'audio/webm' }); if (blob.size > 400000) return alert('Message trop long : 1 min 30 au maximum.'); const d = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); }); V2.cabEnvoyer({ au: { d: dur, ty: (blob.type || '').split(';')[0] }, audio: d }); };
+  rec.start(500);
+};
+(() => { const c0 = V2.cabConvHtml; V2.cabConvHtml = cid => c0(cid).replace('class="cab-pj cab-mic" onclick="V2.cabVocal()"', 'class="cab-pj cab-mic" onpointerdown="V2.cabVocDown(event)" oncontextmenu="return false" style="touch-action:none"').replace('aria-label="Enregistrer un message vocal"', 'aria-label="Rester appuyé pour enregistrer un message vocal"'); })();
+
+// v409 : liste des discussions — glisser à gauche (ou rester appuyé) pour supprimer / quitter / mettre en sourdine
+V2.cabCachees = () => { try { return JSON.parse(localStorage.getItem('acca_cab_cache_' + ROOT_NAME) || '{}'); } catch (e) { return {}; } };
+V2.cabCacher = cid => { const c = V2.cabCachees(); c[cid] = Date.now(); try { localStorage.setItem('acca_cab_cache_' + ROOT_NAME, JSON.stringify(c)); } catch (e) {} V2.cabMarquer(cid); V2.cabRendu(); V2.toast && V2.toast('Discussion supprimée de ta liste'); };
+(() => { const c0 = V2.cabConvs; V2.cabConvs = () => { const ca = V2.cabCachees(); return c0().filter(([cid, c, der]) => !ca[cid] || ((der && der.t) || 0) > ca[cid]); }; })();
+V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), chef = V2.estChef && V2.estChef(), admin = c.type === 'groupe' && (chef || (c.cree && c.cree.a === me.k)), mu = V2.cabMuet(cid), e = V2.esc, q = `'${e(cid)}'`;
+  const l = [`<button type="button" class="cab-mi" onclick="document.getElementById('ocr-f').remove();V2.cabMuetSet(${q},${!mu});document.getElementById('ocr-f')&&document.getElementById('ocr-f').remove()">${mu ? '🔔 Réactiver les notifications' : '🔕 Sourdine pour cette discussion'}</button>`];
+  if (cid !== V2.CAB_EQ && c.type === 'prive') l.push(`<button type="button" class="cab-mi rouge" onclick="document.getElementById('ocr-f').remove();V2.cabCacher(${q})">🗑 Supprimer la discussion</button>`);
+  if (c.type === 'groupe') l.push(`<button type="button" class="cab-mi rouge" onclick="document.getElementById('ocr-f').remove();V2.cabQuitter(${q})">🚪 Quitter le groupe</button>`);
+  if (admin) l.push(`<button type="button" class="cab-mi rouge" onclick="document.getElementById('ocr-f').remove();V2.cabSupprConv(${q})">🗑 Supprimer le groupe pour tous</button>`);
+  const d = V2.ocrFeuille(`<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">${V2.cabAvConv(cid, 40)}<b class="font-display" style="flex:1;font-size:18px;color:#13251e">${e(V2.cabNom(cid))}</b><button type="button" class="btn btn-soft" style="min-width:44px;min-height:44px;border-radius:99px" aria-label="Fermer" onclick="document.getElementById('ocr-f').remove()">✕</button></div><div style="display:flex;flex-direction:column;gap:6px">${l.join('')}</div>`); };
+// actions cachées derrière chaque ligne
+(() => { const a0 = V2.cabAccueilHtml; V2.cabAccueilHtml = () => a0().replace(/<button type="button" class="cab-cv([^"]*)" onclick="V2\.cabOuvrir\('([^']+)'\)">([\s\S]*?)<\/button>/g, (m, cl, cid) => {
+  const c = V2.CAB.conv[cid] || {}, mu = V2.cabMuet(cid), e = V2.esc;
+  const bt = [`<button type="button" class="cab-sa gris" onclick="V2.cabMuetSet('${e(cid)}',${!mu});document.getElementById('ocr-f')&&document.getElementById('ocr-f').remove()">${mu ? '🔔<small>Réactiver</small>' : '🔕<small>Sourdine</small>'}</button>`];
+  if (c.type === 'prive') bt.push(`<button type="button" class="cab-sa rouge" onclick="V2.cabCacher('${e(cid)}')">🗑<small>Supprimer</small></button>`);
+  if (c.type === 'groupe') bt.push(`<button type="button" class="cab-sa rouge" onclick="V2.cabQuitter('${e(cid)}')">🚪<small>Quitter</small></button>`);
+  return `<div class="cab-sww" data-cid="${e(cid)}"><div class="cab-sact n${bt.length}">${bt.join('')}</div>${m.replace('class="cab-cv', 'class="cab-cv cab-swr')}</div>`; }); })();
+// gestes : glisser à gauche, rester appuyé
+(() => {
+  let row = null, x0 = 0, y0 = 0, dx = 0, sens = null, appui = null, ouvert = null;
+  const largeur = r => (r.parentElement.querySelector('.cab-sact') || { offsetWidth: 160 }).offsetWidth || 160;
+  const fermer = () => { if (ouvert) { ouvert.style.transform = ''; ouvert.classList.remove('ouv'); ouvert = null; } };
+  document.addEventListener('touchstart', ev => { const r = ev.target.closest && ev.target.closest('.cab-swr'); if (!r) { if (ouvert && !ev.target.closest('.cab-sact')) fermer(); return; } if (ouvert && ouvert !== r) fermer(); row = r; x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; dx = 0; sens = null; r.style.transition = 'none';
+    clearTimeout(appui); appui = setTimeout(() => { if (row && !sens) { const cid = row.parentElement.dataset.cid; row.style.transition = ''; row = null; if (navigator.vibrate) navigator.vibrate(25); V2._cabAppui = Date.now(); V2.cabActions(cid); } }, 550); }, { passive: true });
+  document.addEventListener('touchmove', ev => { if (!row) return; const mx = ev.touches[0].clientX - x0, my = ev.touches[0].clientY - y0; if (!sens && (Math.abs(mx) > 8 || Math.abs(my) > 8)) { sens = Math.abs(mx) > Math.abs(my) ? 'h' : 'v'; clearTimeout(appui); } if (sens !== 'h') return; const base = row === ouvert ? -largeur(row) : 0; dx = Math.min(0, Math.max(-largeur(row) - 30, base + mx)); row.style.transform = `translateX(${dx}px)`; }, { passive: true });
+  document.addEventListener('touchend', () => { clearTimeout(appui); if (!row) return; const r = row; row = null; r.style.transition = ''; if (sens !== 'h') { return; } const w = largeur(r); if (dx < -w * 0.45) { r.style.transform = `translateX(${-w}px)`; r.classList.add('ouv'); ouvert = r; V2._cabAppui = Date.now(); } else { r.style.transform = ''; r.classList.remove('ouv'); if (ouvert === r) ouvert = null; V2._cabAppui = Date.now(); } }, { passive: true });
+  // un geste ne doit pas ouvrir la discussion
+  document.addEventListener('click', ev => { const r = ev.target.closest && ev.target.closest('.cab-swr'); if (r && (Date.now() - (V2._cabAppui || 0) < 400 || r.classList.contains('ouv'))) { ev.stopPropagation(); ev.preventDefault(); if (r.classList.contains('ouv')) fermer(); } }, true);
+  document.addEventListener('contextmenu', ev => { const r = ev.target.closest && ev.target.closest('.cab-swr'); if (r) { ev.preventDefault(); V2.cabActions(r.parentElement.dataset.cid); } });
+})();
