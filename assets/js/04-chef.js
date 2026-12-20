@@ -1724,7 +1724,13 @@
             if (!Array.isArray(s.zones)) s.zones = [];
             s.zones.push(newZone);
             cancelActiveMapTool();
-            chiefSetZone(newZone.id);
+            // v404 : la nouvelle zone est enregistrée et affichée, sans devenir d'office la zone de la battue du jour
+            try { saveState({ immediate: true }); } catch (e) {}
+            try { if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['zones']); } catch (e) {}
+            selectedZoneFilter = String(newZone.id);
+            try { syncMapLayers({ force: true }); } catch (e) {}
+            try { renderAll(); } catch (e) {}
+            try { if (typeof V2 !== 'undefined' && V2.toast) setTimeout(() => V2.toast('Pour une battue, choisis cette zone dans le carnet de battue.'), 1600); } catch (e) {}
         }
 
         function chiefEnsureSessionObj() {
@@ -2355,6 +2361,8 @@
                         [+(ctr.lat - 0.007).toFixed(6), +(ctr.lng - 0.010).toFixed(6)]
                     ]
                 };
+                // v404 : on dessine la zone en touchant la carte (plus de carré par défaut, et la zone n'est plus choisie pour la battue du jour)
+                if (typeof V2 !== 'undefined' && V2.zoneDessiner && map) { V2.zoneDessiner(nom, col); const i = $('c-znom'); if (i) i.value = ''; return; }
                 if (!Array.isArray(s.zones)) s.zones = [];
                 s.zones.push(nz);
                 setZone(nz.id);
@@ -2545,12 +2553,12 @@
                         <button type="button" onclick="window._zeDelete()" class="px-2 py-1.5 rounded-lg bg-red-600 text-white text-xs font-extrabold cursor-pointer shrink-0 ${window._zeSel >= 0 ? '' : 'opacity-40'}">🗑 ${window._zeSel >= 0 ? 'Coin ' + (window._zeSel + 1) : ''}</button>
                     </div>
                     <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" onclick="window._zeScale(0.9)" class="py-1.5 rounded-lg bg-sky-700 text-white text-xs font-extrabold cursor-pointer">➖ Réduire</button>
-                        <button type="button" onclick="window._zeScale(1.1)" class="py-1.5 rounded-lg bg-sky-700 text-white text-xs font-extrabold cursor-pointer">➕ Agrandir</button>
-                        <button type="button" onclick="window._zeSimplify()" class="py-1.5 rounded-lg bg-white/20 text-white text-xs font-extrabold cursor-pointer">✂ Simplifier</button>
+                        <button type="button" onclick="window._zeScale(0.9)" class="py-1.5 rounded-lg bg-sky-700 text-white text-xs font-extrabold cursor-pointer">➖ Rétrécir tout</button>
+                        <button type="button" onclick="window._zeScale(1.1)" class="py-1.5 rounded-lg bg-sky-700 text-white text-xs font-extrabold cursor-pointer">➕ Élargir tout</button>
+                        <button type="button" onclick="window._zeSimplify()" class="py-1.5 rounded-lg bg-white/20 text-white text-xs font-extrabold cursor-pointer">✂ Moins de coins</button>
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <span class="text-[10.5px] font-bold text-emerald-100 flex-1 leading-tight">Glissez un rond, ou touchez un rond puis l'endroit voulu sur la carte · « + » ajoute un coin (${n} coins)</span>
+                        <span class="text-[10.5px] font-bold text-emerald-100 flex-1 leading-tight">Tire un rond pour déplacer un coin (ou touche-le puis touche la carte). Le « + » entre deux coins en ajoute un. ${n} coins.</span>
                         <button type="button" onclick="window.saveInteractiveZoneContourEdit('${E(z.id)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-extrabold cursor-pointer shrink-0">✓ Enregistrer</button>
                         <button type="button" onclick="window.cancelInteractiveZoneContourEdit()" class="px-2 py-1.5 rounded-lg bg-white/20 text-white text-xs font-extrabold cursor-pointer shrink-0">✕</button>
                     </div></div>`;
@@ -3665,7 +3673,7 @@
                                 <form onsubmit="ChiefConsole.addZone(event)" class="grid grid-cols-3 gap-2">
                                     <input id="c-znom" class="in col-span-2" placeholder="Nom de la zone...">
                                     <select id="c-zcol" class="in" aria-label="Couleur de la zone">${COL.map(([c, n]) => `<option value="${E(c)}">${E(n)}</option>`).join('')}</select>
-                                    <button type="submit" class="btn col-span-3 text-xs py-2">+ Créer la zone et l’activer</button>
+                                    <button type="submit" class="btn col-span-3 text-xs py-2">+ Dessiner la zone sur la carte</button>
                                 </form>
                                 <button type="button" onclick="V2.impPick()" class="btn btn-soft w-full text-xs py-2">📥 Importer une carte (fichier KML, GPX ou GeoJSON)</button>
                                 ${(typeof V2 !== 'undefined' && V2.poiList) ? V2.poiList() : ''}

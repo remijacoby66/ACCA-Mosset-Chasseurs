@@ -542,7 +542,7 @@ V2.icoDecor = () => { try {
 } catch (e) {} };
 (() => { let busy = false; new MutationObserver(() => { if (busy) return; busy = true; try { V2.icoDecor(); } finally { busy = false; } }).observe(document.body, { childList: true, subtree: true }); setTimeout(V2.icoDecor, 500); })(); // v341 : icônes posées avant l'affichage (plus de saut)
 V2.mapFull = on => { const b = document.body; on = on === undefined ? !b.classList.contains('map-full') : Boolean(on); b.classList.toggle('map-full', on);
-  const bt = document.getElementById('btn-map-full'); if (bt) bt.innerHTML = on ? '✕ Réduire' : '⛶ Agrandir';
+  const bt = document.getElementById('btn-map-full'); if (bt) bt.innerHTML = on ? '✕ Réduire la carte' : '⛶ Agrandir';
   [60, 350].forEach(t => setTimeout(() => { try { if (typeof map !== 'undefined' && map) map.invalidateSize(); } catch (e) {} try { if (V2.e3 && V2.e3.m) V2.e3.m.resize(); } catch (e) {} }, t)); };
 V2._mfVu = false;
 setInterval(() => { const v = document.getElementById('v-territoire'), pm = document.getElementById('ter-panel-map'), vis = Boolean(v && !v.classList.contains('hidden') && pm && !pm.classList.contains('hidden'));
@@ -2176,3 +2176,10 @@ V2.bsAr = (cibles, cap) => {
 V2.arOuvrir = () => V2.bsOpen('cam');
 // petit bouton en relief « vue caméra », à côté de la boussole (accueil chasseur et chef)
 (() => { const i0 = V2.bsIco; V2.bsIco = () => `<span class="bs-duo">${i0()}<button type="button" class="bs-ico ar-ico" onclick="V2.arOuvrir()" aria-label="Vue caméra au poste (réalité augmentée)" title="Vue caméra au poste"><span class="bs-ico-f"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#153b2e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V6a2 2 0 0 1 2-2h2M17 4h2a2 2 0 0 1 2 2v2M21 16v2a2 2 0 0 1-2 2h-2M7 20H5a2 2 0 0 1-2-2v-2"/><path d="M12 7l-3.5 6h7z" fill="#dc2626" stroke="#dc2626"/><circle cx="12" cy="16.5" r="1.2" fill="#153b2e"/></svg></span></button></span>`; })();
+
+
+// v404 : « Dessiner la zone sur la carte » depuis la liste des zones : ouvre le tracé guidé, nom et couleur déjà remplis
+V2.zoneDessiner = (nom, col) => {
+  try { if (typeof subTabs !== 'undefined') subTabs.territoire = 'map'; go('territoire'); } catch (e) {}
+  setTimeout(() => { try { activateMapTool('zone'); const n = document.getElementById('mt-z-nom'), c = document.getElementById('mt-z-col'); if (n) n.value = nom || ''; if (c && col) { if (![...c.options].some(o => o.value === col)) c.add(new Option('Couleur choisie', col)); c.value = col; } V2.zdBar && V2.zdBar(); } catch (e) {} }, 250);
+};

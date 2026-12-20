@@ -1065,3 +1065,4 @@ body.map-full #bs-fab{bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
 #bs-ar .ar-msg.bas{top:auto;bottom:190px;font-size:12px}
 .bs-duo{display:inline-flex;gap:6px;align-items:center;flex-shrink:0}
 .ar-ico .bs-ico-f{display:flex;align-items:center;justify-content:center}
+
