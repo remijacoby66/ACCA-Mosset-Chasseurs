@@ -25,7 +25,7 @@ V2.secuCard = () => {
   const wait = (txt) => `<div class="flex gap-2 items-start text-xs text-slate-700"><span style="color:#b85d19;font-weight:800">…</span><span>${txt}</span></div>`;
   const nOk = 2 + (u ? 1 : 0) + (f ? 1 : 0), op = Boolean(window._secOpen);
   return `<div class="sheet"><button type="button" onclick="window._secOpen=!window._secOpen;renderAll()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer"><div><div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Protection · ${nOk}/4 actives</div><div class="font-display font-extrabold text-base text-[#13251e]">🔒 Sécurité des données</div></div><span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${op ? '▲ Fermer' : '▼ Voir'}</span></button>${op ? `<div class="space-y-1.5 pt-2 mt-2 border-t border-dashed border-[#d9d1c1]">
-    ${ok('Mon Carnet d’Or (sorties, photos, papiers, traces) reste uniquement sur ce téléphone.')}
+    ${ok('Mon Carnet d’Or (sorties, photos, papiers, traces) reste uniquement sur ce téléphone. Seule exception, si tu rejoins un « Carnet commun » : le lot de bagues et, pour chaque bague utilisée, ton nom, la date et l’espèce sont partagés avec ses membres.')}
     ${ok('Codes PIN vérifiés par le serveur, essais limités (15 minutes d’attente après trop d’erreurs).')}
     ${u ? ok('Ce téléphone est reconnu par la base (accès réservé à vos équipes).') : wait('Ce téléphone n’est pas encore reconnu par la base : reconnectez-vous une fois avec votre code PIN.')}
     ${f ? ok('Base fermée : seuls les membres de chaque équipe peuvent lire ses données ; les codes ne sont plus dans les fiches.') : wait('Fermeture de la base en préparation : elle se fera quand tous les chasseurs auront la dernière version.')}
@@ -1666,3 +1666,96 @@ V2.cjSuppr = (d, id) => { const c = ((s.comJour || {})[d] || {})[id], me = V2.mo
   const cf0 = V2.consFaire;
   V2.consFaire = async () => { try { Object.keys(s.comJour || {}).forEach(d => { if (V2.vieux(d)) delete s.comJour[d]; }); } catch (e) {} return cf0(); };
 })();
+
+// ===================== v392 : « Carnet commun » — un lot commun de bagues personnelles (résidents), partagé entre proches =====================
+// Données : <équipe>/familles/<code> = { nom, membres:{clé:{n,t}}, lots:{id:{sp,nom,nb,saison}}, util:{id:{lot,a,n,date,sp,t}} }
+// Seuls les lots et leur utilisation sont partagés ; le reste de Mon Carnet d'Or reste sur le téléphone. Le chef ne le voit pas dans l'appli.
+V2.FAM = null;
+V2.famKey = () => 'acca_famille_' + ROOT_NAME;
+V2.famCode = () => { try { return localStorage.getItem(V2.famKey()) || ''; } catch (e) { return ''; } };
+V2.famMoi = () => { const m = V2.moi(); return m ? { k: V2.cleFb(m.id), n: hn(m) } : null; };
+V2.famRef = (...p) => fbRef.child(['familles', V2.famCode(), ...p].join('/'));
+V2.famEcoute = () => {
+  const c = V2.famCode(); if (V2._famEc === c) return; try { if (V2._famRef) V2._famRef.off(); } catch (e) {} V2._famEc = c; V2.FAM = null;
+  if (!c || typeof fbRef === 'undefined' || !fbRef) return;
+  V2._famRef = fbRef.child('familles').child(c);
+  V2._famRef.on('value', x => { V2.FAM = x.val() || null; if (!V2.FAM) { V2.FAM = { absent: true }; } else { V2.famSync(); } try { const d = document.getElementById('v2-ap'); if (d && V2.ap && V2.ap.view === 'bagues') V2.apDraw(); } catch (e) {} }, () => {});
+};
+setTimeout(V2.famEcoute, 2500); setInterval(V2.famEcoute, 20000);
+V2.famLots = () => { const F = V2.FAM, y = V2.apSeason ? V2.apSeason(V2.apToday()) : 0; return F && F.lots ? Object.entries(F.lots).filter(([, l]) => l && (!y || Number(l.saison) === y)) : []; };
+V2.famUses = (lid, sauf) => Object.entries((V2.FAM && V2.FAM.util) || {}).filter(([id, u]) => u && u.lot === lid && !(sauf && id.indexOf(sauf) >= 0));
+V2.famVal = lid => 'bg_f' + V2.famCode() + '_' + lid;
+V2.famDeVal = v => { const m = String(v || '').match(/^bg_f(\d{6})_(\w{4,20})$/); return m && m[1] === V2.famCode() ? m[2] : ''; };
+// utilisations de MES prélèvements → envoyées dans le lot commun (ajoutées ou retirées si je change ou supprime)
+V2.famSync = () => {
+  try {
+    const me = V2.famMoi(), F = V2.FAM; if (!me || !F || F.absent || !V2.ap || !Array.isArray(V2.ap.list) || !V2.ap.key) return;
+    const voulu = {};
+    V2.ap.list.forEach(x => (x.prises || []).forEach((a, i) => { const lid = V2.famDeVal(a.bague); if (lid) voulu[(me.k + '_' + x.id + '_' + i).replace(/[^\w]/g, '_').slice(0, 90)] = { lot: lid, a: me.k, n: me.n, date: x.date, sp: a.sp }; }));
+    const actuel = {}; Object.entries(F.util || {}).forEach(([id, u]) => { if (u && u.a === me.k) actuel[id] = u; });
+    Object.keys(voulu).forEach(id => { const u = actuel[id], v = voulu[id]; if (!u || u.lot !== v.lot || u.date !== v.date || u.sp !== v.sp) V2.famRef('util', id).set({ ...v, t: Date.now() }).catch(() => {}); });
+    Object.keys(actuel).forEach(id => { if (!voulu[id]) V2.famRef('util', id).remove().catch(() => {}); });
+  } catch (e) {}
+};
+(() => { const st0 = V2.apStore; if (st0) V2.apStore = async l => { const r = await st0(l); setTimeout(V2.famSync, 300); return r; }; })();
+// actions
+V2.famCreer = async () => {
+  const me = V2.famMoi(); if (!me) return; const nom = (prompt('Nom du carnet commun (ex. Carnet Jacoby) :', 'Carnet ' + (V2.moi().nom || '')) || '').trim().slice(0, 40); if (!nom) return;
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  try { await fbRef.child('familles').child(code).set({ nom, cree: Date.now(), membres: { [me.k]: { n: me.n, t: Date.now() } } }); } catch (e) { return alert('Création impossible pour l’instant (réseau ?).'); }
+  localStorage.setItem(V2.famKey(), code); V2.famEcoute(); alert('✓ ' + nom + ' créé.\n\nCode à donner à ceux qui partagent le lot : ' + code);
+};
+V2.famRejoindre = async () => {
+  const me = V2.famMoi(); if (!me) return; const code = String(prompt('Code du carnet commun (6 chiffres) :') || '').replace(/\D/g, ''); if (code.length !== 6) return;
+  let v = null; try { v = (await fbRef.child('familles').child(code).once('value')).val(); } catch (e) {}
+  if (!v) return alert('Aucun carnet commun avec ce code dans cette équipe.');
+  if (!confirm('Rejoindre « ' + (v.nom || 'le carnet commun') + ' » ?\n\nTu verras et utiliseras ses bagues en commun.')) return;
+  await fbRef.child('familles').child(code).child('membres').child(me.k).set({ n: me.n, t: Date.now() }).catch(() => {});
+  localStorage.setItem(V2.famKey(), code); V2.famEcoute(); V2.toast && V2.toast('✓ Carnet commun rejoint');
+};
+V2.famQuitter = async () => { const me = V2.famMoi(); if (!me || !confirm('Quitter le carnet commun ?\n\nLes bagues déjà utilisées restent comptées. Tes prélèvements restent dans ton carnet.')) return; try { await V2.famRef('membres', me.k).remove(); } catch (e) {} localStorage.removeItem(V2.famKey()); V2.famEcoute(); V2.apDraw(); };
+V2.famLotAjouter = () => {
+  const sp = (document.getElementById('fam-sp') || {}).value, nb = Math.floor(Number((document.getElementById('fam-nb') || {}).value)), nom = String((document.getElementById('fam-nom') || {}).value || '').trim().slice(0, 40);
+  if (!sp || !(nb >= 1 && nb <= 99)) return alert('Choisis l’espèce et le nombre de bagues (1 à 99).');
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), me = V2.famMoi();
+  V2.famRef('lots', id).set({ sp, nom, nb, saison: V2.apSeason(V2.apToday()), par: me ? me.n : '', t: Date.now() }).then(() => V2.toast && V2.toast('✓ Bagues ajoutées au lot')).catch(() => alert('Ajout impossible (réseau ?).'));
+};
+V2.famLotNb = (id, d) => { const l = ((V2.FAM || {}).lots || {})[id]; if (!l) return; const n = Math.max(V2.famUses(id).length, Math.min(99, Number(l.nb) + d)); if (n < 1) return; V2.famRef('lots', id, 'nb').set(n); };
+V2.famLotSuppr = id => { if (V2.famUses(id).length) return alert('Des bagues de ce lot sont déjà utilisées : il ne peut pas être supprimé.'); if (confirm('Supprimer ce lot de bagues ?')) V2.famRef('lots', id).remove(); };
+// carte dans l'onglet Bagues de Mon Carnet d'Or
+V2.famHtml = () => {
+  const e = V2.esc, code = V2.famCode(), F = V2.FAM, ico = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+  const tete = `<div style="display:flex;align-items:center;gap:10px"><span style="width:38px;height:38px;border-radius:12px;background:#F4F0E6;border:1px solid #E3DCC8;color:#153b2e;display:flex;align-items:center;justify-content:center;flex-shrink:0">${ico}</span><div style="min-width:0"><div class="font-display font-extrabold text-sm text-[#13251e]">Carnet commun</div><div style="font-size:11.5px;color:#4B5B54">${code && F && !F.absent ? e(F.nom || '') + ' · code ' + e(code) : 'Un lot de bagues de résident, partagé avec tes proches'}</div></div></div>`;
+  if (!code || !F || F.absent) return `<div class="sheet" style="margin:10px 0" class="space-y-2">${tete}<div style="font-size:12px;color:#3f4d46;margin:8px 0;line-height:1.45">Frère, père, fils… Chacun voit le même lot et ce qu’il reste. Quand l’un de vous indique une bague du lot sur un prélèvement, le reste baisse chez tous. Seules ces bagues sont partagées : le reste de ton carnet reste sur ton téléphone.${code && F && F.absent ? '<br><b style="color:#b91c1c">Ce carnet commun n’existe plus.</b>' : ''}</div><div style="display:flex;gap:8px"><button type="button" class="btn text-xs py-2.5 flex-1" onclick="V2.famCreer()">Créer le carnet commun</button><button type="button" class="btn btn-soft text-xs py-2.5 flex-1" onclick="V2.famRejoindre()">Rejoindre avec un code</button></div></div>`;
+  const lots = V2.famLots(), mem = Object.values(F.membres || {}).filter(Boolean);
+  const rows = lots.length ? lots.map(([id, l]) => { const us = V2.famUses(id), rest = Math.max(0, l.nb - us.length), par = {}; us.forEach(([, u]) => { par[u.n] = (par[u.n] || 0) + 1; }); return `<div style="border-top:1px solid #E3DCC8;padding:9px 0;display:flex;gap:8px;align-items:center"><span style="flex:1;min-width:0"><b style="display:block;font-size:13px;color:#13251e">${e(l.sp)}${l.nom ? ' · ' + e(l.nom) : ''}</b><span style="font-size:11.5px;color:#4B5B54">${us.length} utilisée${us.length > 1 ? 's' : ''} sur ${l.nb}${Object.keys(par).length ? ' · ' + Object.entries(par).map(([n, c]) => e(n.split(' ')[0]) + ' ' + c).join(', ') : ''}</span></span><span style="padding:5px 11px;border-radius:99px;font-weight:800;font-size:12.5px;background:${rest ? '#153b2e' : '#b91c1c'};color:#fff">${rest ? 'reste ' + rest : 'épuisé'}</span><span style="display:flex;gap:3px"><button type="button" class="btn btn-soft text-xs px-2.5" style="min-height:36px" aria-label="Une bague de moins" onclick="V2.famLotNb('${e(id)}',-1)">−</button><button type="button" class="btn btn-soft text-xs px-2.5" style="min-height:36px" aria-label="Une bague de plus" onclick="V2.famLotNb('${e(id)}',1)">+</button></span></div>`; }).join('') : `<div style="font-size:12px;color:#4B5B54;border-top:1px solid #E3DCC8;padding-top:8px">Aucune bague dans le lot pour cette saison.</div>`;
+  const sps = (V2.apSp || ['Sanglier', 'Cerf', 'Biche', 'Chevreuil', 'Isard', 'Mouflon']).filter(x => x !== 'Autre');
+  return `<div class="sheet" style="margin:10px 0">${tete}
+    <div style="font-size:11.5px;color:#4B5B54;margin:6px 0">${mem.length} membre${mem.length > 1 ? 's' : ''} : ${mem.map(m => e(m.n)).join(', ')}</div>
+    ${rows}
+    <details style="border-top:1px solid #E3DCC8;padding-top:8px;margin-top:2px"><summary style="font-size:12.5px;font-weight:800;color:#153b2e;cursor:pointer;min-height:36px;display:flex;align-items:center">+ Ajouter des bagues au lot</summary>
+      <div class="grid grid-cols-2 gap-2" style="margin-top:6px"><div><label for="fam-sp">Espèce</label><select id="fam-sp" class="in text-sm">${sps.map(v => `<option>${e(v)}</option>`).join('')}</select></div><div><label for="fam-nb">Nombre</label><input id="fam-nb" class="in text-sm" inputmode="numeric" maxlength="2" placeholder="Ex. 3"></div></div>
+      <div style="margin-top:6px"><label for="fam-nom">Précision (facultatif)</label><input id="fam-nom" class="in text-sm" maxlength="40" placeholder="Ex. communal, mâle"></div>
+      <button type="button" class="btn text-xs py-2.5 w-full" style="margin-top:8px" onclick="V2.famLotAjouter()">Ajouter au lot</button></details>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11.5px;color:#4B5B54"><span>Donne le code <b>${e(code)}</b> à ceux qui partagent le lot.</span><button type="button" class="btn btn-soft text-[11px] py-1.5 px-3" onclick="V2.famQuitter()">Quitter</button></div>
+  </div>`;
+};
+(() => { const h0 = V2.apBagHtml; if (h0) V2.apBagHtml = () => h0() + V2.famHtml(); })();
+// dans la fiche d'un prélèvement : les bagues du lot familial s'ajoutent à « Ma bague utilisée »
+(() => {
+  const f0 = V2.apAnForm; if (!f0) return;
+  V2.apAnForm = (a, i) => {
+    let h = f0(a, i);
+    try {
+      const lots = V2.famLots(); if (!lots.length || !V2.famCode()) return h;
+      const x = V2.ap.draft || {}, e = V2.esc;
+      const opts = lots.map(([id, l]) => { const val = V2.famVal(id), autres = (x.prises || []).filter((p, k) => k !== i && p.bague === val).length, rest = l.nb - V2.famUses(id, '_' + x.id + '_').length - autres; return rest > 0 || a.bague === val ? `<option value="${e(val)}" ${a.bague === val ? 'selected' : ''}>Commun · ${e(l.sp)}${l.nom ? ' · ' + e(l.nom) : ''} (reste ${Math.max(0, rest)})</option>` : ''; }).join('');
+      if (!opts) return h;
+      if (h.indexOf('data-an="bague"') >= 0) h = h.replace(/(<select[^>]*data-an="bague"[^>]*>[\s\S]*?)(<\/select>)/, '$1' + opts + '$2');
+      else h = h.replace('<div class="grid grid-cols-2 gap-2"><div><label>Poids (kg)</label>', `<div><label>Bague utilisée</label><select class="in text-sm" data-an="bague"><option value="">Aucune</option>${opts}</select></div><div class="grid grid-cols-2 gap-2"><div><label>Poids (kg)</label>`);
+    } catch (e) {}
+    return h;
+  };
+})();
+// le nom de la bague familiale dans les listes du carnet
+(() => { const n0 = V2.apBagName; if (n0) V2.apBagName = b => n0(b); })();
