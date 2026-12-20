@@ -156,6 +156,7 @@
             gibier: '<circle class="fl" cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4"/>',
             reglages: '<path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle class="fl" cx="15.5" cy="7" r="2.6"/><circle cx="15.5" cy="7" r="2.6"/><circle class="fl" cx="9.5" cy="17" r="2.6"/><circle cx="9.5" cy="17" r="2.6"/>',
             saison: '<rect class="fl" x="3.5" y="12" width="4" height="8" rx="1.2"/><rect x="3.5" y="12" width="4" height="8" rx="1.2"/><rect class="fl" x="10" y="4" width="4" height="16" rx="1.2"/><rect x="10" y="4" width="4" height="16" rx="1.2"/><rect class="fl" x="16.5" y="9" width="4" height="11" rx="1.2"/><rect x="16.5" y="9" width="4" height="11" rx="1.2"/>',
+            chat: '<path class="fl" d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H9.5L5 21v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z"/><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H9.5L5 21v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z"/><path d="M7.5 10.2h9M7.5 13.4h5.5"/>',
             compte: '<circle class="fl" cx="12" cy="8" r="4"/><circle cx="12" cy="8" r="4"/><path d="M4.5 20.4c.5-3.9 3.7-6.2 7.5-6.2s7 2.3 7.5 6.2"/>'
         };
         const navSvg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${NAV_ICO[k] || ''}</svg>`;
@@ -163,11 +164,11 @@
             ['saison', '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>', 'Saison'],
             ['territoire', '<path d="M9 3 3 5.5v15L9 18l6 3 6-2.5v-15L15 6zM9 3v15M15 6v15"/>', 'Carte'],
             ['accueil', '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>', 'Accueil'],
-            ['compte', '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', 'Compte'],
+            ['chat', '', 'Chat'],
             ['reglages', '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>', 'Réglages']
         ];
 
-        const ALL_SECTIONS = ['accueil', 'territoire', 'action', 'saison', 'compte', 'reglages', 'chef'];
+        const ALL_SECTIONS = ['accueil', 'territoire', 'action', 'saison', 'compte', 'reglages', 'chef', 'chat'];
 
         let _hunterViewsDirty = true;
         let _mapLayersDirty = true;
@@ -3658,6 +3659,7 @@
                     const zOpts = zid => `<option value="">— Zone —</option>` + (s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(zid) ? 'selected' : ''}>${E(z.nom)}</option>`).join('');
                     const pList = postFilter === 'unassigned' ? (s.postes || []).filter(p => posteZones(p).length === 0) : (s.postes || []);
                     body = `
+                        <div class="seg-bar ter-retour"><button type="button" onclick="subTabs.territoire='map';go('territoire')" class="seg-btn">🗺 Carte interactive</button><button type="button" class="seg-btn active">📍 Postes &amp; Zones</button></div>
                         <div class="sheet space-y-2.5">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
                                 <div class="flex items-center gap-2">

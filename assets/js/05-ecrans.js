@@ -24,7 +24,7 @@
             const navEl = $('nav');
             if (!navEl || !isChiefAuthenticated()) return;
             const chefBottomTabs = [
-                ['zones', 'zones', 'Zones/Postes', false],
+                ['chat', 'chat', 'Chat', false],
                 ['carnet', 'carnet', 'Carnet', false],
                 ['territoire', 'carte', 'Carte', false],
                 ['accueil', 'accueil', 'Accueil', true],
@@ -33,14 +33,14 @@
                 ['regl', 'reglages', 'Réglages', false]
             ];
             const curCTab = (typeof ChiefConsole !== 'undefined' && ChiefConsole.getTab) ? ChiefConsole.getTab() : 'carnet';
-            const mappedActive = tab === 'accueil' ? 'accueil' : (tab === 'territoire' ? 'territoire' : (tab === 'carnet' ? 'carnet' : ((curCTab === 'zones' || curCTab === 'postes') ? 'zones' : curCTab)));
+            const mappedActive = tab === 'accueil' ? 'accueil' : (tab === 'chat' ? 'chat' : (tab === 'territoire' ? 'territoire' : (tab === 'carnet' ? 'carnet' : ((curCTab === 'zones' || curCTab === 'postes' || curCTab === 'territoire') ? 'territoire' : curCTab))));
             navEl.className = 'grid grid-cols-7 gap-1 mx-1 sm:mx-2.5 mb-2.5 mt-1.5 p-2 rounded-[28px] bg-white shrink-0 border-2 border-[#d9d1c1]';
             navEl.style.minHeight = '66px';
             navEl.style.boxShadow = '0 8px 24px rgba(19, 37, 30, 0.14)';
             const _navHtml = chefBottomTabs.map(([k, ico, lbl, isHomeHighlight]) => {
                 const on = (mappedActive === k);
                 const cls = isHomeHighlight ? ('home ' + (on ? 'map-tab-center is-active-map' : 'map-tab-center')) : ((k === 'carnet' ? 'carnet ' : '') + (on ? 'on' : ''));
-                const actionExpr = k === 'accueil' ? "go('accueil')" : (k === 'carnet' ? "ChiefConsole.setTab('carnet');go('carnet')" : (k === 'territoire' ? "go('territoire')" : `ChiefConsole.setTab('${k}')`));
+                const actionExpr = k === 'accueil' ? "go('accueil')" : (k === 'chat' ? "go('chat')" : (k === 'carnet' ? "ChiefConsole.setTab('carnet');go('carnet')" : (k === 'territoire' ? "go('territoire')" : `ChiefConsole.setTab('${k}')`)));
                 return `<button type="button" onclick="${actionExpr}" title="${E(lbl)}" class="nvb ${cls}">${isHomeHighlight && IS_MOSSET_PLACE ? '<img class="nav-blason" src="images/blason-mosset.webp" alt="">' : navSvg(ico)}<span class="nav-lbl">${E(lbl === 'Zones/Postes' ? 'Zones' : lbl)}</span></button>`;
             }).join('');
             if (navEl.__h !== _navHtml) { navEl.innerHTML = _navHtml; navEl.__h = _navHtml; }
@@ -1684,7 +1684,7 @@
 
 // 2. TERRITOIRE : SUB-TABS
             // v370 : chez le chef, la liste « Postes & Zones » est dans l'onglet Zones ; la Carte ne garde que la carte
-            { const _ch = isChiefAuthenticated(); if (_ch && subTabs.territoire !== 'map') subTabs.territoire = 'map'; const _sb = $('sub-ter-posts') && $('sub-ter-posts').closest('.seg-bar'); if (_sb && _sb.parentNode) { const _d = _ch ? 'none' : ''; if (_sb.parentNode.style.display !== _d) { _sb.parentNode.style.display = _d; setTimeout(() => { try { map && map.invalidateSize(); } catch (e) {} }, 60); } } }
+            { const _ch = isChiefAuthenticated(); if (_ch && subTabs.territoire !== 'map') subTabs.territoire = 'map'; const _sb = $('sub-ter-posts') && $('sub-ter-posts').closest('.seg-bar'); if (_sb && _sb.parentNode) { const _d = ''; /* v405 : chez le chef aussi, « Postes & Zones » est de nouveau dans la Carte */ if (_sb.parentNode.style.display !== _d) { _sb.parentNode.style.display = _d; setTimeout(() => { try { map && map.invalidateSize(); } catch (e) {} }, 60); } } }
             $('sub-ter-map').classList.toggle('active', subTabs.territoire === 'map');
             $('sub-ter-posts').classList.toggle('active', subTabs.territoire === 'posts');
             $('ter-panel-map').classList.toggle('hidden', subTabs.territoire !== 'map');

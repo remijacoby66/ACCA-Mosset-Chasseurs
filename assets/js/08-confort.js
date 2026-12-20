@@ -1232,7 +1232,7 @@ V2.confidentialite = () => {
   $('mc').innerHTML = `<div class="flex items-start justify-between gap-2"><h3 class="font-display font-extrabold text-lg text-[#13251e]">Confidentialité et mentions légales</h3><button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>
   ${T('Qui est responsable de vos données ?', `L’association de chasse de l’équipe (${eq}${com ? ', ' + com : ''}), représentée par son président, est responsable des données de ses membres. L’application Carnet d’Or est éditée par Rémi Jacoby, chasseur bénévole${ct}.`)}
   ${T('À quoi servent-elles ?', 'Organiser les battues : liste des membres, présences, postes, émargement des consignes de sécurité, prélèvements et plan de chasse, alertes et notifications. Ces traitements sont nécessaires à la vie de l’association et à la sécurité des battues. Aucune publicité, aucune revente, aucun suivi commercial.')}
-  ${T('Quelles données ?', 'Identité, téléphone, e-mail, adresse, contact d’urgence, numéro et date du permis, assurance, validation annuelle ; présences, postes, émargements ; prélèvements (espèce, poids, lieu, tireur).<br>• <b>Photos de documents</b> (permis, assurance, timbre) : uniquement sur votre téléphone, jamais envoyées.<br>• <b>Mon Carnet d’Or</b> : uniquement sur votre téléphone.<br>• <b>Position en direct</b> : seulement si vous l’activez, visible par le chef de battue, effacée dès l’arrêt (au plus tard 12 h après). Aucun historique de vos déplacements.<br>• <b>Commentaires des battues</b> : visibles par l’équipe ; chacun peut effacer les siens, le chef peut modérer.<br>• <b>Photo de profil et surnom</b> (facultatifs) : visibles par l’équipe ; vous pouvez les changer ou les enlever à tout moment dans Mon compte.<br>• <b>Dictée, photo de bague, vue caméra</b> : seulement quand vous les utilisez. La photo de bague et l’image de la caméra restent sur le téléphone (rien n’est envoyé ni gardé). La dictée passe par la reconnaissance vocale de votre téléphone (Google ou Apple), selon ses propres règles ; seul le texte obtenu est utilisé.<br>• <b>Journal des erreurs</b> : version, modèle de téléphone et message technique, sans nom, gardé 30 jours.')}
+  ${T('Quelles données ?', 'Identité, téléphone, e-mail, adresse, contact d’urgence, numéro et date du permis, assurance, validation annuelle ; présences, postes, émargements ; prélèvements (espèce, poids, lieu, tireur).<br>• <b>Photos de documents</b> (permis, assurance, timbre) : uniquement sur votre téléphone, jamais envoyées.<br>• <b>Mon Carnet d’Or</b> : uniquement sur votre téléphone.<br>• <b>Position en direct</b> : seulement si vous l’activez, visible par le chef de battue, effacée dès l’arrêt (au plus tard 12 h après). Aucun historique de vos déplacements.<br>• <b>Commentaires des battues</b> : visibles par l’équipe ; chacun peut effacer les siens, le chef peut modérer.<br>• <b>Photo de profil et surnom</b> (facultatifs) : visibles par l’équipe ; vous pouvez les changer ou les enlever à tout moment dans Mon compte.<br>• <b>La Cabane (chat de l’équipe)</b> : messages, photos et réactions visibles par les membres de l’équipe ; chacun peut supprimer les siens, le chef peut modérer ; effacés au bout d’un an ou avec le compte. Les vidéos TikTok ou YouTube ne se chargent que si vous touchez « Lire ».<br>• <b>Dictée, photo de bague, vue caméra</b> : seulement quand vous les utilisez. La photo de bague et l’image de la caméra restent sur le téléphone (rien n’est envoyé ni gardé). La dictée passe par la reconnaissance vocale de votre téléphone (Google ou Apple), selon ses propres règles ; seul le texte obtenu est utilisé.<br>• <b>Journal des erreurs</b> : version, modèle de téléphone et message technique, sans nom, gardé 30 jours.')}
   ${T('Combien de temps ?', 'Tant que vous êtes membre. Au-delà de 3 saisons, les noms sont retirés des prélèvements et des battues (seuls les chiffres restent pour les bilans), et les membres partis sont supprimés.')}
   ${T('Qui y a accès ?', 'Les membres de votre équipe (le chef voit les fiches complètes, les chasseurs voient les noms et les postes). Hébergement des données : Google Firebase (serveurs en Belgique, Union européenne) ; application servie par GitHub Pages ; notifications par Cloudflare. Cartes : IGN. Météo : Open-Meteo (position de la commune, pas la vôtre).')}
   ${T('Vos droits', 'Vous pouvez consulter, corriger (Mon compte), télécharger vos données et demander la suppression de votre compte (Réglages › Mes données). Vous pouvez aussi vous opposer à un traitement ou en demander la limitation auprès du président de l’association. En cas de désaccord, vous pouvez saisir la CNIL (cnil.fr).')}
@@ -2183,3 +2183,143 @@ V2.zoneDessiner = (nom, col) => {
   try { if (typeof subTabs !== 'undefined') subTabs.territoire = 'map'; go('territoire'); } catch (e) {}
   setTimeout(() => { try { activateMapTool('zone'); const n = document.getElementById('mt-z-nom'), c = document.getElementById('mt-z-col'); if (n) n.value = nom || ''; if (c && col) { if (![...c.options].some(o => o.value === col)) c.add(new Option('Couleur choisie', col)); c.value = col; } V2.zdBar && V2.zdBar(); } catch (e) {} }, 250);
 };
+
+// v405 : chez le chef, « Postes & Zones » s'ouvre depuis la Carte (l'onglet du bas laisse la place au Chat)
+(() => { try { const s0 = setSubTab; setSubTab = function (section, sub) { try { if (section === 'territoire' && sub === 'posts' && isChiefAuthenticated() && typeof ChiefConsole !== 'undefined') { ChiefConsole.setTab('zones'); return; } } catch (e) {} return s0.apply(this, arguments); }; } catch (e) {} })();
+
+// ===================== v405 : La Cabane — le chat de l'équipe =====================
+// Données (base de l'équipe) : cabane/m/<id> = { a, n, t, txt, nph, rep:{id,n,txt} }, cabane/ph/<id>/<i> = photo (env. 60 Ko),
+// cabane/re/<id>/<clé> = réaction. Chacun peut effacer ses messages, le chef peut modérer. Messages gardés 1 an.
+V2.CAB = { m: {}, re: {}, ph: {}, on: false, rep: null, envoi: [] };
+V2.CAB_REAC = ['👍', '❤️', '😂', '😮', '🔥', '🐗'];
+V2.cabMoi = () => { const m = V2.moi(); return m ? { k: V2.cleFb(m.id), n: hn(m), id: m.id } : null; };
+V2.cabVu = () => { try { return Number(localStorage.getItem('acca_cab_vu_' + ROOT_NAME)) || 0; } catch (e) { return 0; } };
+V2.cabMarquer = () => { try { const l = Object.values(V2.CAB.m).filter(Boolean); const t = l.length ? Math.max(...l.map(x => Number(x.t) || 0)) : Date.now(); localStorage.setItem('acca_cab_vu_' + ROOT_NAME, String(Math.max(t, V2.cabVu()))); } catch (e) {} V2.cabBadge(); };
+V2.cabNonLus = () => { const me = V2.cabMoi(), vu = V2.cabVu(); return Object.values(V2.CAB.m).filter(x => x && Number(x.t) > vu && (!me || x.a !== me.k)).length; };
+V2.cabBadge = () => { try { const n = V2.cabPref().badge === false ? 0 : V2.cabNonLus(); document.querySelectorAll('#nav button[onclick="go(\'chat\')"]').forEach(b => { let i = b.querySelector('.cab-bd'); if (!n) { if (i) i.remove(); return; } if (!i) { i = document.createElement('i'); i.className = 'cab-bd'; b.appendChild(i); } i.textContent = n > 9 ? '9+' : String(n); }); } catch (e) {} };
+V2.cabEcoute = () => {
+  if (V2.CAB.on || typeof fbRef === 'undefined' || !fbRef || !V2.moi()) return; V2.CAB.on = true;
+  fbRef.child('cabane/m').on('value', x => { V2.CAB.m = x.val() || {}; V2.cabMaj(); V2.cabBadge(); }, () => { V2.CAB.on = false; });
+  fbRef.child('cabane/re').on('value', x => { V2.CAB.re = x.val() || {}; V2.cabMaj(); }, () => {});
+};
+setTimeout(V2.cabEcoute, 2500); setInterval(() => { V2.cabEcoute(); V2.cabBadge(); }, 5000);
+V2.cabMaj = () => { clearTimeout(V2._cabT); V2._cabT = setTimeout(() => { if (typeof tab !== 'undefined' && tab === 'chat') V2.cabRendu(); }, 120); };
+V2.cabListe = () => Object.entries(V2.CAB.m).filter(([, x]) => x && x.t).sort((a, b) => a[1].t - b[1].t).slice(-200);
+// liens : TikTok, YouTube, Instagram, Facebook… ; la vidéo ne se charge que si on touche « Lire »
+V2.cabUrls = t => (String(t || '').match(/https?:\/\/[^\s<>"']+/gi) || []).slice(0, 3);
+V2.cabLien = u => {
+  let m, e = V2.esc, dom = ''; try { dom = new URL(u).hostname.replace(/^www\.|^m\./, ''); } catch (x) { return ''; }
+  const carte = (ico, t, sub) => `<a class="cab-lien" href="${e(u)}" target="_blank" rel="noopener noreferrer"><span class="cab-li">${ico}</span><span><b>${e(t)}</b><small>${e(sub)}</small></span></a>`;
+  if ((m = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/))) return `<div class="cab-video" data-src="https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1&rel=0" data-ratio="16/9"><img src="https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg" alt="" loading="lazy"><button type="button" onclick="V2.cabLire(this)">▶ Lire la vidéo YouTube</button></div>`;
+  if ((m = u.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/)) || (m = u.match(/tiktok\.com\/(?:embed\/v2|v)\/(\d+)/))) return `<div class="cab-video tt" data-src="https://www.tiktok.com/embed/v2/${m[1]}" data-ratio="9/16"><div class="cab-tt">TikTok</div><button type="button" onclick="V2.cabLire(this)">▶ Lire la vidéo TikTok</button></div>`;
+  if (/tiktok\.com/.test(dom)) return carte('♪', 'Vidéo TikTok', 'Ouvrir dans TikTok');
+  if (/instagram\.com/.test(dom)) return carte('◎', 'Publication Instagram', 'Ouvrir dans Instagram');
+  if (/facebook\.com|fb\.watch/.test(dom)) return carte('f', 'Publication Facebook', 'Ouvrir dans Facebook');
+  return carte('↗', dom, 'Ouvrir le lien');
+};
+V2.cabLire = b => { const d = b.closest('.cab-video'); if (!d) return; const src = d.getAttribute('data-src'); d.innerHTML = `<iframe src="${V2.esc(src)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" loading="lazy" title="Vidéo"></iframe>`; d.classList.add('joue'); };
+V2.cabTexte = t => V2.esc(t).replace(/https?:\/\/[^\s<>"']+/gi, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u.length > 42 ? u.slice(0, 40) + '…' : u}</a>`).replace(/\n/g, '<br>');
+V2.cabQuand = t => { const d = new Date(t), n = new Date(), h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); if (d.toDateString() === n.toDateString()) return h; const hier = new Date(n); hier.setDate(n.getDate() - 1); if (d.toDateString() === hier.toDateString()) return 'hier ' + h; return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + h; };
+V2.cabJour = t => { const d = new Date(t), n = new Date(); if (d.toDateString() === n.toDateString()) return 'Aujourd’hui'; const h = new Date(n); h.setDate(n.getDate() - 1); if (d.toDateString() === h.toDateString()) return 'Hier'; return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); };
+V2.cabPhotos = id => { const x = V2.CAB.m[id]; if (!x || !x.nph) return ''; const l = V2.CAB.ph[id]; if (!l) { if (!V2.cabPref().phAuto && !V2._cabPhOk[id]) return `<button type="button" class="cab-phbt" onclick="V2._cabPhOk['${V2.esc(id)}']=1;V2.cabChargerPh('${V2.esc(id)}');V2.cabMaj()">📷 ${x.nph} photo${x.nph > 1 ? 's' : ''} · toucher pour afficher</button>`; V2.cabChargerPh(id); return `<div class="cab-phs n${Math.min(4, x.nph)}">${Array.from({ length: Math.min(4, x.nph) }, () => '<span class="cab-ph att"></span>').join('')}</div>`; } return `<div class="cab-phs n${Math.min(4, l.length)}">${l.slice(0, 4).map((d, i) => `<button type="button" class="cab-ph" onclick="V2.cabVoirPh('${V2.esc(id)}',${i})"><img src="${d}" alt="Photo" loading="lazy"></button>`).join('')}</div>`; };
+V2._cabPhAtt = {};
+V2.cabChargerPh = id => { if (V2._cabPhAtt[id]) return; V2._cabPhAtt[id] = 1; fbRef.child('cabane/ph/' + id).once('value').then(x => { const v = x.val(); V2.CAB.ph[id] = (Array.isArray(v) ? v : Object.values(v || {})).filter(d => typeof d === 'string' && /^data:image\//.test(d)); V2.cabMaj(); }).catch(() => { V2._cabPhAtt[id] = 0; }); };
+V2.cabVoirPh = (id, i) => { const l = V2.CAB.ph[id] || []; if (!l[i]) return; const d = document.createElement('div'); d.className = 'cab-plein'; d.innerHTML = `<img src="${l[i]}" alt="Photo"><button type="button" aria-label="Fermer">✕</button>`; d.onclick = () => d.remove(); document.body.appendChild(d); };
+V2.cabReacHtml = id => { const r = V2.CAB.re[id] || {}, me = V2.cabMoi(), cpt = {}; Object.values(r).forEach(v => { if (v) cpt[v] = (cpt[v] || 0) + 1; }); const l = Object.entries(cpt); if (!l.length) return ''; return `<div class="cab-rs">${l.map(([e, n]) => `<button type="button" class="${me && r[me.k] === e ? 'moi' : ''}" onclick="V2.cabReagir('${V2.esc(id)}','${e}')">${e} ${n}</button>`).join('')}</div>`; };
+V2.cabReagir = (id, e) => { const me = V2.cabMoi(); if (!me) return; const cur = (V2.CAB.re[id] || {})[me.k]; const ref = fbRef.child('cabane/re/' + id + '/' + me.k); (cur === e ? ref.remove() : ref.set(e)).catch(() => {}); const m = document.getElementById('cab-menu'); if (m) m.remove(); };
+V2.cabMenu = id => {
+  const x = V2.CAB.m[id], me = V2.cabMoi(); if (!x || !me) return; const moi = x.a === me.k, chef = V2.estChef && V2.estChef();
+  let d = document.getElementById('cab-menu'); if (d) d.remove(); d = document.createElement('div'); d.id = 'cab-menu';
+  d.innerHTML = `<div class="cab-mn" role="dialog" aria-label="Message"><div class="cab-mr">${V2.CAB_REAC.map(e => `<button type="button" onclick="V2.cabReagir('${V2.esc(id)}','${e}')" aria-label="Réagir ${e}">${e}</button>`).join('')}</div>
+    <button type="button" class="cab-mi" onclick="V2.cabRepondre('${V2.esc(id)}')">↩ Répondre</button>
+    ${x.txt ? `<button type="button" class="cab-mi" onclick="V2.cabCopier('${V2.esc(id)}')">⧉ Copier le texte</button>` : ''}
+    ${moi || chef ? `<button type="button" class="cab-mi rouge" onclick="V2.cabSuppr('${V2.esc(id)}')">🗑 ${moi ? 'Supprimer mon message' : 'Supprimer (chef)'}</button>` : ''}
+    <button type="button" class="cab-mi" onclick="document.getElementById('cab-menu').remove()">Fermer</button></div>`;
+  d.onclick = ev => { if (ev.target === d) d.remove(); }; document.body.appendChild(d);
+};
+V2.cabCopier = id => { const x = V2.CAB.m[id]; try { navigator.clipboard.writeText(x.txt || ''); V2.toast && V2.toast('Texte copié'); } catch (e) {} const m = document.getElementById('cab-menu'); if (m) m.remove(); };
+V2.cabSuppr = id => { const x = V2.CAB.m[id], me = V2.cabMoi(); if (!x || !me) return; if (!confirm(x.a === me.k ? 'Supprimer ton message pour tout le monde ?' : 'Supprimer ce message de ' + x.n + ' pour tout le monde ?')) return; ['cabane/m/', 'cabane/ph/', 'cabane/re/'].forEach(p => fbRef.child(p + id).remove().catch(() => {})); const m = document.getElementById('cab-menu'); if (m) m.remove(); };
+V2.cabRepondre = id => { const x = V2.CAB.m[id]; if (!x) return; V2.CAB.rep = { id, a: x.a, n: x.n, txt: (x.txt || (x.nph ? '📷 Photo' : '')).slice(0, 80) }; const m = document.getElementById('cab-menu'); if (m) m.remove(); V2.cabRendu(); setTimeout(() => { const t = document.getElementById('cab-txt'); if (t) t.focus(); }, 50); };
+// photos à joindre (jusqu'à 4), réduites à 900 px
+V2.cabPhChoisir = () => { let i = document.getElementById('cab-fichier'); if (i) i.remove(); i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = true; i.id = 'cab-fichier'; i.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0'; document.body.appendChild(i);
+  i.addEventListener('change', async () => { const fs = [...(i.files || [])].slice(0, 4 - V2.CAB.envoi.length); i.remove(); for (const f of fs) { try { V2.CAB.envoi.push(await V2.cabReduire(f)); } catch (e) { alert('Une photo n’a pas pu être lue.'); } } V2.cabCompo(); }); i.click(); };
+V2.cabReduire = async f => { let src, w, h; if (window.createImageBitmap) { try { src = await createImageBitmap(f); w = src.width; h = src.height; } catch (e) {} } if (!src) { const u = URL.createObjectURL(f); src = await new Promise((ok, ko) => { const x = new Image(); x.onload = () => ok(x); x.onerror = ko; x.src = u; }); w = src.naturalWidth; h = src.naturalHeight; } const k = Math.min(1, 900 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); let q = .72, d = c.toDataURL('image/jpeg', q); while (d.length > 140000 && q > .4) { q -= .1; d = c.toDataURL('image/jpeg', q); } return d; };
+V2.cabCompo = () => { const z = document.getElementById('cab-joint'); if (!z) return; const e = V2.esc, r = V2.CAB.rep; z.innerHTML = (r ? `<div class="cab-repz"><span><b>Réponse à ${e(r.n)}</b>${e(r.txt)}</span><button type="button" onclick="V2.CAB.rep=null;V2.cabCompo()" aria-label="Annuler la réponse">✕</button></div>` : '') + (V2.CAB.envoi.length ? `<div class="cab-envph">${V2.CAB.envoi.map((d, i) => `<span><img src="${d}" alt=""><button type="button" onclick="V2.CAB.envoi.splice(${i},1);V2.cabCompo()" aria-label="Retirer la photo">✕</button></span>`).join('')}</div>` : ''); };
+V2.cabEnvoyer = async () => {
+  const me = V2.cabMoi(), t = document.getElementById('cab-txt'); if (!me || !t) return; const txt = t.value.trim().slice(0, 2000), ph = V2.CAB.envoi.slice(0, 4);
+  if (!txt && !ph.length) return; const id = 'm' + Date.now() + Math.random().toString(36).slice(2, 6);
+  const msg = { a: me.k, n: me.n, t: Date.now(), txt }; if (ph.length) msg.nph = ph.length; if (V2.CAB.rep) msg.rep = V2.CAB.rep;
+  const b = document.getElementById('cab-go'); if (b) b.disabled = true;
+  try { if (ph.length) await fbRef.child('cabane/ph/' + id).set(ph); await fbRef.child('cabane/m/' + id).set(msg); } catch (e) { if (b) b.disabled = false; return alert(navigator.onLine ? 'Envoi impossible pour l’instant. Réessaie.' : 'Pas de réseau : ton message partira quand le téléphone captera.'); }
+  V2.CAB.ph[id] = ph; t.value = ''; V2.CAB.envoi = []; V2.CAB.rep = null; V2.cabMarquer(); V2.cabRendu(true);
+  // notification aux autres téléphones, même appli fermée (le serveur relit lui-même le message)
+  try { const m = V2.mes && V2.mes(); if (m && m.s && V2.WORKER_URL) fetch(V2.WORKER_URL + '/cabane', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ root: ROOT_NAME, s: m.s, id }) }).catch(() => {}); } catch (e) {}
+};
+V2.cabBulle = ([id, x], prec) => {
+  const e = V2.esc, me = V2.cabMoi(), moi = me && x.a === me.k, suite = prec && prec[1].a === x.a && x.t - prec[1].t < 5 * 60000 && new Date(prec[1].t).toDateString() === new Date(x.t).toDateString();
+  const liens = V2.cabUrls(x.txt).map(V2.cabLien).join('');
+  return `<div class="cab-l ${moi ? 'moi' : ''}${suite ? ' suite' : ''}">${moi ? '' : `<span class="cab-av">${suite ? '' : (V2.pfAv ? V2.pfAv(x.a, 34, x.n) : '')}</span>`}
+    <div class="cab-b" onclick="V2.cabMenu('${e(id)}')" role="button" tabindex="0" aria-label="Message de ${e(x.n)}">${!moi && !suite ? `<b class="cab-n">${e(x.n)}</b>` : ''}
+      ${x.rep ? `<div class="cab-rep"><b>${e(x.rep.n || '')}</b>${e(x.rep.txt || '')}</div>` : ''}${V2.cabPhotos(id)}${x.txt ? `<div class="cab-tx">${V2.cabTexte(x.txt)}</div>` : ''}${liens}
+      <span class="cab-h">${V2.cabQuand(x.t)}</span></div>${V2.cabReacHtml(id)}</div>`;
+};
+V2.cabRendu = bas => {
+  const v = document.getElementById('v-chat'); if (!v) return; V2.cabEcoute(); const e = V2.esc, me = V2.cabMoi();
+  if (!me) { v.innerHTML = '<div class="p-3"><div class="sheet text-sm">Connecte-toi pour rejoindre le chat de l’équipe.</div></div>'; return; }
+  const box0 = document.getElementById('cab-msgs'), auBas = !box0 || bas || box0.scrollHeight - box0.scrollTop - box0.clientHeight < 120, l = V2.cabListe();
+  let h = '', jour = '';
+  l.forEach((m, i) => { const j = new Date(m[1].t).toDateString(); if (j !== jour) { jour = j; h += `<div class="cab-jour"><span>${e(V2.cabJour(m[1].t))}</span></div>`; } h += V2.cabBulle(m, i ? l[i - 1] : null); });
+  const garde = document.getElementById('cab-txt'), val = garde ? garde.value : '', foc = garde && document.activeElement === garde;
+  v.innerHTML = `<div class="cab">
+    <div class="cab-top"><div style="flex:1;min-width:0"><b class="font-display">La Cabane</b><small>Le chat de l’équipe · ${e(getHeaderCommuneName ? getHeaderCommuneName() : '')}${V2.cabSourd() ? ' · 🔕 en sourdine' : ''}</small></div><button type="button" class="cab-reg" onclick="V2.cabReglages()" aria-label="Réglages du chat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+    <div id="cab-msgs" class="cab-msgs">${h || '<div class="cab-vide"><b>Bienvenue à la cabane</b>Écris le premier message à l’équipe : une photo de la journée, une vidéo, un rendez-vous…</div>'}</div>
+    <div class="cab-compo"><div id="cab-joint"></div><div class="cab-row">
+      <button type="button" class="cab-pj" onclick="V2.cabPhChoisir()" aria-label="Ajouter des photos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></button>
+      <textarea id="cab-txt" class="cab-in" rows="1" maxlength="2000" placeholder="Écrire à l’équipe…" aria-label="Message (tu peux coller un lien TikTok ou YouTube)" oninput="this.style.height='auto';this.style.height=Math.min(120,this.scrollHeight)+'px'"></textarea>
+      <button type="button" id="cab-go" class="cab-go" onclick="V2.cabEnvoyer()" aria-label="Envoyer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button></div></div></div>`;
+  const t = document.getElementById('cab-txt'); if (t) { t.value = val; if (foc) t.focus(); }
+  V2.cabCompo(); const box = document.getElementById('cab-msgs'); if (box && auBas) box.scrollTop = box.scrollHeight;
+  if (typeof tab !== 'undefined' && tab === 'chat' && !document.hidden) V2.cabMarquer();
+};
+(() => { const r0 = renderAll; renderAll = function () { const x = r0.apply(this, arguments); try { if (typeof tab !== 'undefined' && tab === 'chat' && !document.getElementById('cab-msgs')) V2.cabRendu(true); V2.cabBadge(); } catch (e) {} return x; }; })();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof tab !== 'undefined' && tab === 'chat') V2.cabMarquer(); });
+// ménage (téléphone du chef) : messages de plus d'un an ; messages d'un compte supprimé
+V2.cabMenage = () => { try { if (!V2.estChef || !V2.estChef()) return; const lim = Date.now() - 365 * 864e5; Object.entries(V2.CAB.m).forEach(([id, x]) => { if (x && Number(x.t) < lim) ['cabane/m/', 'cabane/ph/', 'cabane/re/'].forEach(p => fbRef.child(p + id).remove().catch(() => {})); }); } catch (e) {} };
+setTimeout(V2.cabMenage, 60000); setInterval(V2.cabMenage, 6 * 3600e3);
+(() => { const m0 = V2.membreEffacer; if (!m0) return; V2.membreEffacer = (hid, sil) => { const r = m0(hid, sil); if (r) { const k = V2.cleFb(hid); Object.entries(V2.CAB.m).forEach(([id, x]) => { if (x && x.a === k) ['cabane/m/', 'cabane/ph/', 'cabane/re/'].forEach(p => fbRef.child(p + id).remove().catch(() => {})); }); Object.entries(V2.CAB.re).forEach(([id, r2]) => { if (r2 && r2[k]) fbRef.child('cabane/re/' + id + '/' + k).remove().catch(() => {}); }); } return r; }; })();
+(() => { const g0 = go; go = function (t) { const r = g0.apply(this, arguments); try { if (t === 'chat') V2.cabRendu(true); V2.cabBadge(); } catch (e) {} return r; }; })();
+
+// ----- réglages du chat (par téléphone) -----
+V2._cabPhOk = {};
+V2.cabPref = () => { try { return Object.assign({ notif: 'tout', jusqu: 0, badge: true, phAuto: true }, JSON.parse(localStorage.getItem('acca_cab_pref_' + ROOT_NAME) || '{}')); } catch (e) { return { notif: 'tout', jusqu: 0, badge: true, phAuto: true }; } };
+V2.cabSourd = () => { const p = V2.cabPref(); return p.notif === 'non' || Number(p.jusqu) > Date.now(); };
+V2.cabPrefSet = o => { const p = Object.assign(V2.cabPref(), o); try { localStorage.setItem('acca_cab_pref_' + ROOT_NAME, JSON.stringify(p)); } catch (e) {}
+  // le serveur lit ce réglage pour ce téléphone (notifications appli fermée)
+  try { const did = String(getOrCreateDeviceId()); fbRef.child('cabanePrefs/' + V2.cleFb(did)).set({ n: p.notif, j: Number(p.jusqu) || 0, t: Date.now() }).catch(() => {}); } catch (e) {}
+  V2.cabBadge(); V2.cabReglages(true); if (typeof tab !== 'undefined' && tab === 'chat') V2.cabRendu(); };
+V2.cabReglages = maj => {
+  const p = V2.cabPref(), e = V2.esc, sourd = Number(p.jusqu) > Date.now();
+  const opt = (k, t, sub) => `<button type="button" class="cab-opt${p.notif === k ? ' on' : ''}" onclick="V2.cabPrefSet({notif:'${k}'})"><span class="cab-rd"></span><span><b>${t}</b><small>${sub}</small></span></button>`;
+  const inter = (k, v, t, sub) => `<button type="button" class="cab-opt sw${v ? ' on' : ''}" onclick="V2.cabPrefSet({${k}:${!v}})" role="switch" aria-checked="${v}"><span><b>${t}</b><small>${sub}</small></span><span class="cab-sw"></span></button>`;
+  const html = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b class="font-display" style="flex:1;font-size:19px;color:#13251e">Réglages du chat</b><button type="button" class="btn btn-soft" style="min-width:44px;min-height:44px;border-radius:99px" aria-label="Fermer" onclick="document.getElementById('ocr-f').remove()">✕</button></div>
+    <div class="cab-sec">Notifications</div>
+    ${opt('tout', 'Tous les messages', 'Une notification à chaque message de l’équipe')}
+    ${opt('rep', 'Seulement les réponses', 'Quand quelqu’un répond à un de tes messages')}
+    ${opt('non', 'Aucune', 'Le chat reste visible, sans notification')}
+    <div class="cab-sec">Sourdine</div>
+    ${sourd ? `<div class="cab-sourd">🔕 En sourdine jusqu’à ${e(new Date(p.jusqu).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' }))}<button type="button" class="btn btn-soft text-xs py-2 px-3" onclick="V2.cabPrefSet({jusqu:0})">Réactiver</button></div>` : `<div class="cab-durees">${[[1, '1 heure'], [8, '8 heures'], [24, '24 heures'], [24 * 7, '1 semaine']].map(([h, t]) => `<button type="button" onclick="V2.cabPrefSet({jusqu:Date.now()+${h}*3600e3})">${t}</button>`).join('')}</div>`}
+    <div class="cab-sec">Affichage</div>
+    ${inter('badge', p.badge !== false, 'Compteur de messages non lus', 'La pastille rouge sur l’onglet Chat')}
+    ${inter('phAuto', p.phAuto !== false, 'Afficher les photos automatiquement', 'À couper pour économiser le réseau à la chasse')}
+    <div class="cab-sec">Mon profil</div>
+    <button type="button" class="cab-opt" onclick="document.getElementById('ocr-f').remove();go('compte')"><span>${V2.pfAv ? V2.pfAv(V2.moi() && V2.moi().id, 36) : ''}</span><span><b>Photo et surnom</b><small>Ce que l’équipe voit à côté de tes messages</small></span></button>
+    <div style="font-size:11.5px;color:#4B5B54;margin-top:10px;line-height:1.4">Les notifications du téléphone doivent être activées (Réglages › Notifications). Ces réglages ne concernent que ce téléphone.</div>`;
+  if (maj && !document.getElementById('ocr-f')) return; const d = V2.ocrFeuille(html); const box = d.firstElementChild; box.style.maxHeight = '88dvh'; box.style.overflowY = 'auto';
+};
+(() => { try { const u0 = updateChefBottomNav; updateChefBottomNav = function () { const r = u0.apply(this, arguments); try { V2.cabBadge(); } catch (e) {} return r; }; } catch (e) {} })();
+// v405 : bouton « Zones & postes » posé sur la carte (chef), puisque l'onglet du bas laisse la place au Chat
+setInterval(() => { try { const mp = document.getElementById('map'); if (!mp) return; const host = mp.parentElement; let b = document.getElementById('zp-fab'); const chef = isChiefAuthenticated();
+  if (!chef) { if (b) b.remove(); return; } if (b || !host) return;
+  b = document.createElement('button'); b.id = 'zp-fab'; b.type = 'button'; b.className = 'zp-fab';
+  b.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.4 8.6 4.8L12 13 3.4 8.2z"/><path d="m3.4 12.2 8.6 4.8 8.6-4.8"/><path d="m3.4 16.2 8.6 4.8 8.6-4.8"/></svg><span>Zones &amp; postes</span>';
+  b.onclick = () => { try { ChiefConsole.setTab('zones'); } catch (e) {} }; host.appendChild(b); } catch (e) {} }, 1500);
