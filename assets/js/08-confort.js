@@ -1779,3 +1779,19 @@ V2.famVerser = async id => {
     return h.replace('<details style="border-top', bloc + '<details style="border-top');
   };
 })();
+
+// v394 : raccourci « Carnet commun » sur l'accueil de Mon Carnet d'Or (sous le cône de vent)
+(() => { const f0 = V2.famHtml; if (f0) V2.famHtml = () => '<div id="fam-card">' + f0() + '</div>'; })();
+V2.famAller = () => { V2.ap.view = 'bagues'; V2.ap.bd = null; V2.apDraw(); setTimeout(() => { const c = document.getElementById('fam-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); };
+V2.famRaccourci = () => {
+  try {
+    const d = document.getElementById('v2-ap'); if (!d || (V2.ap && V2.ap.view === 'form')) return; const v = d.querySelector('button[onclick="V2.ventOuvrir()"]'); if (!v || d.querySelector('#fam-rac')) return;
+    const F = V2.FAM, on = V2.famCode() && F && !F.absent, lots = on ? V2.famLots() : [];
+    const rest = lots.reduce((n, [id, l]) => n + Math.max(0, l.nb - V2.famUses(id).length), 0);
+    const sous = on ? (lots.length ? rest + ' bague' + (rest > 1 ? 's' : '') + ' restante' + (rest > 1 ? 's' : '') + ' · ' + lots.map(([id, l]) => V2.esc(l.sp) + ' ' + Math.max(0, l.nb - V2.famUses(id).length)).join(', ') : 'Aucune bague dans le lot') : 'Partager un lot de bagues avec tes proches';
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'fam-rac'; b.className = 'btn btn-soft w-full'; b.style.cssText = 'margin:-4px 0 12px;display:flex;align-items:center;gap:10px;text-align:left;padding:9px 14px;min-height:52px';
+    b.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span style="flex:1;min-width:0"><b style="display:block;font-size:14px">Carnet commun</b><span style="display:block;font-size:11.5px;font-weight:600;color:#4B5B54;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sous}</span></span><span aria-hidden="true" style="font-size:18px">›</span>`;
+    b.onclick = V2.famAller; const g = v.parentElement, grille = g && g !== d && getComputedStyle(g).display.indexOf('grid') >= 0; if (grille) { b.style.margin = '0 0 10px'; g.insertAdjacentElement('beforebegin', b); } else v.insertAdjacentElement('afterend', b);
+  } catch (e) {}
+};
+(() => { const d0 = V2.apDraw; if (d0) V2.apDraw = (...a) => { const r = d0(...a); V2.famRaccourci(); return r; }; })();
