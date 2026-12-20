@@ -2871,3 +2871,9 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
 
 // v417 : l'appli colle aux quatre bords de l'écran dès l'ouverture (iPhone donne parfois une hauteur trop courte au lancement)
 (() => { const marque = () => { document.body && document.body.classList.toggle('ios-app', navigator.standalone === true); }; marque(); document.addEventListener('DOMContentLoaded', marque); })();
+// v420 : dans l'accueil du chat, les onglets restent en bas ; ils se rangent seulement dans une conversation
+(() => { const maj = () => document.body.classList.toggle('chat-conv', !!(V2.CAB && V2.CAB.vue && V2.CAB.vue !== 'accueil'));
+  const r0 = V2.cabRendu; V2.cabRendu = function () { const r = r0.apply(this, arguments); maj(); return r; };
+  const o0 = V2.cabOuvrir; V2.cabOuvrir = function () { const r = o0.apply(this, arguments); maj(); return r; };
+  const b0 = V2.cabRetour; V2.cabRetour = function () { const r = b0.apply(this, arguments); maj(); document.body.classList.remove('nav-sortie'); return r; };
+  maj(); })();

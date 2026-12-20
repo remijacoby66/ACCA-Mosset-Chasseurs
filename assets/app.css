@@ -1384,3 +1384,6 @@ body.ios-app{height:100vh!important;height:100lvh!important}
 #sb-fond{opacity:0;transition:opacity .2s}
 body.hdr-masque #sb-fond,body.hdr-part #sb-fond{opacity:1}
 body.chat-plein #sb-fond,body.map-full #sb-fond{opacity:0}
+body.chat-plein:not(.chat-conv) #nav{display:grid!important;position:static!important;animation:none!important;margin-bottom:max(10px,calc(env(safe-area-inset-bottom,0px) - 14px))!important}
+body.chat-plein:not(.chat-conv) #nav-poignee{display:none!important}
+html body.chat-plein:not(.chat-conv) section#v-chat[id]{padding-bottom:8px!important}
