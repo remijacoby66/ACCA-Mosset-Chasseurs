@@ -1454,3 +1454,21 @@ body.hdr-flou #main-hdr,body.hdr-part #main-hdr{-webkit-backdrop-filter:blur(14p
 #cab-msgs .cab-l .cab-b::before{display:none!important}
 #cab-msgs .cab-au{background:rgba(19,37,30,.06);border-radius:99px;padding:6px 10px 6px 6px}
 #cab-msgs .cab-vu{display:table!important;width:auto!important;margin:3px 2px 0 auto!important}
+/* v427 : en-tête de conversation compact et arrondi, bulles plus douces */
+.cab-top.conv{margin:6px 12px 0!important;padding:4px 6px 4px 4px!important;border-radius:999px!important;gap:4px!important;min-height:0!important;background:rgba(250,247,240,.92)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.cab-top.conv .cab-back{width:34px!important;height:36px!important;font-size:26px!important}
+.cab-top.conv .cab-tt2{gap:8px!important}
+.cab-top.conv .cab-tt2 .cab-ca,.cab-top.conv .cab-tt2 .pf-av{width:34px!important;height:34px!important;font-size:13px!important}
+.cab-top.conv .cab-tt2 b{font-size:15px!important;line-height:1.15}
+.cab-top.conv .cab-tt2 small{font-size:11.5px!important;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cab-top.conv .cab-reg{width:34px!important;height:34px!important;min-width:0!important;min-height:0!important;font-size:15px!important}
+#cab-msgs .cab-b{border-radius:22px 22px 22px 8px!important;padding:7px 13px 6px!important;font-size:15px}
+#cab-msgs .cab-l.moi .cab-b,#cab-msgs .cab-l.moi:not(.suite) .cab-b{border-radius:22px 22px 8px 22px!important}
+#cab-msgs .cab-l.suite .cab-b{border-radius:22px!important}
+/* vocal plus compact : une seule capsule */
+#cab-msgs .cab-b:has(.cab-au){padding:5px 10px 5px 5px!important;border-radius:28px!important}
+#cab-msgs .cab-au{background:none!important;padding:0!important;min-width:210px;gap:8px}
+#cab-msgs .cab-au-p{width:34px!important;height:34px!important;font-size:12px!important}
+#cab-msgs .wa-w{height:24px!important}
+#cab-msgs .cab-b:has(.cab-au) .cab-h{margin-top:2px}
+.cab-top.conv .cab-tt2>span:first-child,.cab-top.conv .cab-tt2>span:first-child>*{width:34px!important;height:34px!important;min-width:34px;font-size:13px!important}
