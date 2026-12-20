@@ -533,7 +533,7 @@ V2.fondVideo = () => {
 // v334 : fond animé retiré (image fixe uniquement)
 // ===== v333 : icônes illustrées (accueil, barre du bas, Carnet d'Or) =====
 V2.icoSrc = n => 'images/icones/' + n + '.webp' + (typeof IMG_V !== 'undefined' ? IMG_V : '');
-V2.icoTile = t => { t = stripAccents(String(t || '')).toLowerCase(); return /essentiel/.test(t) ? 'essentiel' : /meteo/.test(t) ? 'meteo' : /plan de chasse/.test(t) ? 'plan' : /bague/.test(t) ? 'bagues' : /consigne/.test(t) ? 'consignes' : /historique/.test(t) ? 'historique' : /tableau/.test(t) ? 'tableau' : /equipe/.test(t) ? 'equipe' : /battue/.test(t) ? 'battue' : ''; };
+V2.icoTile = t => { t = stripAccents(String(t || '')).toLowerCase(); return /essentiel/.test(t) ? 'essentiel' : /meteo/.test(t) ? 'meteo' : /plan de chasse/.test(t) ? 'plan' : /bague/.test(t) ? 'bagues' : /consigne/.test(t) ? 'consignes' : /historique/.test(t) ? 'historique' : /^\s*carte/.test(t) ? 'zones' : /tableau/.test(t) ? 'tableau' : /equipe/.test(t) ? 'equipe' : /battue/.test(t) ? 'battue' : ''; };
 V2.icoNav = { zones: 'jumelles', carnet: 'historique', carte: 'zones', gibier: 'sanglier', equipe: 'equipe', reglages: 'reglages', bilan: 'tableau', saison: 'tableau' };
 V2.icoDecor = () => { try {
   document.querySelectorAll('.home-mega-tab').forEach(tb => { const ico = tb.querySelector('.mega-ico'); if (!ico) return; const tt = [...tb.children].find(x => x !== ico && !x.classList.contains('mega-sub')); const n = V2.icoTile(tt ? tt.textContent : tb.textContent); if (!n) { ico.dataset.ic = 'none'; return; } if (ico.dataset.ic === n) return; ico.dataset.ic = n; ico.classList.add('ico-img'); ico.innerHTML = `<img src="${V2.icoSrc(n)}" alt="" draggable="false">`; });
@@ -2737,7 +2737,7 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
     FLEX.forEach(id => { const x = document.getElementById(id); if (!x) return; x.style.transition = anim ? 'transform .32s cubic-bezier(.22,.8,.24,1)' : 'none'; x.style.transform = off && !x.classList.contains('hidden') ? `translate3d(0,${-off}px,0)` : ''; });
     const op = H - top0 > 0 ? 1 - off / (H - top0) : 1; h.querySelectorAll(':scope>div').forEach(x => { x.style.transition = anim ? '' : 'none'; x.style.opacity = op < 1 ? String(Math.max(0, op * 1.6 - 0.6)) : ''; x.style.pointerEvents = op < .5 ? 'none' : ''; });
     document.body.classList.toggle('hdr-masque', off > 0 && off >= H - top0 - 1); document.body.classList.toggle('hdr-part', off > 4); };
-  V2.hdrMontre = () => pose(0, true);
+  V2.hdrMontre = () => pose(0, true); V2.hdrMode = () => majMode();
   const mes = () => { const h = hdr(); if (!h) return; const v = h.offsetHeight; if (!v) return; H = v;
     const t = document.createElement('div'); t.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(t); top0 = t.offsetHeight; t.remove();
     document.documentElement.style.setProperty('--hdr-h', v + 'px'); document.documentElement.style.setProperty('--hdr-d', Math.max(0, v - top0) + 'px'); };
@@ -2751,7 +2751,7 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
     clearTimeout(fin); fin = setTimeout(() => { if (off > 0 && off < H - top0) pose(dir > 0 && y > H ? H : 0, true); }, 140); }, { capture: true, passive: true });
   const majMode = () => { const ban = document.getElementById('collective-hero-banner'); const banOn = ban && !ban.classList.contains('hidden');
     let on = false; SUR.concat(FLEX).forEach(id => { const x = document.getElementById(id); if (x && !x.classList.contains('hidden')) on = true; });
-    on = on && !banOn; if (on !== sur()) { document.body.classList.toggle('hdr-sur', on); } if (!on && off) pose(0, true); };
+    on = (on && !banOn) || document.body.classList.contains('cdo-ouvert'); if (on !== sur()) { document.body.classList.toggle('hdr-sur', on); } if (!on && off) pose(0, true); };
   const demarre = () => { const h = hdr(), m = document.querySelector('main'); if (!h || !m) return setTimeout(demarre, 400);
     SUR.forEach(id => { const x = document.getElementById(id); if (x) x.classList.add('hdr-sec'); }); FLEX.forEach(id => { const x = document.getElementById(id); if (x) x.classList.add('hdr-flex'); });
     try { new ResizeObserver(() => mes()).observe(h); } catch (e) {} mes(); setInterval(mes, 2000);
@@ -2883,3 +2883,10 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
 (() => { const mes = () => { const n = document.getElementById('nav'); if (!n) return; const r = n.getBoundingClientRect(); if (!r.height || getComputedStyle(n).display === 'none') return; document.documentElement.style.setProperty('--nav-esp', Math.round(window.innerHeight - r.top) + 'px'); };
   const go = () => { const n = document.getElementById('nav'); if (!n) return setTimeout(go, 400); try { new ResizeObserver(mes).observe(n); } catch (e) {} mes(); window.addEventListener('resize', mes); setInterval(mes, 2000); };
   go(); })();
+
+// v422 : Mon Carnet d'Or s'ouvre en page, sous l'en-tête de l'appli (qui se range au défilement), avec « ‹ Retour »
+(() => { const o0 = V2.apOpen, c0 = V2.apClose;
+  V2.apOpen = async function () { document.body.classList.add('cdo-ouvert'); V2.hdrMontre && V2.hdrMontre(); const r = await o0.apply(this, arguments); V2.hdrMode && V2.hdrMode(); return r; };
+  V2.apClose = function () { const r = c0.apply(this, arguments); document.body.classList.remove('cdo-ouvert'); V2.hdrMontre && V2.hdrMontre(); V2.hdrMode && V2.hdrMode(); return r; };
+  const g0 = window.go; if (typeof g0 === 'function') window.go = function () { if (document.getElementById('v2-ap')) V2.apClose(); return g0.apply(this, arguments); };
+})();

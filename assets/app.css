@@ -1402,3 +1402,9 @@ body.map-full main>section#v-territoire[id]:not(#hdr-x){padding-bottom:0!importa
 html body.hdr-sur main>section.hdr-flex[id]:not(#hdr-x){padding-top:var(--hdr-h,0px)!important;bottom:calc(-1 * var(--hdr-d,0px));will-change:transform}
 html body.hdr-sur main>section.hdr-flex>.overflow-y-auto{padding-bottom:calc(var(--hdr-d,0px) + 16px)!important}
 #main-hdr{z-index:1450!important}#sb-fond{z-index:1460}
+
+/* v422 : Mon Carnet d'Or en page sous l'en-tête */
+body.cdo-ouvert #v2-ap{z-index:1440!important;background:#F6F2E8!important;align-items:stretch!important}
+body.cdo-ouvert #ap-box{height:100%!important;max-width:none!important;border-radius:0!important;padding-top:calc(var(--hdr-h,0px) + 12px)!important;margin:0 auto}
+body.cdo-ouvert #nav,body.cdo-ouvert #nav-poignee{display:none!important}
+.ap-ret{border:0;background:#fff;border-radius:99px;padding:8px 14px;font-weight:800;font-size:13.5px;color:#153b2e;box-shadow:0 2px 6px rgba(19,37,30,.12);flex-shrink:0}

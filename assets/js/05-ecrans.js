@@ -26,15 +26,13 @@
             const chefBottomTabs = [
                 ['chat', 'chat', 'Chat', false],
                 ['carnet', 'carnet', 'Carnet', false],
-                ['territoire', 'carte', 'Carte', false],
                 ['accueil', 'accueil', 'Accueil', true],
                 ['equipe', 'equipe', 'Équipe', false],
-                ['gibier', 'gibier', 'Gibier', false],
                 ['regl', 'reglages', 'Réglages', false]
             ];
             const curCTab = (typeof ChiefConsole !== 'undefined' && ChiefConsole.getTab) ? ChiefConsole.getTab() : 'carnet';
             const mappedActive = tab === 'accueil' ? 'accueil' : (tab === 'chat' ? 'chat' : (tab === 'territoire' ? 'territoire' : (tab === 'carnet' ? 'carnet' : ((curCTab === 'zones' || curCTab === 'postes' || curCTab === 'territoire') ? 'territoire' : curCTab))));
-            navEl.className = 'grid grid-cols-7 gap-1 mx-1 sm:mx-2.5 mb-2.5 mt-1.5 p-2 rounded-[28px] bg-white shrink-0 border-2 border-[#d9d1c1]';
+            navEl.className = 'grid grid-cols-5 gap-1 mx-1 sm:mx-2.5 mb-2.5 mt-1.5 p-2 rounded-[28px] bg-white shrink-0 border-2 border-[#d9d1c1]';
             navEl.style.minHeight = '66px';
             navEl.style.boxShadow = '0 8px 24px rgba(19, 37, 30, 0.14)';
             const _navHtml = chefBottomTabs.map(([k, ico, lbl, isHomeHighlight]) => {
@@ -1261,7 +1259,12 @@
                             <span>Météo</span>
                             <span class="mega-sub">Vent &amp; prévisions</span>
                         </button>
-                        <button type="button" onclick="selectHomeRubrique('battue')" class="home-mega-tab hmt-amber ${homeInteractiveMode==='battue' ? 'is-active' : ''}">
+                        <button type="button" onclick="go('territoire')" class="home-mega-tab hmt-emerald">
+                            <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg></span>
+                            <span>Carte</span>
+                            <span class="mega-sub">Zones, postes &amp; GPS</span>
+                        </button>
+                        <button type="button" onclick="ChiefConsole.setTab('gibier')" class="home-mega-tab hmt-amber">
                             <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
                             <span>Plan de chasse</span>
                             ${gResteTuile() || `<span class="mega-sub">${E(gSrcList(' & '))}</span>`}
@@ -1271,10 +1274,10 @@
                             <span>Historique</span>
                             <span class="mega-sub">Toutes les battues</span>
                         </button>
-                        <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab hmt-rose col-span-2 sm:col-span-4 !min-h-[66px] ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
+                        <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab hmt-rose ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
                             <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 21h8M10 17h4"/></svg></span>
                             <span>Tableau de chasse</span>
-                            <span class="mega-sub">Sangliers, cervidés &amp; classement des chasseurs</span>
+                            <span class="mega-sub">Classement &amp; sangliers</span>
                         </button>
                     </div>
 
