@@ -1737,7 +1737,7 @@ V2.famHtml = () => {
       <div class="grid grid-cols-2 gap-2" style="margin-top:6px"><div><label for="fam-sp">Espèce</label><select id="fam-sp" class="in text-sm">${sps.map(v => `<option>${e(v)}</option>`).join('')}</select></div><div><label for="fam-nb">Nombre</label><input id="fam-nb" class="in text-sm" inputmode="numeric" maxlength="2" placeholder="Ex. 3"></div></div>
       <div style="margin-top:6px"><label for="fam-nom">Précision (facultatif)</label><input id="fam-nom" class="in text-sm" maxlength="40" placeholder="Ex. communal, mâle"></div>
       <button type="button" class="btn text-xs py-2.5 w-full" style="margin-top:8px" onclick="V2.famLotAjouter()">Ajouter au lot</button></details>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11.5px;color:#4B5B54"><span>Donne le code <b>${e(code)}</b> à ceux qui partagent le lot.</span><button type="button" class="btn btn-soft text-[11px] py-1.5 px-3" onclick="V2.famQuitter()">Quitter</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11.5px;color:#4B5B54"><span>Code pour rejoindre : <b>${e(code)}</b></span><button type="button" class="btn btn-soft text-[11px] py-1.5 px-3" onclick="V2.famQuitter()">Quitter</button></div>
   </div>`;
 };
 (() => { const h0 = V2.apBagHtml; if (h0) V2.apBagHtml = () => h0() + V2.famHtml(); })();
@@ -1795,3 +1795,58 @@ V2.famRaccourci = () => {
   } catch (e) {}
 };
 (() => { const d0 = V2.apDraw; if (d0) V2.apDraw = (...a) => { const r = d0(...a); V2.famRaccourci(); return r; }; })();
+
+// v395 : ajouter (ou retirer) des chasseurs de l'équipe dans le Carnet commun, sans code à taper
+V2.famInvitCheck = async () => {
+  try {
+    const me = V2.famMoi(); if (!me || V2.famCode() || typeof fbRef === 'undefined' || !fbRef || V2._famInvBusy) return; V2._famInvBusy = true;
+    const iv = (await fbRef.child('familles_invit').child(me.k).once('value')).val();
+    if (iv && /^\d{6}$/.test(String(iv.code))) {
+      const m = (await fbRef.child('familles').child(String(iv.code)).child('membres').child(me.k).once('value')).val();
+      if (m) { localStorage.setItem(V2.famKey(), String(iv.code)); V2.famEcoute(); V2.toast && V2.toast((iv.par ? iv.par.split(' ')[0] + ' t’a ajouté' : 'Tu as été ajouté') + ' au carnet commun « ' + (iv.nom || '') + ' »'); try { V2.apDraw(); } catch (e) {} }
+      fbRef.child('familles_invit').child(me.k).remove().catch(() => {});
+    }
+  } catch (e) {} V2._famInvBusy = false;
+};
+setTimeout(V2.famInvitCheck, 4000); setInterval(V2.famInvitCheck, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(V2.famInvitCheck, 1500); });
+// si quelqu'un me retire, mon téléphone se détache tout seul
+(() => { const e0 = V2.famEcoute; V2.famEcoute = () => { e0(); const r = V2._famRef; if (r && !r._famRet) { r._famRet = 1; r.on('value', x => { const v = x.val(), me = V2.famMoi(); if (v && me && v.membres && !v.membres[me.k] && V2.famCode()) { localStorage.removeItem(V2.famKey()); V2.famEcoute(); V2.toast && V2.toast('Tu ne fais plus partie du carnet commun'); try { V2.apDraw(); } catch (e) {} } }, () => {}); } }; })();
+V2.famAjouter = () => {
+  const me = V2.famMoi(), F = V2.FAM; if (!me || !F || F.absent) return; const e = V2.esc;
+  const deja = F.membres || {}, l = (s.hunters || []).filter(h => h && h.id && !deja[V2.cleFb(h.id)]).sort((a, b) => hn(a).localeCompare(hn(b)));
+  let d = document.getElementById('fam-aj'); if (d) d.remove(); d = document.createElement('div'); d.id = 'fam-aj';
+  d.style.cssText = 'position:fixed;inset:0;z-index:2600;background:rgba(15,23,20,.55);display:flex;align-items:flex-end;justify-content:center';
+  d.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Ajouter au carnet commun" style="background:#F6F2E8;width:100%;max-width:560px;max-height:82dvh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 14px calc(20px + env(safe-area-inset-bottom,0px))">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b class="font-display" style="flex:1;font-size:18px;color:#13251e">Ajouter au carnet commun</b><button type="button" aria-label="Fermer" class="btn btn-soft" style="min-width:44px;min-height:44px;border-radius:99px" onclick="document.getElementById('fam-aj').remove()">✕</button></div>
+    <div style="font-size:12px;color:#4B5B54;margin-bottom:8px">Coche les chasseurs de l’équipe. Ils verront le lot de bagues et pourront l’utiliser.</div>
+    ${l.length ? `<input id="fam-aj-q" class="in text-sm" placeholder="Chercher un nom" style="margin-bottom:6px" oninput="const q=this.value.toLowerCase();document.querySelectorAll('#fam-aj label[data-n]').forEach(x=>x.style.display=x.getAttribute('data-n').includes(q)?'':'none')">` + l.map(h => `<label data-n="${e(hn(h).toLowerCase())}" style="display:flex;align-items:center;gap:10px;min-height:46px;border-top:1px solid #E3DCC8;font-size:14px;color:#13251e;cursor:pointer"><input type="checkbox" value="${e(h.id)}" style="width:20px;height:20px;accent-color:#153b2e">${e(hn(h))}</label>`).join('') : '<div style="font-size:13px;color:#4B5B54;padding:10px 0">Tous les chasseurs de l’équipe sont déjà dans le carnet commun.</div>'}
+    ${l.length ? '<button type="button" class="btn w-full py-3 text-sm" style="margin-top:12px" onclick="V2.famAjouterOk()">Ajouter</button>' : ''}
+  </div>`;
+  d.addEventListener('click', ev => { if (ev.target === d) d.remove(); }); document.body.appendChild(d);
+};
+V2.famAjouterOk = async () => {
+  const me = V2.famMoi(), F = V2.FAM, code = V2.famCode(); if (!me || !F || !code) return;
+  const ids = [...document.querySelectorAll('#fam-aj input[type=checkbox]:checked')].map(x => x.value); if (!ids.length) return alert('Coche au moins un chasseur.');
+  let n = 0;
+  for (const id of ids) { const h = (s.hunters || []).find(x => x && String(x.id) === String(id)); if (!h) continue; const k = V2.cleFb(h.id);
+    try { await fbRef.child('familles').child(code).child('membres').child(k).set({ n: hn(h), t: Date.now(), par: me.n }); await fbRef.child('familles_invit').child(k).set({ code, nom: F.nom || '', par: me.n, t: Date.now() }); n++; } catch (e) {} }
+  const d = document.getElementById('fam-aj'); if (d) d.remove();
+  if (!n) return alert('Ajout impossible pour l’instant (réseau ?).');
+  V2.toast && V2.toast('✓ ' + n + ' chasseur' + (n > 1 ? 's' : '') + ' ajouté' + (n > 1 ? 's' : '') + ' au carnet commun');
+};
+V2.famRetirer = async k => {
+  const F = V2.FAM, m = F && F.membres && F.membres[k]; if (!m) return;
+  if (!confirm('Retirer ' + m.n + ' du carnet commun ?\n\nLes bagues qu’il a déjà utilisées restent comptées.')) return;
+  try { await V2.famRef('membres', k).remove(); fbRef.child('familles_invit').child(k).remove().catch(() => {}); } catch (e) { alert('Impossible pour l’instant (réseau ?).'); }
+};
+// liste des membres avec « Retirer », et bouton « Ajouter quelqu’un »
+(() => {
+  const f0 = V2.famHtml; if (!f0) return;
+  V2.famHtml = () => {
+    let h = f0(); const F = V2.FAM, me = V2.famMoi(); if (!V2.famCode() || !F || F.absent || !me) return h; const e = V2.esc;
+    const mem = Object.entries(F.membres || {}).filter(([, m]) => m).sort((a, b) => (a[0] === me.k ? -1 : b[0] === me.k ? 1 : String(a[1].n).localeCompare(String(b[1].n))));
+    const bloc = `<div style="margin:6px 0 4px"><div style="font-size:11.5px;color:#4B5B54;margin-bottom:4px">${mem.length} membre${mem.length > 1 ? 's' : ''}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${mem.map(([k, m]) => `<span style="display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 11px;border-radius:99px;background:#fff;border:1px solid #E3DCC8;font-size:12.5px;font-weight:700;color:#13251e">${e(m.n)}${k === me.k ? ' <span style="font-weight:600;color:#4B5B54">(toi)</span>&nbsp;' : `<button type="button" aria-label="Retirer ${e(m.n)}" onclick="V2.famRetirer('${e(k)}')" style="width:30px;height:30px;border:0;border-radius:99px;background:#F4F0E6;color:#4B5B54;font-size:14px">✕</button>`}</span>`).join('')}<button type="button" class="btn btn-soft text-[12px] py-1.5 px-3" style="min-height:36px" onclick="V2.famAjouter()">+ Ajouter quelqu’un</button></div></div>`;
+    return h.replace(/<div style="font-size:11\.5px;color:#4B5B54;margin:6px 0">\d+ membres? : [\s\S]*?<\/div>/, bloc);
+  };
+})();
