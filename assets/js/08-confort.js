@@ -2529,7 +2529,7 @@ V2.cabVocal = async () => {
   b.querySelector('.cab-voc-ok').onclick = () => { try { rec.stop(); } catch (e) {} };
   z.appendChild(b); V2._vocT = setInterval(() => { const s2 = Math.round((Date.now() - t0) / 1000), el = document.getElementById('cab-voc-t'); if (el) el.textContent = Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0'); if (s2 >= 90) { try { rec.stop(); } catch (e) {} } }, 500);
 };
-V2.cabAuHtml = (cid, id, x) => { if (!x.au) return ''; const d = Number(x.au.d) || 0, e = V2.esc; return `<button type="button" class="cab-au" onclick="event.stopPropagation();V2.cabJouer('${e(cid)}','${e(id)}',this)"><span class="cab-au-p">▶</span><span class="cab-au-w"><i></i></span><small>${Math.floor(d / 60)}:${String(d % 60).padStart(2, '0')}</small></button>`; };
+V2.cabAuHtml = (cid, id, x) => { if (!x.au) return ''; const d = Number(x.au.d) || 0, e = V2.esc; return `<div class="cab-au"><button type="button" class="cab-au-p" aria-label="Écouter le message vocal" onclick="event.stopPropagation();V2.cabJouer('${e(cid)}','${e(id)}',this.parentElement)">▶</button><span class="cab-au-w"><i></i></span><small>${Math.floor(d / 60)}:${String(d % 60).padStart(2, '0')}</small></div>`; }; // v416 : seul le rond ▶ lit le vocal ; un appui long sur le reste ouvre le menu
 V2.cabJouer = async (cid, id, b) => {
   try { if (V2._cabAudio && !V2._cabAudio.paused) { V2._cabAudio.pause(); if (V2._cabAudioId === id) return; } } catch (e) {}
   let d = V2.CAB.au[id]; if (!d) { b.querySelector('.cab-au-p').textContent = '…'; try { d = (await fbRef.child(V2.cabPAu(cid) + '/' + id).once('value')).val(); } catch (e) {} if (typeof d !== 'string') { b.querySelector('.cab-au-p').textContent = '▶'; return alert('Message vocal introuvable (réseau ?).'); } V2.CAB.au[id] = d; }
@@ -2728,17 +2728,36 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
   const ic = (V2.EMI && V2.EMI['🎖']) ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#235946" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${V2.EMI['🎖']}</svg>` : '🎖';
   return h.replace('<span class="bs-duo">', `<span class="bs-duo"><button type="button" class="bs-ico bs-cmd" onclick="V2.openAppel()" aria-label="Poste de commandement" title="Poste de commandement"><span class="bs-ico-f">${ic}</span></button>`); }; })();
 
-// v415 : l'en-tête se range quand on fait défiler vers le bas, et revient dès qu'on remonte
-(() => { const last = new WeakMap(); let t0 = 0;
-  const montre = () => document.body.classList.remove('hdr-masque');
-  document.addEventListener('scroll', e => { const el = e.target === document ? document.scrollingElement : e.target; if (!el || !el.closest || !el.closest('main')) return;
-    if (el.closest('.leaflet-container')) return;
-    const y = el.scrollTop, y0 = last.has(el) ? last.get(el) : y; last.set(el, y); const d = y - y0;
-    if (y < 12) return montre();
-    if (el.scrollHeight - el.clientHeight < 160) return; // page trop courte : on ne range pas
-    const now = Date.now(); if (now - t0 < 380) return; // laisse finir l'animation (sinon la page « rebondit »)
-    if (d < 0 && y + el.clientHeight >= el.scrollHeight - 4) return; // en bas de page : la place gagnée ne doit pas faire revenir l'en-tête
-    if (d > 6 && y > 50) { document.body.classList.add('hdr-masque'); t0 = now; } else if (d < -6) { montre(); t0 = now; } }, true);
-  const g0 = window.go; if (typeof g0 === 'function') window.go = function () { montre(); return g0.apply(this, arguments); };
-  document.addEventListener('visibilitychange', montre);
+// v416 : l'en-tête suit le doigt — il glisse au-dessus du contenu au fil du défilement, puis se cale ouvert ou rangé
+(() => { const SUR = ['v-accueil', 'v-compte', 'v-reglages', 'v-chef'];
+  let H = 0, off = 0, top0 = 0, fin = null, dir = 0; const last = new WeakMap();
+  const hdr = () => document.getElementById('main-hdr');
+  const pose = (o, anim) => { const h = hdr(); if (!h) return; off = Math.max(0, Math.min(H - top0, o));
+    h.style.transition = anim ? '' : 'none'; h.style.transform = off ? `translate3d(0,${-off}px,0)` : '';
+    const op = H - top0 > 0 ? 1 - off / (H - top0) : 1; h.querySelectorAll(':scope>div').forEach(x => { x.style.transition = anim ? '' : 'none'; x.style.opacity = op < 1 ? String(Math.max(0, op * 1.6 - 0.6)) : ''; x.style.pointerEvents = op < .5 ? 'none' : ''; });
+    document.body.classList.toggle('hdr-masque', off > 0 && off >= H - top0 - 1); };
+  V2.hdrMontre = () => pose(0, true);
+  const mes = () => { const h = hdr(); if (!h) return; const v = h.offsetHeight; if (!v) return; H = v;
+    const t = document.createElement('div'); t.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(t); top0 = t.offsetHeight; t.remove();
+    document.documentElement.style.setProperty('--hdr-h', v + 'px'); };
+  const sur = () => document.body.classList.contains('hdr-sur');
+  document.addEventListener('scroll', e => { const el = e.target; if (!el || !el.classList || !el.classList.contains('hdr-sec') || !sur()) return;
+    const y = el.scrollTop, y0 = last.has(el) ? last.get(el) : y; last.set(el, y);
+    if (y <= 0) { pose(0, false); return; }
+    if (el.scrollHeight - el.clientHeight < 160) return;
+    if (y + el.clientHeight >= el.scrollHeight - 2 && y < y0) return; // rebond en bas de page
+    const d = y - y0; if (d) dir = d > 0 ? 1 : -1; pose(off + d, false);
+    clearTimeout(fin); fin = setTimeout(() => { if (off > 0 && off < H - top0) pose(dir > 0 && y > H ? H : 0, true); }, 140); }, { capture: true, passive: true });
+  const majMode = () => { const ban = document.getElementById('collective-hero-banner'); const banOn = ban && !ban.classList.contains('hidden');
+    let on = false; SUR.forEach(id => { const x = document.getElementById(id); if (x && !x.classList.contains('hidden')) on = true; });
+    on = on && !banOn; if (on !== sur()) { document.body.classList.toggle('hdr-sur', on); } if (!on && off) pose(0, true); };
+  const demarre = () => { const h = hdr(), m = document.querySelector('main'); if (!h || !m) return setTimeout(demarre, 400);
+    SUR.forEach(id => { const x = document.getElementById(id); if (x) x.classList.add('hdr-sec'); });
+    try { new ResizeObserver(() => mes()).observe(h); } catch (e) {} mes(); setInterval(mes, 2000);
+    const mo = new MutationObserver(majMode); m.querySelectorAll(':scope>section').forEach(x => mo.observe(x, { attributes: true, attributeFilter: ['class'] }));
+    const ban = document.getElementById('collective-hero-banner'); if (ban) mo.observe(ban, { attributes: true, attributeFilter: ['class'] });
+    majMode(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarre); else demarre();
+  const g0 = window.go; if (typeof g0 === 'function') window.go = function () { V2.hdrMontre(); return g0.apply(this, arguments); };
+  document.addEventListener('visibilitychange', () => V2.hdrMontre());
 })();

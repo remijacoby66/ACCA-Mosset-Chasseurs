@@ -1311,7 +1311,7 @@ body.chat-plein #nav,body.chat-plein #nav-poignee{margin-bottom:0!important}
 #hdr-cmd{display:none!important}
 
 /* v415 : en-tête compact adapté à chaque téléphone, qui se range quand on descend */
-#main-hdr{gap:10px!important;padding-left:14px!important;padding-right:14px!important;max-height:260px;overflow:hidden;transition:max-height .28s ease,padding .28s ease}
+#main-hdr{gap:10px!important;padding-left:14px!important;padding-right:14px!important;}
 #main-hdr>div:first-child{gap:10px!important}
 #main-hdr>div:first-child>div:first-child{width:46px!important;height:46px!important}
 #main-hdr #ttl{font-size:17px!important;line-height:1.2!important}
@@ -1321,8 +1321,17 @@ body.chat-plein #nav,body.chat-plein #nav-poignee{margin-bottom:0!important}
 #main-hdr>div:last-child>div:first-child .top-ctrl svg{width:20px!important;height:20px!important}
 #main-hdr .hdr-date{font-size:11.5px!important;padding:2px 9px!important;margin:0!important}
 #main-hdr>div{transition:opacity .2s}
-body.hdr-masque #main-hdr{max-height:env(safe-area-inset-top,0px)!important;padding-top:env(safe-area-inset-top,0px)!important;padding-bottom:0!important;border-bottom-width:0!important}
-body.hdr-masque #main-hdr>div{opacity:0;pointer-events:none}
 html body.chat-plein section#v-chat[id]{padding-top:calc(env(safe-area-inset-top,0px) + 6px)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 30px)!important}
 #nav-poignee{bottom:calc(env(safe-area-inset-bottom,0px) - 4px)!important}
 @media (display-mode:browser){#nav-poignee{bottom:2px!important}}
+
+/* v416 : l'en-tête glisse au-dessus du contenu (rien ne bouge en dessous : défilement fluide) */
+#main-hdr{position:fixed!important;top:0;left:0;right:0;z-index:60;transform:translate3d(0,0,0);transition:transform .32s cubic-bezier(.22,.8,.24,1);will-change:transform;-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15)}
+#main-hdr>div{transition:opacity .22s ease}
+main{margin-top:var(--hdr-h,0px)}
+#collective-hero-banner{margin-top:calc(var(--hdr-h,0px) + 8px)!important}
+#collective-hero-banner:not(.hidden)~main{margin-top:0}
+body.hdr-sur main{margin-top:0}
+html body.hdr-sur main>section.hdr-sec[id]:not(#hdr-x){padding-top:calc(var(--hdr-h,0px) + 14px)!important;scroll-padding-top:var(--hdr-h,0px)}
+body.chat-plein main,body.map-full main{margin-top:0!important}
+.cab-au-p{border:0;padding:0;cursor:pointer}
