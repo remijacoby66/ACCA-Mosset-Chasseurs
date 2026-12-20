@@ -1481,3 +1481,8 @@ body.hdr-flou #main-hdr,body.hdr-part #main-hdr{-webkit-backdrop-filter:blur(14p
 .cab-ferme.chef{margin-bottom:6px;font-size:11.5px;padding:5px 10px}
 .cab-compo-ferme{padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))!important}
 .cab-compo-ferme>:not(.cab-ferme){display:none!important}
+.meteo-pt{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:#3f4d46;margin:0 0 8px}.meteo-pt span{flex:1;min-width:140px}
+.meteo-pt button{border:0;border-radius:99px;background:#153b2e;color:#fff;font-weight:800;font-size:12px;padding:6px 12px}.meteo-pt button.b2{background:#efe6d2;color:#13251e}
+#meteo-pick{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 70px);z-index:2500;background:#153b2e;color:#fff;font-weight:800;font-size:13px;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+#meteo-pick button{margin-left:auto;border:0;border-radius:99px;background:#fff;color:#13251e;font-weight:800;font-size:12px;padding:5px 10px}
+.meteo-pt button{display:inline-flex!important;width:auto!important;justify-content:center!important;min-height:0!important}

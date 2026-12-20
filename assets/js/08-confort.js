@@ -3085,3 +3085,24 @@ V2.cabEqFermer = async ferme => { if (!V2.estChef()) return; const me = V2.moi()
 // dans les infos de « Toute l'équipe » : le bouton Fermer / Rouvrir (chefs seulement)
 (() => { const i0 = V2.cabInfos; V2.cabInfos = cid => { i0(cid); try { if (cid !== V2.CAB_EQ || !V2.estChef()) return; const f = document.getElementById('ocr-f'), box = f && f.firstElementChild; if (!box || box.querySelector('.cab-eqf')) return; const F = V2.CAB.eqFerme;
   box.insertAdjacentHTML('beforeend', `<div class="cab-sec">Groupe</div><button type="button" class="cab-opt cab-eqf" onclick="V2.cabEqFermer(${!F})"><span class="cab-ca" style="width:40px;height:40px;background:${F ? '#dcfce7' : '#fee2e2'};color:#13251e">${F ? '🔓' : '🔒'}</span><span><b>${F ? 'Rouvrir le groupe à tous' : 'Fermer le groupe'}</b><small>${F ? 'Tous les chasseurs pourront de nouveau écrire' : 'Tout le monde lit, seuls les chefs de battue écrivent'}</small></span></button>`); } catch (e) {} }; })();
+
+// ===== v442 : le chef touche la carte pour choisir l'endroit de la météo (poste, crête, fond de vallée…) =====
+V2.meteoPoint = () => { if (!V2.estChef()) return; try { go('territoire'); } catch (e) {} let fait = false;
+  setTimeout(() => { if (typeof map === 'undefined' || !map) return; V2.toast && V2.toast('📍 Touche la carte à l’endroit voulu pour la météo');
+    const bandeau = document.createElement('div'); bandeau.id = 'meteo-pick'; bandeau.innerHTML = '☁ Touche la carte à l’endroit de la météo <button type="button">Annuler</button>'; document.body.appendChild(bandeau);
+    const fin = () => { const b = document.getElementById('meteo-pick'); if (b) b.remove(); try { map.off('click', choix); } catch (e) {} };
+    bandeau.querySelector('button').onclick = fin;
+    const choix = async ev => { if (fait) return; fait = true; fin(); const lat = +ev.latlng.lat.toFixed(4), lng = +ev.latlng.lng.toFixed(4);
+      let alt = null; try { const r = await fetch('https://api.open-meteo.com/v1/elevation?latitude=' + lat + '&longitude=' + lng); const j = await r.json(); alt = Math.round(Number((j.elevation || [])[0])); } catch (e) {}
+      s.weatherLat = lat; s.weatherLng = lng; if (Number.isFinite(alt)) s.weatherElevation = alt; s.weatherCityLabel = 'Point choisi sur la carte' + (Number.isFinite(alt) ? ' (' + alt + ' m)' : '');
+      try { _weatherCache = {}; } catch (e) {} V2._hw = null; V2._hwAt = 0; try { localStorage.removeItem('cdo_meteo'); } catch (e) {}
+      try { s.updatedAt = Date.now(); saveState({ immediate: true }); } catch (e) {} try { V2.heroMeteo && V2.heroMeteo(); } catch (e) {}
+      V2.toast && V2.toast('✓ Météo réglée sur ce point' + (Number.isFinite(alt) ? ' · ' + alt + ' m' : '')); try { go('accueil'); selectHomeRubrique('meteo'); } catch (e) {} };
+    map.on('click', choix); }, 450); };
+V2.meteoCommune = () => { if (!V2.estChef()) return; const cc = COMMUNES_66.find(c => c[0] === ACTIVE_INSEE); s.weatherCityLabel = cc ? _communeLabel(cc) : s.commune; if (IS_MOSSET_PLACE) { s.weatherLat = 42.6692; s.weatherLng = 2.3489; s.weatherElevation = 750; } else { s.weatherLat = 42.6; s.weatherLng = 2.5; }
+  try { _weatherCache = {}; } catch (e) {} V2._hw = null; try { localStorage.removeItem('cdo_meteo'); } catch (e) {} saveState({ immediate: true }); try { syncMapLayers({ force: true }); } catch (e) {} renderAll(); V2.toast && V2.toast('✓ Météo de la commune'); };
+// bouton dans la rubrique Météo (chef)
+setInterval(() => { const box = document.getElementById('home-weather-box'); if (!box || !V2.estChef() || document.getElementById('meteo-pt-btn')) return;
+  const d = document.createElement('div'); d.id = 'meteo-pt-btn'; d.className = 'meteo-pt';
+  d.innerHTML = `<span>☁ Météo : <b>${V2.esc(s.weatherCityLabel || 'commune')}</b></span><button type="button" onclick="V2.meteoPoint()">Choisir le point sur la carte</button>${/Point choisi/.test(s.weatherCityLabel || '') ? '<button type="button" class="b2" onclick="V2.meteoCommune()">Commune</button>' : ''}`;
+  box.parentNode.insertBefore(d, box); }, 800);
