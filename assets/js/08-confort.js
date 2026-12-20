@@ -1206,6 +1206,7 @@ V2.mesDonnees = () => {
   const me = V2.moi(); if (!me) return alert('Connectez-vous d’abord.');
   const id = String(me.id), nom = hn(me), prof = {};
   Object.keys(me).forEach(k => { if (!/^(pin|password|pass|code|pinHash|_docsIci)$/i.test(k) && !/Photo|Doc$/.test(k)) prof[k] = me[k]; });
+  try { const pf = V2.PF && V2.PF[V2.cleFb(id)]; if (pf) { prof.surnom = pf.sn || ''; prof.photoDeProfil = V2.pfPhoto ? V2.pfPhoto(id) : ''; } } catch (e) {} // v401
   const kills = (s.kills || []).filter(k => k && (String(k.hunterId || '') === id || k.tireur === nom)).map(k => { const o = { ...k }; delete o.photo; return o; });
   const battues = [];
   Object.keys(s.battues || {}).sort().forEach(d => Object.entries((s.battues[d] || {}).sessions || {}).forEach(([sn, x]) => { if (!x) return; const poste = Object.keys(x.as || {}).find(p => String(x.as[p]) === id); const trq = (x.trackers || []).some(t => String(t && t.hunterId) === id); const em = x.consignesAck && x.consignesAck[id]; if (poste || trq || em) battues.push({ date: d, demiJournee: sn, poste: poste || '', traqueur: trq, emargement: em || null }); }));
@@ -1231,7 +1232,7 @@ V2.confidentialite = () => {
   $('mc').innerHTML = `<div class="flex items-start justify-between gap-2"><h3 class="font-display font-extrabold text-lg text-[#13251e]">Confidentialité et mentions légales</h3><button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>
   ${T('Qui est responsable de vos données ?', `L’association de chasse de l’équipe (${eq}${com ? ', ' + com : ''}), représentée par son président, est responsable des données de ses membres. L’application Carnet d’Or est éditée par Rémi Jacoby, chasseur bénévole${ct}.`)}
   ${T('À quoi servent-elles ?', 'Organiser les battues : liste des membres, présences, postes, émargement des consignes de sécurité, prélèvements et plan de chasse, alertes et notifications. Ces traitements sont nécessaires à la vie de l’association et à la sécurité des battues. Aucune publicité, aucune revente, aucun suivi commercial.')}
-  ${T('Quelles données ?', 'Identité, téléphone, e-mail, adresse, contact d’urgence, numéro et date du permis, assurance, validation annuelle ; présences, postes, émargements ; prélèvements (espèce, poids, lieu, tireur).<br>• <b>Photos de documents</b> (permis, assurance, timbre) : uniquement sur votre téléphone, jamais envoyées.<br>• <b>Mon Carnet d’Or</b> : uniquement sur votre téléphone.<br>• <b>Position en direct</b> : seulement si vous l’activez, visible par le chef de battue, effacée dès l’arrêt (au plus tard 12 h après). Aucun historique de vos déplacements.<br>• <b>Commentaires des battues</b> : visibles par l’équipe ; chacun peut effacer les siens, le chef peut modérer.<br>• <b>Journal des erreurs</b> : version, modèle de téléphone et message technique, sans nom, gardé 30 jours.')}
+  ${T('Quelles données ?', 'Identité, téléphone, e-mail, adresse, contact d’urgence, numéro et date du permis, assurance, validation annuelle ; présences, postes, émargements ; prélèvements (espèce, poids, lieu, tireur).<br>• <b>Photos de documents</b> (permis, assurance, timbre) : uniquement sur votre téléphone, jamais envoyées.<br>• <b>Mon Carnet d’Or</b> : uniquement sur votre téléphone.<br>• <b>Position en direct</b> : seulement si vous l’activez, visible par le chef de battue, effacée dès l’arrêt (au plus tard 12 h après). Aucun historique de vos déplacements.<br>• <b>Commentaires des battues</b> : visibles par l’équipe ; chacun peut effacer les siens, le chef peut modérer.<br>• <b>Photo de profil et surnom</b> (facultatifs) : visibles par l’équipe ; vous pouvez les changer ou les enlever à tout moment dans Mon compte.<br>• <b>Journal des erreurs</b> : version, modèle de téléphone et message technique, sans nom, gardé 30 jours.')}
   ${T('Combien de temps ?', 'Tant que vous êtes membre. Au-delà de 3 saisons, les noms sont retirés des prélèvements et des battues (seuls les chiffres restent pour les bilans), et les membres partis sont supprimés.')}
   ${T('Qui y a accès ?', 'Les membres de votre équipe (le chef voit les fiches complètes, les chasseurs voient les noms et les postes). Hébergement des données : Google Firebase (serveurs en Belgique, Union européenne) ; application servie par GitHub Pages ; notifications par Cloudflare. Cartes : IGN. Météo : Open-Meteo (position de la commune, pas la vôtre).')}
   ${T('Vos droits', 'Vous pouvez consulter, corriger (Mon compte), télécharger vos données et demander la suppression de votre compte (Réglages › Mes données). Vous pouvez aussi vous opposer à un traitement ou en demander la limitation auprès du président de l’association. En cas de désaccord, vous pouvez saisir la CNIL (cnil.fr).')}
@@ -1647,7 +1648,7 @@ V2.cjHtml = d => {
   const quand = t => { const m = Math.round((Date.now() - t) / 60000); if (m < 60) return m < 1 ? 'à l’instant' : 'il y a ' + m + ' min'; const h = Math.round(m / 60); if (h < 24) return 'il y a ' + h + ' h'; return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
   return `<div class="p-3 rounded-2xl bg-white border border-[#e6cfb3] space-y-2" data-cj="${E2(d)}">
     <div class="flex items-center gap-2 text-[#153b2e]"><span class="w-9 h-9 rounded-xl bg-[#f4f0e6] border border-[#e3d9c4] flex items-center justify-center shrink-0">${V2.CJ_ICO}</span><div class="min-w-0"><div class="font-extrabold text-sm text-[#13251e]">Commentaires de la journée${l.length ? ' (' + l.length + ')' : ''}</div><div class="text-[11px] text-slate-600">${E2(dFr.charAt(0).toUpperCase() + dFr.slice(1))} · matin et après-midi</div></div></div>
-    ${l.length ? l.map(([id, c]) => `<div class="flex gap-2 text-[13px] leading-snug"><span class="w-7 h-7 rounded-full text-white text-[10.5px] font-extrabold flex items-center justify-center shrink-0" style="background:${coul(c.a)}">${E2(ini(c.n))}</span><div class="min-w-0"><b>${E2(c.n)}</b> <span class="break-words">${E2(c.txt)}</span><div class="text-[11px] text-slate-600">${E2(quand(c.t))}${me && (String(c.a) === String(me.id) || chef) ? ` · <button type="button" class="font-bold text-[#9a470e] underline" onclick="V2.cjSuppr('${E2(d)}','${E2(id)}')">supprimer</button>` : ''}</div></div></div>`).join('') : '<div class="text-[12px] text-slate-600">Pas encore de commentaire. Racontez la journée : le gibier vu, une belle poussée, un remerciement…</div>'}
+    ${l.length ? l.map(([id, c]) => `<div class="flex gap-2 text-[13px] leading-snug"><span class="w-7 h-7 rounded-full text-white text-[10.5px] font-extrabold flex items-center justify-center shrink-0" style="background:${coul(c.a)};overflow:hidden">${(V2.pfImg && V2.pfImg(c.a)) || E2(ini(c.n))}</span><div class="min-w-0"><b>${E2(c.n)}</b> <span class="break-words">${E2(c.txt)}</span><div class="text-[11px] text-slate-600">${E2(quand(c.t))}${me && (String(c.a) === String(me.id) || chef) ? ` · <button type="button" class="font-bold text-[#9a470e] underline" onclick="V2.cjSuppr('${E2(d)}','${E2(id)}')">supprimer</button>` : ''}</div></div></div>`).join('') : '<div class="text-[12px] text-slate-600">Pas encore de commentaire. Racontez la journée : le gibier vu, une belle poussée, un remerciement…</div>'}
     ${me ? `<div class="flex gap-1.5"><input id="cj-in-${E2(d)}" class="in !py-2 text-[13px] flex-1" maxlength="500" placeholder="Écrire un commentaire…" aria-label="Écrire un commentaire sur cette journée" onkeydown="if(event.key==='Enter'){event.preventDefault();V2.cjEnvoyer('${E2(d)}')}"><button type="button" class="btn text-xs px-3" onclick="V2.cjEnvoyer('${E2(d)}')" aria-label="Envoyer le commentaire"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button></div>` : ''}
   </div>`;
 };
@@ -1924,3 +1925,60 @@ V2.cdoBarre = () => {
   } catch (e) {}
 };
 (() => { const d0 = V2.apDraw; V2.apDraw = (...a) => { const r = d0(...a); V2.cdoBarre(); return r; }; })();
+
+// ===================== v401 : profil — photo et surnom, visibles par toute l'équipe =====================
+// Données : <équipe>/profils/<clé> = { sn, v, n } (léger, lu par tous) ; <équipe>/profilsPhotos/<clé> = petite photo (environ 8 Ko).
+// Chaque téléphone garde les photos en mémoire et ne retélécharge une photo que si elle a changé (v).
+V2.PF = V2.PF || {};
+V2.pfCle = id => V2.cleFb(String(id || ''));
+V2.pfMem = k => { try { return JSON.parse(localStorage.getItem('acca_pf_' + ROOT_NAME + '_' + k) || 'null'); } catch (e) { return null; } };
+V2.pfGarde = (k, o) => { try { if (o) localStorage.setItem('acca_pf_' + ROOT_NAME + '_' + k, JSON.stringify(o)); else localStorage.removeItem('acca_pf_' + ROOT_NAME + '_' + k); } catch (e) {} };
+V2.pfPhoto = id => { const k = V2.pfCle(id), p = V2.PF[k], m = V2.pfMem(k); if (!p || !p.v) return ''; return m && m.v === p.v ? m.d : ''; };
+V2.pfSurnom = id => { const p = V2.PF[V2.pfCle(id)]; return p && p.sn ? String(p.sn) : ''; };
+V2.pfImg = id => { const d = V2.pfPhoto(id); return d ? `<img src="${d}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">` : ''; };
+V2.pfIni = n => String(n || '?').trim().split(/\s+/).map(x => x[0] || '').join('').slice(0, 2).toUpperCase();
+V2.pfAv = (id, taille, nom) => { const t = taille || 32, im = V2.pfImg(id); return `<span class="pf-av" style="width:${t}px;height:${t}px;font-size:${Math.round(t * .38)}px">${im || V2.esc(V2.pfIni(nom || (((s.hunters || []).find(h => h && String(h.id) === String(id)) || {}).prenom || '') + ' ' + ((((s.hunters || []).find(h => h && String(h.id) === String(id)) || {}).nom) || '')))}</span>`; };
+V2.pfSnHtml = id => { const x = V2.pfSurnom(id); return x ? `<span class="pf-sn">« ${V2.esc(x)} »</span>` : ''; };
+V2._pfAtt = {};
+V2.pfCharger = async k => { if (V2._pfAtt[k]) return; V2._pfAtt[k] = 1; try { const p = V2.PF[k]; const d = (await fbRef.child('profilsPhotos').child(k).once('value')).val(); if (typeof d === 'string' && /^data:image\/(jpeg|webp|png);base64,/.test(d) && d.length < 60000) { V2.pfGarde(k, { v: p.v, d }); V2.pfRedessine(); } } catch (e) {} V2._pfAtt[k] = 0; };
+V2.pfRedessine = () => { clearTimeout(V2._pfR); V2._pfR = setTimeout(() => { try { renderAll(); } catch (e) {} try { if (document.getElementById('v2-ap') && V2.ap && V2.ap.view === 'bagues') V2.apDraw(); } catch (e) {} }, 250); };
+V2.pfEcoute = () => {
+  if (V2._pfOn || typeof fbRef === 'undefined' || !fbRef) return; V2._pfOn = 1;
+  fbRef.child('profils').on('value', x => {
+    const v = x.val() || {}; let chg = JSON.stringify(v) !== JSON.stringify(V2.PF); V2.PF = v;
+    Object.entries(v).forEach(([k, p]) => { if (!p) return; const m = V2.pfMem(k); if (p.v && (!m || m.v !== p.v)) V2.pfCharger(k); if (!p.v && m) V2.pfGarde(k, null); });
+    if (chg) V2.pfRedessine();
+  }, () => { V2._pfOn = 0; });
+};
+setTimeout(V2.pfEcoute, 2000); setInterval(V2.pfEcoute, 30000);
+// réduit la photo choisie à 160 × 160 (recadrée au centre), environ 8 Ko
+V2.pfReduire = f => new Promise((ok, ko) => { const r = new FileReader(); r.onerror = ko; r.onload = () => { const im = new Image(); im.onerror = ko; im.onload = () => { const c = document.createElement('canvas'), T = 160; c.width = c.height = T; const g = c.getContext('2d'), m = Math.min(im.width, im.height); g.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, T, T); let d = c.toDataURL('image/webp', .78); if (!/^data:image\/webp/.test(d)) d = c.toDataURL('image/jpeg', .78); ok(d); }; im.src = r.result; }; r.readAsDataURL(f); });
+V2.pfChoisir = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = async () => { const f = i.files && i.files[0]; if (!f) return; try { const d = await V2.pfReduire(f); await V2.pfEnregistrer({ photo: d }); } catch (e) { alert('Cette photo n’a pas pu être lue. Essaie une autre photo.'); } }; i.click(); };
+V2.pfEnregistrer = async ({ photo, sn, sansPhoto } = {}) => {
+  const me = V2.moi(); if (!me) return; const k = V2.pfCle(me.id), p = { ...(V2.PF[k] || {}) }; p.n = hn(me);
+  if (typeof sn === 'string') p.sn = sn.trim().slice(0, 24);
+  try {
+    if (photo) { const v = Date.now(); await fbRef.child('profilsPhotos').child(k).set(photo); p.v = v; V2.pfGarde(k, { v, d: photo }); }
+    if (sansPhoto) { await fbRef.child('profilsPhotos').child(k).remove(); p.v = 0; V2.pfGarde(k, null); }
+    if (!p.sn && !p.v) await fbRef.child('profils').child(k).remove(); else await fbRef.child('profils').child(k).set(p);
+    V2.PF[k] = p; V2.pfRedessine(); V2.toast && V2.toast('✓ Profil enregistré');
+  } catch (e) { alert('Enregistrement impossible pour l’instant (réseau ?). Réessaie avec du réseau.'); }
+};
+V2.pfSurnomEdit = () => { const me = V2.moi(); if (!me) return; const x = prompt('Ton surnom (vu par l’équipe, laisse vide pour l’enlever) :', V2.pfSurnom(me.id)); if (x === null) return; V2.pfEnregistrer({ sn: x }); };
+V2.pfCarte = () => {
+  const me = V2.moi(); if (!me) return ''; const e = V2.esc, ph = V2.pfPhoto(me.id), sn = V2.pfSurnom(me.id);
+  return `<div class="sheet pf-carte" style="display:flex;align-items:center;gap:14px">
+    <button type="button" onclick="V2.pfChoisir()" aria-label="${ph ? 'Changer ma photo' : 'Ajouter une photo'}" style="position:relative;border:0;background:none;padding:0;flex-shrink:0">${V2.pfAv(me.id, 76, hn(me))}<span style="position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;border-radius:99px;background:#153b2e;color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid #F6F2E8"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span></button>
+    <div style="flex:1;min-width:0"><div class="font-display font-extrabold text-[17px] text-[#13251e]">Mon profil</div>
+      <div style="font-size:13px;color:#13251e;font-weight:700;margin-top:2px">${e(hn(me))}${sn ? ` <span style="font-weight:600;color:#4B5B54">« ${e(sn)} »</span>` : ''}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn btn-soft text-xs py-2 px-3" style="min-height:40px" onclick="V2.pfChoisir()">${ph ? 'Changer la photo' : 'Ajouter une photo'}</button><button type="button" class="btn btn-soft text-xs py-2 px-3" style="min-height:40px" onclick="V2.pfSurnomEdit()">${sn ? 'Changer le surnom' : 'Mettre un surnom'}</button>${ph ? '<button type="button" class="btn btn-soft text-xs py-2 px-3" style="min-height:40px" onclick="if(confirm(\'Enlever ta photo ?\'))V2.pfEnregistrer({sansPhoto:true})">Enlever la photo</button>' : ''}</div>
+      <div style="font-size:11px;color:#4B5B54;margin-top:6px">Photo et surnom visibles par l’équipe.</div></div></div>`;
+};
+// la carte « Mon profil » en haut de Mon compte
+(() => { const r0 = rPut; rPut = function (el, html) { try { if (el && el.id === 'v-compte' && typeof html === 'string' && V2.moi() && html.indexOf('logoutHunter()') >= 0) html = V2.pfCarte() + html; } catch (e) {} return r0.call(this, el, html); }; })();
+// l'accueil : photo et surnom à côté du bonjour
+(() => { const h0 = V2.hero; if (!h0) return; V2.hero = me => { let h = h0(me); try { if (me) { const sn = V2.pfSurnom(me.id), ph = V2.pfPhoto(me.id); if (ph) h = h.replace('<div class="tx">', `<button type="button" class="pf-hero" onclick="go('compte')" aria-label="Mon profil">${V2.pfAv(me.id, 42)}</button><div class="tx">`); } } catch (e) {} return h; }; })();
+// Carnet commun : les membres avec leur photo
+(() => { const f0 = V2.famHtml; if (!f0) return; V2.famHtml = () => { let h = f0(); try { const F = V2.FAM; if (!F || F.absent) return h; Object.entries(F.membres || {}).forEach(([k, m]) => { if (!m || !V2.pfPhoto(k)) return; h = h.split(`<span style="flex:1;font-size:14px;font-weight:700;color:#13251e">${V2.esc(m.n)}`).join(`<span style="flex:1;font-size:14px;font-weight:700;color:#13251e;display:flex;align-items:center;gap:8px">${V2.pfAv(k, 30)}${V2.esc(m.n)}`); }); } catch (e) {} return h; }; })();
+// droits RGPD : le profil part avec le compte, et il est dans « Mes données »
+(() => { const m0 = V2.membreEffacer; if (!m0) return; V2.membreEffacer = (hid, sil) => { const r = m0(hid, sil); if (r) { const k = V2.pfCle(hid); try { fbRef.child('profils').child(k).remove(); fbRef.child('profilsPhotos').child(k).remove(); V2.pfGarde(k, null); } catch (e) {} } return r; }; })();

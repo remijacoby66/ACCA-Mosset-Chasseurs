@@ -3792,7 +3792,7 @@
                             <div class="space-y-1.5">
                                 <div role="button" tabindex="0" onclick="ChiefConsole.toggleEditTeamHunter('${E(h.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ChiefConsole.toggleEditTeamHunter('${E(h.id)}')}" class="min-w-0 cursor-pointer select-none">
                                     <div class="flex items-center gap-1.5 flex-wrap">
-                                        <span class="font-extrabold ${isGuestCard ? 'text-[#7c2d12]' : (isMissing ? 'text-[#991b1b]' : 'text-[#13251e]')}">${E(hn(h))}</span>
+                                        ${(typeof V2 !== 'undefined' && V2.pfAv) ? V2.pfAv(h.id, 30, hn(h)) : ''}<span class="font-extrabold ${isGuestCard ? 'text-[#7c2d12]' : (isMissing ? 'text-[#991b1b]' : 'text-[#13251e]')}">${E(hn(h))}</span>${(typeof V2 !== 'undefined' && V2.pfSnHtml) ? V2.pfSnHtml(h.id) : ''}
                                         ${isGuestCard ? '<span class="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">🎟 Invité</span>' : ''}
                                         <span class="text-slate-500">· ${E(h.role || 'Posté')}</span>
                                         ${isMissing ? `<span class="px-1.5 py-0.5 rounded-full bg-[#dc2626] text-white text-[10px] font-extrabold">${E(missingReasons.join(' · '))}</span>` : ''}

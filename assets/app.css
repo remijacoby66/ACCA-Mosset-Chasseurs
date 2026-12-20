@@ -1028,3 +1028,8 @@ body.map-full #bs-fab{bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
 #fam-card details>summary>span[aria-hidden]:last-child{transition:transform .2s}
 #fam-card details[open]>summary>span[aria-hidden]:last-child{transform:rotate(90deg)}
 #fam-card button[disabled]{opacity:.45}
+/* v401 : photo de profil */
+.pf-av{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;border-radius:50%;overflow:hidden;background:#E9E2D0;color:#153b2e;font-weight:800;border:2px solid #fff;box-shadow:0 1px 3px rgba(19,37,30,.18);vertical-align:middle}
+.pf-sn{font-weight:600;color:#4B5B54;font-size:11.5px}
+.pf-hero{border:0;background:none;padding:0;margin-right:10px;flex-shrink:0}
+.cdo-hero .hrow{align-items:center}
