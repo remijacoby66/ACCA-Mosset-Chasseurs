@@ -1612,7 +1612,7 @@ V2._rgOpen = V2._rgOpen || {};
 V2.rgTitre = e => { const t = e.querySelector('.font-display, summary, h3, h2'); return (t ? t.textContent : e.textContent).replace(/[❓🛡️🗄️]/g, '').replace(/\s+/g, ' ').trim(); };
 V2.rgFaire = root => {
   try {
-    if (!root || !root.offsetParent) return;
+    if (!root || root.classList.contains('hidden') || root.closest('.hidden')) return; // v400 : sans recalcul de mise en page
     const cartes = [...root.querySelectorAll('.sheet, .regl-sec, details')].filter(e => !e.closest('.rg-c') && !e.closest('#modal') && !e.parentElement.closest('.sheet, .regl-sec, details'));
     const parG = {}; let premier = null;
     cartes.forEach(e => { const t = V2.rgTitre(e), g = V2.RG.find(x => x[3].test(t)); if (!g) return; (parG[g[0]] = parG[g[0]] || []).push(e); if (!premier) premier = e; });
@@ -1631,7 +1631,7 @@ V2.rgFaire = root => {
 };
 V2.rgTout = () => { V2.rgFaire(document.getElementById('v-reglages')); try { if (typeof tab !== 'undefined' && tab === 'chef' && typeof ChiefConsole !== 'undefined' && (ChiefConsole.tab ? ChiefConsole.tab() : window._chiefTab) !== undefined) {} } catch (e) {} const r = document.getElementById('v-chef'); if (r && r.offsetParent && (r.querySelector('.rg-wrap') || [...r.querySelectorAll('.sheet, details')].some(e => /^Association & Saison/.test(V2.rgTitre(e))))) V2.rgFaire(r); }; // seulement l'onglet Réglages du chef
 (() => { try { const r0 = renderAll; renderAll = function () { const x = r0.apply(this, arguments); try { V2.rgTout(); } catch (e) {} return x; }; } catch (e) {} })();
-new MutationObserver(() => { if (V2._rgT) return; V2._rgT = setTimeout(() => { V2._rgT = 0; V2.rgTout(); }, 60); }).observe(document.body, { childList: true, subtree: true });
+new MutationObserver(() => { if (V2._rgT) return; const r = document.getElementById('v-reglages'); if (!r || r.classList.contains('hidden')) return; V2._rgT = setTimeout(() => { V2._rgT = 0; V2.rgTout(); }, 60); }).observe(document.body, { childList: true, subtree: true });
 
 // v389 : chasseurs masqués affichés en gris à la fin de la liste Équipe, avec « Réactiver »
 V2.nsMasquesHtml = () => { const l = (s.huntersMasques || []).filter(Boolean); if (!l.length) return ''; return `<div class="pt-2"><div class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 mb-1.5">Masqués (${l.length}) · ne peuvent plus se connecter</div>${l.slice().sort((a, b) => hn(a).localeCompare(hn(b))).map(h => `<div class="sheet-alt flex items-center justify-between gap-2 text-xs mb-1.5" style="opacity:.6;filter:grayscale(1)"><span class="min-w-0"><b class="text-[#13251e] line-through decoration-1">${V2.esc(hn(h))}</b><br><span class="text-slate-600">Masqué${h.masqueLe ? ' le ' + new Date(h.masqueLe + 'T12:00:00').toLocaleDateString('fr-FR') : ''} · historique gardé</span></span><button type="button" class="btn btn-soft text-[11px] py-1.5 px-3 shrink-0" style="filter:none" onclick="V2.nsReactiver('${V2.esc(String(h.id))}')">Réactiver</button></div>`).join('')}</div>`; };
