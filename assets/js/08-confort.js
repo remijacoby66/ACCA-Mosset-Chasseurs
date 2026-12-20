@@ -1759,3 +1759,23 @@ V2.famHtml = () => {
 })();
 // le nom de la bague familiale dans les listes du carnet
 (() => { const n0 = V2.apBagName; if (n0) V2.apBagName = b => n0(b); })();
+
+// v394 : verser ses bagues personnelles restantes dans le Carnet commun
+V2.famVerser = async id => {
+  const b = (V2.ap.bag || []).find(y => y.id === id); if (!b || !V2.famCode()) return;
+  const u = V2.apBagUsed(b.id), rest = Math.max(0, b.nb - u); if (!rest) return alert('Il ne reste aucune bague libre dans ce lot.');
+  if (!confirm('Mettre ' + rest + ' bague' + (rest > 1 ? 's' : '') + ' « ' + V2.apBagName(b) + ' » dans le carnet commun ?\n\nTous les membres du carnet commun pourront les utiliser.' + (u ? '\nTes ' + u + ' bague(s) déjà utilisée(s) restent dans ton carnet.' : ''))) return;
+  const lid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), me = V2.famMoi();
+  try { await V2.famRef('lots', lid).set({ sp: b.sp, nom: b.nom || '', nb: rest, saison: b.saison, par: me ? me.n : '', t: Date.now() }); } catch (e) { return alert('Transfert impossible pour l’instant (réseau ?).'); }
+  try { await V2.apBagStore(u ? V2.ap.bag.map(y => y.id === b.id ? { ...y, nb: u, maj: Date.now() } : y) : V2.ap.bag.filter(y => y.id !== b.id)); } catch (e) {}
+  V2.apDraw(); V2.toast && V2.toast('✓ Bagues mises dans le carnet commun');
+};
+(() => {
+  const f0 = V2.famHtml; if (!f0) return;
+  V2.famHtml = () => {
+    let h = f0(); const F = V2.FAM; if (!V2.famCode() || !F || F.absent) return h;
+    const e = V2.esc, l = (V2.apBagCur ? V2.apBagCur() : []).filter(b => V2.apBagRest(b) > 0); if (!l.length) return h;
+    const bloc = `<div style="border-top:1px solid #E3DCC8;padding-top:8px;margin-top:2px"><div style="font-size:12.5px;font-weight:800;color:#153b2e;margin-bottom:4px">Mettre mes bagues dans le commun</div>${l.map(b => `<div style="display:flex;align-items:center;gap:8px;padding:5px 0"><span style="flex:1;min-width:0;font-size:12.5px;color:#13251e">${e(V2.apBagName(b))} <span style="color:#4B5B54">· ${V2.apBagRest(b)} libre${V2.apBagRest(b) > 1 ? 's' : ''}</span></span><button type="button" class="btn btn-soft text-[11.5px] py-1.5 px-3" style="min-height:36px" onclick="V2.famVerser('${e(b.id)}')">Mettre dans le commun</button></div>`).join('')}</div>`;
+    return h.replace('<details style="border-top', bloc + '<details style="border-top');
+  };
+})();
