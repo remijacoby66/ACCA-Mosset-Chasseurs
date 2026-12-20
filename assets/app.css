@@ -1366,8 +1366,6 @@ body.chat-plein main,body.map-full main{margin-top:0!important}
 .wa-info{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 .wa-dur{font-variant-numeric:tabular-nums}
 .wa-vit{border:0;border-radius:99px;background:rgba(19,37,30,.1);color:#13251e;font-size:10.5px;font-weight:800;padding:1px 6px}
-html{height:100%;overflow:hidden}
-body{position:fixed!important;top:0;left:0;right:0;bottom:0;height:auto!important;overflow:hidden}
 @media print{html,body{position:static!important;height:auto!important;overflow:visible!important}}
 
 /* v417 : bandeau sous l'heure / la batterie — le contenu ne passe jamais lisiblement sous l'heure */
@@ -1380,4 +1378,9 @@ body:not(.map-full) #ter-panel-map>.absolute.top-2\.5{top:10px!important}
 .cab-row.wa-on>#cab-go{display:none!important}
 .cab-row.wa-on .cab-mic{position:relative;z-index:5}
 .wa-vit{white-space:nowrap;min-width:30px}
-body.ios-app{bottom:auto!important;height:var(--app-h,100%)!important}
+/* v419 : retour à la mise en page d'avant pour la hauteur ; sur iPhone (appli de l'écran d'accueil), la grande hauteur stable de l'écran */
+body.ios-app{height:100vh!important;height:100lvh!important}
+/* bandeau sous l'heure : invisible quand l'en-tête est là (l'en-tête monte derrière l'heure comme avant), il n'apparaît que quand l'en-tête se range */
+#sb-fond{opacity:0;transition:opacity .2s}
+body.hdr-masque #sb-fond,body.hdr-part #sb-fond{opacity:1}
+body.chat-plein #sb-fond,body.map-full #sb-fond{opacity:0}

@@ -2735,7 +2735,7 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
   const pose = (o, anim) => { const h = hdr(); if (!h) return; off = Math.max(0, Math.min(H - top0, o));
     h.style.transition = anim ? '' : 'none'; h.style.transform = off ? `translate3d(0,${-off}px,0)` : '';
     const op = H - top0 > 0 ? 1 - off / (H - top0) : 1; h.querySelectorAll(':scope>div').forEach(x => { x.style.transition = anim ? '' : 'none'; x.style.opacity = op < 1 ? String(Math.max(0, op * 1.6 - 0.6)) : ''; x.style.pointerEvents = op < .5 ? 'none' : ''; });
-    document.body.classList.toggle('hdr-masque', off > 0 && off >= H - top0 - 1); };
+    document.body.classList.toggle('hdr-masque', off > 0 && off >= H - top0 - 1); document.body.classList.toggle('hdr-part', off > 4); };
   V2.hdrMontre = () => pose(0, true);
   const mes = () => { const h = hdr(); if (!h) return; const v = h.offsetHeight; if (!v) return; H = v;
     const t = document.createElement('div'); t.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(t); top0 = t.offsetHeight; t.remove();
@@ -2870,11 +2870,4 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
 (() => { const c0 = V2.cabConvHtml; V2.cabConvHtml = cid => c0(cid).replace('onpointerdown="V2.cabVocDown(event)"', 'onpointerdown="if(event.pointerType!==\'touch\')V2.cabVocDown(event)"'); })();
 
 // v417 : l'appli colle aux quatre bords de l'écran dès l'ouverture (iPhone donne parfois une hauteur trop courte au lancement)
-(() => { const cale = () => { try { window.scrollTo(0, 0); } catch (e) {}
-    // v418 : sur iPhone (appli de l'écran d'accueil), iOS donne parfois une hauteur trop courte : on prend la vraie hauteur de l'écran
-    let h = window.innerHeight; const ios = navigator.standalone === true;
-    if (ios) { const port = window.matchMedia && window.matchMedia('(orientation: portrait)').matches; const sh = port ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height); if (sh > h) h = sh; }
-    document.documentElement.style.setProperty('--app-h', h + 'px'); document.body && document.body.classList.toggle('ios-app', ios); };
-  cale(); window.addEventListener('resize', cale); window.addEventListener('orientationchange', () => setTimeout(cale, 300)); window.addEventListener('pageshow', cale);
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', cale);
-  [100, 400, 1000, 2500].forEach(t => setTimeout(cale, t)); })();
+(() => { const marque = () => { document.body && document.body.classList.toggle('ios-app', navigator.standalone === true); }; marque(); document.addEventListener('DOMContentLoaded', marque); })();
