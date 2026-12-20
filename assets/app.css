@@ -1308,3 +1308,4 @@ body.chat-plein #nav,body.chat-plein #nav-poignee{margin-bottom:0!important}
 #main-hdr>div:first-child>div:first-child{width:52px!important;height:52px!important}
 #main-hdr #ttl{white-space:normal;line-height:1.15}
 #main-hdr .hdr-date{font-size:12px!important;padding:3px 10px!important}#main-hdr .hdr-date svg{width:16px!important;height:16px!important}
+#hdr-cmd{display:none!important}

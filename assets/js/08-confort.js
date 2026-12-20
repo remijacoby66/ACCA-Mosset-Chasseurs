@@ -774,7 +774,7 @@ V2.onbSlides = role => {
     ...inst, notif,
     { ic: '🗺', t: 'Avant la saison', p: '<b>Carte</b> : dessine tes zones de battue et place les postes.<br><b>Équipe</b> : ajoute les chasseurs et accepte les demandes d’inscription (en haut de la liste).<br><b>Gibier</b> : entre les bagues de ton plan de chasse.' },
     { ic: '📋', t: 'Le jour de chasse', p: 'Ouvre le <b>Carnet</b> : choisis la zone, pointe les présents, affecte les postes, envoie les consignes à signer, puis touche <b>Enregistrer &amp; publier</b>. Chacun reçoit son poste.' },
-    { ic: '🎖', t: 'Pendant la battue', p: 'Le bouton <b>Poste de commandement</b>, en haut, envoie STOP TIR, début et fin de traque, et montre qui a reçu. À la fin : vérifie les prélèvements et <b>clôture la battue</b>.' }
+    { ic: '🎖', t: 'Pendant la battue', p: 'Le bouton <b>Poste de commandement</b> (la médaille, sur l’accueil à côté de la boussole), envoie STOP TIR, début et fin de traque, et montre qui a reçu. À la fin : vérifie les prélèvements et <b>clôture la battue</b>.' }
   ];
   return [
     { ic: '🦌', t: 'Bienvenue' + pre, p: 'Voici Carnet d’Or, l’application de battue de ton ACCA. Trois minutes pour la mise en route, le reste se découvre en l’utilisant.' },
@@ -2721,3 +2721,9 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
     new MutationObserver(nom).observe(t, { childList: true, characterData: true, subtree: true }); nom(); };
   go2(); setInterval(nom, 3000);
 })();
+
+// v414 : la médaille « Poste de commandement » du chef descend sur l'accueil, à côté de la boussole et de la vue caméra
+(() => { const i0 = V2.bsIco; V2.bsIco = () => { const h = i0(); let chief = false; try { chief = isChiefAuthenticated(); } catch (e) {}
+  if (!chief) return h;
+  const ic = (V2.EMI && V2.EMI['🎖']) ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#235946" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${V2.EMI['🎖']}</svg>` : '🎖';
+  return h.replace('<span class="bs-duo">', `<span class="bs-duo"><button type="button" class="bs-ico bs-cmd" onclick="V2.openAppel()" aria-label="Poste de commandement" title="Poste de commandement"><span class="bs-ico-f">${ic}</span></button>`); }; })();
