@@ -4584,7 +4584,9 @@
 
                 // v327 : garder la position de l'écran (et des listes qui défilent) quand on choisit un poste dans un menu
                 const _scr = el.scrollTop, _inner = [...el.querySelectorAll('.overflow-y-auto')].map(x => x.scrollTop), _tabKey = cTab + '|' + (typeof terrSub !== 'undefined' ? terrSub : '');
-                el.innerHTML = hdrHtml + body;
+                const _html = hdrHtml + body; // v445 : rien n'a changé → on ne reconstruit pas l'écran (plus de clignotement)
+                if (el._h === _html && el._hn && el._hn === el.firstElementChild && el._hk === _tabKey) return;
+                el.innerHTML = _html; el._h = _html; el._hn = el.firstElementChild; el._hk = _tabKey;
                 if (render._lastKey === _tabKey) { el.scrollTop = _scr; el.querySelectorAll('.overflow-y-auto').forEach((x, i) => { if (_inner[i]) x.scrollTop = _inner[i]; }); }
                 render._lastKey = _tabKey;
                 const zSelEl = $('c-zone-sel');

@@ -803,7 +803,7 @@ V2.e3off = () => {
   try { map.invalidateSize(); } catch (e) {} V2.e3btn();
 };
 V2.e3layer = () => { const E3 = V2.e3; if (!E3.m) return; const sel = document.getElementById('map-layer-sel'); const plan = sel && sel.value === 'ign'; try { E3.m.setLayoutProperty('ortho', 'visibility', plan ? 'none' : 'visible'); E3.m.setLayoutProperty('plan', 'visibility', plan ? 'visible' : 'none'); } catch (e) {} };
-V2.e3btn = () => { const b = document.getElementById('btn-3d'); if (b) b.textContent = V2.e3.on ? '🗺 2D' : '🏔 3D'; };
+V2.e3btn = () => { const b = document.getElementById('btn-3d'), t = V2.e3.on ? '🗺 2D' : '🏔 3D'; if (b && b.textContent !== t) b.textContent = t; };
 (() => { const o = syncMapLayers; syncMapLayers = function () { const r = o.apply(this, arguments); try { setTimeout(() => V2.e3draw(false), 40); } catch (e) {} return r; }; })();
 V2.e3toggle = () => { try { localStorage.setItem('acca_map3d_v1', V2.e3.on ? '0' : '1'); } catch (e) {} if (V2.e3.on) V2.e3off(); else { V2.e3.fail = false; V2.e3on().then(() => { if (!V2.e3.on) V2.toast('3D indisponible (réseau ou téléphone)'); }); } };
 setTimeout(() => { try { if (V2.e3pref() && V2.e3webgl() && navigator.onLine !== false) V2.loadML().catch(() => {}); } catch (e) {} }, 6000);
