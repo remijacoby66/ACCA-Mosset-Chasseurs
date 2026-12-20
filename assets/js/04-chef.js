@@ -4931,6 +4931,7 @@
                             <select id="mtr-edit-rad" class="in font-bold">${[[100, 'Courte (200 m)'], [150, 'Moyenne (300 m)'], [250, 'Longue (500 m)'], [400, 'Très longue (800 m)']].map(([v, l]) => `<option value="${v}" ${Number(tr.radius || 150) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
                         </div>
                         <div class="flex flex-wrap gap-2 pt-2">
+                            <button type="button" onclick="closeModal();window._selectedMovableTrackerId='${E(tr.id)}';syncMapLayers();if(typeof V2!=='undefined'&&V2.toast)V2.toast('✋ Glissez maintenant le traqueur au doigt sur la carte')" class="btn btn-accent text-xs py-2 px-3 w-full">✋ Déplacer sur la carte</button>
                             <button type="button" onclick="saveMapTrackerModal('${E(tr.id)}')" class="btn text-xs py-2 px-3">✓ Valider en brouillon</button>
                             <button type="button" onclick="closeModal();if(typeof ChiefConsole!=='undefined'&&ChiefConsole.addSecondNamedTrackerInDraft)ChiefConsole.addSecondNamedTrackerInDraft('${E(tr.hunterId)}')" class="btn btn-soft text-xs py-2 px-3">+ Second traqueur nommé</button>
                             <button type="button" onclick="deleteMapTrackerModal('${E(tr.id)}')" class="btn btn-danger text-xs py-2 px-3">Supprimer</button>

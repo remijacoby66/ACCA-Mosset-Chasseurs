@@ -693,7 +693,7 @@ V2.heroMeteo = async () => {
 V2.heroNext = () => { try { const t0 = V2.apToday(), n = getUpcomingHuntDays(t0, 1)[0]; if (!n) return '<b>Prochaine chasse</b>À venir'; const d = new Date(n.iso + 'T12:00:00'), k = Math.round((d - new Date(t0 + 'T12:00:00')) / 864e5); return '<b>' + (k === 0 ? 'Jour de chasse' : k === 1 ? 'Chasse demain' : 'Chasse dans ' + k + ' jours') + '</b>' + d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return '<b>Prochaine chasse</b>À venir'; } };
 V2.hero = me => {
   setTimeout(V2.heroMeteo, 400); setTimeout(V2.paint, 0); setTimeout(V2.paint, 300); const n = new Date(), h = n.getHours(), dt = n.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<div class="cdo-hero"><div class="bg"></div><div class="fx"></div><div class="hrow"><div class="tx"><div class="bj">${h >= 18 || h < 4 ? 'Bonsoir' : 'Bonjour'}${me ? ' ' + V2.esc(me.prenom || hn(me)) : ''}</div><div class="dt">${V2.esc(dt.charAt(0).toUpperCase() + dt.slice(1))}</div></div><div class="ch"><button type="button" data-hero-w onclick="selectHomeRubrique('meteo')">${V2.heroW()}</button></div></div><button type="button" class="hero-bs" onclick="V2.bsOpen()"><span class="hb-i">🧭</span><span class="hb-t"><b>Boussole de sécurité</b><small>Angles de tir interdits autour de mon poste</small></span><span class="hb-f">›</span></button></div>`;
+  return `<div class="cdo-hero"><div class="bg"></div><div class="fx"></div><div class="hrow"><div class="tx"><div class="bj">${h >= 18 || h < 4 ? 'Bonsoir' : 'Bonjour'}${me ? ' ' + V2.esc(me.prenom || hn(me)) : ''}</div><div class="dt">${V2.esc(dt.charAt(0).toUpperCase() + dt.slice(1))}</div></div><div class="ch"><button type="button" data-hero-w onclick="selectHomeRubrique('meteo')">${V2.heroW()}</button></div></div></div>`;
 };
 V2.bravo = () => { const o = document.createElement('div'); o.className = 'cdo-ok'; o.setAttribute('aria-hidden', 'true'); o.innerHTML = '<div><svg width="70" height="70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'; document.body.appendChild(o); setTimeout(() => o.remove(), 1500); };
 // ===== v265 : accès admin (identifiant « admin »). Le code est vérifié par le serveur, il n'est écrit nulle part ici. =====
@@ -1386,8 +1386,9 @@ V2.bsPoste = () => {
 V2.bsCibles = () => {
   const ici = V2.bs.pos || (() => { const p = V2.bsPoste(); return p ? [+p.lat, +p.lng] : null; })(); if (!ici) return [];
   const sd = (() => { try { return getSessionData(D, SESS) || {}; } catch (e) { return {}; } })(), as = sd.as || {}, mine = V2.bsPoste(), out = [];
+  const enBattue = (() => { try { return V2.chasseEnCours(); } catch (e) { return false; } })();
   (s.postes || []).forEach(p => {
-    if (!p || !Number.isFinite(+p.lat) || (mine && String(p.id) === String(mine.id))) return;
+    if (!enBattue || !p || !as[p.id] || !Number.isFinite(+p.lat) || (mine && String(p.id) === String(mine.id))) return;
     const d = V2.geo.dist(ici, [+p.lat, +p.lng]); if (d > 1200 || d < 3) return;
     const hid = as[p.id], h = hid ? (s.hunters || []).find(x => String(x.id) === String(hid)) : null;
     out.push({ k: 'poste', nom: 'Poste ' + (p.numero || p.nom || ''), qui: h ? hn(h) : '', d, cap: V2.geo.cap(ici, [+p.lat, +p.lng]), occupe: Boolean(h) });
@@ -1451,7 +1452,7 @@ V2.bsDessin = () => {
   if (sub) sub.textContent = (mine ? 'Poste ' + (mine.numero || mine.nom || '') : 'Hors poste') + ' · ' + (V2.bs.pos ? 'GPS ± ' + (V2.bs.acc || '?') + ' m' : (mine ? 'position du poste' : 'GPS en attente')) + ' · ' + (cap == null ? 'boussole indisponible' : 'cap ' + Math.round(cap) + '°');
   const dg = V2.bsDanger(cap, cibles), etat = document.getElementById('bs-etat');
   if (etat) {
-    if (cap == null) { etat.className = 'bs-etat neutre'; etat.innerHTML = cibles.length ? 'Tournez le téléphone : la boussole n’envoie pas encore de cap. Le radar est orienté nord en haut.' : 'Aucun poste voisin, habitation ou route connue autour de vous.'; }
+    if (cap == null) { etat.className = 'bs-etat neutre'; etat.innerHTML = cibles.length ? 'Tournez le téléphone : la boussole n’envoie pas encore de cap. Le radar est orienté nord en haut.' : (V2.chasseEnCours() ? 'Aucun chasseur posté, habitation ou route connue autour de vous.' : 'Pas de battue en cours : seuls les habitations et routes sont affichées. Les postes occupés apparaissent pendant une battue.'); }
     else if (dg) { etat.className = 'bs-etat rouge'; etat.innerHTML = `<b>TIR INTERDIT dans cette direction</b>${esc(dg.nom)}${dg.qui ? ' (' + esc(dg.qui) + ')' : ''} à ${Math.round(dg.d)} m`; if (navigator.vibrate && !V2.bs.vib) { navigator.vibrate(120); V2.bs.vib = true; } }
     else { etat.className = 'bs-etat vert'; etat.innerHTML = '<b>Direction hors des angles interdits</b>Identifiez toujours votre cible et votre arrière-plan avant de tirer.'; V2.bs.vib = false; }
   }
@@ -1484,3 +1485,6 @@ V2.bsDessin = () => {
 V2.bsBtn = () => `<button type="button" class="btn btn-accent w-full text-xs py-2.5" onclick="V2.bsOpen()">🧭 Boussole de sécurité</button>`;
 // bouton rond sur la carte (chef et chasseur)
 setInterval(() => { try { const mp = document.getElementById('map'); if (!mp || document.getElementById('bs-fab')) return; const host = mp.parentElement; if (!host) return; const b = document.createElement('button'); b.id = 'bs-fab'; b.type = 'button'; b.setAttribute('aria-label', 'Boussole de sécurité'); b.title = 'Boussole de sécurité'; b.innerHTML = '🧭'; b.onclick = e => { e.stopPropagation(); V2.bsOpen(); }; host.appendChild(b); } catch (e) {} }, 2000);
+
+// v387 : petite icône en relief de la boussole, à côté de la date dans la rubrique de la journée
+V2.bsIco = () => `<button type="button" class="bs-ico" onclick="V2.bsOpen()" aria-label="Boussole de sécurité" title="Boussole de sécurité"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.2"/></svg><span>Boussole</span></button>`;

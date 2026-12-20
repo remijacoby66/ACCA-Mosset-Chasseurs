@@ -1007,9 +1007,6 @@ body.bs-ouvert{overflow:hidden}
 .bs-mire{position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(253,230,138,.8);transform:translateX(-1px)}
 #bs-fab{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);z-index:1000;width:48px;height:48px;border-radius:50%;background:#153b2e;color:#fff;font-size:22px;border:2px solid #fde68a;box-shadow:0 4px 14px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
 body.map-full #bs-fab{bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
-.cdo-hero .hero-bs{position:relative;display:flex;align-items:center;gap:10px;width:calc(100% - 24px);margin:0 12px 12px;padding:9px 12px;border-radius:15px;background:rgba(253,230,138,.95);color:#13251e;border:0;text-align:left;box-shadow:0 3px 10px rgba(0,0,0,.25)}
-.cdo-hero .hero-bs .hb-i{font-size:24px;line-height:1;width:30px;text-align:center}
-.cdo-hero .hero-bs .hb-t{flex:1;min-width:0;display:flex;flex-direction:column}
-.cdo-hero .hero-bs b{font-size:14.5px;font-weight:800}
-.cdo-hero .hero-bs small{font-size:11.5px;font-weight:600;color:#3f4d46}
-.cdo-hero .hero-bs .hb-f{font-size:24px;font-weight:800;color:#9a470e}
+.bs-ico{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:2px;width:58px;padding:7px 4px 5px;border-radius:16px;background:linear-gradient(160deg,#2b6b53,#13251e);color:#fde68a;border:1px solid #0b1f18;box-shadow:0 4px 0 #0b1f18,0 6px 12px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .1s,box-shadow .1s}
+.bs-ico span{font-size:10px;font-weight:800;color:#fff;letter-spacing:.02em}
+.bs-ico:active{transform:translateY(3px);box-shadow:0 1px 0 #0b1f18,0 2px 6px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.25)}
