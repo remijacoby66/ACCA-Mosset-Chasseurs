@@ -1335,3 +1335,45 @@ body.hdr-sur main{margin-top:0}
 html body.hdr-sur main>section.hdr-sec[id]:not(#hdr-x){padding-top:calc(var(--hdr-h,0px) + 14px)!important;scroll-padding-top:var(--hdr-h,0px)}
 body.chat-plein main,body.map-full main{margin-top:0!important}
 .cab-au-p{border:0;padding:0;cursor:pointer}
+/* v417 : vocaux façon WhatsApp */
+.cab-mic,.cab-compo,.cab-row,.wa-rec,.wa-lock{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.cab-mic{touch-action:none}
+.cab-row{position:relative}
+.cab-row.wa-on>.cab-in,.cab-row.wa-on>.cab-pj:not(.cab-mic),.cab-row.wa-on>#cab-go,.cab-row.wa-on>.cab-rec{visibility:hidden}
+.cab-row.wa-on .cab-mic{transform:scale(1.35);background:#dc2626!important;color:#fff!important;box-shadow:0 0 0 8px rgba(220,38,38,.18);transition:transform .15s}
+.wa-rec{position:absolute;left:0;right:56px;top:0;bottom:0;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:22px;background:#fff;border:1px solid #E3DCC8;z-index:3;overflow:hidden;transition:transform .3s,opacity .3s}
+.wa-pt{width:10px;height:10px;border-radius:99px;background:#dc2626;animation:vxp 1.1s infinite;flex-shrink:0}
+.wa-t{font-variant-numeric:tabular-nums;font-size:14px;color:#13251e;min-width:34px}
+.wa-onde{flex:1;min-width:0;height:28px;display:none}
+.wa-gl{flex:1;text-align:right;font-size:12.5px;font-weight:700;color:#6b7a72;white-space:nowrap;transition:opacity .1s}
+.wa-pb{display:none;width:34px;height:34px;border:0;border-radius:99px;background:none;color:#b91c1c;align-items:center;justify-content:center;flex-shrink:0}
+.wa-lock{position:absolute;right:4px;bottom:64px;width:40px;height:62px;border-radius:99px;background:#fff;border:1px solid #E3DCC8;box-shadow:0 4px 14px rgba(19,37,30,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#235946;z-index:4;animation:walock .2s ease-out}
+.wa-lock i{font-style:normal;font-size:13px;line-height:1;animation:waup 1.2s infinite}
+.wa-lock.wa-pret{background:#235946;color:#fff}
+@keyframes walock{from{opacity:0;transform:translateY(12px)}to{opacity:1}}
+@keyframes waup{0%,100%{transform:translateY(2px);opacity:.5}50%{transform:translateY(-3px);opacity:1}}
+.wa-env{display:none}
+.cab-row.wa-verrou .wa-lock,.cab-row.wa-verrou .wa-gl{display:none}
+.cab-row.wa-verrou .wa-onde{display:block}
+.cab-row.wa-verrou .wa-pb{display:flex}
+.cab-row.wa-verrou .cab-mic{visibility:hidden}
+.cab-row.wa-verrou .wa-env{display:flex;position:absolute;right:0;bottom:0;width:48px;height:44px;border-radius:99px;border:0;background:#235946;color:#fff;align-items:center;justify-content:center;z-index:4}
+.wa-rec.wa-jete{transform:translateX(-30px);opacity:0}
+.cab-au{display:flex;align-items:center;gap:9px;min-width:220px}
+.wa-w{flex:1;display:flex;align-items:center;gap:2px;height:30px!important;background:none!important;overflow:visible!important;cursor:pointer}
+.wa-w i{display:block;flex:1;min-width:2px;max-width:4px;border-radius:9px;background:rgba(19,37,30,.28)!important;width:auto!important}
+.wa-w i.lu{background:#235946!important}
+.wa-info{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.wa-dur{font-variant-numeric:tabular-nums}
+.wa-vit{border:0;border-radius:99px;background:rgba(19,37,30,.1);color:#13251e;font-size:10.5px;font-weight:800;padding:1px 6px}
+html{height:100%;overflow:hidden}
+body{position:fixed!important;top:0;left:0;right:0;bottom:0;height:auto!important;overflow:hidden}
+@media print{html,body{position:static!important;height:auto!important;overflow:visible!important}}
+
+/* v417 : bandeau sous l'heure / la batterie — le contenu ne passe jamais lisiblement sous l'heure */
+#sb-fond{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:61;pointer-events:none;background:rgba(9,24,18,.82);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2)}
+body.chat-plein #sb-fond{background:rgba(9,24,18,.35)}
+#login-screen:not(.hidden)~#sb-fond{display:none}
+/* carte en grand : la barre d'outils sous l'heure */
+body.map-full #ter-panel-map>.absolute.top-2\.5,#ter-panel-map>.absolute.top-2\.5{top:calc(env(safe-area-inset-top,0px) + 10px)!important}
+body:not(.map-full) #ter-panel-map>.absolute.top-2\.5{top:10px!important}

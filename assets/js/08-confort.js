@@ -2761,3 +2761,116 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
   const g0 = window.go; if (typeof g0 === 'function') window.go = function () { V2.hdrMontre(); return g0.apply(this, arguments); };
   document.addEventListener('visibilitychange', () => V2.hdrMontre());
 })();
+
+// v417 : messages vocaux façon WhatsApp — appui = enregistre, glisser à gauche = annuler, glisser vers le haut = verrouiller,
+// onde de la voix en direct, micro gardé prêt quelques minutes (iPhone : une seule autorisation tant que l'appli reste ouverte)
+(() => {
+  const MAXS = 120, GARDE = 3 * 60 * 1000;
+  let relache = null;
+  const micLibere = () => { clearTimeout(relache); const f = V2._micFlux; V2._micFlux = null; if (f) try { f.getTracks().forEach(t => t.stop()); } catch (e) {} };
+  V2.micLibere = micLibere;
+  const micPrend = async () => { const f = V2._micFlux; if (f && f.getAudioTracks().some(t => t.readyState === 'live')) return f;
+    const n = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); V2._micFlux = n; return n; };
+  const garde = () => { clearTimeout(relache); relache = setTimeout(micLibere, GARDE); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !V2._voc) micLibere(); });
+  (() => { const p0 = V2.cabPlein; if (typeof p0 === 'function') V2.cabPlein = on => { if (!on && !V2._voc) micLibere(); return p0(on); }; })();
+  const vib = n => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} };
+  const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+
+  V2.cabVocDown = async ev => {
+    if (ev.cancelable) ev.preventDefault();
+    if (V2._voc) { if (V2._voc.verrou) return; if (V2._voc.fin) V2._voc.fin(false); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) return alert('Ce téléphone ne permet pas d’enregistrer un message vocal dans l’appli.');
+    const btn = ev.target.closest && ev.target.closest('.cab-mic'), row = btn && btn.closest('.cab-row'); if (!row) return;
+    const pt = ev.touches ? ev.touches[0] : ev; const V = V2._voc = { x0: pt.clientX, y0: pt.clientY, t0: Date.now(), fini: false, annule: false, verrou: false, pics: [], rec: null };
+    row.classList.add('wa-on');
+    row.insertAdjacentHTML('beforeend', `<div class="wa-rec"><span class="wa-pt"></span><b class="wa-t">0:00</b><canvas class="wa-onde" width="300" height="56"></canvas><span class="wa-gl">‹ Glisser pour annuler</span>
+      <button type="button" class="wa-pb" aria-label="Supprimer l’enregistrement"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div>
+      <div class="wa-lock"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><i>⌃</i></div>
+      <button type="button" class="wa-env" aria-label="Envoyer le message vocal"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>`);
+    const zone = row.querySelector('.wa-rec'), lock = row.querySelector('.wa-lock'), cv = row.querySelector('.wa-onde'), gl = row.querySelector('.wa-gl');
+    const fin = annuler => { if (V.fini) return; V.fini = true; V.annule = annuler; nettoie(); clearInterval(V.tm); cancelAnimationFrame(V.raf);
+      try { V.src && V.src.disconnect(); } catch (e) {}
+      if (annuler) { zone.classList.add('wa-jete'); vib([20, 40, 20]); }
+      setTimeout(() => { row.classList.remove('wa-on', 'wa-verrou'); row.querySelectorAll('.wa-rec,.wa-lock,.wa-env').forEach(x => x.remove()); }, annuler ? 380 : 0);
+      if (V.rec && V.rec.state !== 'inactive') try { V.rec.stop(); } catch (e) {} else V2._voc = null;
+      garde(); };
+    V.fin = fin;
+    const mv = e2 => { if (V.fini || V.verrou) return; const p = e2.touches ? e2.touches[0] : e2; const dx = Math.min(0, p.clientX - V.x0), dy = Math.min(0, p.clientY - V.y0);
+      gl.style.transform = `translateX(${Math.max(-120, dx)}px)`; gl.style.opacity = String(1 + Math.max(-120, dx) / 160);
+      lock.style.transform = `translateY(${Math.max(-60, dy)}px)`; lock.classList.toggle('wa-pret', dy < -50);
+      if (dx < -120) fin(true);
+      else if (dy < -70) { V.verrou = true; row.classList.add('wa-verrou'); lock.style.transform = ''; vib(15); } };
+    const up = () => { if (V.fini || V.verrou) return; fin(false); };
+    const cancel = () => { if (V.fini || V.verrou) return; fin(!V.rec); };
+    const opts = { passive: true };
+    window.addEventListener('pointermove', mv, opts); window.addEventListener('touchmove', mv, opts);
+    window.addEventListener('pointerup', up); window.addEventListener('touchend', up); window.addEventListener('pointercancel', cancel); window.addEventListener('touchcancel', cancel);
+    const nettoie = () => { window.removeEventListener('pointermove', mv, opts); window.removeEventListener('touchmove', mv, opts); window.removeEventListener('pointerup', up); window.removeEventListener('touchend', up); window.removeEventListener('pointercancel', cancel); window.removeEventListener('touchcancel', cancel); };
+    V.nettoie = nettoie;
+    row.querySelector('.wa-pb').onclick = e3 => { e3.stopPropagation(); fin(true); };
+    row.querySelector('.wa-env').onclick = e3 => { e3.stopPropagation(); fin(false); };
+    V.tm = setInterval(() => { const s2 = Math.floor((Date.now() - V.t0) / 1000); const t = row.querySelector('.wa-t'); if (t) t.textContent = mmss(s2); if (s2 >= MAXS) fin(false); }, 250);
+    let flux; try { flux = await micPrend(); } catch (e) { fin(true); V2._voc = null; return alert('Le micro n’est pas autorisé pour l’appli. Autorise-le dans les réglages du téléphone, puis reste appuyé sur le micro pour parler.'); }
+    if (V.fini) { V2._voc = null; if (!V.annule && Date.now() - V.t0 < 700) V2.toast && V2.toast('Reste appuyé sur le micro pour parler'); return; }
+    vib(25); V.t0 = Date.now();
+    // onde en direct
+    try { const AC = window.AudioContext || window.webkitAudioContext; V2._ac = V2._ac || new AC(); if (V2._ac.state === 'suspended') V2._ac.resume();
+      const an = V2._ac.createAnalyser(); an.fftSize = 512; V.src = V2._ac.createMediaStreamSource(flux); V.src.connect(an); const buf = new Uint8Array(an.fftSize);
+      const g = cv.getContext('2d'), barres = []; let tPic = 0;
+      const dessine = () => { an.getByteTimeDomainData(buf); let m = 0; for (let i = 0; i < buf.length; i++) m = Math.max(m, Math.abs(buf[i] - 128)); const v = Math.min(1, m / 70);
+        const now = Date.now(); if (now - tPic > 90) { tPic = now; barres.push(v); if (barres.length > 50) barres.shift(); V.pics.push(v); }
+        g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = '#235946'; const W = 6; for (let i = 0; i < barres.length; i++) { const h = Math.max(4, barres[i] * cv.height); const x = cv.width - (barres.length - i) * W; g.beginPath(); g.roundRect ? g.roundRect(x, (cv.height - h) / 2, 3.5, h, 2) : g.rect(x, (cv.height - h) / 2, 3.5, h); g.fill(); }
+        V.raf = requestAnimationFrame(dessine); };
+      dessine(); } catch (e) {}
+    const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find(x => { try { return MediaRecorder.isTypeSupported(x); } catch (e) { return false; } }) || '';
+    const rec = V.rec = new MediaRecorder(flux, Object.assign({ audioBitsPerSecond: 24000 }, type ? { mimeType: type } : {})), morceaux = [];
+    rec.ondataavailable = e3 => { if (e3.data && e3.data.size) morceaux.push(e3.data); };
+    rec.onstop = async () => { V2._voc = null; if (V.annule) return; const dur = Math.round((Date.now() - V.t0) / 1000);
+      if (dur < 1) { V2.toast && V2.toast('Reste appuyé sur le micro pour parler'); return; }
+      const blob = new Blob(morceaux, { type: rec.mimeType || type || 'audio/webm' }); if (blob.size > 600000) return alert('Message trop long : 2 minutes au maximum.');
+      const n = 36, p = V.pics, w = Array.from({ length: n }, (_, i) => { const a = Math.floor(i * p.length / n), b = Math.max(a + 1, Math.floor((i + 1) * p.length / n)); let m = 0; for (let j = a; j < b && j < p.length; j++) m = Math.max(m, p[j]); return Math.round(m * 9); }).join('');
+      const d = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
+      vib(15); V2.cabEnvoyer({ au: { d: dur, ty: (blob.type || '').split(';')[0], w }, audio: d }); };
+    rec.start(500);
+  };
+
+  // lecture : onde du message, avancer du doigt, vitesse ×1 / ×1,5 / ×2
+  const VIT = [1, 1.5, 2]; const vitesse = () => { try { return Number(localStorage.getItem('acca_cab_vit')) || 1; } catch (e) { return 1; } };
+  V2.cabAuHtml = (cid, id, x) => { if (!x.au) return ''; const d = Number(x.au.d) || 0, e = V2.esc;
+    const w = String(x.au.w || '').length >= 10 ? String(x.au.w) : Array.from({ length: 36 }, (_, i) => String(2 + Math.round(3 * Math.abs(Math.sin(i * 1.7 + d))))).join('');
+    const barres = w.split('').map(c => `<i style="height:${Math.max(12, Number(c) * 11)}%"></i>`).join('');
+    const v = vitesse();
+    return `<div class="cab-au" data-auc="${e(cid)}" data-aui="${e(id)}"><button type="button" class="cab-au-p" aria-label="Écouter le message vocal" onclick="event.stopPropagation();V2.cabJouer('${e(cid)}','${e(id)}',this.parentElement)">▶</button><span class="cab-au-w wa-w">${barres}</span><span class="wa-info"><small class="wa-dur">${mmss(d)}</small><button type="button" class="wa-vit" onclick="event.stopPropagation();V2.cabVitesse()">×${String(v).replace('.', ',')}</button></span></div>`; };
+  V2.cabVitesse = () => { const v = vitesse(), n = VIT[(VIT.indexOf(v) + 1) % VIT.length]; try { localStorage.setItem('acca_cab_vit', String(n)); } catch (e) {}
+    document.querySelectorAll('.wa-vit').forEach(b => b.textContent = '×' + String(n).replace('.', ',')); if (V2._cabAudio) V2._cabAudio.playbackRate = n; };
+  const peint = (el, r) => { const bs = el.querySelectorAll('.wa-w i'), k = Math.round(r * bs.length); bs.forEach((b, i) => b.classList.toggle('lu', i < k)); };
+  V2.cabJouer = async (cid, id, el, depart) => {
+    try { if (V2._cabAudio) { const memeId = V2._cabAudioId === id; if (!V2._cabAudio.paused) { V2._cabAudio.pause(); if (memeId && depart == null) return; } else if (memeId && depart == null && V2._cabAudio.currentTime > 0 && !V2._cabAudio.ended) { V2._cabAudio.play(); return; } } } catch (e) {}
+    const p = el.querySelector('.cab-au-p'); let d = V2.CAB.au[id];
+    if (!d) { p.textContent = '…'; try { d = (await fbRef.child(V2.cabPAu(cid) + '/' + id).once('value')).val(); } catch (e) {} if (typeof d !== 'string') { p.textContent = '▶'; return alert('Message vocal introuvable (pas de réseau ?).'); } V2.CAB.au[id] = d; }
+    const a = new Audio(d); V2._cabAudio = a; V2._cabAudioId = id; a.playbackRate = vitesse(); p.textContent = '❚❚';
+    const dur = () => (a.duration && isFinite(a.duration)) ? a.duration : (Number(el.querySelector('.wa-dur') && 0) || 0);
+    const total = () => dur() || (Number((V2.CAB.m && 0)) || 0);
+    a.ontimeupdate = () => { const t = dur(); const live = document.querySelector(`.cab-au[data-aui="${CSS.escape(id)}"]`) || el; if (t) peint(live, a.currentTime / t); const s = live.querySelector('.wa-dur'); if (s) s.textContent = mmss(Math.floor(a.currentTime)); };
+    a.onpause = () => { const live = document.querySelector(`.cab-au[data-aui="${CSS.escape(id)}"]`) || el; const q = live.querySelector('.cab-au-p'); if (q) q.textContent = '▶'; };
+    a.onplay = () => { const live = document.querySelector(`.cab-au[data-aui="${CSS.escape(id)}"]`) || el; const q = live.querySelector('.cab-au-p'); if (q) q.textContent = '❚❚'; };
+    a.onended = () => { const live = document.querySelector(`.cab-au[data-aui="${CSS.escape(id)}"]`) || el; peint(live, 0); const q = live.querySelector('.cab-au-p'); if (q) q.textContent = '▶'; };
+    if (depart != null) { const go = () => { try { a.currentTime = depart * dur(); } catch (e) {} }; if (dur()) go(); else a.addEventListener('loadedmetadata', go, { once: true }); }
+    a.play().catch(() => { p.textContent = '▶'; alert('Ce téléphone ne sait pas lire ce message vocal.'); }); void total;
+  };
+  // toucher l'onde = aller à cet endroit du message (le reste de la bulle garde l'appui long pour le menu)
+  document.addEventListener('click', ev => { const w = ev.target.closest && ev.target.closest('#cab-msgs .wa-w'); if (!w) return; ev.stopPropagation(); ev.preventDefault();
+    const el = w.closest('.cab-au'), r = w.getBoundingClientRect(), x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+    if (V2._cabAudio && V2._cabAudioId === el.dataset.aui && V2._cabAudio.duration && isFinite(V2._cabAudio.duration)) { V2._cabAudio.currentTime = x * V2._cabAudio.duration; peint(el, x); if (V2._cabAudio.paused) V2._cabAudio.play(); }
+    else V2.cabJouer(el.dataset.auc, el.dataset.aui, el, x); }, true);
+  // micro : plus de loupe ni de sélection quand on reste appuyé (iPhone)
+  document.addEventListener('touchstart', ev => { const m = ev.target.closest && ev.target.closest('.cab-mic'); if (m && ev.cancelable) { ev.preventDefault(); if (!V2._voc) V2.cabVocDown(ev); } }, { passive: false, capture: true });
+})();
+(() => { const c0 = V2.cabConvHtml; V2.cabConvHtml = cid => c0(cid).replace('onpointerdown="V2.cabVocDown(event)"', 'onpointerdown="if(event.pointerType!==\'touch\')V2.cabVocDown(event)"'); })();
+
+// v417 : l'appli colle aux quatre bords de l'écran dès l'ouverture (iPhone donne parfois une hauteur trop courte au lancement)
+(() => { const cale = () => { try { window.scrollTo(0, 0); } catch (e) {} document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px'); };
+  cale(); window.addEventListener('resize', cale); window.addEventListener('orientationchange', () => setTimeout(cale, 300)); window.addEventListener('pageshow', cale);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', cale);
+  [100, 400, 1000, 2500].forEach(t => setTimeout(cale, t)); })();
