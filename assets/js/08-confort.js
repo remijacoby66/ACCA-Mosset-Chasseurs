@@ -102,6 +102,7 @@ V2.silentLogin = (id, pin) => {
     if (btn) btn.disabled = false;
     if (!x.ok && vierge && (x.status === 404 || x.status === 405 || x.status === 503)) { say(''); return prev.apply(self, args); } // serveur pas encore à jour : création comme avant
     if (!x.ok) return say(x.status === 0 ? 'Pas de réseau : réessayez.' : x.status === 404 || x.status === 405 ? 'Création d’équipe pas encore installée sur le serveur.' : (x.error ? x.error.charAt(0).toUpperCase() + x.error.slice(1) + (x.detail ? ' (' + x.detail + ')' : '') + '.' : 'Serveur indisponible.'));
+    if (x.attente) { try { localStorage.setItem('acca_eq_attente_v1', JSON.stringify({ id: x.id, email: q.email, equipe: q.equipe, at: Date.now() })); } catch (z) {} say(''); V2.eqAttentePaint(true); return; } // v433 : validation par l'administrateur
     say(''); const old = V2.mes(); V2.mesSave({ uid: x.uid, s: x.s, equipes: (old && old.uid === x.uid ? old.equipes : []).concat(x.equipes) });
     const c = V2.eqCache(); (c[ACTIVE_INSEE] = c[ACTIVE_INSEE] || []).push({ e: x.e, nom: q.equipe }); try { localStorage.setItem(V2.EQC_KEY, JSON.stringify(c)); } catch (z) {}
     if (V2.fbAuth) await V2.fbAuth(x.token);
@@ -2955,3 +2956,25 @@ setInterval(() => { const m = document.getElementById('c-hmail'); if (!m || docu
       let essai = 0; const lie = async () => { essai++; try { const x = await V2.wcall('/lier-code', { ...a, id: String(n.id) }); if (x.ok && x.lie) { V2.toast && V2.toast('✓ ' + (n.prenom || '') + ' garde son code habituel'); return; } if (x.status === 404 && essai < 5) return setTimeout(lie, 3000 * essai); } catch (err) { if (essai < 5) setTimeout(lie, 3000 * essai); } };
       setTimeout(lie, 2500); }
     return r; }; }; go(); })();
+
+// ===== v433 : création d'équipe validée par l'administrateur — suivi chez le demandeur, décision dans Administration =====
+V2.eqAttente = () => { try { return JSON.parse(localStorage.getItem('acca_eq_attente_v1') || 'null'); } catch (e) { return null; } };
+V2.eqAttentePaint = async force => { const d = V2.eqAttente(), b = document.getElementById('signup-state'); if (!d || !b) return;
+  const show = (txt, bg, col) => { b.textContent = txt; b.style.background = bg; b.style.color = col; b.classList.remove('hidden'); };
+  if (!d.etat || d.etat === 'attente') show('⏳ Demande de création de l’équipe « ' + d.equipe + ' » envoyée. L’administrateur de Carnet d’Or doit la valider : vous pourrez ensuite vous connecter avec votre adresse mail et votre code PIN.', '#fef3c7', '#7c2d12');
+  if (!force && Date.now() - (V2._eqaAt || 0) < 20000) return; V2._eqaAt = Date.now(); if (!navigator.onLine) return;
+  let x = {}; try { x = await V2.wcall('/equipe-etat', { id: d.id, email: d.email }); } catch (e) { return; }
+  if (x.etat && x.etat !== d.etat) { d.etat = x.etat; try { localStorage.setItem('acca_eq_attente_v1', JSON.stringify(d)); } catch (e) {} }
+  if (d.etat === 'acceptee') show('✅ L’équipe « ' + d.equipe + ' » est créée. Connectez-vous avec votre adresse mail et votre code PIN.', '#dcfce7', '#14532d');
+  else if (d.etat === 'refusee') show('La création de l’équipe « ' + d.equipe + ' » n’a pas été acceptée.', '#fee2e2', '#7f1d1d'); };
+setInterval(() => { const d = V2.eqAttente(); if (!d) return; let lg = false; try { lg = Boolean(getCurrentHunter() || isChiefAuthenticated()); } catch (e) {} if (lg && d.etat === 'acceptee') { try { localStorage.removeItem('acca_eq_attente_v1'); } catch (e) {} return; } if (!lg) V2.eqAttentePaint(false); }, 5000);
+// Administration : les équipes à valider en premier
+(() => { const o0 = V2.adminOpen; V2.adminOpen = async function () { const r = await o0.apply(this, arguments); try { if (V2.adminOn && document.getElementById('adm-list')) V2.adminEqPaint(); } catch (e) {} return r; }; })();
+V2.adminEqPaint = async () => { const list = document.getElementById('adm-list'); if (!list) return; let z = document.getElementById('adm-eq'); if (!z) { z = document.createElement('div'); z.id = 'adm-eq'; list.parentNode.insertBefore(z, list); }
+  let x = {}; try { x = await V2.adminCall('/admin/equipes-attente', { s: V2.adminSess() }); } catch (e) { return; }
+  if (!x.ok || !x.demandes || !x.demandes.length) { z.innerHTML = ''; return; } const e = V2.esc;
+  z.innerHTML = `<div class="sheet-alt space-y-2" style="border:2px solid #b85d19;margin-bottom:8px"><div class="font-extrabold text-sm text-[#7c2d12]">🛡️ Équipes à valider (${x.demandes.length})</div>` + x.demandes.map(d => `<div style="background:#fff;border-radius:12px;padding:8px 10px"><b class="text-sm text-[#13251e]">« ${e(d.equipe)} »</b> · ${e(d.commune || d.insee)}<div class="text-[12px] text-slate-600">${e(d.prenom + ' ' + d.nom)} · ${e(d.email)}${d.telephone ? ' · ' + e(d.telephone) : ''}</div><div class="flex gap-1.5 mt-1.5"><button type="button" class="btn text-xs py-1.5 flex-1" onclick="V2.adminEqDecider('${e(d.id)}',true,this)">✓ Accepter</button><button type="button" class="btn btn-soft text-xs py-1.5 flex-1" onclick="V2.adminEqDecider('${e(d.id)}',false,this)">Refuser</button></div></div>`).join('') + '</div>'; };
+V2.adminEqDecider = async (id, ok, b) => { if (!ok && !confirm('Refuser la création de cette équipe ?')) return; if (b) b.disabled = true;
+  let x = {}; try { x = await V2.adminCall('/admin/equipe-decider', { s: V2.adminSess(), id, ok }); } catch (e) { x = {}; }
+  if (!x.ok) { if (b) b.disabled = false; return alert(x.error ? 'Impossible : ' + x.error + '.' : 'Pas de réseau : réessaie.'); }
+  V2.toast && V2.toast(ok ? '✓ Équipe créée' : 'Demande refusée'); V2.adminEqPaint(); };
