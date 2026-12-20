@@ -1007,11 +1007,6 @@ body.bs-ouvert{overflow:hidden}
 .bs-mire{position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(253,230,138,.8);transform:translateX(-1px)}
 #bs-fab{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);z-index:1000;width:48px;height:48px;border-radius:50%;background:#153b2e;color:#fff;font-size:22px;border:2px solid #fde68a;box-shadow:0 4px 14px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
 body.map-full #bs-fab{bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
-.bs-ico{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:3px;width:66px;padding:6px 4px 5px;border-radius:18px;background:linear-gradient(180deg,#fffdf8 0%,#f3ecdd 100%);border:1px solid #e2d6bf;box-shadow:0 4px 0 #d8cbb1,0 7px 14px rgba(19,37,30,.18),inset 0 1px 0 #fff;transition:transform .1s,box-shadow .1s}
-.bs-ico-f{width:46px;height:46px;border-radius:14px;background:radial-gradient(circle at 35% 30%,#fffaf0,#efe3c8);border:1px solid #e6d7b6;box-shadow:inset 0 -2px 4px rgba(120,90,40,.15),0 1px 2px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center}
-.bs-ico-f img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3));pointer-events:none}
-.bs-ico-t{font-size:10.5px;font-weight:800;color:#13251e;letter-spacing:.01em}
-.bs-ico:active{transform:translateY(3px);box-shadow:0 1px 0 #d8cbb1,0 3px 7px rgba(19,37,30,.18),inset 0 1px 0 #fff}
 /* v389 : groupes des Réglages */
 .rg-grp{border-radius:22px;background:rgba(255,253,248,.94);border:1px solid #e2d6bf;box-shadow:0 4px 14px rgba(19,37,30,.12);overflow:hidden}
 .rg-h{width:100%;display:flex;align-items:center;gap:12px;padding:14px 14px;text-align:left;background:none;border:0;cursor:pointer}
@@ -1023,3 +1018,8 @@ body.map-full #bs-fab{bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
 .rg-grp.op .rg-ch{transform:rotate(90deg)}
 .rg-c{display:none;padding:0 10px 12px}
 .rg-grp.op .rg-c{display:block}
+.bs-ico{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;padding:0;margin:-4px 0;background:none;border:0;box-shadow:none;border-radius:13px;transition:transform .1s}
+.bs-ico-f{width:40px;height:40px;border-radius:13px;background:radial-gradient(circle at 35% 30%,#fffaf0,#efe3c8);border:1px solid #e2d3b2;box-shadow:0 3px 0 #d8cbb1,0 5px 10px rgba(19,37,30,.18),inset 0 1px 0 #fff;display:flex;align-items:center;justify-content:center}
+.bs-ico-f img{width:33px;height:33px;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3));pointer-events:none}
+.bs-ico-t{display:none}
+.bs-ico:active{transform:translateY(2px)}
