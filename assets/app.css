@@ -1477,3 +1477,7 @@ body.hdr-flou #main-hdr,body.hdr-part #main-hdr{-webkit-backdrop-filter:blur(14p
 .hc-z.ok{background:#ecfdf3;border:1px solid #86efac;color:#14532d;border-radius:12px;padding:8px 10px}
 .hc-att{color:#6b7a72;font-weight:600}
 .leaflet-overlay-pane path.zlim{filter:saturate(.6)}
+.cab-ferme{font-size:12.5px;font-weight:700;color:#7c2d12;background:#fff7e6;border:1px solid #f3d39a;border-radius:14px;padding:8px 12px;text-align:center;line-height:1.35}
+.cab-ferme.chef{margin-bottom:6px;font-size:11.5px;padding:5px 10px}
+.cab-compo-ferme{padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))!important}
+.cab-compo-ferme>:not(.cab-ferme){display:none!important}

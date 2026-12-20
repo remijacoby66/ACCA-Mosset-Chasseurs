@@ -3067,3 +3067,21 @@ setInterval(() => { const list = document.getElementById('c-zone-list'); if (!li
   if (!document.getElementById('gpx-tout')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'gpx-tout'; b.className = 'btn btn-soft w-full text-xs py-2'; b.textContent = '📤 Exporter toutes les zones (GPX, avec postes et local)'; b.onclick = () => V2.gpxExporter(); list.parentNode.insertBefore(b, list); }
   list.querySelectorAll('.sheet-alt').forEach(card => { if (card.querySelector('.gpx-un')) return; const r = card.querySelector('[onclick*="goToZoneOnMap"]'); const m = r && /goToZoneOnMap\('([^']+)'\)/.exec(r.getAttribute('onclick')); if (!m) return;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-soft text-[11px] py-1 px-2 gpx-un'; b.textContent = '📤 GPX'; b.onclick = () => V2.gpxExporter(m[1]); r.parentNode.appendChild(b); }); }, 900);
+
+// ===== v440 : le chef de battue peut fermer « Toute l'équipe » : tout le monde lit, seuls les chefs écrivent =====
+V2.CAB.eqFerme = null;
+(() => { const e0 = V2.cabEcoute; V2.cabEcoute = function () { const avant = V2.CAB.on; const r = e0.apply(this, arguments); if (!avant && V2.CAB.on) { try { fbRef.child('cabane/eqFerme').on('value', x => { V2.CAB.eqFerme = x.val() || null; if (!V2._voc) V2.cabRendu(); }, () => {}); } catch (e) {} } return r; }; })();
+V2.cabEqFermer = async ferme => { if (!V2.estChef()) return; const me = V2.moi();
+  if (ferme && !confirm('Fermer « Toute l’équipe » ? Tout le monde pourra lire, mais seuls les chefs de battue pourront écrire.')) return;
+  try { await fbRef.child('cabane/eqFerme').set(ferme ? { par: me ? hn(me) : 'Chef', at: Date.now() } : null); } catch (e) { return alert('Impossible pour l’instant (pas de réseau ?).'); }
+  V2.toast && V2.toast(ferme ? '🔒 Groupe fermé : seuls les chefs écrivent' : '🔓 Groupe rouvert à tous'); const f = document.getElementById('ocr-f'); if (f) f.remove(); };
+// dans la conversation : la zone d'écriture remplacée par un message pour les chasseurs
+(() => { const c0 = V2.cabConvHtml; V2.cabConvHtml = cid => { let h = c0(cid); const F = V2.CAB.eqFerme; if (cid !== V2.CAB_EQ || !F) return h;
+  const bandeau = `<div class="cab-ferme">🔒 Groupe fermé par ${V2.esc(F.par || 'le chef de battue')} : seuls les chefs de battue peuvent écrire.</div>`;
+  if (V2.estChef()) return h.replace('<div class="cab-compo">', '<div class="cab-compo">' + bandeau.replace('cab-ferme', 'cab-ferme chef'));
+  return h.replace('<div class="cab-compo">', '<div class="cab-compo cab-compo-ferme">' + bandeau); }; })();
+// sécurité : un chasseur ne peut pas envoyer dans le groupe fermé, même si l'écran n'est pas à jour
+(() => { const s0 = V2.cabEnvoyer; V2.cabEnvoyer = function (extra) { if (V2.CAB.vue === V2.CAB_EQ && V2.CAB.eqFerme && !V2.estChef()) { alert('Ce groupe est fermé : seuls les chefs de battue peuvent écrire.'); return; } return s0.apply(this, arguments); }; })();
+// dans les infos de « Toute l'équipe » : le bouton Fermer / Rouvrir (chefs seulement)
+(() => { const i0 = V2.cabInfos; V2.cabInfos = cid => { i0(cid); try { if (cid !== V2.CAB_EQ || !V2.estChef()) return; const f = document.getElementById('ocr-f'), box = f && f.firstElementChild; if (!box || box.querySelector('.cab-eqf')) return; const F = V2.CAB.eqFerme;
+  box.insertAdjacentHTML('beforeend', `<div class="cab-sec">Groupe</div><button type="button" class="cab-opt cab-eqf" onclick="V2.cabEqFermer(${!F})"><span class="cab-ca" style="width:40px;height:40px;background:${F ? '#dcfce7' : '#fee2e2'};color:#13251e">${F ? '🔓' : '🔒'}</span><span><b>${F ? 'Rouvrir le groupe à tous' : 'Fermer le groupe'}</b><small>${F ? 'Tous les chasseurs pourront de nouveau écrire' : 'Tout le monde lit, seuls les chefs de battue écrivent'}</small></span></button>`); } catch (e) {} }; })();
