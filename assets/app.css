@@ -1380,3 +1380,4 @@ body:not(.map-full) #ter-panel-map>.absolute.top-2\.5{top:10px!important}
 .cab-row.wa-on>#cab-go{display:none!important}
 .cab-row.wa-on .cab-mic{position:relative;z-index:5}
 .wa-vit{white-space:nowrap;min-width:30px}
+body.ios-app{bottom:auto!important;height:var(--app-h,100%)!important}
