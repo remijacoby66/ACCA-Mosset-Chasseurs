@@ -520,7 +520,7 @@
                 box.innerHTML = `
                     <div class="flex items-center justify-between gap-2 flex-wrap">
                         <div>
-                            <div class="text-xs font-extrabold text-[#153b2e]">${E(s.weatherCityLabel || communeDefaut())} (${E(s.weatherElevation ?? 750)} m) · ${fd(dateIso)}</div>
+                            <div class="text-xs font-extrabold text-[#153b2e]">${E(s.weatherCityLabel || communeDefaut())} ${s.weatherElevation != null ? '(' + E(s.weatherElevation) + ' m)' : ''} · ${fd(dateIso)}</div>
                             <div class="text-[11px] font-semibold text-slate-500">📍 ${data.__coords ? E(data.__coords[0].toFixed(4) + ', ' + data.__coords[1].toFixed(4)) : ''} · relevé de ${E(String(cur.time || '').split('T')[1] ? String(cur.time).split('T')[1].slice(0, 5) : '--:--')}${dateIso !== (new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }).slice(0, 10)) ? ' (température actuelle du jour, pas de la date choisie)' : ''}</div>
                             <div class="text-[11px] font-semibold text-slate-500">🔀 Mix ${E((data.__models || []).join(' + ') || 'modèle unique')}${(data.__spread || 0) > 4 ? ' · <b class="text-[#b85d19]">prévision incertaine (écart ' + data.__spread.toFixed(1) + '°)</b>' : ''}</div>
                             <div class="text-base font-extrabold text-[#13251e] mt-0.5">${E(condText)} · <b>${E(curTemp)}°C</b> <span class="text-xs font-bold text-slate-600">(Ressenti ${E(feelsLike)}° · Min ${E(minT)}° / Max ${E(maxT)}°)</span></div>
