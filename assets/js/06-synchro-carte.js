@@ -1576,12 +1576,12 @@ handleUserSignup = async function (e) {
     say('⏳ Envoi de la demande…');
     if (navigator.onLine === false || (!V2.denied && !(await V2.fetchRemote().then(ok => ok || (window._fbConn === true && syReady))))) return say('Pas de connexion au serveur : réessayez avec du réseau.');
     const team = (s.hunters || []).filter(Boolean);
-    if (!team.length && role === 'Chef de battue' && !V2.denied) { say(''); return V2.signupDirect.call(this, e); }
+    const nouvelle = !team.length; // v423 : équipe encore vide → c'est l'administrateur qui valide (plus d'entrée libre)
     if (team.some(h => h.email && stripAccents(h.email) === stripAccents(q.email))) return say('Un compte existe déjà avec cette adresse mail. Allez dans « Se connecter », ou « Mot de passe oublié ».');
     if (Object.values(V2._pend).some(x => x && stripAccents(x.email) === stripAccents(q.email))) return say('Une demande est déjà en attente avec cette adresse mail.');
     const id = 'u_' + Date.now() + Math.random().toString(36).slice(2, 6);
-    await Promise.race([fbRef.child('pendingSignups').child(id).set({ ...q, id, commune: s.commune || '', at: Date.now() }), new Promise((_, no) => setTimeout(() => no(new Error('t')), 9000))]);
-    try { localStorage.setItem(V2.pendKey, JSON.stringify({ id, root: ROOT_NAME, email: q.email, at: Date.now() })); } catch (x) {}
+    await Promise.race([fbRef.child('pendingSignups').child(id).set({ ...q, id, commune: s.commune || '', at: Date.now(), ...(nouvelle ? { nouvelle: true } : {}) }), new Promise((_, no) => setTimeout(() => no(new Error('t')), 9000))]);
+    try { localStorage.setItem(V2.pendKey, JSON.stringify({ id, root: ROOT_NAME, email: q.email, at: Date.now(), nouvelle })); } catch (x) {}
     // le serveur d'envoi prévient le chef, même écran verrouillé (sans effet tant que /signup n'y est pas installé)
     try { fetch(V2.WORKER_URL + '/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ root: ROOT_NAME, id }) }).catch(() => {}); } catch (x) {}
     say(''); if (e.target && e.target.reset) ['reg-pre', 'reg-nom', 'reg-email', 'reg-pass', 'reg-tel'].forEach(i => { if ($(i)) $(i).value = ''; });
@@ -1596,7 +1596,7 @@ V2.signupPaint = () => {
   const show = (txt, bg, col) => { if (b.textContent !== txt) b.textContent = txt; b.style.background = bg; b.style.color = col; b.classList.remove('hidden'); };
   if (!me || !V2._pendRead) return b.classList.add('hidden');
   if (getCurrentHunter()) { try { localStorage.removeItem(V2.pendKey); } catch (e) {} return b.classList.add('hidden'); }
-  if (V2._pend[me.id]) return show('⏳ Votre demande est envoyée. Le chef de battue doit la valider avant votre première connexion.', '#fef3c7', '#7c2d12');
+  if (V2._pend[me.id]) return show(me.nouvelle ? '⏳ Votre demande est envoyée. L’administrateur de Carnet d’Or doit valider la création de votre équipe avant votre première connexion.' : '⏳ Votre demande est envoyée. Le chef de battue doit la valider avant votre première connexion.', '#fef3c7', '#7c2d12');
   if ((s.hunters || []).some(h => h && h.email && stripAccents(h.email) === stripAccents(me.email))) return show('✅ Votre demande est acceptée. Connectez-vous avec votre adresse mail et votre mot de passe.', '#dcfce7', '#14532d');
   if (syReady) show('Votre demande n’a pas été acceptée. Contactez le chef de battue.', '#fee2e2', '#7f1d1d');
 };

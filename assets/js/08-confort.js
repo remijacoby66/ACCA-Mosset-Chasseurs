@@ -772,7 +772,7 @@ V2.onbSlides = role => {
   if (role === 'chef') return [
     { ic: '🦌', t: 'Bienvenue' + pre, p: 'Voici ton espace chef de battue. Trois minutes pour la mise en route, le reste se découvre en l’utilisant.' },
     ...inst, notif,
-    { ic: '🗺', t: 'Avant la saison', p: '<b>Carte</b> : dessine tes zones de battue et place les postes.<br><b>Équipe</b> : ajoute les chasseurs et accepte les demandes d’inscription (en haut de la liste).<br><b>Gibier</b> : entre les bagues de ton plan de chasse.' },
+    { ic: '🗺', t: 'Avant la saison', p: '<b>Carte</b> (sur l’accueil) : dessine tes zones de battue et place les postes.<br><b>Équipe</b> : ajoute les chasseurs et accepte les demandes d’inscription (en haut de la liste).<br><b>Plan de chasse</b> (sur l’accueil) : entre les bagues de ton plan de chasse.' },
     { ic: '📋', t: 'Le jour de chasse', p: 'Ouvre le <b>Carnet</b> : choisis la zone, pointe les présents, affecte les postes, envoie les consignes à signer, puis touche <b>Enregistrer &amp; publier</b>. Chacun reçoit son poste.' },
     { ic: '🎖', t: 'Pendant la battue', p: 'Le bouton <b>Poste de commandement</b> (la médaille, sur l’accueil à côté de la boussole), envoie STOP TIR, début et fin de traque, et montre qui a reçu. À la fin : vérifie les prélèvements et <b>clôture la battue</b>.' }
   ];
@@ -2737,13 +2737,13 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
     FLEX.forEach(id => { const x = document.getElementById(id); if (!x) return; x.style.transition = anim ? 'transform .32s cubic-bezier(.22,.8,.24,1)' : 'none'; x.style.transform = off && !x.classList.contains('hidden') ? `translate3d(0,${-off}px,0)` : ''; });
     const op = H - top0 > 0 ? 1 - off / (H - top0) : 1; h.querySelectorAll(':scope>div').forEach(x => { x.style.transition = anim ? '' : 'none'; x.style.opacity = op < 1 ? String(Math.max(0, op * 1.6 - 0.6)) : ''; x.style.pointerEvents = op < .5 ? 'none' : ''; });
     document.body.classList.toggle('hdr-masque', off > 0 && off >= H - top0 - 1); document.body.classList.toggle('hdr-part', off > 4); };
-  V2.hdrMontre = () => pose(0, true); V2.hdrMode = () => majMode();
+  V2.hdrMontre = () => { document.body.classList.remove('hdr-flou'); pose(0, true); }; V2.hdrMode = () => majMode();
   const mes = () => { const h = hdr(); if (!h) return; const v = h.offsetHeight; if (!v) return; H = v;
     const t = document.createElement('div'); t.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(t); top0 = t.offsetHeight; t.remove();
     document.documentElement.style.setProperty('--hdr-h', v + 'px'); document.documentElement.style.setProperty('--hdr-d', Math.max(0, v - top0) + 'px'); };
   const sur = () => document.body.classList.contains('hdr-sur');
   document.addEventListener('scroll', e => { const el = e.target; if (!el || !el.classList || !(el.classList.contains('hdr-sec') || (el.parentElement && el.parentElement.classList.contains('hdr-flex'))) || !sur()) return;
-    const y = el.scrollTop, y0 = last.has(el) ? last.get(el) : y; last.set(el, y);
+    const y = el.scrollTop, y0 = last.has(el) ? last.get(el) : y; last.set(el, y); document.body.classList.toggle('hdr-flou', y > 4);
     if (y <= 0) { pose(0, false); return; }
     if (el.scrollHeight - el.clientHeight < 160) return;
     if (y + el.clientHeight >= el.scrollHeight - 2 && y < y0) return; // rebond en bas de page
@@ -2890,3 +2890,36 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
   V2.apClose = function () { const r = c0.apply(this, arguments); document.body.classList.remove('cdo-ouvert'); V2.hdrMontre && V2.hdrMontre(); V2.hdrMode && V2.hdrMode(); return r; };
   const g0 = window.go; if (typeof g0 === 'function') window.go = function () { if (document.getElementById('v2-ap')) V2.apClose(); return g0.apply(this, arguments); };
 })();
+
+// v423 : notifications sans démarche — au premier toucher, la question du téléphone ; déjà autorisé → abonnement tout seul
+(() => {
+  const loggue = () => { try { return Boolean(getCurrentHunter() || isChiefAuthenticated()); } catch (e) { return false; } };
+  const abonne = async () => { try { if (!V2.pushSupported() || Notification.permission !== 'granted' || !loggue() || V2.adminOn) return;
+      const reg = await V2.pushReg(); let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: V2.unb64(V2.PUSH_PUB) });
+      await V2.pushSave(sub); try { V2.notifBandeau && V2.notifBandeau(); } catch (e) {} } catch (e) {} };
+  V2.pushAuto = abonne;
+  let demande = false;
+  const auToucher = () => { if (demande) return; if (!V2.pushSupported() || Notification.permission !== 'default') return; demande = true;
+    try { const p = Notification.requestPermission(); if (p && p.then) p.then(r => { if (r === 'granted') setTimeout(abonne, 300); try { V2.notifBandeau && V2.notifBandeau(); } catch (e) {} }); } catch (e) {} };
+  document.addEventListener('click', auToucher, true); document.addEventListener('touchend', auToucher, true);
+  setTimeout(abonne, 6000); setInterval(abonne, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(abonne, 2000); });
+  // rappel sur l'accueil quand elles ne sont pas actives
+  V2.notifBandeau = async () => { const acc = document.getElementById('v-accueil'); if (!acc || !loggue() || V2.adminOn) return; let b = document.getElementById('notif-bandeau');
+    const sup = V2.pushSupported(), perm = sup ? Notification.permission : 'non', on = sup && perm === 'granted' && await (V2.pushIsOn ? V2.pushIsOn() : Promise.resolve(true));
+    if (on || (!sup && !(V2.isIos && V2.isIos()))) { if (b) b.remove(); return; }
+    const txt = !sup ? '🔔 Pour recevoir les notifications sur iPhone : Partager → « Sur l’écran d’accueil », puis ouvre l’appli depuis son icône.'
+      : perm === 'denied' ? '🔕 Notifications bloquées sur ce téléphone. Réglages du téléphone → Notifications → Carnet d’Or → Autoriser.'
+      : '🔔 Les notifications ne sont pas encore actives sur ce téléphone.';
+    const btn = sup && perm !== 'denied' ? '<button type="button" onclick="event.stopPropagation();V2.pushEnable().then(()=>V2.notifBandeau())">Activer</button>' : '';
+    if (!b) { b = document.createElement('div'); b.id = 'notif-bandeau'; acc.insertBefore(b, acc.firstChild); }
+    const h = `<span>${txt}</span>${btn}`; if (b.innerHTML !== h) b.innerHTML = h; };
+  setTimeout(() => V2.notifBandeau(), 4000); setInterval(() => V2.notifBandeau(), 20000);
+  (() => { const r0 = window.renderAll; if (typeof r0 === 'function') window.renderAll = function () { const r = r0.apply(this, arguments); setTimeout(() => { if (!document.getElementById('notif-bandeau')) V2.notifBandeau(); }, 50); return r; }; })();
+})();
+// v423 : l'administrateur reçoit sur son téléphone les demandes de création d'équipe
+(() => { const s0 = V2.adminStart; V2.adminStart = function () { const r = s0.apply(this, arguments); setTimeout(V2.adminAbonne, 800); return r; }; })();
+V2.adminAbonne = async () => { try { if (!V2.adminOn || !V2.pushSupported()) return; if (Notification.permission === 'default') await Notification.requestPermission(); if (Notification.permission !== 'granted') return;
+  const reg = await V2.pushReg(); let sub = await reg.pushManager.getSubscription(); if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: V2.unb64(V2.PUSH_PUB) });
+  await V2.adminCall('/admin/abonner', { s: V2.adminSess(), did: String(getOrCreateDeviceId()), sub: sub.toJSON ? sub.toJSON() : sub }); } catch (e) {} };
