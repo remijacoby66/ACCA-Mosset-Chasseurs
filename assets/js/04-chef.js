@@ -695,7 +695,7 @@
 
             zonesToShow.forEach(z => {
                 if (!Array.isArray(z.pts) || z.pts.length < 3) return;
-                if (z.type === 'reserve' || z.type === 'nontir') return; // dessinées à part (V2.zoneSpecDraw)
+                if (z.type === 'reserve' || z.type === 'nontir' || z.type === 'limite') return; // dessinées à part (V2.zoneSpecDraw)
                 if (window._editingZoneContourId && String(z.id) === String(window._editingZoneContourId)) return;
                 L.polygon(z.pts, { color: z.col || '#16a34a', weight: 3, fillOpacity: 0.18, interactive: false }).addTo(ZL);
                 const ctr = getPolygonCenter(z.pts);
@@ -1808,7 +1808,7 @@
                     <label>Zone</label>
                     <select id="ep-zone" class="in">
                         <option value="">— Aucune —</option>
-                        ${(s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(p.zoneId) ? 'selected' : ''}>${E(z.nom)}</option>`).join('')}
+                        ${zonesChoix().map(z => `<option value="${E(z.id)}" ${String(z.id) === String(p.zoneId) ? 'selected' : ''}>${E(z.nom)}</option>`).join('')}
                     </select>
                     ${(() => {
                         const presList = getPresentHuntersForAssign(curHid);
@@ -3224,7 +3224,7 @@
 
                             ${(s.zones || []).length ? `
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    ${(s.zones || []).map(z => {
+                                    ${zonesChoix().map(z => {
                                         const isSel = String(z.id).trim() === String(obj.zoneId || '').trim();
                                         const zPosts = (s.postes || []).filter(p => posteZones(p).map(String).includes(String(z.id)));
                                         return `<button type="button" onclick="ChiefConsole.setZone('${E(z.id)}')" class="p-3 rounded-2xl text-left border-2 transition cursor-pointer flex items-center justify-between gap-2 ${isSel ? 'bg-emerald-50 border-[#15803d] shadow-sm' : 'bg-white border-[#d9d1c1] hover:border-emerald-400'}">
@@ -3656,7 +3656,7 @@
 
 
                                    } else if (cTab === 'territoire') {
-                    const zOpts = zid => `<option value="">— Zone —</option>` + (s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(zid) ? 'selected' : ''}>${E(z.nom)}</option>`).join('');
+                    const zOpts = zid => `<option value="">— Zone —</option>` + zonesChoix().map(z => `<option value="${E(z.id)}" ${String(z.id) === String(zid) ? 'selected' : ''}>${E(z.nom)}</option>`).join('');
                     const pList = postFilter === 'unassigned' ? (s.postes || []).filter(p => posteZones(p).length === 0) : (s.postes || []);
                     body = `
                         <div class="seg-bar ter-retour"><button type="button" onclick="subTabs.territoire='map';go('territoire')" class="seg-btn">🗺 Carte interactive</button><button type="button" class="seg-btn active">📍 Postes &amp; Zones</button></div>
@@ -3726,7 +3726,7 @@
                                                 <b>${E(p.numero)} ${p.nom ? '· ' + E(p.nom) : ''}</b>
                                                 <button type="button" onclick="ChiefConsole.delPost('${E(p.id)}')" class="btn btn-danger text-[11px] py-0.5 px-2">✕</button>
                                             </div>
-                                            <div><div class="text-[11px] font-bold text-[#4B5B54] mb-1">Zones du poste (plusieurs possibles)</div><div class="flex flex-wrap gap-1.5">${(s.zones || []).length ? (s.zones || []).map(z => { const on = zl.map(String).includes(String(z.id)); return `<button type="button" onclick="ChiefConsole.togglePostZone('${E(p.id)}','${E(z.id)}')" class="btn ${on ? '' : 'btn-soft'} text-[11px] py-1 px-2.5" style="${on ? '' : 'opacity:.85'}">${on ? '✓ ' : ''}${E(z.nom || 'Zone')}</button>`; }).join('') : '<span class="text-[11px] text-slate-500">Aucune zone créée</span>'}</div></div>
+                                            <div><div class="text-[11px] font-bold text-[#4B5B54] mb-1">Zones du poste (plusieurs possibles)</div><div class="flex flex-wrap gap-1.5">${zonesChoix().length ? zonesChoix().map(z => { const on = zl.map(String).includes(String(z.id)); return `<button type="button" onclick="ChiefConsole.togglePostZone('${E(p.id)}','${E(z.id)}')" class="btn ${on ? '' : 'btn-soft'} text-[11px] py-1 px-2.5" style="${on ? '' : 'opacity:.85'}">${on ? '✓ ' : ''}${E(z.nom || 'Zone')}</button>`; }).join('') : '<span class="text-[11px] text-slate-500">Aucune zone créée</span>'}</div></div>
                                             <select class="in text-xs py-1" onchange="ChiefConsole.assignPost('${E(p.id)}',this.value)">
                                                 <option value="">— Libre — (${nbChasseursAPlacer()} à placer)</option>
                                                 ${(() => {

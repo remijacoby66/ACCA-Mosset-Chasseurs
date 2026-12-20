@@ -917,8 +917,8 @@ V2.poiOpen = id => { const p = (s.pois || []).find(x => String(x.id) === String(
   $('mc').innerHTML = `<div class="flex items-start justify-between gap-2"><h3 class="font-display font-extrabold text-lg text-[#13251e]">${t[1]} ${E(t[2])}</h3><button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>${p.nom ? `<div class="text-sm mt-1">${E(p.nom)}</div>` : ''}<div class="text-xs text-slate-500 mt-1">${(+p.lat).toFixed(5)}, ${(+p.lng).toFixed(5)}</div>${chef ? `<button type="button" class="btn btn-danger w-full py-2.5 mt-3" onclick="V2.poiDel('${E(p.id)}');closeModal()">✕ Supprimer ce point</button>` : ''}`;
   $('modal').classList.remove('hidden'); };
 document.addEventListener('click', ev => { const el = ev.target && ev.target.closest && ev.target.closest('[data-poi]'); if (!el || document.body.classList.contains('zone-drawing')) return; ev.stopPropagation(); ev.preventDefault(); V2.poiOpen(el.getAttribute('data-poi')); }, true);
-V2.ZTYPE = { battue: 'Zone de battue', reserve: 'Réserve', nontir: 'Zone de non-tir' };
-V2.zoneSpecDraw = g => { (s.zones || []).forEach(z => { if (!z || !Array.isArray(z.pts) || z.pts.length < 3 || (z.type !== 'reserve' && z.type !== 'nontir')) return; const nt = z.type === 'nontir', col = nt ? '#dc2626' : (z.col || '#7c3aed');
+V2.ZTYPE = { battue: 'Zone de battue', reserve: 'Réserve', nontir: 'Zone de non-tir', limite: 'Limite permanente' };
+V2.zoneSpecDraw = g => { V2.zlimDraw && V2.zlimDraw(g); (s.zones || []).forEach(z => { if (!z || !Array.isArray(z.pts) || z.pts.length < 3 || (z.type !== 'reserve' && z.type !== 'nontir')) return; const nt = z.type === 'nontir', col = nt ? '#dc2626' : (z.col || '#7c3aed');
   L.polygon(z.pts, { color: col, weight: 3, dashArray: nt ? '4 5' : '10 6', fillColor: col, fillOpacity: nt ? .2 : .1, interactive: false }).addTo(g);
   const top = z.pts.reduce((a, p) => (+p[0] > +a[0] ? p : a), z.pts[0]); L.marker(top, { interactive: false, zIndexOffset: 900, icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="zone-lbl zsp-lbl"><span style="background:${nt ? '#b91c1c' : '#5b21b6'}">${nt ? '⛔ Non-tir' : '🛡 Réserve'} · ${E(z.nom || '')}</span></div>` }) }).addTo(g); }); };
 V2.zoneSetType = (id, t) => { const z = (s.zones || []).find(x => String(x.id) === String(id)); if (!z) return; if (t === 'battue') delete z.type; else z.type = t; z._updatedAt = Date.now(); try { pushSharedChiefSliceNow(['zones']); } catch (e) {} saveState(); syncMapLayers({ force: true }); renderAll(); V2.toast('✓ ' + V2.ZTYPE[t || 'battue']); };
@@ -963,7 +963,7 @@ V2.impShow = fname => { const L0 = V2._imp, z = L0.filter(o => o.kind === 'zone'
   $('modal').classList.remove('hidden'); };
 V2.impDo = () => { const L0 = (V2._imp || []).filter(o => o.on); if (!L0.length) return alert('Rien n’est coché.'); let nz = 0, np = 0; const now = Date.now(); if (!Array.isArray(s.zones)) s.zones = []; if (!Array.isArray(s.postes)) s.postes = []; if (!Array.isArray(s.pois)) s.pois = [];
   L0.forEach((o, i) => { const id = now + '_' + i;
-    if (o.kind === 'zone') { const z = { id: 'z_' + id, nom: String(o.nom || 'Zone').slice(0, 60), col: o.t === 'nontir' ? '#dc2626' : o.t === 'reserve' ? '#7c3aed' : '#16a34a', pts: o.pts, _updatedAt: now }; if (o.t !== 'battue') z.type = o.t; s.zones.push(z); nz++; }
+    if (o.kind === 'zone') { const z = { id: 'z_' + id, nom: String(o.nom || 'Zone').slice(0, 60), col: o.t === 'nontir' ? '#dc2626' : o.t === 'reserve' ? '#7c3aed' : o.t === 'limite' ? '#334155' : '#16a34a', pts: o.pts, _updatedAt: now }; if (o.t !== 'battue') z.type = o.t; s.zones.push(z); nz++; }
     else if (o.t === 'poste') { s.postes.push({ id: 'p_' + id, numero: String(o.nom || 'Poste').slice(0, 40), nom: '', zoneId: '', zoneIds: [], lat: o.lat, lng: o.lng }); try { posteAutoZones(s.postes[s.postes.length - 1]); } catch (e) {} np++; }
     else { s.pois.push({ id: 'poi_' + id, type: 'autre', lat: o.lat, lng: o.lng, nom: String(o.nom || '').slice(0, 60), at: now }); np++; } });
   V2._imp = null; try { pushSharedChiefSliceNow(['zones', 'postes', 'pois']); } catch (e) {} saveState({ immediate: true }); closeModal();
@@ -3024,3 +3024,25 @@ V2.impPick = () => { let i = document.getElementById('imp-fichier'); if (i) i.re
     const grp = L.featureGroup().addTo(m); L0.forEach(o => { if (o.kind === 'zone') L.polygon(o.pts, { color: '#16a34a', weight: 2, fillOpacity: .18 }).bindTooltip(V2.esc(o.nom)).addTo(grp); else L.circleMarker([o.lat, o.lng], { radius: 5, color: '#b85d19' }).addTo(grp); });
     setTimeout(() => { try { m.invalidateSize(); m.fitBounds(grp.getBounds(), { padding: [14, 14] }); } catch (e) {} }, 120); V2._impCarte = m; } catch (e) {} }; })();
 (() => { const d0 = V2.impDo; V2.impDo = function () { const r = d0.apply(this, arguments); try { if (V2._impCarte) { V2._impCarte.remove(); V2._impCarte = null; } } catch (e) {} try { if (typeof go === 'function') go('territoire'); } catch (e) {} return r; }; })();
+
+// ===== v437 : limite permanente — toujours affichée, remplissage gris hachuré bien différent des zones de battue =====
+V2.zlimMotif = () => { if (document.getElementById('zlim-defs')) return; const d = document.createElement('div'); d.id = 'zlim-defs'; d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+  d.innerHTML = '<svg width="0" height="0" aria-hidden="true"><defs><pattern id="zlim-hachure" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="rgba(100,116,139,.16)"/><line x1="0" y1="0" x2="0" y2="9" stroke="rgba(71,85,105,.32)" stroke-width="2.2"/></pattern></defs></svg>'; document.body.appendChild(d); };
+V2.zlimDraw = g => { const l = (s.zones || []).filter(z => z && z.type === 'limite' && Array.isArray(z.pts) && z.pts.length >= 3); if (!l.length) return; V2.zlimMotif();
+  l.forEach(z => { const col = z.col && z.col !== '#16a34a' ? z.col : '#334155';
+    L.polygon(z.pts, { color: col, weight: 3.5, opacity: .9, dashArray: '2 8', lineCap: 'round', fillColor: 'url(#zlim-hachure)', fillOpacity: 1, interactive: false, className: 'zlim' }).addTo(g);
+    L.polygon(z.pts, { color: '#ffffff', weight: 7, opacity: .35, fill: false, interactive: false }).addTo(g);
+    const top = z.pts.reduce((a, p) => (+p[0] > +a[0] ? p : a), z.pts[0]); L.marker(top, { interactive: false, zIndexOffset: 800, icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="zone-lbl zsp-lbl"><span style="background:#334155">▦ ${E(z.nom || 'Limite')}</span></div>` }) }).addTo(g); }); };
+// v437 : la carte s'ouvre centrée sur la limite permanente ; en 3D, on la regarde depuis le bas (côté vallée), relief face à soi
+V2.zlimListe = () => (s.zones || []).filter(z => z && z.type === 'limite' && Array.isArray(z.pts) && z.pts.length >= 3);
+V2.zlimBornes = () => { const l = V2.zlimListe(); if (!l.length) return null; const pts = l.flatMap(z => z.pts); let a = 90, b = -90, c = 180, d = -180; pts.forEach(p => { a = Math.min(a, +p[0]); b = Math.max(b, +p[0]); c = Math.min(c, +p[1]); d = Math.max(d, +p[1]); }); return { s: a, n: b, w: c, e: d, lat: (a + b) / 2, lng: (c + d) / 2 }; };
+V2.zlimCentre = () => { const B = V2.zlimBornes(); if (!B || typeof map === 'undefined' || !map) return false; try { map.invalidateSize(); map.fitBounds([[B.s, B.w], [B.n, B.e]], { padding: [24, 24], animate: false }); return true; } catch (e) { return false; } };
+(() => { let fait = false; const g0 = window.go; if (typeof g0 === 'function') window.go = function (t) { const r = g0.apply(this, arguments); if (t === 'territoire' && !fait && V2.zlimBornes()) { setTimeout(() => { if (V2.zlimCentre()) fait = true; }, 350); } return r; }; })();
+V2.zlimCap = async m => { const B = V2.zlimBornes(); if (!B || !m) return;
+  try { await new Promise(r => { if (m.loaded && m.loaded() && m.areTilesLoaded && m.areTilesLoaded()) r(); else { m.once('idle', r); setTimeout(r, 6000); } }); } catch (e) {}
+  const R = Math.max(B.n - B.s, (B.e - B.w) * Math.cos(B.lat * Math.PI / 180)) * .75, haut = ll => { try { return m.queryTerrainElevation ? m.queryTerrainElevation(ll) : null; } catch (e) { return null; } };
+  let best = null; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, ll = [B.lng + R * Math.sin(a) / Math.cos(B.lat * Math.PI / 180), B.lat + R * Math.cos(a)], z = haut(ll); if (z == null) continue; if (!best || z < best.z) best = { z, a }; }
+  // la caméra se place du côté le plus bas et regarde vers la zone (vers le haut du relief)
+  const bearing = best ? ((best.a * 180 / Math.PI) + 180) % 360 : 0;
+  try { m.fitBounds([[B.w, B.s], [B.e, B.n]], { padding: 50, pitch: 62, bearing, duration: 900 }); } catch (e) {} };
+(() => { let fait = false; const o0 = V2.e3on; if (typeof o0 === 'function') V2.e3on = async function () { const r = await o0.apply(this, arguments); try { if (!fait && V2.e3 && V2.e3.on && V2.e3.m && V2.zlimBornes()) { fait = true; V2.zlimCap(V2.e3.m); } } catch (e) {} return r; }; })();

@@ -1321,9 +1321,10 @@
             return g.addTo(layer);
         }
         // v319 : un poste peut appartenir à plusieurs zones qui se superposent
+        function zonesChoix() { return (s.zones || []).filter(z => z && z.type !== 'limite'); } // v437 : une limite permanente n'est jamais une zone de battue
         function zonesAuPoint(lat, lng) {
             const out = []; lat = Number(lat); lng = Number(lng); if (!isFinite(lat) || !isFinite(lng)) return out;
-            (s.zones || []).forEach(z => { const r = Array.isArray(z && z.pts) ? z.pts : []; if (r.length < 3) return; let inn = false;
+            (s.zones || []).forEach(z => { const r = Array.isArray(z && z.pts) ? z.pts : []; if (r.length < 3 || z.type === 'limite') return; let inn = false;
                 for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const yi = +r[i][0], xi = +r[i][1], yj = +r[j][0], xj = +r[j][1]; if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi)) inn = !inn; }
                 if (inn) out.push(String(z.id)); });
             return out;

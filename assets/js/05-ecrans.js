@@ -1035,7 +1035,7 @@
 
             const zSel = $('map-zone-sel');
             if (zSel) {
-                zSel.innerHTML = `<option value="">— Toutes zones —</option>` + (s.zones || []).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(selectedZoneFilter) ? 'selected' : ''}>${E(z.nom)}</option>`).join('');
+                zSel.innerHTML = `<option value="">— Toutes zones —</option>` + zonesChoix().map(z => `<option value="${E(z.id)}" ${String(z.id) === String(selectedZoneFilter) ? 'selected' : ''}>${E(z.nom)}</option>`).join('');
             }
 
             const assignedCount = Object.keys(sd.as || {}).filter(pid => (sd.as || {})[pid]).length;
