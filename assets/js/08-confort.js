@@ -2929,8 +2929,8 @@ V2.adminAbonne = async () => { try { if (!V2.adminOn || !V2.pushSupported()) ret
 setInterval(() => { document.querySelectorAll('#c-zone-list .zn-nom').forEach(t => { if (!t.dataset.h || t.dataset.h !== t.value) { t.dataset.h = t.value; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; } }); }, 700);
 
 // ===== v425 : bulles façon WhatsApp — coches d'envoi et de lecture, « Vu à … », couleur au choix ; profil dans les réglages du chat =====
-V2.CAB_COUL = [['vert', 'Vert', '#D9FDD3'], ['foret', 'Forêt', '#CFE8D8'], ['or', 'Doré', '#F6E7C1'], ['ciel', 'Ciel', '#D6ECFB'], ['rose', 'Rose', '#F9DDE5'], ['sable', 'Sable', '#ECE6DA']];
-V2.cabCoul = () => { try { return localStorage.getItem('acca_cab_coul') || 'vert'; } catch (e) { return 'vert'; } };
+V2.CAB_COUL = [['sauge', 'Sauge', '#DCEFE3'], ['vert', 'Vert', '#D9FDD3'], ['foret', 'Forêt', '#C5E0CF'], ['or', 'Doré', '#F6E7C1'], ['ciel', 'Ciel', '#D6ECFB'], ['rose', 'Rose', '#F9DDE5'], ['sable', 'Sable', '#ECE6DA']];
+V2.cabCoul = () => { try { return localStorage.getItem('acca_cab_coul') || 'sauge'; } catch (e) { return 'sauge'; } };
 V2.cabCoulSet = k => { try { localStorage.setItem('acca_cab_coul', k); } catch (e) {} V2.cabCoulApplique(); const f = document.getElementById('ocr-f'); if (f) f.querySelectorAll('.cab-coul button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); };
 V2.cabCoulApplique = () => { const c = (V2.CAB_COUL.find(x => x[0] === V2.cabCoul()) || V2.CAB_COUL[0])[2]; document.documentElement.style.setProperty('--cab-moi', c); };
 V2.cabCoulApplique();
@@ -2962,3 +2962,10 @@ V2.cabDestinataires = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(
     <div class="cab-coul">${V2.CAB_COUL.map(([k, n, c]) => `<button type="button" data-k="${k}" class="${k === cou ? 'on' : ''}" onclick="V2.cabCoulSet('${k}')" aria-label="${n}"><i style="background:${c}"></i><small>${n}</small></button>`).join('')}</div>`);
 } catch (e) {} }; })();
 (() => { const r0 = V2.pfRedessine; V2.pfRedessine = function () { const r = r0.apply(this, arguments); try { if (document.body.classList.contains('chat-plein') && !V2._voc) V2.cabRendu(); } catch (e) {} return r; }; })();
+
+// v426 : dans les groupes, chaque chasseur a son nom d'une couleur à lui (toujours la même)
+V2.CAB_NCOL = ['#b45309', '#0f766e', '#7c3aed', '#be123c', '#1d4ed8', '#15803d', '#a16207', '#c2410c', '#0e7490', '#9d174d', '#4d7c0f', '#6d28d9'];
+V2.cabNomCoul = k => { let h = 0; for (const c of String(k || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return V2.CAB_NCOL[h % V2.CAB_NCOL.length]; };
+(() => { const b0 = V2.cabBulle; V2.cabBulle = (cid, m, prec) => { const h = b0(cid, m, prec), x = m[1]; return h.replace('<b class="cab-n">', `<b class="cab-n" style="color:${V2.cabNomCoul(x.a)}">`); }; })();
+// v426 : après un changement de photo, de surnom ou de statut, les réglages du chat ouverts se mettent à jour
+(() => { const e0 = V2.pfEnregistrer; V2.pfEnregistrer = async function () { const r = await e0.apply(this, arguments); try { const f = document.getElementById('ocr-f'); if (f && f.querySelector('.cab-prof')) V2.cabReglages(true); } catch (e) {} return r; }; })();
