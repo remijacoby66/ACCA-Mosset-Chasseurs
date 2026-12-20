@@ -3028,9 +3028,9 @@ V2.impPick = () => { let i = document.getElementById('imp-fichier'); if (i) i.re
 // ===== v437 : limite permanente — toujours affichée, remplissage gris hachuré bien différent des zones de battue =====
 V2.zlimMotif = () => { if (document.getElementById('zlim-defs')) return; const d = document.createElement('div'); d.id = 'zlim-defs'; d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
   d.innerHTML = '<svg width="0" height="0" aria-hidden="true"><defs><pattern id="zlim-hachure" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="rgba(100,116,139,.16)"/><line x1="0" y1="0" x2="0" y2="9" stroke="rgba(71,85,105,.32)" stroke-width="2.2"/></pattern></defs></svg>'; document.body.appendChild(d); };
-V2.zlimDraw = g => { const l = (s.zones || []).filter(z => z && z.type === 'limite' && Array.isArray(z.pts) && z.pts.length >= 3); if (!l.length) return; V2.zlimMotif();
+V2.zlimDraw = g => { const l = (s.zones || []).filter(z => z && z.type === 'limite' && Array.isArray(z.pts) && z.pts.length >= 3); if (!l.length) return;
   l.forEach(z => { const col = z.col && z.col !== '#16a34a' ? z.col : '#334155';
-    L.polygon(z.pts, { color: col, weight: 3.5, opacity: .9, dashArray: '2 8', lineCap: 'round', fillColor: 'url(#zlim-hachure)', fillOpacity: 1, interactive: false, className: 'zlim' }).addTo(g);
+    L.polygon(z.pts, { color: col, weight: 3.5, opacity: .9, dashArray: '2 8', lineCap: 'round', fillColor: '#94a3b8', fillOpacity: .07, interactive: false, className: 'zlim' }).addTo(g); // v438 : voile très léger (le motif hachuré s'affichait noir sur iPhone)
     L.polygon(z.pts, { color: '#ffffff', weight: 7, opacity: .35, fill: false, interactive: false }).addTo(g);
     const top = z.pts.reduce((a, p) => (+p[0] > +a[0] ? p : a), z.pts[0]); L.marker(top, { interactive: false, zIndexOffset: 800, icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<div class="zone-lbl zsp-lbl"><span style="background:#334155">▦ ${E(z.nom || 'Limite')}</span></div>` }) }).addTo(g); }); };
 // v437 : la carte s'ouvre centrée sur la limite permanente ; en 3D, on la regarde depuis le bas (côté vallée), relief face à soi

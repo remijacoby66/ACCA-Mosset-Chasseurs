@@ -59,6 +59,9 @@
             if (loggedHunterId) {
                 const byId = list.find(h => String(h.id) === String(loggedHunterId));
                 if (byId) return byId;
+                // v438 : la session porte parfois l'identifiant de connexion (ex. « remi.jacoby ») ou le mail au lieu du numéro de fiche
+                const k = stripAccents(String(loggedHunterId)), byKey = list.find(h => h && (stripAccents(getHunterLoginId(h)) === k || (h.email && stripAccents(h.email) === k)));
+                if (byKey) { loggedHunterId = String(byKey.id); return byKey; }
             }
             if (loggedHunterLogin) {
                 const byLogin = list.find(h => stripAccents(getHunterLoginId(h)) === loggedHunterLogin);
