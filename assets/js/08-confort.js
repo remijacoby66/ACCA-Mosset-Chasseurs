@@ -3046,3 +3046,24 @@ V2.zlimCap = async m => { const B = V2.zlimBornes(); if (!B || !m) return;
   const bearing = best ? ((best.a * 180 / Math.PI) + 180) % 360 : 0;
   try { m.fitBounds([[B.w, B.s], [B.e, B.n]], { padding: 50, pitch: 62, bearing, duration: 900 }); } catch (e) {} };
 (() => { let fait = false; const o0 = V2.e3on; if (typeof o0 === 'function') V2.e3on = async function () { const r = await o0.apply(this, arguments); try { if (!fait && V2.e3 && V2.e3.on && V2.e3.m && V2.zlimBornes()) { fait = true; V2.zlimCap(V2.e3.m); } } catch (e) {} return r; }; })();
+
+// ===== v440 : export des zones en GPX (toutes, ou une seule), avec les postes et le local en points =====
+V2.gpxEsc = x => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+V2.gpxFaire = (zones, avecPoints) => { const e = V2.gpxEsc, now = new Date().toISOString(), T = V2.ZTYPE || {};
+  const trk = z => { const p = (z.pts || []).filter(q => q && isFinite(+q[0]) && isFinite(+q[1])); if (p.length < 3) return ''; const pp = p.concat([p[0]]);
+    return `  <trk>\n    <name>${e(z.nom || 'Zone')}</name>\n    <type>${e(T[z.type || 'battue'] || 'Zone de battue')}</type>\n    <trkseg>\n${pp.map(q => `      <trkpt lat="${(+q[0]).toFixed(6)}" lon="${(+q[1]).toFixed(6)}"></trkpt>`).join('\n')}\n    </trkseg>\n  </trk>\n`; };
+  let wpt = '';
+  if (avecPoints) { const ids = new Set(zones.map(z => String(z.id)));
+    (s.postes || []).filter(p => p && isFinite(+p.lat) && isFinite(+p.lng) && (zones.length === (s.zones || []).length || posteZones(p).some(id => ids.has(String(id))))).forEach(p => { wpt += `  <wpt lat="${(+p.lat).toFixed(6)}" lon="${(+p.lng).toFixed(6)}"><name>${e('Poste ' + (p.numero || '') + (p.nom ? ' · ' + p.nom : ''))}</name><sym>Flag</sym></wpt>\n`; });
+    if (typeof hasLocal === 'function' && hasLocal()) wpt += `  <wpt lat="${(+s.localChasse.lat).toFixed(6)}" lon="${(+s.localChasse.lng).toFixed(6)}"><name>Local de chasse</name>${s.localChasse.adresse ? `<desc>${e(s.localChasse.adresse)}</desc>` : ''}<sym>Building</sym></wpt>\n`; }
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Carnet d’Or" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata><name>${e((s.name || '') + ' — zones')}</name><time>${now}</time></metadata>\n${wpt}${zones.map(trk).join('')}</gpx>\n`; };
+V2.gpxExporter = async id => { const toutes = (s.zones || []).filter(z => z && Array.isArray(z.pts) && z.pts.length >= 3), l = id ? toutes.filter(z => String(z.id) === String(id)) : toutes;
+  if (!l.length) return alert('Aucune zone dessinée à exporter.');
+  const propre = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 _-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 50) || 'zones';
+  const nom = (id ? propre(l[0].nom) : 'Zones ' + propre(s.name)) + ' ' + new Date().toISOString().slice(0, 10) + '.gpx';
+  const f = new File([V2.gpxFaire(l, !id)], nom, { type: 'application/gpx+xml' }); await V2.apShare(f); };
+// boutons : en haut de la liste des zones, et sur chaque zone
+setInterval(() => { const list = document.getElementById('c-zone-list'); if (!list) return;
+  if (!document.getElementById('gpx-tout')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'gpx-tout'; b.className = 'btn btn-soft w-full text-xs py-2'; b.textContent = '📤 Exporter toutes les zones (GPX, avec postes et local)'; b.onclick = () => V2.gpxExporter(); list.parentNode.insertBefore(b, list); }
+  list.querySelectorAll('.sheet-alt').forEach(card => { if (card.querySelector('.gpx-un')) return; const r = card.querySelector('[onclick*="goToZoneOnMap"]'); const m = r && /goToZoneOnMap\('([^']+)'\)/.exec(r.getAttribute('onclick')); if (!m) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-soft text-[11px] py-1 px-2 gpx-un'; b.textContent = '📤 GPX'; b.onclick = () => V2.gpxExporter(m[1]); r.parentNode.appendChild(b); }); }, 900);
