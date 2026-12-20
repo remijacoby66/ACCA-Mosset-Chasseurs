@@ -1732,7 +1732,7 @@
                 adresse: ($('acc-adr')?.value || '').trim(),
                 contactUrgence: ($('acc-urg')?.value || '').trim(),
                 assurance: ($('acc-assur')?.value || '').trim(),
-                validationSaison: ($('acc-valid')?.value || '').trim(),
+                validationSaison: ($('acc-valid')?.value || '').trim(), renouv: '',
                 assuranceDoc: assuranceDocDraft || curH.assuranceDoc || null,
                 validationDoc: validationDocDraft || curH.validationDoc || null,
                 _docsIci: true, docsJoints: { ...(curH.docsJoints || {}), assurance: Boolean(assuranceDocDraft || curH.assuranceDoc || (curH.docsJoints || {}).assurance), validation: Boolean(validationDocDraft || curH.validationDoc || (curH.docsJoints || {}).validation) }

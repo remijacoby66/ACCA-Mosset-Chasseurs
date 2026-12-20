@@ -2828,7 +2828,7 @@
                     permis: ($('c-hperm')?.value || '').trim(),
                     permisDate: ($('c-hperm-date')?.value || '').trim(),
                     assurance: ($('c-hassur')?.value || '').trim(),
-                    validationSaison: ($('c-hvalid')?.value || '').trim(),
+                    validationSaison: ($('c-hvalid')?.value || '').trim(), renouv: '',
                     present: presentChecked,
                     presentByDate: { [D]: presentChecked }
                 });
@@ -4137,7 +4137,7 @@
                                 </div>
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <button type="button" onclick="archiveCurrentSeasonSnapshot()" class="btn btn-soft text-[11px] py-1.5 px-2.5">💾 Archiver saison ${E(s.seasonLabel || '2026-2027')}</button>
-                                    <button type="button" onclick="startNewSeasonFromArchive()" class="btn btn-accent text-[11px] py-1.5 px-2.5">✨ Nouvelle saison</button>
+                                    <button type="button" onclick="V2.nsOuvrir()" class="btn btn-accent text-[11px] py-1.5 px-2.5">✨ Nouvelle saison</button>
                                 </div>
                             </div>
                             <div class="flex gap-1.5 overflow-x-auto pb-1">
@@ -4283,7 +4283,7 @@
                     body = `
                         <div class="space-y-2.5">
                             ${buildReglShared()}
-                            <div class="pt-2 text-[10px] font-extrabold uppercase tracking-widest text-[#b85d19]">⭐ Réservé au chef de battue</div>
+                            <!-- v389 : intitulé retiré, les rubriques sont rangées dans les groupes des Réglages -->
                             <details class="sheet" ${regSec === 'saison' ? 'open' : ''}>
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between gap-2">
                                     <span>🐗 Association &amp; Saison</span>
@@ -4711,7 +4711,7 @@
                     email: nextEmail,
                     adresse: nextAdr,
                     assurance: nextAssur,
-                    validationSaison: nextValid,
+                    validationSaison: nextValid, renouv: '',
                     role: nextRole
                 };
                 if (nextPin) {

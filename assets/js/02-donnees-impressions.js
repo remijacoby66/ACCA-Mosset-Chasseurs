@@ -1728,7 +1728,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             'seasonLabel', 'season', 'seasonEnd', 'mossetPts',
             'deletedChiefAccounts', 'deletedPresetChiefs', 'deletedBattues',
             'deletedBattueSessions', 'deletedKillIds', 'deletedHunterIds',
-            'chiefPresetOverrides', 'gibierSources', 'localChasse', 'pois'
+            'chiefPresetOverrides', 'gibierSources', 'localChasse', 'pois', 'huntersMasques'
         ];
 
         const HUNTER_SAFE_FB_KEYS = ['hunterNotifications'];
