@@ -1282,3 +1282,30 @@ body.nav-sortie #nav-poignee{display:none}
 #nav-poignee{width:auto;height:24px;padding:0 14px;border-radius:99px;background:rgba(246,242,232,.92);border:1px solid rgba(217,201,160,.9);box-shadow:0 2px 6px rgba(19,37,30,.2);flex-direction:row;gap:6px}
 #nav-poignee i{width:22px;height:4px;background:#153b2e}
 #nav-poignee span{font-size:11px;color:#153b2e}
+/* v411 : gestes sur les messages */
+#cab-msgs .cab-b{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;will-change:transform}
+.cab-rpi{position:absolute;left:4px;align-self:center;width:32px;height:32px;border-radius:99px;background:rgba(246,242,232,.95);color:#153b2e;display:flex;align-items:center;justify-content:center;font-weight:800;opacity:0;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.cab-l{position:relative}
+.cab-press{transform:scale(.97)!important;transition:transform .12s!important}
+
+.cab-rec{right:100px}
+.cab-row.rec #cab-go{display:none}
+.cab-row.rec .cab-rec{right:50px}
+
+/* v411 : en-tête jusqu'en haut de l'iPhone, plus fin, sans cloche */
+#main-hdr{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!important;padding-bottom:8px!important}
+#notif-top-btn{display:none!important}
+#main-hdr #ttl{text-transform:none}
+.bs-cloche{position:relative}
+.bs-cl-n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:#dc2626;color:#fff;font-size:10.5px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 2px #fff}
+.bs-cl-n[hidden]{display:none}
+/* v411 : plein écran iPhone — la barre du bas reste au-dessus du trait d'accueil, les fenêtres sous l'heure */
+#nav{margin-bottom:max(10px,env(safe-area-inset-bottom,0px))!important}
+body.chat-plein #nav,body.chat-plein #nav-poignee{margin-bottom:0!important}
+#modal{padding-top:max(12px,env(safe-area-inset-top,0px))!important;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))!important}
+#v2-3d>div:nth-child(2){top:calc(10px + env(safe-area-inset-top,0px))!important}
+#sub-info.hdr-cache{display:none!important}
+#main-hdr>div:last-child{flex-direction:row!important;align-items:center!important;flex-wrap:wrap;justify-content:flex-end}
+#main-hdr>div:first-child>div:first-child{width:52px!important;height:52px!important}
+#main-hdr #ttl{white-space:normal;line-height:1.15}
+#main-hdr .hdr-date{font-size:12px!important;padding:3px 10px!important}#main-hdr .hdr-date svg{width:16px!important;height:16px!important}

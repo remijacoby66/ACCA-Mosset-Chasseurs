@@ -2630,13 +2630,15 @@ document.addEventListener('pointerdown', ev => { if (document.body.classList.con
 
 // v409 : message vocal en restant appuyé sur le micro (relâcher = envoyer, glisser à gauche = annuler), sur la même ligne
 V2.cabVocDown = async ev => {
-  ev.preventDefault(); const btn = ev.currentTarget, x0 = ev.clientX; if (V2._voc) return;
+  ev.preventDefault(); const btn = ev.currentTarget, x0 = ev.clientX; if (V2._voc) { if (V2._voc.fin) V2._voc.fin(false); return; } // v411 : toucher le micro rouge arrête toujours
   if (!navigator.mediaDevices || !window.MediaRecorder) return alert('Ce téléphone ne permet pas d’enregistrer un message vocal dans l’appli.');
   const V = V2._voc = { annule: false, fini: false, t0: Date.now(), x0 }; try { btn.setPointerCapture && btn.setPointerCapture(ev.pointerId); } catch (e) {}
-  const row = btn.closest('.cab-row'); if (row) { row.classList.add('rec'); if (!row.querySelector('.cab-rec')) row.insertAdjacentHTML('afterbegin', '<div class="cab-rec"><span class="cab-voc-r"></span><b id="cab-rec-t">0:00</b><span class="cab-rec-a">‹ Glisse à gauche pour annuler</span></div>'); }
-  const fin = (annuler) => { if (V.fini) return; V.fini = true; V.annule = annuler; btn.removeEventListener('pointerup', up); btn.removeEventListener('pointercancel', cancel); btn.removeEventListener('pointermove', mv); clearInterval(V.tm); if (row) { row.classList.remove('rec'); const r = row.querySelector('.cab-rec'); if (r) r.remove(); } if (V.rec && V.rec.state !== 'inactive') try { V.rec.stop(); } catch (e) {} else { if (V.flux) V.flux.getTracks().forEach(x => x.stop()); V2._voc = null; } };
-  const up = () => fin(false), cancel = () => fin(true), mv = e2 => { if (e2.clientX - V.x0 < -80) { fin(true); if (navigator.vibrate) navigator.vibrate(30); } };
-  btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', cancel); btn.addEventListener('pointermove', mv);
+  const row = btn.closest('.cab-row'); if (row) { row.classList.add('rec'); if (!row.querySelector('.cab-rec')) row.insertAdjacentHTML('afterbegin', '<div class="cab-rec" onpointerdown="V2._voc&&V2._voc.fin&&V2._voc.fin(false)"><span class="cab-voc-r"></span><b id="cab-rec-t">0:00</b><span class="cab-rec-a">‹ Glisse à gauche pour annuler</span></div>'); }
+  const fin = (annuler) => { if (V.fini) return; V.fini = true; V.annule = annuler; if (V.nettoie) V.nettoie(); clearInterval(V.tm); const row = document.querySelector('.cab-row'); if (row) { row.classList.remove('rec'); const r = row.querySelector('.cab-rec'); if (r) r.remove(); } if (V.rec && V.rec.state !== 'inactive') try { V.rec.stop(); } catch (e) {} else { if (V.flux) V.flux.getTracks().forEach(x => x.stop()); V2._voc = null; } };
+  const up = () => fin(false), cancel = () => fin(V.rec ? false : true), mv = e2 => { if (e2.clientX - V.x0 < -80) { fin(true); if (navigator.vibrate) navigator.vibrate(30); } };
+  // v411 : le relâchement est capté sur toute la page (le bouton peut être remplacé pendant l'enregistrement)
+  window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel); window.addEventListener('pointermove', mv); window.addEventListener('touchend', up); V.fin = fin;
+  V.nettoie = () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); window.removeEventListener('pointermove', mv); window.removeEventListener('touchend', up); };
   V.tm = setInterval(() => { const s2 = Math.round((Date.now() - V.t0) / 1000), el = document.getElementById('cab-rec-t'); if (el) el.textContent = Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0'); if (s2 >= 90) fin(false); }, 300);
   let flux; try { flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { fin(true); V2._voc = null; return alert('Le micro n’est pas autorisé pour l’appli. Autorise-le dans les réglages du téléphone, puis reste appuyé sur le micro pour parler.'); }
   V.flux = flux; if (V.fini) { flux.getTracks().forEach(x => x.stop()); V2._voc = null; if (Date.now() - V.t0 < 700 && !V.annule) V2.toast && V2.toast('Reste appuyé sur le micro pour parler'); return; }
@@ -2685,3 +2687,39 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
   const sourd = V2.cabSourd();
   const barre = `<div class="cab-tbar"><button type="button" class="cab-ic" onclick="V2.cabNouveau()" aria-label="Nouveau groupe ou message privé"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="cab-ic" onclick="V2.cabReglages()" aria-label="Réglages du chat${sourd ? ' (en sourdine)' : ''}">${V2.CAB_GEAR}${sourd ? '<i class="cab-ic-b">🔕</i>' : ''}</button></div>`;
   return h.slice(0, i) + barre + h.slice(j); }; })();
+
+// v411 : gestes WhatsApp sur les messages — rester appuyé = réactions et menu ; glisser vers la droite = répondre
+(() => { const b0 = V2.cabBulle; V2.cabBulle = (cid, m, prec) => b0(cid, m, prec).replace(/onclick="V2\.cabMenu\('([^']+)','([^']+)'\)"/, 'data-mc="$1" data-mi="$2"'); })();
+(() => {
+  let b = null, x0 = 0, y0 = 0, dx = 0, sens = null, appui = null, dernierTouch = 0;
+  const ico = () => { let r = b && b.parentElement.querySelector('.cab-rpi'); if (!r && b) { r = document.createElement('span'); r.className = 'cab-rpi'; r.textContent = '↩'; b.parentElement.insertBefore(r, b); } return r; };
+  document.addEventListener('touchstart', ev => { dernierTouch = Date.now(); const t = ev.target.closest && ev.target.closest('#cab-msgs .cab-b[data-mi]'); if (!t || ev.target.closest('a,button,iframe,audio')) { b = null; return; } b = t; x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; dx = 0; sens = null; b.style.transition = 'none';
+    clearTimeout(appui); appui = setTimeout(() => { if (b && !sens) { const c = b.dataset.mc, i = b.dataset.mi; b.classList.add('cab-press'); setTimeout(() => { document.querySelectorAll('.cab-press').forEach(x => x.classList.remove('cab-press')); }, 250); if (navigator.vibrate) navigator.vibrate(20); b = null; V2._cabLong = Date.now(); V2.cabMenu(c, i); } }, 450); }, { passive: true });
+  document.addEventListener('touchmove', ev => { if (!b) return; const mx = ev.touches[0].clientX - x0, my = ev.touches[0].clientY - y0; if (!sens && (Math.abs(mx) > 8 || Math.abs(my) > 8)) { sens = Math.abs(mx) > Math.abs(my) && mx > 0 ? 'h' : 'v'; clearTimeout(appui); } if (sens !== 'h') return; dx = Math.max(0, Math.min(90, mx)); b.style.transform = `translateX(${dx}px)`; const r = ico(); if (r) { r.style.opacity = Math.min(1, dx / 60); r.style.transform = `scale(${0.6 + Math.min(1, dx / 60) * 0.4})`; } if (dx >= 60 && !b.dataset.vib) { b.dataset.vib = '1'; if (navigator.vibrate) navigator.vibrate(15); } }, { passive: true });
+  const fin = () => { clearTimeout(appui); if (!b) return; const t = b; b = null; t.style.transition = 'transform .2s ease-out'; t.style.transform = ''; delete t.dataset.vib; const r = t.parentElement.querySelector('.cab-rpi'); if (r) { r.style.opacity = 0; setTimeout(() => r.remove(), 200); } if (sens === 'h' && dx >= 60) V2.cabRepondre(t.dataset.mc, t.dataset.mi); };
+  document.addEventListener('touchend', fin, { passive: true }); document.addEventListener('touchcancel', fin, { passive: true });
+  // à la souris (ordinateur) : un clic ouvre le menu comme avant ; au doigt, un simple toucher ne fait rien
+  document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('#cab-msgs .cab-b[data-mi]'); if (!t || ev.target.closest('a,button,iframe,audio')) return; if (Date.now() - dernierTouch < 800) return; V2.cabMenu(t.dataset.mc, t.dataset.mi); });
+  document.addEventListener('contextmenu', ev => { const t = ev.target.closest && ev.target.closest('#cab-msgs .cab-b[data-mi]'); if (t) { ev.preventDefault(); if (Date.now() - (V2._cabLong || 0) > 800) V2.cabMenu(t.dataset.mc, t.dataset.mi); } });
+})();
+
+// v411 : pas de redessin du chat pendant un enregistrement vocal (sinon le bouton est remplacé) ; on redessine juste après
+(() => { const r0 = V2.cabRendu; V2.cabRendu = bas => { if (V2._voc) { V2._cabRenduAp = true; return; } r0(bas); }; setInterval(() => { if (!V2._voc && V2._cabRenduAp) { V2._cabRenduAp = false; V2.cabRendu(); } }, 400); })();
+
+// v411 : en-tête allégé — seulement notre nom, la cloche passe sur l'accueil à côté de la boussole et de la vue caméra
+(() => { const i0 = V2.bsIco; V2.bsIco = () => { const h = i0(); const b = document.getElementById('notif-badge-count'); const n = b && !b.classList.contains('hidden') ? (b.textContent || '').trim() : '';
+  const cl = `<button type="button" class="bs-ico bs-cloche" onclick="openPersonalNotifModal()" aria-label="Notifications" title="Notifications"><span class="bs-ico-f"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#235946" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><b class="bs-cl-n"${n ? '' : ' hidden'}>${n}</b></button>`;
+  return h.replace('<span class="bs-duo">', '<span class="bs-duo">' + cl); };
+  const maj = () => { const b = document.getElementById('notif-badge-count'); const n = b && !b.classList.contains('hidden') ? (b.textContent || '').trim() : '';
+    document.querySelectorAll('.bs-cl-n').forEach(x => { x.textContent = n; x.hidden = !n; }); };
+  const go = () => { const b = document.getElementById('notif-badge-count'); if (!b) return setTimeout(go, 500);
+    new MutationObserver(maj).observe(b, { attributes: true, childList: true, characterData: true, subtree: true }); maj(); };
+  go();
+  // le titre : notre nom à la place du nom de la commune
+  const nom = () => { const t = document.getElementById('ttl'), si = document.getElementById('sub-info'); if (!t) return;
+    let me = null; try { me = getCurrentHunter(); } catch (e) {}
+    const n = me ? hn(me) : ''; if (n && t.textContent !== n) t.textContent = n; if (si) si.classList.toggle('hdr-cache', !!n); };
+  const go2 = () => { const t = document.getElementById('ttl'); if (!t) return setTimeout(go2, 500);
+    new MutationObserver(nom).observe(t, { childList: true, characterData: true, subtree: true }); nom(); };
+  go2(); setInterval(nom, 3000);
+})();
