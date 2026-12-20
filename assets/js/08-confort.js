@@ -2923,3 +2923,6 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
 V2.adminAbonne = async () => { try { if (!V2.adminOn || !V2.pushSupported()) return; if (Notification.permission === 'default') await Notification.requestPermission(); if (Notification.permission !== 'granted') return;
   const reg = await V2.pushReg(); let sub = await reg.pushManager.getSubscription(); if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: V2.unb64(V2.PUSH_PUB) });
   await V2.adminCall('/admin/abonner', { s: V2.adminSess(), did: String(getOrCreateDeviceId()), sub: sub.toJSON ? sub.toJSON() : sub }); } catch (e) {} };
+
+// v424 : les noms de zones s'affichent en entier (hauteur ajustée)
+setInterval(() => { document.querySelectorAll('#c-zone-list .zn-nom').forEach(t => { if (!t.dataset.h || t.dataset.h !== t.value) { t.dataset.h = t.value; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; } }); }, 700);

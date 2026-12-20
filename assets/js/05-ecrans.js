@@ -1205,7 +1205,7 @@
                         </div>
                         <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
                             <div class="text-[10px] font-bold text-slate-500 uppercase">🗺 Secteur / Zone</div>
-                            <div class="font-extrabold text-[#153b2e] truncate mt-0.5">${E(zoneLabel)}</div>
+                            <div class="font-extrabold text-[#153b2e] zone-nom mt-0.5">${E(zoneLabel)}</div>
                         </div>
                         <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
                             <div class="text-[10px] font-bold text-slate-500 uppercase">✍ Émargement</div>
@@ -1505,7 +1505,7 @@
                                 <div class="px-2.5 py-2 rounded-xl bg-white border border-[#d9d1c1] flex items-center justify-between gap-2">
                                     <div class="min-w-0">
                                         <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-[#235946]">🗺 Secteur / Zone</div>
-                                        <div class="font-display font-extrabold text-xs sm:text-sm text-[#153b2e] truncate">${E(zoneLabel)}</div>
+                                        <div class="font-display font-extrabold text-xs sm:text-sm text-[#153b2e] zone-nom">${E(zoneLabel)}</div>
                                     </div>
                                     <span class="text-[10px] font-bold text-slate-500 shrink-0">${E(panLabel)}</span>
                                 </div>
@@ -1611,7 +1611,7 @@
                         <div class="rubrique-hdr">
                             <div class="min-w-0">
                                 <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Repérage terrain</div>
-                                <div class="font-display font-extrabold text-base text-[#13251e] truncate">🗺 Zone : ${E(zoneLabel)}</div>
+                                <div class="font-display font-extrabold text-base text-[#13251e] zone-nom">🗺 Zone : ${E(zoneLabel)}</div>
                                 <div class="text-xs font-extrabold text-[#b85d19] mt-0.5 truncate">📍 Mon poste : ${E(myPostLabel)}</div>
                             </div>
                             <button type="button" onclick="go('territoire')" class="btn btn-soft text-xs py-1 px-2.5">Plein écran →</button>

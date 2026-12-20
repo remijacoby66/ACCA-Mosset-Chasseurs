@@ -3231,7 +3231,7 @@
                                             <div class="min-w-0">
                                                 <div class="flex items-center gap-2">
                                                     <span class="w-3 h-3 rounded-full shrink-0" style="background:${E(z.col || '#16a34a')}"></span>
-                                                    <span class="font-display font-extrabold text-sm text-[#13251e] truncate">${E(z.nom)}</span>
+                                                    <span class="font-display font-extrabold text-sm text-[#13251e] zone-nom">${E(z.nom)}</span>
                                                 </div>
                                                 <div class="text-[11px] font-bold text-slate-600 mt-0.5">${zPosts.length} poste(s)</div>
                                             </div>
@@ -3684,7 +3684,7 @@
                                     ${(s.zones || []).map(z => `<div class="sheet-alt space-y-1.5 text-xs">
                                         <div class="flex items-center justify-between gap-2">
                                             <input type="color" value="${E(z.col || '#16a34a')}" onchange="ChiefConsole.editZoneColor('${E(z.id)}',this.value)" class="w-7 h-7 rounded cursor-pointer border border-[#d9d1c1] bg-transparent shrink-0" title="Couleur de la zone"><select onchange="V2.zoneSetType('${E(z.id)}',this.value)" class="in !w-auto !py-1 !px-1.5 text-[11px] font-bold" title="Type de zone">${Object.entries(V2.ZTYPE).map(([k, l]) => `<option value="${k}" ${(z.type || 'battue') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-                                            <input class="in !py-1 !px-2 text-xs font-bold flex-1" value="${E(z.nom)}" onchange="ChiefConsole.renameZone('${E(z.id)}',this.value)">
+                                            <textarea rows="1" class="in zn-nom !py-1.5 !px-2 text-[13px] font-bold flex-1" onchange="ChiefConsole.renameZone('${E(z.id)}',this.value.replace(/\n/g,' '))" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">${E(z.nom)}</textarea>
                                             <button type="button" onclick="ChiefConsole.setZone('${E(z.id)}')" class="btn ${String(obj.zoneId) === String(z.id) ? 'btn-accent' : 'btn-soft'} text-[11px] py-1 px-2 shrink-0">${String(obj.zoneId) === String(z.id) ? 'Active' : 'Activer'}</button>
                                             <button type="button" onclick="ChiefConsole.delZone('${E(z.id)}')" class="btn btn-danger text-[11px] py-1 px-2 shrink-0">✕</button>
                                         </div>
@@ -4107,7 +4107,7 @@
                                 <button type="button" onclick="ChiefConsole.toggleHistoSummary('${E(d)}','${E(sn)}')" class="flex-1 text-left cursor-pointer min-w-0">
                                     <div class="flex items-center justify-between gap-1">
                                         <span class="font-extrabold text-[#153b2e]">${E(lbl)}</span>
-                                        <span class="font-bold text-slate-600 truncate">${E(zName)}</span>
+                                        <span class="font-bold text-slate-600 zone-nom">${E(zName)}</span>
                                     </div>
                                     <div class="text-slate-600 mt-0.5">
                                         Postes : <b>${postsCount}</b> · Traqueurs : <b>${trCount}</b> · Tirs : <b>${kCount}</b>

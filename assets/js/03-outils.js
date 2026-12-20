@@ -1466,7 +1466,7 @@
                             <div class="flex items-center gap-2 min-w-0">
                                 <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-white shadow" style="background:${E(z.col || '#16a34a')}"></span>
                                 <div class="min-w-0">
-                                    <div class="font-extrabold text-[#13251e] truncate">${E(z.nom)}</div>
+                                    <div class="font-extrabold text-[#13251e] zone-nom">${E(z.nom)}</div>
                                     <div class="text-[11px] text-slate-600 font-bold">${linkedPosts.length} poste(s) relié(s)${isActive ? ' · <span class="text-[#b85d19]">Active</span>' : ''}</div>
                                 </div>
                             </div>
