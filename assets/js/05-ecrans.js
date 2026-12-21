@@ -144,7 +144,7 @@
                     const isMine = myPost && String(myPost.id) === String(p.id);
                     const occUid = ((sd && sd.as) || {})[p.id];
                     const occH = occUid ? (s.hunters || []).find(h => String(h.id) === String(occUid)) : null;
-                    const col = isMine ? _pm : (occH ? _pb : _pf);
+                    const col = isMine ? _pm : (occH ? _pb : ((V2.lgCol && V2.lgCol(p)) || _pf));
                     const pNum = String(p.numero || p.nom || '').trim();
                     L.marker([Number(p.lat), Number(p.lng)], {
                         interactive: false,

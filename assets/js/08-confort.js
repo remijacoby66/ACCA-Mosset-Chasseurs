@@ -902,7 +902,8 @@ V2.aideCard = () => { const op = Boolean(window._aideOpen), q = window._aideQ;
 
 // v369 : recherche instantanée dans une liste (postes, zones) — filtre sur le texte affiché et les champs, sans recharger l'écran
 V2.srch = (v, id) => { const box = document.getElementById(id); if (!box) return; const q = stripAccents(String(v || '').trim());
-  [...box.children].forEach(r => { const t = stripAccents((r.textContent || '') + ' ' + [...r.querySelectorAll('input,select')].map(x => x.tagName === 'SELECT' ? (x.options[x.selectedIndex] || {}).text || '' : x.value).join(' ')); r.style.display = !q || t.includes(q) ? '' : 'none'; }); };
+  let rows = [...box.children]; if (rows.length === 1 && rows[0].children.length && !rows[0].matches('.sheet-alt')) rows = rows[0].classList.contains('lg-groups') ? [...rows[0].querySelectorAll('.lg-grp > div > *')] : [...rows[0].children]; // v447 : listes rangées par ligne
+  rows.forEach(r => { const t = stripAccents((r.textContent || '') + ' ' + [...r.querySelectorAll('input,select')].map(x => x.tagName === 'SELECT' ? (x.options[x.selectedIndex] || {}).text || '' : x.value).join(' ')); r.style.display = !q || t.includes(q) ? '' : 'none'; }); box.querySelectorAll('.lg-grp').forEach(g => { g.style.display = [...g.querySelectorAll(':scope > div > *')].some(r => r.style.display !== 'none') ? '' : 'none'; }); };
 
 // v372 : points d'intérêt du territoire (agrainage, caméras, pierres à sel, points d'eau…) et types de zones (réserve, non-tir)
 V2.POI = [['agrainage', '🌽', 'Agrainage'], ['camera', '📷', 'Caméra'], ['sel', '🧂', 'Pierre à sel'], ['eau', '💧', 'Point d’eau'], ['souille', '🐗', 'Souille'], ['autre', '📌', 'Autre']];
@@ -3204,3 +3205,82 @@ V2.csCodeOk = async () => { const i = document.getElementById('cs-code'), x = V2
 (() => { const d0 = V2.apDraw; V2.apDraw = (...a) => { const r = d0(...a); try { V2.csBarre(); } catch (e) {} return r; }; })();
 // « Supprimer mes données » efface aussi la copie en ligne
 V2.csEffacer = async () => { const m = V2.mes(); if (!m || !m.s) return; try { await V2.wcall('/perso-effacer', { s: m.s }); localStorage.removeItem('acca_cs_dk_' + m.uid); localStorage.removeItem('acca_cs_meta_' + m.uid); } catch (e) {} };
+
+// ===== v447 : lignes de postes (dans une zone) =====
+// Une ligne appartient toujours à une zone (z.lignes) ; ses postes portent ligneId et prennent sa couleur sur la carte.
+V2.LG_COUL = ['#e11d48', '#2563eb', '#f59e0b', '#7c3aed', '#0891b2', '#db2777', '#65a30d', '#ea580c'];
+V2.lgDe = z => (z && Array.isArray(z.lignes)) ? z.lignes.filter(l => l && l.id) : [];
+V2.lgTrouve = lid => { for (const z of (s.zones || [])) { const l = V2.lgDe(z).find(x => String(x.id) === String(lid)); if (l) return { z, l }; } return null; };
+V2.lgCol = p => { if (!p || !p.ligneId) return ''; const t = V2.lgTrouve(p.ligneId); return t ? (t.l.coul || '#e11d48') : ''; };
+V2.lgPostes = lid => (s.postes || []).filter(p => p && String(p.ligneId || '') === String(lid));
+V2.lgNum = n => { const m = String(n || '').match(/(\d+)/); return m ? Number(m[1]) : 0; };
+V2.lgTri = l => l.slice().sort((a, b) => V2.lgNum(a.numero) - V2.lgNum(b.numero) || String(a.numero).localeCompare(String(b.numero)));
+V2.lgSave = () => { try { saveState({ immediate: true }); } catch (e) {} try { pushSharedChiefSliceNow(['zones', 'postes']); } catch (e) {} try { syncMapLayers(); } catch (e) {} try { if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render) ChiefConsole.render(); } catch (e) {} };
+// dessin sur la carte (2D, repris en 3D)
+V2.lgDraw = (g, z) => { V2.lgDe(z).forEach(l => { const pts = (l.pts || []).filter(q => q && isFinite(+q[0]) && isFinite(+q[1])); if (pts.length < 2) return; const c = l.coul || '#e11d48';
+  L.polyline(pts, { color: '#ffffff', weight: 8, opacity: 0.75, interactive: false }).addTo(g);
+  const pl = L.polyline(pts, { color: c, weight: 4.5, opacity: 0.95, interactive: isChiefAuthenticated() }).addTo(g);
+  if (isChiefAuthenticated()) pl.on('click', ev => { if (activeMapToolMode) return; try { L.DomEvent.stopPropagation(ev); } catch (e) {} V2.lgMenu(l.id); });
+  let bi = 0, bl = -1; for (let i = 0; i < pts.length - 1; i++) { const d = Math.hypot(+pts[i + 1][0] - +pts[i][0], (+pts[i + 1][1] - +pts[i][1]) * 0.74); if (d > bl) { bl = d; bi = i; } } const mid = pts[bi], nx = pts[bi + 1]; // étiquette au milieu du plus long tronçon, loin des postes
+  L.marker([(+mid[0] + +nx[0]) / 2, (+mid[1] + +nx[1]) / 2], { interactive: false, icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: `<span class="lg-lbl" style="--lg:${E(c)}">${E(l.nom || 'Ligne')}</span>` }) }).addTo(g); }); };
+// bandeau des outils de ligne
+V2.lgBarre = html => { let b = document.getElementById('lg-bar'); if (!html) { if (b) b.remove(); return; } if (!b) { b = document.createElement('div'); b.id = 'lg-bar'; document.body.appendChild(b); } b.innerHTML = html; };
+V2.lgFin = () => { V2._lg = null; V2.lgBarre(''); try { if (V2._lgTmp) { V2._lgTmp.remove(); V2._lgTmp = null; } } catch (e) {} try { cancelActiveMapTool(); } catch (e) {} };
+V2.lgCarte = z => { subTabs.territoire = 'map'; go('territoire'); setTimeout(() => { try { if (z && Array.isArray(z.pts) && z.pts.length > 2) map.fitBounds(z.pts, { padding: [40, 40] }); } catch (e) {} }, 500); };
+V2.lgOutil = (mode, fn) => { try { cancelActiveMapTool(); } catch (e) {} activeMapToolMode = mode; mapToolListener = fn; map.on('click', mapToolListener); };
+// 1) tracer une nouvelle ligne dans une zone
+V2.lgTracer = zid => { const z = (s.zones || []).find(x => String(x.id) === String(zid)); if (!z || !isChiefAuthenticated()) return;
+  V2.lgCarte(z); V2._lg = { zid: z.id, pts: [] };
+  setTimeout(() => { V2._lgTmp = L.layerGroup().addTo(map);
+    const peint = () => { const P = V2._lg ? V2._lg.pts : []; V2._lgTmp.clearLayers(); if (P.length > 1) L.polyline(P, { color: '#facc15', weight: 4, dashArray: '8 6', interactive: false }).addTo(V2._lgTmp); P.forEach(q => L.circleMarker(q, { radius: 5, color: '#fff', weight: 2, fillColor: '#153b2e', fillOpacity: 1, interactive: false }).addTo(V2._lgTmp)); try { V2.e3draw && V2.e3draw(true); } catch (e) {}
+      V2.lgBarre(`<span>〰 <b>${E(z.nom || 'Zone')}</b> : touchez la carte pour tracer la ligne (${P.length} point${P.length > 1 ? 's' : ''})</span><span class="lg-bts"><button type="button" onclick="V2.lgRetire()"${P.length ? '' : ' disabled'}>↶ Retirer</button><button type="button" class="lg-ok" onclick="V2.lgFinTrace()"${P.length > 1 ? '' : ' disabled'}>✓ Terminer</button><button type="button" onclick="V2.lgFin()">Annuler</button></span>`); };
+    V2._lg.peint = peint; V2.lgOutil('ligne', ev => { if (!V2._lg) return; V2._lg.pts.push([+ev.latlng.lat.toFixed(6), +ev.latlng.lng.toFixed(6)]); peint(); }); peint(); }, 650); };
+V2.lgRetire = () => { if (V2._lg && V2._lg.pts) { V2._lg.pts.pop(); V2._lg.peint && V2._lg.peint(); } };
+V2.lgFinTrace = () => { const g = V2._lg; if (!g || g.pts.length < 2) return; const z = (s.zones || []).find(x => String(x.id) === String(g.zid)); if (!z) return V2.lgFin();
+  const n = V2.lgDe(z).length, nom = (prompt('Nom de la ligne :', 'Ligne ' + (n + 1)) || '').trim() || 'Ligne ' + (n + 1);
+  const used = new Set((s.zones || []).flatMap(V2.lgDe).map(l => l.coul)), coul = V2.LG_COUL.find(c => !used.has(c)) || V2.LG_COUL[n % V2.LG_COUL.length];
+  const l = { id: 'lg_' + Date.now().toString(36), nom: nom.slice(0, 40), coul, pts: g.pts.slice() }; z.lignes = V2.lgDe(z).concat(l);
+  V2.lgFin(); V2.lgSave(); V2.toast && V2.toast('✓ Ligne « ' + l.nom + ' » créée'); setTimeout(() => { if (confirm('Poser des postes sur « ' + l.nom + ' » maintenant ?')) V2.lgPoser(l.id); }, 300); };
+// 2) poser des postes sur une ligne (le poste se colle sur la ligne)
+V2.lgColle = (pts, ll) => { const p = map.latLngToLayerPoint(ll); let best = null, bd = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) { const a = map.latLngToLayerPoint(L.latLng(pts[i])), b = map.latLngToLayerPoint(L.latLng(pts[i + 1])), q = L.LineUtil.closestPointOnSegment(p, a, b), d = q.distanceTo(p); if (d < bd) { bd = d; best = q; } }
+  return best ? map.layerPointToLatLng(best) : ll; };
+V2.lgSuivant = () => 'Poste N°' + ((s.postes || []).reduce((m, p) => Math.max(m, V2.lgNum(p && p.numero)), 0) + 1);
+V2.lgPoser = lid => { const t = V2.lgTrouve(lid); if (!t || !isChiefAuthenticated()) return; V2.lgCarte(t.z); V2._lg = { lid, n: 0 };
+  setTimeout(() => { const bar = () => V2.lgBarre(`<span><i class="lg-pt" style="background:${E(t.l.coul)}"></i> <b>${E(t.l.nom)}</b> : touchez la ligne pour poser le <b>${E(V2.lgSuivant())}</b>${V2._lg && V2._lg.n ? ` · ${V2._lg.n} posé${V2._lg.n > 1 ? 's' : ''}` : ''}</span><span class="lg-bts"><button type="button" class="lg-ok" onclick="V2.lgFin()">✓ Terminé</button></span>`);
+    V2.lgOutil('lignePostes', ev => { const tt = V2.lgTrouve(lid); if (!tt) return V2.lgFin(); const ll = V2.lgColle(tt.l.pts, ev.latlng);
+      if (!Array.isArray(s.postes)) s.postes = []; const p = { id: 'p_' + Date.now(), numero: V2.lgSuivant(), nom: '', zoneId: tt.z.id, zoneIds: [tt.z.id], ligneId: lid, lat: +ll.lat.toFixed(6), lng: +ll.lng.toFixed(6) };
+      s.postes.push(p); try { posteAutoZones(p); } catch (e) {} if (!posteZones(p).map(String).includes(String(tt.z.id))) { p.zoneIds = [tt.z.id].concat((p.zoneIds || []).filter(x => String(x) !== String(tt.z.id))).slice(0, 2); p.zoneId = tt.z.id; }
+      V2._lg.n++; V2.lgSave(); bar(); try { V2.e3draw && V2.e3draw(true); } catch (e) {} }); bar(); }, 650); };
+// 3) menu d'une ligne
+V2.lgMenu = lid => { const t = V2.lgTrouve(lid); if (!t) return; let m = document.getElementById('lg-menu'); if (!m) { m = document.createElement('div'); m.id = 'lg-menu'; document.body.appendChild(m); }
+  const n = V2.lgPostes(lid).length;
+  m.innerHTML = `<div class="lg-sheet" role="dialog" aria-label="Ligne"><div class="lg-tt"><i class="lg-pt" style="background:${E(t.l.coul)}"></i><b>${E(t.l.nom)}</b><span>${E(t.z.nom || '')} · ${n} poste${n > 1 ? 's' : ''}</span></div>
+    <button type="button" class="lg-big" onclick="V2.lgMenuFerme();V2.lgPoser('${E(lid)}')">＋ Poser des postes sur cette ligne</button>
+    <button type="button" onclick="V2.lgRenommer('${E(lid)}')">✏ Renommer</button>
+    <div class="lg-cols">${V2.LG_COUL.map(c => `<button type="button" aria-label="Couleur" class="${c === t.l.coul ? 'on' : ''}" style="background:${c}" onclick="V2.lgCouleur('${E(lid)}','${c}')"></button>`).join('')}</div>
+    <button type="button" class="lg-del" onclick="V2.lgSuppr('${E(lid)}')">🗑 Supprimer la ligne</button><button type="button" onclick="V2.lgMenuFerme()">Fermer</button></div>`;
+  m.onclick = e => { if (e.target === m) V2.lgMenuFerme(); }; };
+V2.lgMenuFerme = () => { const m = document.getElementById('lg-menu'); if (m) m.remove(); };
+V2.lgRenommer = lid => { const t = V2.lgTrouve(lid); if (!t) return; const v = (prompt('Nouveau nom de la ligne :', t.l.nom || '') || '').trim(); if (!v) return; t.l.nom = v.slice(0, 40); V2.lgSave(); if (document.getElementById('lg-menu')) V2.lgMenu(lid); };
+V2.lgCouleur = (lid, c) => { const t = V2.lgTrouve(lid); if (!t) return; t.l.coul = c; V2.lgSave(); if (document.getElementById('lg-menu')) V2.lgMenu(lid); };
+V2.lgSuppr = lid => { const t = V2.lgTrouve(lid); if (!t) return; const n = V2.lgPostes(lid).length;
+  if (!confirm('Supprimer la ligne « ' + t.l.nom + ' » ?' + (n ? '\nSes ' + n + ' poste(s) restent dans la zone, sans ligne.' : ''))) return;
+  t.z.lignes = V2.lgDe(t.z).filter(l => String(l.id) !== String(lid)); V2.lgPostes(lid).forEach(p => { delete p.ligneId; }); V2.lgMenuFerme(); V2.lgSave(); };
+V2.lgPosteLigne = (pid, lid) => { const p = (s.postes || []).find(x => String(x.id) === String(pid)); if (!p) return; if (lid) p.ligneId = lid; else delete p.ligneId; V2.lgSave(); };
+// listes : postes rangés par ligne (menus déroulants), puis « Sans ligne »
+V2.lgGroup = (posts, gridCls, fn, wrapCls) => { const L0 = posts || [], lids = [...new Set(L0.map(p => p && p.ligneId).filter(Boolean))].filter(id => V2.lgTrouve(id));
+  if (!lids.length) return `<div class="${gridCls} ${wrapCls || ''}">${L0.map(fn).join('')}</div>`;
+  const gr = lids.map(id => { const t = V2.lgTrouve(id), ps = V2.lgTri(L0.filter(p => String(p.ligneId) === String(id))); return { t, ps }; }).sort((a, b) => String(a.t.l.nom).localeCompare(String(b.t.l.nom), 'fr', { numeric: true }));
+  const sans = L0.filter(p => !p.ligneId || !lids.includes(p.ligneId));
+  return `<div class="lg-groups ${wrapCls || ''}">${gr.map(({ t, ps }) => `<details class="lg-grp" open style="--lg:${E(t.l.coul)}"><summary><i class="lg-pt"></i><b>${E(t.l.nom)}</b><span>${ps.length} poste${ps.length > 1 ? 's' : ''}</span></summary><div class="${gridCls}">${ps.map(fn).join('')}</div></details>`).join('')}${sans.length ? `<details class="lg-grp lg-sans" open><summary><i class="lg-pt"></i><b>Sans ligne</b><span>${sans.length} poste${sans.length > 1 ? 's' : ''}</span></summary><div class="${gridCls}">${sans.map(fn).join('')}</div></details>` : ''}</div>`; };
+// bloc « Lignes de postes » dans la fiche d'une zone
+V2.lgZoneHtml = z => { if (!z || (z.type && z.type !== 'battue')) return ''; const ls = V2.lgDe(z);
+  return `<div class="lg-zone"><div class="lg-zh"><span>〰 Lignes de postes${ls.length ? ' (' + ls.length + ')' : ''}</span><button type="button" onclick="V2.lgTracer('${E(z.id)}')" class="btn btn-soft text-[11px] py-1 px-2">＋ Créer une ligne</button></div>
+    ${ls.map(l => { const ps = V2.lgTri(V2.lgPostes(l.id)); return `<details class="lg-grp" style="--lg:${E(l.coul)}"><summary><i class="lg-pt"></i><b>${E(l.nom)}</b><span>${ps.length} poste${ps.length > 1 ? 's' : ''}</span></summary>
+      <div class="lg-acts"><button type="button" onclick="V2.lgPoser('${E(l.id)}')" class="btn text-[11px] py-1 px-2">＋ Postes</button><button type="button" onclick="V2.lgMenu('${E(l.id)}')" class="btn btn-soft text-[11px] py-1 px-2">✏ Nom, couleur…</button></div>
+      <div class="lg-chips">${ps.map(p => `<span>${E(posteCourt(p.numero))}</span>`).join('') || '<em>Aucun poste : touche « ＋ Postes » puis la ligne sur la carte.</em>'}</div></details>`; }).join('')}</div>`; };
+// export GPX : les lignes partent avec leur zone
+(() => { const g0 = V2.gpxFaire; V2.gpxFaire = (zones, avec) => { let x = g0(zones, avec); try { const e = V2.gpxEsc, add = zones.flatMap(z => V2.lgDe(z).map(l => `  <trk>\n    <name>${e(l.nom || 'Ligne')}</name>\n    <type>Ligne de postes · ${e(z.nom || '')}</type>\n    <trkseg>\n${(l.pts || []).map(q => `      <trkpt lat="${(+q[0]).toFixed(6)}" lon="${(+q[1]).toFixed(6)}"></trkpt>`).join('\n')}\n    </trkseg>\n  </trk>\n`)).join(''); x = x.replace('</gpx>', add + '</gpx>'); } catch (er) {} return x; }; })();
+V2.lgSelHtml = p => { const ls = posteZones(p).flatMap(id => V2.lgDe((s.zones || []).find(z => String(z.id) === String(id)))); if (!ls.length) return '';
+  return `<div class="flex items-center gap-1.5"><span class="text-[11px] font-bold text-[#4B5B54]">Ligne</span><select class="in text-xs py-1 flex-1" onchange="V2.lgPosteLigne('${E(p.id)}',this.value)"><option value="">— Sans ligne —</option>${ls.map(l => `<option value="${E(l.id)}" ${String(p.ligneId || '') === String(l.id) ? 'selected' : ''}>${E(l.nom)}</option>`).join('')}</select></div>`; };

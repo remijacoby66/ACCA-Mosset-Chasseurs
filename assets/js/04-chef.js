@@ -698,6 +698,7 @@
                 if (z.type === 'reserve' || z.type === 'nontir' || z.type === 'limite') return; // dessinées à part (V2.zoneSpecDraw)
                 if (window._editingZoneContourId && String(z.id) === String(window._editingZoneContourId)) return;
                 L.polygon(z.pts, { color: z.col || '#16a34a', weight: 3, fillOpacity: 0.18, interactive: false }).addTo(ZL);
+                try { if (typeof V2 !== 'undefined' && V2.lgDraw) V2.lgDraw(ZL, z); } catch (e) {} // v447 : lignes de postes
                 const ctr = getPolygonCenter(z.pts);
                 L.marker(ctr, {
                     interactive: false,
@@ -891,7 +892,7 @@
                 const h = (s.hunters || []).find(x => String(x.id) === String(hid));
                 const isMe = loggedHunterId && String(hid) === String(loggedHunterId);
                 const isSelectedToMove = canDragPosts && String(window._selectedMovablePostId) === String(p.id);
-                const bg = isMe ? myPostCol : (h ? postBusyCol : postFreeCol);
+                const bg = isMe ? myPostCol : (h ? postBusyCol : ((typeof V2 !== 'undefined' && V2.lgCol && V2.lgCol(p)) || postFreeCol));
                 const mk = L.marker([p.lat, p.lng], {
                     draggable: isSelectedToMove,
                     icon: L.divIcon({
@@ -3277,8 +3278,7 @@
                                     <button type="button" onclick="ChiefConsole.toggleCarnetOnlyFreePosts()" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer ${carnetOnlyFreePosts ? 'bg-[#153b2e] text-white' : 'bg-white text-[#153b2e] border border-[#d9d1c1]'}">${carnetOnlyFreePosts ? '✓ Libres' : 'Tous'}</button>
                                 </div>
                                 ${!presentList.length ? `<div class="text-xs font-bold text-[#b85d19] bg-amber-50 border border-amber-200 rounded-xl p-2.5">Cochez les présents dans l’onglet « Présents » pour les affecter aux postes.</div>` : ''}
-                                ${shownZonePosts.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-80 overflow-y-auto pr-0.5">
-                                    ${shownZonePosts.map(p => {
+                                ${shownZonePosts.length ? `${V2.lgGroup(shownZonePosts, 'grid grid-cols-1 sm:grid-cols-2 gap-2', p => {
                                         const curHid = (obj.as || {})[p.id] || '';
                                         const opts = getPresentHuntersForAssign(curHid);
                                         const isFree = !curHid;
@@ -3292,8 +3292,7 @@
                                                 ${opts.map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))} (${E(h.role || 'Posté')})</option>`).join('')}
                                             </select>
                                         </div>`;
-                                    }).join('')}
-                                </div>` : `<div class="text-xs text-slate-500 py-2">${carnetOnlyFreePosts ? 'Tous les postes sont affectés.' : 'Aucun poste rattaché à cette zone.'}</div>`}
+                                    }, 'max-h-80 overflow-y-auto pr-0.5')}` : `<div class="text-xs text-slate-500 py-2">${carnetOnlyFreePosts ? 'Tous les postes sont affectés.' : 'Aucun poste rattaché à cette zone.'}</div>`}
                             `}
 
                             <div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2.5">
@@ -3523,8 +3522,7 @@
                                     <button type="button" onclick="ChiefConsole.toggleCarnetOnlyFreePosts()" class="btn btn-soft text-[11px] py-1 px-2.5">${carnetOnlyFreePosts ? 'Voir tous' : 'Seulement les libres'}</button>
                                </div>
                                ${!presentList.length ? `<div class="text-xs font-bold text-[#b85d19] bg-amber-50 border border-amber-200 rounded-xl p-2.5">Aucun chasseur pointé présent : cochez-les dans l’onglet « Présents ».</div>` : ''}
-                               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[26rem] overflow-y-auto pr-0.5">
-                                   ${shownZonePosts.map(p => {
+                               ${shownZonePosts.length ? V2.lgGroup(shownZonePosts, 'grid grid-cols-1 sm:grid-cols-2 gap-2', p => {
                                        const curHid = (obj.as || {})[p.id] || '';
                                        const opts = getPresentHuntersForAssign(curHid);
                                        return `<div class="p-2 rounded-xl bg-white border-2 ${curHid ? 'border-amber-300' : 'border-emerald-200'} space-y-1">
@@ -3533,8 +3531,7 @@
                                                <option value="">— Libre — (${nbChasseursAPlacer()} à placer)</option>
                                                ${opts.map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))}</option>`).join('')}
                                            </select></div>`;
-                                   }).join('') || '<div class="text-xs text-slate-500 py-2">Aucun poste à afficher.</div>'}
-                               </div>
+                                   }, 'max-h-[26rem] overflow-y-auto pr-0.5') : '<div class="text-xs text-slate-500 py-2">Aucun poste à afficher.</div>'}
                                <div class="flex gap-1.5 flex-wrap"><button type="button" onclick="ChiefConsole.syncCarnetDraftInputsToSession();subTabs.territoire='map';go('territoire');setTimeout(()=>{if(typeof focusActiveBattueOnMap==='function')focusActiveBattueOnMap();},250)" class="btn text-[11px] py-1 px-2.5">🗺 Voir les postes sur la carte</button>
                                <button type="button" onclick="ChiefConsole.openGuestModal()" class="btn btn-soft text-[11px] py-1 px-2.5">+ Ajouter un invité</button></div>`;
                         const postes = sectionCard('cv-postes', 4, 'Postes', 'Qui est à quel poste', postesInner, '#9a470e');
@@ -3701,6 +3698,7 @@
                                                 <button type="button" onclick="goToZoneOnMap('${E(z.id)}')" class="btn btn-soft text-[11px] py-1 px-2">Carte</button>
                                             </div>
                                         </div>
+                                        ${V2.lgZoneHtml ? V2.lgZoneHtml(z) : ''}
                                     </div>`).join('') || '<div class="text-xs text-slate-400">Aucune zone.</div>'}
                                 </div>
                             ` : `
@@ -3717,8 +3715,8 @@
                                 </div>
                                 <button type="button" onclick="ChiefConsole.autoZonesTous()" class="btn btn-soft w-full text-xs py-2">📍 Rattacher chaque poste à toutes les zones où il se trouve</button>
                                 <input type="search" class="in text-sm" placeholder="🔍 Rechercher un poste (numéro, lieu-dit, chasseur)…" oninput="V2.srch(this.value,'c-post-list')" style="min-height:42px">
-                                <div id="c-post-list" class="space-y-1.5 max-h-96 overflow-y-auto">
-                                    ${pList.map(p => {
+                                <div id="c-post-list" class="max-h-96 overflow-y-auto">
+                                    ${V2.lgGroup(pList, 'space-y-1.5', p => {
                                         const zl = posteZones(p);
                                         const curHid = obj.as[p.id] || '';
                                         return `<div class="sheet-alt text-xs space-y-1.5">
@@ -3727,6 +3725,7 @@
                                                 <button type="button" onclick="ChiefConsole.delPost('${E(p.id)}')" class="btn btn-danger text-[11px] py-0.5 px-2">✕</button>
                                             </div>
                                             <div><div class="text-[11px] font-bold text-[#4B5B54] mb-1">Zones du poste (plusieurs possibles)</div><div class="flex flex-wrap gap-1.5">${zonesChoix().length ? zonesChoix().map(z => { const on = zl.map(String).includes(String(z.id)); return `<button type="button" onclick="ChiefConsole.togglePostZone('${E(p.id)}','${E(z.id)}')" class="btn ${on ? '' : 'btn-soft'} text-[11px] py-1 px-2.5" style="${on ? '' : 'opacity:.85'}">${on ? '✓ ' : ''}${E(z.nom || 'Zone')}</button>`; }).join('') : '<span class="text-[11px] text-slate-500">Aucune zone créée</span>'}</div></div>
+                                            ${V2.lgSelHtml(p)}
                                             <select class="in text-xs py-1" onchange="ChiefConsole.assignPost('${E(p.id)}',this.value)">
                                                 <option value="">— Libre — (${nbChasseursAPlacer()} à placer)</option>
                                                 ${(() => {
@@ -3737,7 +3736,7 @@
                                                 })()}
                                             </select>
                                         </div>`;
-                                    }).join('')}
+                                    }, '')}
                                 </div>
                             `}
                         </div>
