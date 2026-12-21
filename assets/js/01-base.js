@@ -1,4 +1,8 @@
 // Carnet d’Or — partie 1/8 (01-base). Découpé de index.html sans changement de code.
+// v462 : économie de batterie — les minuteries répétées ne tournent pas quand l'appli est cachée (écran éteint, autre appli).
+// Elles reprennent d'elles-mêmes au retour ; les notifications, la base en direct et le GPS ne passent pas par elles.
+(() => { const si = window.setInterval.bind(window); window.setInterval = function (fn, ms, ...a) { if (typeof fn !== 'function') return si(fn, ms, ...a); return si(function () { if (document.hidden && !window._toujoursActif) return; return fn.apply(this, a); }, ms); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { window.dispatchEvent(new Event('acca-retour')); } catch (e) {} } }); })();
 
         const firebaseConfig = {
             apiKey: "AIzaSyBEI7Iy5cLlb3A7j4TalMH9QkDMf89JbPM",
