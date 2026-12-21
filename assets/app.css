@@ -1551,3 +1551,7 @@ body.hdr-flou #main-hdr,body.hdr-part #main-hdr{-webkit-backdrop-filter:blur(14p
 .il-h{display:flex;align-items:center;gap:8px;font-size:14px;color:#13251e}.il-h input{width:20px;height:20px;accent-color:#153b2e;flex:none}.il-h em{margin-left:auto;font-style:normal;font-size:11px;font-weight:800;color:#b45309}
 .il-g{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}.il-g input{min-width:0;border:1px solid #d9d1c1;border-radius:10px;padding:7px 8px;font-size:13.5px;background:#fbf8f1;color:#13251e;font-weight:600}
 .il-codes{white-space:pre-wrap;background:#fff;border:1px solid #e3dccd;border-radius:12px;padding:10px;font-size:13px;line-height:1.5;max-height:40vh;overflow:auto}
+.ia-ex button.ia-doc{background:#153b2e;color:#fff;border-color:#153b2e}
+.ia-comp{position:relative}.ia-comp textarea{width:100%;padding-right:48px!important}
+.lg-modal .lg-sheet .ia-comp>button.ia-pjb{position:absolute;right:8px;bottom:10px;width:36px;height:36px;border-radius:99px;border:1px solid #e3dccd;background:#f4efe3;font-size:17px;padding:0;display:flex;align-items:center;justify-content:center}
+.ia-pjc{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #e3dccd;border-radius:12px;padding:5px 6px 5px 5px;max-width:100%}.ia-pjc img{width:40px;height:40px;object-fit:cover;border-radius:8px}.ia-pjc b{font-size:12.5px;color:#13251e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}.ia-pjc button{border:0;background:#efe8da;border-radius:99px;width:24px;height:24px;font-size:11px;padding:0}
