@@ -1099,7 +1099,7 @@
             ].filter(Boolean);
             const sigNotesDisplay = (sd.signalNotes || '').trim();
             const myPostLabel = myPost
-                ? `${myPost.numero}${myPost.nom ? ' – ' + myPost.nom.trim() : ''}${(() => { const t = myPost.ligneId && V2.lgTrouve && V2.lgTrouve(myPost.ligneId); return t ? ' · ' + t.l.nom : ''; })()}`
+                ? `${myPost.numero}${myPost.nom ? ' – ' + myPost.nom.trim() : ''}${(() => { const t = myPost.ligneId && V2.lgTrouve && V2.lgTrouve(myPost.ligneId); return t ? ' · ' + t.l.nom + (V2.lgChefDe(t.l.id) && me && String(V2.lgChefDe(t.l.id).id) === String(me.id) ? ' (chef de ligne)' : '') : ''; })()}`
                 : (isTrackerToday ? 'Traqueur' : 'Non encore attribué');
 
             const commTeamList = (s.hunters || [])

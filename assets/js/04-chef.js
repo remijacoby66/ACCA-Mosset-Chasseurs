@@ -3294,7 +3294,7 @@
                                                 ${opts.map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))} (${E(h.role || 'Posté')})</option>`).join('')}
                                             </select>
                                         </div>`;
-                                    }, 'max-h-80 overflow-y-auto pr-0.5')}` : `<div class="text-xs text-slate-500 py-2">${carnetOnlyFreePosts ? 'Tous les postes sont affectés.' : 'Aucun poste rattaché à cette zone.'}</div>`}
+                                    }, 'max-h-80 overflow-y-auto pr-0.5', 'chef')}` : `<div class="text-xs text-slate-500 py-2">${carnetOnlyFreePosts ? 'Tous les postes sont affectés.' : 'Aucun poste rattaché à cette zone.'}</div>`}
                             `}
 
                             <div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2.5">
@@ -3533,7 +3533,7 @@
                                                <option value="">— Libre — (${nbChasseursAPlacer()} à placer)</option>
                                                ${opts.map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))}</option>`).join('')}
                                            </select></div>`;
-                                   }, 'max-h-[26rem] overflow-y-auto pr-0.5') : '<div class="text-xs text-slate-500 py-2">Aucun poste à afficher.</div>'}
+                                   }, 'max-h-[26rem] overflow-y-auto pr-0.5', 'chef') : '<div class="text-xs text-slate-500 py-2">Aucun poste à afficher.</div>'}
                                <div class="flex gap-1.5 flex-wrap"><button type="button" onclick="ChiefConsole.syncCarnetDraftInputsToSession();subTabs.territoire='map';go('territoire');setTimeout(()=>{if(typeof focusActiveBattueOnMap==='function')focusActiveBattueOnMap();},250)" class="btn text-[11px] py-1 px-2.5">🗺 Voir les postes sur la carte</button>
                                <button type="button" onclick="ChiefConsole.openGuestModal()" class="btn btn-soft text-[11px] py-1 px-2.5">+ Ajouter un invité</button></div>`;
                         const postes = sectionCard('cv-postes', 4, 'Postes', 'Qui est à quel poste', postesInner, '#9a470e');
