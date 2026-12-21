@@ -1237,7 +1237,8 @@ if (boundsPts.length) {
                     const postedEntries = Object.entries(sd.as || {}).map(([pid, hid]) => {
                         const pObj = postesAll.find(p => String(p.id) === String(pid));
                         const hObj = huntersAll.find(h => String(h.id) === String(hid));
-                        const pLbl = pObj ? `${pObj.numero}${pObj.nom ? ' (' + pObj.nom + ')' : ''}` : pid;
+                        const _lt = pObj && pObj.ligneId && typeof V2 !== 'undefined' && V2.lgTrouve ? V2.lgTrouve(pObj.ligneId) : null; // v451 : ligne du poste
+                        const pLbl = pObj ? `${pObj.numero}${pObj.nom ? ' (' + pObj.nom + ')' : ''}${_lt ? ' · ' + _lt.l.nom : ''}` : pid;
                         const hLbl = hObj ? hn(hObj) : (hid ? 'Chasseur' : 'Libre');
                         return `<div class="px-2.5 py-1 rounded-lg bg-[#f9f6ef] border border-[#d9d1c1] text-xs"><b>${E(pLbl)}</b> : ${E(hLbl)}</div>`;
                     });
@@ -1256,6 +1257,7 @@ if (boundsPts.length) {
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs bg-[#fcfaf5] p-2.5 rounded-xl border border-[#e5dec9]">
                                 <div><b>Chef de battue :</b> ${E(sd.chefBattue || '—')}</div>
                                 <div><b>Secrétaire :</b> ${E(sd.secretaireBattue || '—')}</div>
+                                ${(() => { const cl = Object.entries(sd.chefsLigne || {}).map(([lid, hid]) => { const t = typeof V2 !== 'undefined' && V2.lgTrouve ? V2.lgTrouve(lid) : null, h = huntersAll.find(x => String(x.id) === String(hid)); return t && h ? `${E(t.l.nom)} : ${E(hn(h))}` : ''; }).filter(Boolean); return cl.length ? `<div class="sm:col-span-2"><b>Chefs de ligne :</b> ${cl.join(' · ')}</div>` : ''; })()}
                                 <div><b>Début traque :</b> ${E(sd.heureDebutTraque || '—')} · <b>Fin :</b> ${E(sd.heureFinTraque || '—')}</div>
                                 <div><b>Clôture :</b> ${E(sd.heureCloture || '—')}</div>
                                 <div class="sm:col-span-2"><b>Consignes :</b> ${E(sd.consignes || s.defaultConsigneText || '—')}</div><div class="sm:col-span-2" style="font-size:11px"><b>Règles de sécurité en battue (signées par les participants) :</b>${(typeof V2 !== 'undefined' && V2.reglesPrint) ? V2.reglesPrint() : ''}</div>
