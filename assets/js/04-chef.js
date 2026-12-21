@@ -3592,6 +3592,8 @@
                             <div class="grid grid-cols-2 gap-1.5">
                                 <button type="button" onclick="openKillModal('', '', false, false)" class="btn text-xs py-2">➕ Ajouter un prélèvement</button>
                                 <button type="button" onclick="openEditHistoSessionModal('${E(D)}','${E(SESS)}')" class="btn btn-soft text-xs py-2">✏ Modifier / supprimer</button>
+                                <button type="button" onclick="V2.iaPrelev()" class="btn btn-soft text-xs py-2 col-span-2 ia-btn">✨ Dicter plusieurs prélèvements d’un coup</button>
+                                <button type="button" onclick="V2.iaResume()" class="btn btn-soft text-xs py-2 col-span-2 ia-btn">✨ Rédiger le compte rendu de la battue</button>
                             </div>
                             ${dayKills.length ? `<div class="space-y-1.5">${dayKills.map(k => `
                                 <div class="p-2 rounded-xl bg-[#fffaf3] border border-[#e6cfb3] flex items-center gap-2 text-xs">
