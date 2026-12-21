@@ -899,7 +899,7 @@
                     icon: L.divIcon({
                         className: 'lf',
                         iconSize: [0, 0],
-                        html: pmxHtml({ col: bg, small: !showNames, style: isSelectedToMove ? 'outline:3px solid #facc15;border-radius:14px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : '', label: E(showNames ? posteCourt(p.numero) : (String(p.numero).replace(/^\s*poste\s*(n\s*[°o]?\s*)?/i, '').trim() || p.numero)) + (isMe ? ' · MOI' : '') + (isSelectedToMove ? ' · DÉPLACER' : ''), img: h ? MAP_IMG.poste : MAP_IMG.mirador, sub: (h && showNames) ? E(hnCourt(h)) : '' })
+                        html: pmxHtml({ col: bg, small: !showNames, style: isSelectedToMove ? 'outline:3px solid #facc15;border-radius:14px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : ((typeof V2 !== 'undefined' && V2.lgSelStyle) ? V2.lgSelStyle(p) : ''), label: E(showNames ? posteCourt(p.numero) : (String(p.numero).replace(/^\s*poste\s*(n\s*[°o]?\s*)?/i, '').trim() || p.numero)) + (isMe ? ' · MOI' : '') + (isSelectedToMove ? ' · DÉPLACER' : ''), img: h ? MAP_IMG.poste : MAP_IMG.mirador, sub: (h && showNames) ? E(hnCourt(h)) : '' })
 
                     })
                 });
@@ -939,6 +939,7 @@
                         syncMapLayers();
                     });
                     mk.on('click', () => {
+                        if (window._lgRelier && typeof V2 !== 'undefined' && V2.lgPick) { V2.lgPick(p.id); return; } // v451 : relier des postes en ligne
                         if (heldMoved) {
                             heldMoved = false;
                             return;
