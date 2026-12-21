@@ -687,7 +687,7 @@
 
             try { if (typeof V2 !== 'undefined' && V2.poiDraw) V2.poiDraw(ZL); } catch (e) {} // v372 : points d'intérêt, visibles par tous
             try { if (typeof V2 !== 'undefined' && V2.zoneSpecDraw) V2.zoneSpecDraw(ZL); } catch (e) {} // v372 : réserves et zones de non-tir, toujours affichées
-            if (!allowed) return;
+            if (!allowed) { try { if (typeof V2 !== 'undefined' && V2.zlimPostes) V2.zlimPostes(ML, new Set(), ZL); } catch (e) {} return; } // v449 : postes et lignes d'une limite permanente toujours visibles
 
             const activeZ = chiefNow ? (selectedZoneFilter || sd.zoneId || '') : (sd.zoneId || '');
             const effShowAllZones = chiefNow && (hunterPrefs.showAllZones !== null ? Boolean(hunterPrefs.showAllZones) : Boolean(s.showAllZones));
@@ -886,6 +886,7 @@
             const _rs = (((s.battues || {})[D] || {}).sessions || {})[SESS] || {};
             const _pub = Boolean(_rs.published || _rs.savedAt || _rs._carnetSavedAt), _outil = typeof activeMapToolMode !== 'undefined' && activeMapToolMode;
             const _cacheLibres = _pub && !_outil && Object.values(sd.as || {}).some(Boolean);
+            const _drawnP = new Set();
             postsToShow.forEach(p => {
                 const hid = (sd.as || {})[p.id];
                 if (_cacheLibres && !hid && String(window._selectedMovablePostId) !== String(p.id)) return;
@@ -951,8 +952,9 @@
                 } else {
                     mk.on('click', () => openPostInfoModal(p.id));
                 }
-                mk.addTo(ML);
+                mk.addTo(ML); _drawnP.add(String(p.id));
             });
+            try { if (typeof V2 !== 'undefined' && V2.zlimPostes) V2.zlimPostes(ML, _drawnP, ZL); } catch (e) {} // v449
         }
 
         function renderKillFormHtml(prefix = '', prePid = '', preHid = '', lockPost = false, lockHunter = false) {

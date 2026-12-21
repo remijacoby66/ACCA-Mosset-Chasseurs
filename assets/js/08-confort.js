@@ -3275,7 +3275,7 @@ V2.lgGroup = (posts, gridCls, fn, wrapCls) => { const L0 = posts || [], lids = [
   const sans = L0.filter(p => !p.ligneId || !lids.includes(p.ligneId));
   return `<div class="lg-groups ${wrapCls || ''}">${gr.map(({ t, ps }) => `<details class="lg-grp" open style="--lg:${E(t.l.coul)}"><summary><i class="lg-pt"></i><b>${E(t.l.nom)}</b><span>${ps.length} poste${ps.length > 1 ? 's' : ''}</span></summary><div class="${gridCls}">${ps.map(fn).join('')}</div></details>`).join('')}${sans.length ? `<details class="lg-grp lg-sans" open><summary><i class="lg-pt"></i><b>Sans ligne</b><span>${sans.length} poste${sans.length > 1 ? 's' : ''}</span></summary><div class="${gridCls}">${sans.map(fn).join('')}</div></details>` : ''}</div>`; };
 // bloc « Lignes de postes » dans la fiche d'une zone
-V2.lgZoneHtml = z => { if (!z || (z.type && z.type !== 'battue')) return ''; const ls = V2.lgDe(z);
+V2.lgZoneHtml = z => { if (!z || (z.type && z.type !== 'battue' && z.type !== 'limite')) return ''; const ls = V2.lgDe(z);
   return `<div class="lg-zone"><div class="lg-zh"><span>〰 Lignes de postes${ls.length ? ' (' + ls.length + ')' : ''}</span><button type="button" onclick="V2.lgTracer('${E(z.id)}')" class="btn btn-soft text-[11px] py-1 px-2">＋ Créer une ligne</button></div>
     ${ls.map(l => { const ps = V2.lgTri(V2.lgPostes(l.id)); return `<details class="lg-grp" style="--lg:${E(l.coul)}"><summary><i class="lg-pt"></i><b>${E(l.nom)}</b><span>${ps.length} poste${ps.length > 1 ? 's' : ''}</span></summary>
       <div class="lg-acts"><button type="button" onclick="V2.lgPoser('${E(l.id)}')" class="btn text-[11px] py-1 px-2">＋ Postes</button><button type="button" onclick="V2.lgMenu('${E(l.id)}')" class="btn btn-soft text-[11px] py-1 px-2">✏ Nom, couleur…</button></div>
@@ -3284,3 +3284,18 @@ V2.lgZoneHtml = z => { if (!z || (z.type && z.type !== 'battue')) return ''; con
 (() => { const g0 = V2.gpxFaire; V2.gpxFaire = (zones, avec) => { let x = g0(zones, avec); try { const e = V2.gpxEsc, add = zones.flatMap(z => V2.lgDe(z).map(l => `  <trk>\n    <name>${e(l.nom || 'Ligne')}</name>\n    <type>Ligne de postes · ${e(z.nom || '')}</type>\n    <trkseg>\n${(l.pts || []).map(q => `      <trkpt lat="${(+q[0]).toFixed(6)}" lon="${(+q[1]).toFixed(6)}"></trkpt>`).join('\n')}\n    </trkseg>\n  </trk>\n`)).join(''); x = x.replace('</gpx>', add + '</gpx>'); } catch (er) {} return x; }; })();
 V2.lgSelHtml = p => { const ls = posteZones(p).flatMap(id => V2.lgDe((s.zones || []).find(z => String(z.id) === String(id)))); if (!ls.length) return '';
   return `<div class="flex items-center gap-1.5"><span class="text-[11px] font-bold text-[#4B5B54]">Ligne</span><select class="in text-xs py-1 flex-1" onchange="V2.lgPosteLigne('${E(p.id)}',this.value)"><option value="">— Sans ligne —</option>${ls.map(l => `<option value="${E(l.id)}" ${String(p.ligneId || '') === String(l.id) ? 'selected' : ''}>${E(l.nom)}</option>`).join('')}</select></div>`; };
+
+// ===== v449 : limite permanente — ses lignes et ses postes s'affichent toujours, sans activer de zone =====
+V2.zlimDans = (p, z) => { const r = Array.isArray(z && z.pts) ? z.pts : [], lat = +p.lat, lng = +p.lng; if (r.length < 3 || !isFinite(lat) || !isFinite(lng)) return false; let inn = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const yi = +r[i][0], xi = +r[i][1], yj = +r[j][0], xj = +r[j][1]; if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi)) inn = !inn; } return inn; };
+V2.zlimLie = p => { if (!p) return null; const ls = (s.zones || []).filter(z => z && z.type === 'limite'); if (!ls.length) return null; const ids = posteZones(p).map(String);
+  return ls.find(z => ids.includes(String(z.id)) || (p.ligneId && V2.lgDe(z).some(l => String(l.id) === String(p.ligneId))) || V2.zlimDans(p, z)) || null; };
+V2.zlimPostes = (g, deja, gz) => { const lims = (s.zones || []).filter(z => z && z.type === 'limite'); if (!lims.length) return;
+  lims.forEach(z => { try { V2.lgDraw(gz || g, z); } catch (e) {} });
+  let sd = {}; try { sd = getSessionData(D, SESS) || {}; } catch (e) {}
+  const _pf = (typeof hunterPrefs !== 'undefined' && hunterPrefs.mapPostFreeColor) || s.mapPostFreeColor || '#16a34a', _pb = (typeof hunterPrefs !== 'undefined' && hunterPrefs.mapPostBusyColor) || s.mapPostBusyColor || '#ea580c', _pm = (typeof hunterPrefs !== 'undefined' && hunterPrefs.mapMyPostColor) || s.mapMyPostColor || '#0f766e';
+  (s.postes || []).forEach(p => { if (!p || deja.has(String(p.id)) || !isFinite(+p.lat) || !isFinite(+p.lng) || !V2.zlimLie(p)) return;
+    const hid = (sd.as || {})[p.id], h = hid ? (s.hunters || []).find(x => String(x.id) === String(hid)) : null, moi = hid && typeof loggedHunterId !== 'undefined' && String(hid) === String(loggedHunterId);
+    const col = moi ? _pm : (h ? _pb : (V2.lgCol(p) || _pf));
+    const mk = L.marker([+p.lat, +p.lng], { icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: pmxHtml({ col, small: true, label: E(posteCourt(p.numero || p.nom || '')) + (moi ? ' · MOI' : ''), img: h ? MAP_IMG.poste : MAP_IMG.mirador, sub: h ? E(hnCourt(h)) : '' }) }) });
+    mk.on('click', () => { try { openPostInfoModal(p.id); } catch (e) {} }); mk.addTo(g); deja.add(String(p.id)); }); };
