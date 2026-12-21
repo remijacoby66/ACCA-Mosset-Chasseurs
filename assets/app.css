@@ -1535,3 +1535,9 @@ body.hdr-flou #main-hdr,body.hdr-part #main-hdr{-webkit-backdrop-filter:blur(14p
 .cab-ia{border:0;background:#fff3dc;border-radius:99px;width:36px;height:36px;flex:none;font-size:17px;padding:0;align-self:flex-end;margin-right:4px}
 .ia-btn{border-color:#ecd6a8!important;background:#fff7e8!important}
 .ia-pri select.ia-manque{border-color:#d97706;background:#fff7e8}
+.ia-bt{display:flex;flex-direction:column;gap:8px}.ia-bt label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:800;color:#5b6b63}.ia-bt label em{font-style:normal;color:#b45309}
+.ia-bt select,.ia-bt input,.ia-bt textarea{width:100%;border:1px solid #d9d1c1;border-radius:10px;padding:7px 8px;font-size:14px;background:#fff;font-weight:700;color:#13251e}
+.ia-prg2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ia-sec{font-size:12px;font-weight:900;color:#235946;text-transform:uppercase;letter-spacing:.04em;margin-top:4px}
+.ia-chips{display:flex;flex-wrap:wrap;gap:6px}.ia-chips span{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #d9d1c1;border-radius:99px;padding:4px 6px 4px 10px;font-size:12.5px;font-weight:800;color:#13251e}.ia-chips span button{border:0;background:#efe8da;border-radius:99px;width:20px;height:20px;font-size:10px;padding:0}
+.ia-chips em,.ia-vide{font-size:12px;color:#7a857f}.ia-warn{background:#fff7e8;border:1px solid #ecd6a8;border-radius:12px;padding:8px 10px;font-size:12px;color:#7c4a03;font-weight:700}
+.ia-bt .ia-prg>label,.ia-bt .ia-prg2>label{min-width:0}.ia-bt input[type=time],.ia-bt input[type=date]{font-size:13px;padding:7px 4px;min-width:0}

@@ -3483,6 +3483,7 @@
                                 </div>
                             </div>`;
 
+                        const iaBtn = `<button type="button" onclick="V2.iaBattue()" class="btn btn-soft w-full text-sm py-2.5 ia-btn">✨ Préparer la battue à la voix</button>`; // v455
                         const lieu = sectionCard('cv-lieu', 1, 'Lieu de la battue', 'Zone et lieu-dit', `
                             ${(s.zones || []).length ? `<details class="rounded-2xl border-2 border-[#d9d1c1] bg-white" ${window._zoneOpen ? 'open' : ''} ontoggle="window._zoneOpen=this.open"><summary class="cursor-pointer list-none flex items-center justify-between gap-2 px-3 py-2.5"><span class="text-xs font-extrabold text-[#13251e]">${(() => { const zz = (s.zones || []).find(z => String(z.id).trim() === String(obj.zoneId || '').trim()); return zz ? `<span class="w-2.5 h-2.5 rounded-full inline-block mr-1.5" style="background:${E(zz.col || '#16a34a')}"></span>${E(zz.nom)}` : '<span class="text-slate-500">Aucune zone choisie</span>'; })()}</span><span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Choisir ▾</span></summary><div class="flex flex-wrap gap-2 px-3 pb-3">${String(obj.zoneId || '').trim() ? `<button type="button" onclick="window._zoneOpen=false;ChiefConsole.setZone('')" class="px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer border-2 border-red-200 bg-red-50 text-red-700">✕ Aucune zone</button>` : ''}${(s.zones || []).map(z => {
                                     const isSel = String(z.id).trim() === String(obj.zoneId || '').trim();
@@ -3630,7 +3631,7 @@
                             </div>`;
                         const cbStep = (ok, lbl, id) => `<a href="#" onclick="event.preventDefault();var e=document.getElementById('${id}');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})" class="${ok ? 'ok' : 'todo'}"><i></i><span>${lbl}</span></a>`;
                         const cbProg = `<div class="cb-prog">${cbStep(Boolean(obj.zoneId), 'Zone', 'cv-lieu')}${cbStep(Boolean(obj.chefBattue || loggedHunterName), 'Chef', 'cv-qui')}${cbStep(Boolean(obj.heureDebutTraque && obj.heureFinTraque), 'Horaires', 'cv-heures')}${cbStep(nbPostes > 0, 'Postes', 'cv-postes')}</div>`;
-                        return `<div class="space-y-3 pb-2">${head}${cbProg}${lieu}${qui}${heures}${postes}${traqueurs}${secu}${prelev}${incidents}${recap}${bar}</div>`;
+                        return `<div class="space-y-3 pb-2">${head}${cbProg}${iaBtn}${lieu}${qui}${heures}${postes}${traqueurs}${secu}${prelev}${incidents}${recap}${bar}</div>`;
                     };
 
                     const activeCarnetStepHtml = carnetSection === 'terrain'
