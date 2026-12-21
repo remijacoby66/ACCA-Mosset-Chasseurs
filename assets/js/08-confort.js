@@ -3510,20 +3510,29 @@ V2.iaBattueOk = () => { const B = V2._iaB; if (!B || !isChiefAuthenticated()) re
 // (v456 : plus de catégories, une seule zone de texte)
 
 // ===== v457 : parler directement à l'assistant (touche micro) =====
-V2.iaMicStop = () => { clearTimeout(V2._iaMicT); try { V2._iaRec && V2._iaRec.stop(); } catch (e) {} };
+V2.iaMicStop = () => { clearTimeout(V2._iaMicT); V2._iaVoulu = true; try { V2._iaRec && V2._iaRec.stop(); } catch (e) {} };
+/* v463 : on laisse le temps de commencer à parler (8 s), puis 1,8 s de silence après la dernière parole ; si le téléphone coupe tout seul, on relance l'écoute (jusqu'à 60 s) */
 V2.iaMic = (cible, fin) => { const R = window.SpeechRecognition || window.webkitSpeechRecognition, x = document.getElementById(cible || 'ia-q'), b = document.getElementById('ia-mic');
   if (!R) { if (x) x.focus(); const r = document.getElementById('ia-rep'); if (r) r.innerHTML = '<div class="ia-warn">Sur ce téléphone, touche la case puis le micro du clavier pour dicter.</div>'; return; }
-  if (V2._iaRec) { V2.iaMicStop(); return; } // 2e toucher : on arrête et on envoie
-  const rec = new R(); V2._iaRec = rec; rec.lang = 'fr-FR'; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
-  const base = x ? x.value.trim() : '', lbl = t => { if (b) { const s = b.querySelector('span'); if (s) s.textContent = t; } };
-  if (b) b.classList.add('on'); lbl('J’écoute… touche pour finir');
-  const silence = () => { clearTimeout(V2._iaMicT); V2._iaMicT = setTimeout(V2.iaMicStop, 2600); }; silence();
-  rec.onresult = ev => { let s = ''; for (let i = 0; i < ev.results.length; i++) s += ev.results[i][0].transcript; if (x) x.value = (base ? base + ' ' : '') + s.trim(); silence(); };
-  rec.onerror = ev => { const e = String(ev && ev.error || ''), r = document.getElementById('ia-rep');
-    if (r && /not-allowed|service-not-allowed/.test(e)) r.innerHTML = '<div class="ia-warn">Le micro n’est pas autorisé pour l’appli : utilise le micro du clavier dans la case.</div>';
-    else if (r && /network/.test(e)) r.innerHTML = '<div class="ia-warn">Pas de réseau pour la reconnaissance vocale.</div>'; };
-  rec.onend = () => { clearTimeout(V2._iaMicT); V2._iaRec = null; if (b) b.classList.remove('on'); lbl('Toucher pour parler'); if (x && x.value.trim() && x.value.trim() !== base && typeof fin === 'function') fin(); };
-  try { rec.start(); } catch (e) { V2._iaRec = null; if (x) x.focus(); } };
+  if (V2._iaRec) { V2.iaMicStop(); return; }
+  const base = x ? x.value.trim() : '', lbl = t => { if (b) { const sp = b.querySelector('span'); if (sp) sp.textContent = t; } };
+  const t0 = Date.now(); let deja = '', parle = false, dernier = 0, erreur = false; V2._iaVoulu = false;
+  const attente = ms => { clearTimeout(V2._iaMicT); V2._iaMicT = setTimeout(V2.iaMicStop, ms); };
+  const ecrire = txt => { if (x) x.value = [base, deja, txt].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim(); };
+  const lancer = () => { const rec = new R(); V2._iaRec = rec; rec.lang = 'fr-FR'; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
+    let morceau = '';
+    rec.onresult = ev => { let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; morceau = t.trim(); ecrire(morceau); if (morceau) { parle = true; dernier = Date.now(); attente(1800); } };
+    rec.onerror = ev => { const e = String(ev && ev.error || ''), r = document.getElementById('ia-rep');
+      if (/not-allowed|service-not-allowed|audio-capture/.test(e)) { erreur = true; if (r) r.innerHTML = '<div class="ia-warn">Le micro n’est pas autorisé pour l’appli : utilise le micro du clavier dans la case.</div>'; }
+      else if (/network/.test(e)) { erreur = true; if (r) r.innerHTML = '<div class="ia-warn">Pas de réseau pour la reconnaissance vocale.</div>'; } };
+    rec.onend = () => { if (morceau) deja = [deja, morceau].filter(Boolean).join(' ');
+      const encore = !V2._iaVoulu && !erreur && Date.now() - t0 < 60000 && (!parle || Date.now() - dernier < 1800);
+      if (encore) { try { lancer(); return; } catch (e) {} }
+      clearTimeout(V2._iaMicT); V2._iaRec = null; if (b) b.classList.remove('on'); lbl('Toucher pour parler');
+      if (x && x.value.trim() && x.value.trim() !== base && typeof fin === 'function') fin(); };
+    rec.start(); };
+  if (b) b.classList.add('on'); lbl('J’écoute… parle, puis touche pour finir'); attente(8000);
+  try { lancer(); } catch (e) { V2._iaRec = null; if (b) b.classList.remove('on'); if (x) x.focus(); } };
 V2.iaMicBtn = fin => `<button type="button" id="ia-mic" class="vx-mic ia-mic" onclick="V2.iaMic('ia-q',${fin})" aria-label="Parler à l’assistant">${V2.vxIco || '🎤'}<span>Toucher pour parler</span></button>`;
 // la feuille principale : gros bouton micro, envoi automatique à la fin de la phrase
 (() => { const o0 = V2.iaOuvrir; V2.iaOuvrir = (ecoute) => { o0(); const t = document.getElementById('ia-q'); if (t) { t.insertAdjacentHTML('beforebegin', V2.iaMicBtn('V2.iaAutoGo')); t.rows = 2; t.placeholder = 'Ou écris ta demande…'; }
