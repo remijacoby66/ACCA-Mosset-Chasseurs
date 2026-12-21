@@ -3794,3 +3794,27 @@ V2.cabMedOuvrir = async (cid, id) => { const x = (V2.CAB.msgs[cid] || {})[id]; i
 // supprimer le message supprime aussi son fichier
 (() => { const s0 = V2.cabSuppr; V2.cabSuppr = (cid, id) => { const avant = !!(V2.CAB.msgs[cid] || {})[id]; s0(cid, id); if (avant && !document.getElementById('cab-menu')) { const x = (V2.CAB.msgs[cid] || {})[id]; if (!x) fbRef.child(V2.cabPMe(cid) + '/' + id).remove().catch(() => {}); } };
   const g0 = V2.cabSupprConv; V2.cabSupprConv = cid => { g0(cid); if (!V2.CAB.conv[cid]) fbRef.child('cabane/cme/' + cid).remove().catch(() => {}); }; })();
+
+// ===== v464 : le chef valide les prélèvements déclarés par les chasseurs =====
+V2.killValiderIds = ids => { if (!isChiefAuthenticated() || !Array.isArray(s.kills)) return 0;
+  const at = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), by = loggedHunterName || 'Chef de battue'; let n = 0;
+  s.kills.forEach((k, i) => { if (k && !k.validated && ids.includes(String(k.id))) { s.kills[i] = { ...k, validated: true, validatedAt: at, validatedBy: by }; n++; } });
+  if (n) { if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['kills', 'boarSeasonTotal']); saveState({ immediate: true }); renderAll(); try { ChiefConsole.render(); } catch (e) {} }
+  return n; };
+V2.killValider = id => { if (V2.killValiderIds([String(id)])) V2.toast('✓ Prélèvement validé'); };
+V2.killValiderTous = () => { const ids = (s.kills || []).filter(k => k && k.date == D && (k.session || '1') == SESS && !k.validated).map(k => String(k.id));
+  const n = V2.killValiderIds(ids); V2.toast(n ? '✓ ' + n + ' prélèvement' + (n > 1 ? 's validés' : ' validé') : 'Tout est déjà validé'); };
+// bandeau du chef : « N prélèvements à valider » (séance du jour), comme les demandes d'inscription
+V2.kvPaint = () => { let chief = false; try { chief = isChiefAuthenticated(); } catch (e) {}
+  const l = chief ? (s.kills || []).filter(k => k && k.date == D && (k.session || '1') == SESS && !k.validated) : [], sig = l.map(k => k.id).join();
+  let b = document.getElementById('kv-banner'), surCarnet = false; try { surCarnet = !document.getElementById('cv-prelev') ? false : document.getElementById('cv-prelev').offsetParent !== null; } catch (e) {}
+  if (!l.length || V2._kvHide === sig || surCarnet) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'kv-banner'; b.className = 'kv-banner'; document.body.appendChild(b); }
+  b.style.bottom = document.getElementById('pend-banner') ? '160px' : '104px';
+  const k = l[0], h = `<span style="flex:1">🎯 ${l.length === 1 ? V2.esc(k.sp || 'Prélèvement') + (k.tireur ? ' de ' + V2.esc(k.tireur) : '') + ' à valider' : l.length + ' prélèvements à valider'}</span><button type="button" data-kv-see class="kv-b1">Voir</button><button type="button" data-kv-hide aria-label="Fermer" class="kv-b2">✕</button>`;
+  if (b.__h !== h) { b.innerHTML = h; b.__h = h; } };
+document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('[data-kv-see],[data-kv-hide]'); if (!t) return;
+  if (t.hasAttribute('data-kv-hide')) { V2._kvHide = (s.kills || []).filter(k => k && k.date == D && (k.session || '1') == SESS && !k.validated).map(k => k.id).join(); V2.kvPaint(); return; }
+  const bb = document.getElementById('kv-banner'); if (bb) bb.remove(); go('chef'); ChiefConsole.setTab('carnet');
+  setTimeout(() => { const d = document.getElementById('cv-prelev'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350); });
+setInterval(() => { try { V2.kvPaint(); } catch (e) {} }, 3000);

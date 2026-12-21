@@ -1155,6 +1155,7 @@
             const me = getCurrentHunter();
             if (!me) return false;
             if (k.declaredByRole === 'chief') return false;
+            if (k.validated) return false; /* v464 : validé par le chef → verrouillé pour le chasseur */
             if (k.declaredById && String(k.declaredById) !== String(me.id)) return false;
             return String(k.hunterId || '') === String(me.id);
         }
@@ -3589,7 +3590,9 @@
                                 }).join('') : '<div class="text-xs text-slate-500 py-1">Pointez les présents pour les faire émarger.</div>'}
                             </div>`, '#b91c1c');
 
-                        const prelev = sectionCard('cv-prelev', 7, 'Prélèvements', dayKills.length ? speciesTxt : 'Aucun pour cette séance', `
+                        const aValider = dayKills.filter(k => !k.validated).length;
+                        const prelev = sectionCard('cv-prelev', 7, 'Prélèvements', dayKills.length ? speciesTxt + (aValider ? ` · ⏳ ${aValider} à valider` : ' · ✓ tous validés') : 'Aucun pour cette séance', `
+                            ${aValider ? `<button type="button" onclick="V2.killValiderTous()" class="btn btn-accent w-full text-xs py-2.5 mb-1.5">✓ Valider ${aValider > 1 ? 'les ' + aValider + ' prélèvements déclarés' : 'le prélèvement déclaré'}</button>` : ''}
                             <div class="grid grid-cols-2 gap-1.5">
                                 <button type="button" onclick="openKillModal('', '', false, false)" class="btn text-xs py-2">➕ Ajouter un prélèvement</button>
                                 <button type="button" onclick="openEditHistoSessionModal('${E(D)}','${E(SESS)}')" class="btn btn-soft text-xs py-2">✏ Modifier / supprimer</button>
@@ -3599,8 +3602,9 @@
                             ${dayKills.length ? `<div class="space-y-1.5">${dayKills.map(k => `
                                 <div class="p-2 rounded-xl bg-[#fffaf3] border border-[#e6cfb3] flex items-center gap-2 text-xs">
                                     ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg border border-[#d9d1c1] shrink-0 cursor-pointer" alt="">` : ''}
-                                    <div class="min-w-0"><b>${E(k.sp || 'Sanglier')}</b>${k.code ? ` (${E(k.code)})` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}${k.br ? ` · bague ${E(k.br)}` : ''}
+                                    <div class="min-w-0 flex-1"><b>${E(k.sp || 'Sanglier')}</b>${k.code ? ` (${E(k.code)})` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}${k.br ? ` · bague ${E(k.br)}` : ''}
                                     <div class="text-[11px] text-slate-600 truncate">${E(k.tireur || 'Tireur non précisé')}${k.poste ? ' · ' + E(k.poste) : ''}</div></div>
+                                    ${k.validated ? `<span class="kv-ok shrink-0" title="${E((k.validatedBy || '') + (k.validatedAt ? ' à ' + k.validatedAt : ''))}">✓ Validé</span>` : `<button type="button" onclick="V2.killValider('${E(k.id)}')" class="btn btn-accent text-[11px] py-1.5 px-2.5 shrink-0">✓ Valider</button>`}
                                 </div>`).join('')}</div>` : ''}`, '#9a470e');
 
                         const incs = Array.isArray(obj.incidents) ? obj.incidents : [];

@@ -1661,10 +1661,10 @@
                                         <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
                                     </div>
                                 </div>
-                                ${canUserModifyKill(k) ? `<div class="flex items-center gap-1 shrink-0">
+                                ${canUserModifyKill(k) ? `<div class="flex items-center gap-1 shrink-0"><span class="kv-att">⏳ À valider</span>
                                     <button type="button" onclick="openEditKillModal('${E(k.id)}')" class="btn btn-soft !py-1 !px-2 !text-[11px]" title="Modifier">✏</button>
                                     <button type="button" onclick="deleteKill('${E(k.id)}')" class="btn btn-danger !py-1 !px-2 !text-[11px]" title="Supprimer">🗑</button>
-                                </div>` : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0">🔒</span>`}
+                                </div>` : (k.validated ? `<span class="kv-ok shrink-0">✓ Validé</span>` : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0">🔒</span>`)}
                             </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement déclaré aujourd’hui.</div>'}
                         </div>`;
                     })()}
@@ -1740,10 +1740,10 @@
                                 <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
                             </div>
                         </div>
-                        ${canUserModifyKill(k) ? `<div class="flex items-center gap-1 shrink-0">
+                        ${canUserModifyKill(k) ? `<div class="flex items-center gap-1 shrink-0"><span class="kv-att">⏳ À valider</span>
                             <button type="button" onclick="openEditKillModal('${E(k.id)}')" class="btn btn-soft !py-1 !px-2 !text-[11px]" title="Modifier">✏</button>
                             <button type="button" onclick="deleteKill('${E(k.id)}')" class="btn btn-danger !py-1 !px-2 !text-[11px]" title="Supprimer">🗑</button>
-                        </div>` : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0">🔒</span>`}
+                        </div>` : (k.validated ? `<span class="kv-ok shrink-0">✓ Validé</span>` : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0">🔒</span>`)}
                     </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement aujourd’hui.</div>'}
                 </div>
             `);

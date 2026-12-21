@@ -1570,3 +1570,9 @@ body.hdr-flou #main-hdr,body.hdr-part #main-hdr{-webkit-backdrop-filter:blur(14p
 .cab-docv{display:flex;flex-direction:column;align-items:center;gap:10px;color:#fff;text-align:center;padding:20px}.cab-docv i{font-style:normal;font-weight:900;background:#b91c1c;border-radius:10px;padding:16px 12px}.cab-docv button{min-width:220px;border:0;border-radius:14px;padding:12px;font-weight:800;font-size:15px;background:rgba(255,255,255,.15);color:#fff}.cab-docv button.ok{background:#fff;color:#13251e}
 .cab-plein .cab-docv button{position:static!important;inset:auto!important;width:auto!important;height:auto!important;transform:none!important;min-width:220px;border:0;border-radius:14px;padding:12px;font-weight:800;font-size:15px;background:rgba(255,255,255,.15)!important;color:#fff!important}.cab-plein .cab-docv button.ok{background:#fff!important;color:#13251e!important}
 .cab-ia{display:none!important}
+/* v464 : validation des prélèvements */
+.kv-ok{display:inline-block;padding:3px 8px;border-radius:9px;background:#dcfce7;color:#14532d;font-size:10.5px;font-weight:800;border:1px solid #86efac}
+.kv-att{display:inline-block;padding:3px 7px;border-radius:9px;background:#fff7e6;color:#9a470e;font-size:10px;font-weight:800;border:1px solid #f5c98a;white-space:nowrap}
+.kv-banner{position:fixed;left:8px;right:8px;z-index:2400;background:#153b2e;color:#fff;border-radius:14px;padding:10px 12px;font:800 13px "Plus Jakarta Sans",sans-serif;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.kv-banner .kv-b1{background:#fff;color:#153b2e;border:0;border-radius:10px;padding:8px 12px;font-weight:800}
+.kv-banner .kv-b2{background:transparent;color:#fff;border:0;font-size:16px;padding:6px 8px}
