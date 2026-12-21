@@ -1547,3 +1547,7 @@ body.hdr-flou #main-hdr,body.hdr-part #main-hdr{-webkit-backdrop-filter:blur(14p
 .ia-hmic{margin-left:auto;width:42px;height:42px;border-radius:99px;background:#153b2e;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
 .ia-moi{align-self:flex-end;max-width:85%;background:#153b2e;color:#fff;border-radius:16px 16px 4px 16px;padding:8px 12px;font-size:14px;font-weight:600}
 .lg-modal .lg-sheet>button.ia-mic{background:#153b2e!important;color:#fff!important;border:0!important;padding:14px!important;font-size:16px!important}.lg-modal .lg-sheet>button.ia-mic.on{background:#b91c1c!important}
+.il-l{display:flex;flex-direction:column;gap:8px}.il-c{background:#fff;border:1px solid #e3dccd;border-radius:14px;padding:8px 10px}.il-c.doute{border-color:#e9b44c;background:#fffaf0}.il-c.off{opacity:.6}
+.il-h{display:flex;align-items:center;gap:8px;font-size:14px;color:#13251e}.il-h input{width:20px;height:20px;accent-color:#153b2e;flex:none}.il-h em{margin-left:auto;font-style:normal;font-size:11px;font-weight:800;color:#b45309}
+.il-g{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}.il-g input{min-width:0;border:1px solid #d9d1c1;border-radius:10px;padding:7px 8px;font-size:13.5px;background:#fbf8f1;color:#13251e;font-weight:600}
+.il-codes{white-space:pre-wrap;background:#fff;border:1px solid #e3dccd;border-radius:12px;padding:10px;font-size:13px;line-height:1.5;max-height:40vh;overflow:auto}
