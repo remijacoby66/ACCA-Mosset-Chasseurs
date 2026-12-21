@@ -1493,3 +1493,4 @@ body.hdr-flou #main-hdr,body.hdr-part #main-hdr{-webkit-backdrop-filter:blur(14p
 .cs-bar input{flex:1;min-width:0;border:1px solid #D9C9A0;border-radius:10px;padding:8px 10px;font-size:15px;background:#fff}
 .cs-bar button{border:0;border-radius:10px;background:#153B2E;color:#fff;font-weight:800;padding:8px 12px;font-size:13px;cursor:pointer}
 .cs-bar.cs-on button{background:transparent;color:#153B2E;font-size:17px;padding:2px 8px}
+.pmx-img[src*="poteau.webp"]{width:calc(var(--pmx-w,70px) * .4)!important;max-width:none!important}.pmx-s .pmx-img[src*="poteau.webp"]{width:calc(var(--pmx-ws,40px) * .45)!important}
