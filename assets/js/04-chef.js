@@ -381,7 +381,7 @@
         function focusActiveBattueOnMap() {
             const sd = getSessionData(D, SESS);
             const chiefNow = isChiefAuthenticated();
-            const activeZ = chiefNow ? (selectedZoneFilter || sd.zoneId || '') : (sd.zoneId || '');
+            const activeZ = chiefNow ? (selectedZoneFilter || sd.zoneId || '') : ((typeof V2 !== 'undefined' && V2.hzZone) ? V2.hzZone(sd) : (sd.zoneId || '')); // v460 : le chasseur peut regarder une autre zone tant que la battue n'est pas publiée
             const zObj = (s.zones || []).find(z => z && String(z.id) === String(activeZ));
             const pts = [];
 
@@ -689,7 +689,7 @@
             try { if (typeof V2 !== 'undefined' && V2.zoneSpecDraw) V2.zoneSpecDraw(ZL); } catch (e) {} // v372 : réserves et zones de non-tir, toujours affichées
             if (!allowed) { try { if (typeof V2 !== 'undefined' && V2.zlimPostes) V2.zlimPostes(ML, new Set(), ZL); } catch (e) {} return; } // v449 : postes et lignes d'une limite permanente toujours visibles
 
-            const activeZ = chiefNow ? (selectedZoneFilter || sd.zoneId || '') : (sd.zoneId || '');
+            const activeZ = chiefNow ? (selectedZoneFilter || sd.zoneId || '') : ((typeof V2 !== 'undefined' && V2.hzZone) ? V2.hzZone(sd) : (sd.zoneId || '')); // v460 : le chasseur peut regarder une autre zone tant que la battue n'est pas publiée
             const effShowAllZones = chiefNow && (hunterPrefs.showAllZones !== null ? Boolean(hunterPrefs.showAllZones) : Boolean(s.showAllZones));
             const zonesToShow = effShowAllZones ? (s.zones || []) : (activeZ ? (s.zones || []).filter(z => String(z.id) === String(activeZ)) : []);
 

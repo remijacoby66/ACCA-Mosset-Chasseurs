@@ -3399,6 +3399,7 @@ V2.iaAutoGo = async () => { const q = ((document.getElementById('ia-q') || {}).v
   let r = await V2.wcall('/ia', { s: m.s, mode: 'auto', chef, texte: q.slice(0, 2500), contexte: ctx.slice(0, 7000) }); if (r && r.error === 'clé refusée') r = { error: 'L’assistant arrive bientôt (mise à jour du serveur en attente).' }; r = r || { error: 'serveur injoignable' };
   if (!r.ok) { o.innerHTML = `<div class="ia-err">${V2.esc(r.error || 'Erreur')}</div>`; return; }
   const a = r.action || 'question';
+  if (a === '_sortie') return; // déjà envoyé vers Mon Carnet d'Or
   if (a === 'prelev' && chef) return V2.iaPrelevRes(r, o);
   if (a === 'battue' && chef) return V2.iaBattueRes(r, o);
   if (a === 'resume' && chef) return V2.iaResumeRes(r, o);
@@ -3672,3 +3673,40 @@ V2.iaPjChoisir = () => { const i = document.createElement('input'); i.type = 'fi
 (() => { const o0 = V2.iaOuvrir; V2.iaOuvrir = (...a) => { V2._iaPj = null; o0(...a); const ex = document.querySelector('#ia-feuille .ia-ex'); if (ex) [...ex.querySelectorAll('button')].filter(x => /photo du listing|Lire un document/.test(x.textContent)).forEach(x => x.remove());
   const t = document.getElementById('ia-q'); if (t && !document.getElementById('ia-pjb')) { const w = document.createElement('div'); w.className = 'ia-comp'; t.parentNode.insertBefore(w, t); w.appendChild(t); w.insertAdjacentHTML('beforeend', `<button type="button" id="ia-pjb" class="ia-pjb" aria-label="Joindre une photo ou un document" onclick="V2.iaPjChoisir()">📎</button>`); w.insertAdjacentHTML('afterend', '<div id="ia-pj"></div>'); t.placeholder = 'Écris ta demande…'; } }; })();
 (() => { const g0 = V2.iaAutoGo; V2.iaAutoGo = async () => { if (V2._iaPj) { const f = V2._iaPj; V2._iaPj = null; V2.iaPjMaj(); const t = document.getElementById('ia-q'); if (t) t.value = ''; return V2.docLire(f); } return g0(); }; })();
+
+// ===== v460 : le chasseur regarde les zones (et leurs postes) sans rien modifier ; une fois la battue publiée, seule la zone du chef =====
+V2.hzPub = sd => { const r = (V2.lgSd && V2.lgSd()) || {}; sd = sd || {}; return Boolean(sd.published || sd.savedAt || sd._carnetSavedAt || r.published || r.savedAt || r._carnetSavedAt); }; // la copie de session des chasseurs ne garde pas ces champs : on lit la battue brute
+V2.hzZone = sd => { sd = sd || getSessionData(D, SESS) || {}; if (isChiefAuthenticated() || V2.hzPub(sd)) return sd.zoneId || ''; const z = V2._hzSel && (s.zones || []).find(x => String(x.id) === String(V2._hzSel)); return z ? z.id : (sd.zoneId || ''); };
+V2.hzChoix = v => { V2._hzSel = v || ''; try { syncMapLayers(); } catch (e) {} const z = (s.zones || []).find(x => String(x.id) === String(v)); try { if (z && z.pts && z.pts.length > 2) map.fitBounds(z.pts, { padding: [40, 40] }); } catch (e) {} };
+setInterval(() => { try { if (typeof map === 'undefined' || !map || !map.getContainer) return; const cont = map.getContainer(); let b = document.getElementById('hz-bar'); const chef = isChiefAuthenticated(), me = getCurrentHunter();
+  const zs = (typeof zonesChoix === 'function' ? zonesChoix() : (s.zones || [])).filter(z => z && Array.isArray(z.pts) && z.pts.length > 2);
+  if (chef || !me || !zs.length) { if (b) b.remove(); return; }
+  const sd = getSessionData(D, SESS) || {}, pub = V2.hzPub(sd), cur = V2.hzZone(sd), zc = (s.zones || []).find(x => String(x.id) === String(sd.zoneId || ''));
+  const h = pub ? `<span class="hz-lock">🔒 Zone de la battue : <b>${E(zc ? zc.nom : '—')}</b></span>` : `<label class="hz-sel"><span>Voir la zone</span><select onchange="V2.hzChoix(this.value)"><option value="">${E(zc ? zc.nom + ' (battue)' : '— choisir —')}</option>${zs.filter(z => !zc || String(z.id) !== String(zc.id)).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(cur) && String(cur) !== String(sd.zoneId || '') ? 'selected' : ''}>${E(z.nom)}</option>`).join('')}</select></label>`;
+  if (!b) { b = document.createElement('div'); b.id = 'hz-bar'; cont.appendChild(b); ['click', 'dblclick', 'mousedown', 'touchstart', 'wheel', 'pointerdown'].forEach(ev => b.addEventListener(ev, e => e.stopPropagation())); }
+  if (b._h !== h && !(document.activeElement && b.contains(document.activeElement))) { b.innerHTML = h; b._h = h; }
+  if (pub && V2._hzSel) { V2._hzSel = ''; try { syncMapLayers(); } catch (e) {} } } catch (e) {} }, 1000);
+
+// ===== v460 : dicter une sortie dans Mon Carnet d'Or =====
+V2.iaCtxSortie = () => { const j = new Date(), jours = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']; return 'Date du jour : ' + jours[j.getDay()] + ' ' + V2.apToday() + ', heure ' + String(j.getHours()).padStart(2, '0') + ':' + String(j.getMinutes()).padStart(2, '0') + '\nEspèces et sexes possibles : ' + Object.entries(V2.apCat || {}).map(([k, v]) => k + (v.length ? ' (' + v.join(', ') + ')' : '')).join(' ; '); };
+V2.iaSortieRes = async (r, o) => { if (!r.ok) { o.innerHTML = `<div class="ia-err">${V2.esc(r.error || 'Erreur')}</div>`; return; }
+  let x = null; try { const m = String(r.texte).match(/\{[\s\S]*\}/); x = JSON.parse(m ? m[0] : r.texte); } catch (e) {} if (!x) { o.innerHTML = '<div class="ia-err">Je n’ai pas compris. Raconte par exemple : « ce matin à l’affût au col, un brocard de 18 kilos à 80 mètres ».</div>'; return; }
+  const sp = n => { const k = V2.iaNorm(n); return Object.keys(V2.apCat).find(a => V2.iaNorm(a) === k) || Object.keys(V2.apCat).find(a => Object.values(V2.apCat[a]).some(c => V2.iaNorm(c) === k)) || (k ? 'Autre' : ''); };
+  const num = v => String(v == null ? '' : v).replace(',', '.').replace(/[^\d.]/g, '');
+  const pr = (Array.isArray(x.prises) ? x.prises : []).filter(a => a && (a.espece || a.sexe)).slice(0, 10).map(a => { const e = sp(a.espece) || sp(a.sexe), cats = V2.apCat[e] || [], sx = cats.find(c => V2.iaNorm(c) === V2.iaNorm(a.sexe)) || (V2.apCats.find(c => V2.iaNorm(c) === V2.iaNorm(a.sexe)) || ''); return { ...V2.apAnimal(), sp: e || 'Autre', sexe: sx, poids: num(a.poids), dist: num(a.distance).split('.')[0] }; });
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || '')) && x.date <= V2.apToday() ? x.date : V2.apToday(), h = /^\d{2}:\d{2}$/.test(String(x.heure || '')) ? x.heure : V2.apNew().heure, mode = /aff/i.test(String(x.mode || '')) ? 'Affût' : /autre/i.test(String(x.mode || '')) ? 'Autre chasse' : 'Approche';
+  V2.iaFerme(); try { await V2.apOpen(); } catch (e) {} const A = V2.ap; A.draft = { ...V2.apNew(), date: d, heure: h, mode, lieu: String(x.lieu || '').slice(0, 80), note: String(x.note || '').slice(0, 600), prise: pr.length > 0, prises: pr.length ? pr : [V2.apAnimal()], act: 0 }; A.view = 'form'; V2.apDraw();
+  V2.toast && V2.toast('✓ Sortie préparée : vérifie puis enregistre'); };
+V2.iaSortie = async (q, o) => { o = o || document.getElementById('ia-rep'); if (o) V2.iaAttente(o, 'Je remplis ta sortie…'); V2.iaSortieRes(await V2.iaAppel('sortie', q, V2.iaCtxSortie()), o); };
+V2.iaSortieOuvrir = () => { V2.iaFeuille('Dicter une sortie', `<div class="ia-aide">Raconte ta sortie, par exemple : « Ce matin à l’affût au col de Jau, un brocard de 18 kilos à 80 mètres, vent du nord, beaucoup de traces. » La fiche du carnet se remplit : tu vérifies et tu enregistres.</div><textarea id="ia-q" class="in" rows="3" placeholder="Ta sortie…"></textarea><button type="button" class="lg-big ia-go" onclick="V2.iaSortie((document.getElementById('ia-q')||{}).value||'')">Remplir la fiche</button><div id="ia-rep" class="ia-rep"></div>`);
+  const t = document.getElementById('ia-q'); if (t) t.insertAdjacentHTML('beforebegin', V2.iaMicBtn("()=>V2.iaSortie(document.getElementById('ia-q').value)")); setTimeout(() => V2.iaMic('ia-q', () => V2.iaSortie(document.getElementById('ia-q').value)), 250); };
+// depuis l'assistant : un récit de sortie va dans le carnet
+(() => { const g0 = V2.iaAutoGo; V2.iaAutoGo = async () => { if (V2._iaPj) return g0(); const t = document.getElementById('ia-q'), q = ((t || {}).value || '').trim(), n = V2.iaNorm(q), o = document.getElementById('ia-rep');
+  if (q && /(ce matin|ce soir|hier|cet apres midi|tout a l heure).*(affut|approche)|(affut|approche).*(tire|pris|vu|brocard|chevreuil|sanglier|isard|mouflon|cerf|biche)|dans mon carnet|note ma sortie/.test(n)) { if (t) t.value = ''; return V2.iaSortie(q, o); }
+  return g0(); }; })();
+(() => { const r0 = V2.iaAutoGo; V2.iaAutoGo = async () => r0(); })();
+// le serveur peut aussi reconnaître un récit de sortie
+(() => { const w0 = V2.wcall; V2.wcall = async (p, o) => { const r = await w0(p, o); try { if (p === '/ia' && o && o.mode === 'auto' && r && r.ok && r.action === 'sortie') { const el = document.getElementById('ia-rep'); setTimeout(() => V2.iaSortie(o.texte, el), 0); return { ...r, action: '_sortie', texte: '' }; } } catch (e) {} return r; }; })();
+// bouton dans Mon Carnet d'Or
+setInterval(() => { try { const b = document.getElementById('ap-box') || document.querySelector('#v2-ap .sheet'); if (!b || document.getElementById('ap-dicte') || (V2.ap && V2.ap.view === 'form')) return; const d = document.createElement('button'); d.type = 'button'; d.id = 'ap-dicte'; d.className = 'ap-dicte'; d.innerHTML = (V2.vxIco || '🎤') + '<span>Dicter une sortie</span>'; d.onclick = V2.iaSortieOuvrir; const cs = document.getElementById('cs-bar'); if (cs) cs.insertAdjacentElement('afterend', d); else b.insertBefore(d, b.firstChild); } catch (e) {} }, 900);
+V2.iaExemples = (e0 => () => isChiefAuthenticated() ? e0() : ['Ce matin à l’affût, un brocard de 18 kg à 80 m', 'Fais mon bilan de saison', 'Comment joue le vent à mon poste ?', 'Quelles sont les consignes du jour ?'])(V2.iaExemples);

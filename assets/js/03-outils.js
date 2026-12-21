@@ -1427,7 +1427,7 @@
                 const hasAssigned = Boolean(sd && (Object.values(sd.as || {}).some(Boolean) || (Array.isArray(sd.trackers) && sd.trackers.length)));
                 return Boolean(selectedZoneFilter || sd.zoneId || (sd.secteur && sd.secteur.trim()) || effShowAllZones || hasAssigned);
             }
-            return Boolean(sd && sd.zoneId);
+            return Boolean(sd && sd.zoneId) || Boolean(typeof V2 !== 'undefined' && V2.hzZone && V2.hzZone(sd));
         }
 
         function toggleShowAllZonesOnMap() {
