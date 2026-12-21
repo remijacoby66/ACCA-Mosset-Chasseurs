@@ -3389,7 +3389,7 @@ V2.iaFerme = () => { const m = document.getElementById('ia-feuille'); if (m) m.r
 V2.iaAttente = (el, txt) => { if (el) el.innerHTML = `<div class="ia-wait"><i></i><i></i><i></i> ${txt || 'L’assistant réfléchit…'}</div>`; };
 V2.iaTexteHtml = t => V2.esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
 V2.iaExemples = () => isChiefAuthenticated() ? ['Prépare la battue de samedi matin sur …', 'Jean au 7 un sanglier de 60 kg, Paul au 3 une biche bague …', 'Fais le compte rendu de la battue', 'Quelles sont les consignes du jour ?'] : ['Quelles sont les consignes du jour ?', 'Combien de sangliers j’ai pris cette saison ?', 'Qui est chef de ma ligne ?', 'Corrige mon message : …'];
-V2.iaOuvrir = () => { V2.iaFeuille('Assistant', `<div class="ia-aide">Dis ou écris directement ce que tu veux (micro du clavier) : une question, un message à corriger${isChiefAuthenticated() ? ', la battue à préparer, les prélèvements, le compte rendu' : ''}.</div>
+V2.iaOuvrir = () => { V2.iaFeuille('Assistant', `<div class="ia-aide">Touche le micro et parle, ou écris : une question, un message à corriger${isChiefAuthenticated() ? ', la battue à préparer, les prélèvements, le compte rendu' : ''}.</div>
   <textarea id="ia-q" class="in" rows="3" placeholder="Ta demande…"></textarea><button type="button" class="lg-big ia-go" onclick="V2.iaAutoGo()">Envoyer</button>
   <div class="ia-ex">${V2.iaExemples().map(x => `<button type="button" onclick="const t=document.getElementById('ia-q');t.value=this.textContent.replace(/ …$/,' ');t.focus()">${E(x)}</button>`).join('')}</div><div id="ia-rep" class="ia-rep"></div>`); setTimeout(() => { const t = document.getElementById('ia-q'); t && t.focus(); }, 100); };
 V2.iaAutoGo = async () => { const q = ((document.getElementById('ia-q') || {}).value || '').trim(), o = document.getElementById('ia-rep'); if (!q) return; V2.iaAttente(o);
@@ -3403,7 +3403,7 @@ V2.iaAutoGo = async () => { const q = ((document.getElementById('ia-q') || {}).v
   if (a === 'battue' && chef) return V2.iaBattueRes(r, o);
   if (a === 'resume' && chef) return V2.iaResumeRes(r, o);
   if (a === 'redige') { V2._iaTxt = r.texte; V2._iaCible = ''; o.innerHTML = `<div class="ia-txt">${V2.iaTexteHtml(r.texte)}</div><div class="ia-row"><button type="button" onclick="V2.iaCopier()">📋 Copier</button></div>`; return; }
-  o.innerHTML = `<div class="ia-txt">${V2.iaTexteHtml(r.texte)}</div>`; const t = document.getElementById('ia-q'); if (t) { t.value = ''; t.placeholder = 'Autre chose ?'; } };
+  o.innerHTML = `<div class="ia-moi">${V2.esc(q)}</div><div class="ia-txt">${V2.iaTexteHtml(r.texte)}</div>`; const t = document.getElementById('ia-q'); if (t) { t.value = ''; t.placeholder = 'Autre chose ?'; } };
 // 1) question
 V2.iaQuestion = q => { V2.iaFeuille('Poser une question', `<textarea id="ia-q" class="in" rows="3" placeholder="Ex. : combien de sangliers ai-je pris cette saison ? Quelles sont les consignes de sécurité du jour ?">${V2.esc(q || '')}</textarea><button type="button" class="lg-big ia-go" onclick="V2.iaQuestionGo()">Demander</button><div id="ia-rep" class="ia-rep"></div>`); setTimeout(() => { const t = document.getElementById('ia-q'); t && t.focus(); }, 100); };
 V2.iaQuestionGo = async () => { const q = (document.getElementById('ia-q') || {}).value || '', o = document.getElementById('ia-rep'); if (!q.trim()) return; V2.iaAttente(o); const r = await V2.iaAppel('question', q, V2.iaCtxQuestion());
@@ -3506,3 +3506,29 @@ V2.iaBattueOk = () => { const B = V2._iaB; if (!B || !isChiefAuthenticated()) re
   V2.iaFerme(); try { go('chef'); CC.setTab('carnet'); } catch (e) {} try { renderAll(); } catch (e) {} V2.toast && V2.toast('✓ Carnet rempli : vérifie puis « Enregistrer & publier »'); };
 // accès : menu de l'assistant et haut du carnet de battue
 // (v456 : plus de catégories, une seule zone de texte)
+
+// ===== v457 : parler directement à l'assistant (touche micro) =====
+V2.iaMicStop = () => { clearTimeout(V2._iaMicT); try { V2._iaRec && V2._iaRec.stop(); } catch (e) {} };
+V2.iaMic = (cible, fin) => { const R = window.SpeechRecognition || window.webkitSpeechRecognition, x = document.getElementById(cible || 'ia-q'), b = document.getElementById('ia-mic');
+  if (!R) { if (x) x.focus(); const r = document.getElementById('ia-rep'); if (r) r.innerHTML = '<div class="ia-warn">Sur ce téléphone, touche la case puis le micro du clavier pour dicter.</div>'; return; }
+  if (V2._iaRec) { V2.iaMicStop(); return; } // 2e toucher : on arrête et on envoie
+  const rec = new R(); V2._iaRec = rec; rec.lang = 'fr-FR'; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
+  const base = x ? x.value.trim() : '', lbl = t => { if (b) { const s = b.querySelector('span'); if (s) s.textContent = t; } };
+  if (b) b.classList.add('on'); lbl('J’écoute… touche pour finir');
+  const silence = () => { clearTimeout(V2._iaMicT); V2._iaMicT = setTimeout(V2.iaMicStop, 2600); }; silence();
+  rec.onresult = ev => { let s = ''; for (let i = 0; i < ev.results.length; i++) s += ev.results[i][0].transcript; if (x) x.value = (base ? base + ' ' : '') + s.trim(); silence(); };
+  rec.onerror = ev => { const e = String(ev && ev.error || ''), r = document.getElementById('ia-rep');
+    if (r && /not-allowed|service-not-allowed/.test(e)) r.innerHTML = '<div class="ia-warn">Le micro n’est pas autorisé pour l’appli : utilise le micro du clavier dans la case.</div>';
+    else if (r && /network/.test(e)) r.innerHTML = '<div class="ia-warn">Pas de réseau pour la reconnaissance vocale.</div>'; };
+  rec.onend = () => { clearTimeout(V2._iaMicT); V2._iaRec = null; if (b) b.classList.remove('on'); lbl('Toucher pour parler'); if (x && x.value.trim() && x.value.trim() !== base && typeof fin === 'function') fin(); };
+  try { rec.start(); } catch (e) { V2._iaRec = null; if (x) x.focus(); } };
+V2.iaMicBtn = fin => `<button type="button" id="ia-mic" class="vx-mic ia-mic" onclick="V2.iaMic('ia-q',${fin})" aria-label="Parler à l’assistant">${V2.vxIco || '🎤'}<span>Toucher pour parler</span></button>`;
+// la feuille principale : gros bouton micro, envoi automatique à la fin de la phrase
+(() => { const o0 = V2.iaOuvrir; V2.iaOuvrir = (ecoute) => { o0(); const t = document.getElementById('ia-q'); if (t) { t.insertAdjacentHTML('beforebegin', V2.iaMicBtn('V2.iaAutoGo')); t.rows = 2; t.placeholder = 'Ou écris ta demande…'; }
+  if (ecoute) setTimeout(() => V2.iaMic('ia-q', V2.iaAutoGo), 250); }; })();
+// mêmes micros dans « Préparer la battue » et « Dicter plusieurs prélèvements »
+(() => { const b0 = V2.iaBattue, p0 = V2.iaPrelev; const add = go => { const t = document.getElementById('ia-q'); if (t && !document.getElementById('ia-mic')) t.insertAdjacentHTML('beforebegin', V2.iaMicBtn(go)); };
+  V2.iaBattue = () => { b0(); add('V2.iaBattueGo'); }; V2.iaPrelev = () => { p0(); add('V2.iaPrelevGo'); }; })();
+V2.iaFerme = (f0 => () => { V2.iaMicStop(); f0(); })(V2.iaFerme);
+// raccourci micro sur la carte « Assistant » de l'accueil
+(() => { const h0 = V2.apHome; V2.apHome = (...a) => h0(...a).replace('<span aria-hidden="true">›</span></button>', '<span class="ia-hmic" role="button" aria-label="Parler à l’assistant" onclick="event.stopPropagation();V2.iaOuvrir(true)">' + (V2.vxIco || '🎤') + '</span></button>'); })();
