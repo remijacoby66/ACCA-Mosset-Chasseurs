@@ -1099,7 +1099,7 @@
             ].filter(Boolean);
             const sigNotesDisplay = (sd.signalNotes || '').trim();
             const myPostLabel = myPost
-                ? `${myPost.numero}${myPost.nom ? ' – ' + myPost.nom.trim() : ''}`
+                ? `${myPost.numero}${myPost.nom ? ' – ' + myPost.nom.trim() : ''}${(() => { const t = myPost.ligneId && V2.lgTrouve && V2.lgTrouve(myPost.ligneId); return t ? ' · ' + t.l.nom : ''; })()}`
                 : (isTrackerToday ? 'Traqueur' : 'Non encore attribué');
 
             const commTeamList = (s.hunters || [])
@@ -1698,8 +1698,8 @@
                     <div class="text-xs text-slate-600"><b>Traqueurs (${trackersNames.length}) :</b> ${trackersNames.length ? E(trackersNames.join(', ')) : 'Aucun renseigné'}</div>
                 </div>
                 ${zonePosts.length > 3 ? `<input type="search" class="in text-sm" placeholder="🔍 Rechercher un poste ou un chasseur…" oninput="V2.srch(this.value,'ter-post-list')" style="min-height:42px">` : ''}
-                <div id="ter-post-list" class="space-y-2.5">
-                ${zonePosts.length ? zonePosts.map(p => {
+                <div id="ter-post-list">
+                ${zonePosts.length ? V2.lgGroup(zonePosts, 'space-y-2.5', p => {
                     const hid = (sd.as || {})[p.id];
                     const hObj = (s.hunters || []).find(x => String(x.id) === String(hid));
                     const isMe = me && String(hid) === String(me.id);
@@ -1710,7 +1710,7 @@
                         </div>
                         <span class="btn btn-soft text-xs py-1 px-2.5 shrink-0">Fiche</span>
                     </div>`;
-                }).join('') : '<div class="sheet text-xs text-slate-500 text-center">Aucun poste affiché tant que la zone du jour n’est pas définie.</div>'}
+                }, '') : '<div class="sheet text-xs text-slate-500 text-center">Aucun poste affiché tant que la zone du jour n’est pas définie.</div>'}
                 </div>
             `);
 
