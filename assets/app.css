@@ -1541,3 +1541,4 @@ body.hdr-flou #main-hdr,body.hdr-part #main-hdr{-webkit-backdrop-filter:blur(14p
 .ia-chips{display:flex;flex-wrap:wrap;gap:6px}.ia-chips span{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #d9d1c1;border-radius:99px;padding:4px 6px 4px 10px;font-size:12.5px;font-weight:800;color:#13251e}.ia-chips span button{border:0;background:#efe8da;border-radius:99px;width:20px;height:20px;font-size:10px;padding:0}
 .ia-chips em,.ia-vide{font-size:12px;color:#7a857f}.ia-warn{background:#fff7e8;border:1px solid #ecd6a8;border-radius:12px;padding:8px 10px;font-size:12px;color:#7c4a03;font-weight:700}
 .ia-bt .ia-prg>label,.ia-bt .ia-prg2>label{min-width:0}.ia-bt input[type=time],.ia-bt input[type=date]{font-size:13px;padding:7px 4px;min-width:0}
+.ia-ex{display:flex;flex-wrap:wrap;gap:6px}.ia-ex button{border:1px solid #e3dccd;background:#fff;border-radius:99px;padding:6px 10px;font-size:12px;font-weight:700;color:#4b5b54;text-align:left}

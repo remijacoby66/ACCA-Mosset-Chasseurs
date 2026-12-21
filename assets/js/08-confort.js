@@ -3388,11 +3388,22 @@ V2.iaFeuille = (titre, corps) => { V2.iaFerme(); const m = document.createElemen
 V2.iaFerme = () => { const m = document.getElementById('ia-feuille'); if (m) m.remove(); };
 V2.iaAttente = (el, txt) => { if (el) el.innerHTML = `<div class="ia-wait"><i></i><i></i><i></i> ${txt || 'L’assistant réfléchit…'}</div>`; };
 V2.iaTexteHtml = t => V2.esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
-V2.iaOuvrir = () => { const chef = isChiefAuthenticated();
-  V2.iaFeuille('Assistant', `<div class="ia-acts">
-    <button type="button" onclick="V2.iaQuestion()">Poser une question<small>règles, consignes, plan de chasse, mes chiffres…</small></button>
-    <button type="button" onclick="V2.iaRedige()">Aider à rédiger un message<small>corrige et rend plus clair</small></button>
-    ${chef ? `<button type="button" onclick="V2.iaPrelev()">Dicter plusieurs prélèvements<small>chef : tout est rempli avec les bons postes</small></button><button type="button" onclick="V2.iaResume()">Compte rendu de la battue<small>chef : prêt à envoyer à l’équipe</small></button>` : ''}</div>`); };
+V2.iaExemples = () => isChiefAuthenticated() ? ['Prépare la battue de samedi matin sur …', 'Jean au 7 un sanglier de 60 kg, Paul au 3 une biche bague …', 'Fais le compte rendu de la battue', 'Quelles sont les consignes du jour ?'] : ['Quelles sont les consignes du jour ?', 'Combien de sangliers j’ai pris cette saison ?', 'Qui est chef de ma ligne ?', 'Corrige mon message : …'];
+V2.iaOuvrir = () => { V2.iaFeuille('Assistant', `<div class="ia-aide">Dis ou écris directement ce que tu veux (micro du clavier) : une question, un message à corriger${isChiefAuthenticated() ? ', la battue à préparer, les prélèvements, le compte rendu' : ''}.</div>
+  <textarea id="ia-q" class="in" rows="3" placeholder="Ta demande…"></textarea><button type="button" class="lg-big ia-go" onclick="V2.iaAutoGo()">Envoyer</button>
+  <div class="ia-ex">${V2.iaExemples().map(x => `<button type="button" onclick="const t=document.getElementById('ia-q');t.value=this.textContent.replace(/ …$/,' ');t.focus()">${E(x)}</button>`).join('')}</div><div id="ia-rep" class="ia-rep"></div>`); setTimeout(() => { const t = document.getElementById('ia-q'); t && t.focus(); }, 100); };
+V2.iaAutoGo = async () => { const q = ((document.getElementById('ia-q') || {}).value || '').trim(), o = document.getElementById('ia-rep'); if (!q) return; V2.iaAttente(o);
+  const chef = isChiefAuthenticated(), ctx = [V2.iaCtxQuestion(), chef ? V2.iaCtxBattuePrep() : '', chef ? V2.iaCtxPrelev() : ''].filter(Boolean).join('\n');
+  const m = V2.mes(); if (!m || !m.s) { o.innerHTML = `<div class="ia-err">Connecte-toi avec ton adresse mail et ton code pour utiliser l’assistant.</div>`; return; }
+  if (!navigator.onLine) { o.innerHTML = `<div class="ia-err">Pas de réseau : l’assistant a besoin d’internet.</div>`; return; }
+  let r = await V2.wcall('/ia', { s: m.s, mode: 'auto', chef, texte: q.slice(0, 2500), contexte: ctx.slice(0, 7000) }); if (r && r.error === 'clé refusée') r = { error: 'L’assistant arrive bientôt (mise à jour du serveur en attente).' }; r = r || { error: 'serveur injoignable' };
+  if (!r.ok) { o.innerHTML = `<div class="ia-err">${V2.esc(r.error || 'Erreur')}</div>`; return; }
+  const a = r.action || 'question';
+  if (a === 'prelev' && chef) return V2.iaPrelevRes(r, o);
+  if (a === 'battue' && chef) return V2.iaBattueRes(r, o);
+  if (a === 'resume' && chef) return V2.iaResumeRes(r, o);
+  if (a === 'redige') { V2._iaTxt = r.texte; V2._iaCible = ''; o.innerHTML = `<div class="ia-txt">${V2.iaTexteHtml(r.texte)}</div><div class="ia-row"><button type="button" onclick="V2.iaCopier()">📋 Copier</button></div>`; return; }
+  o.innerHTML = `<div class="ia-txt">${V2.iaTexteHtml(r.texte)}</div>`; const t = document.getElementById('ia-q'); if (t) { t.value = ''; t.placeholder = 'Autre chose ?'; } };
 // 1) question
 V2.iaQuestion = q => { V2.iaFeuille('Poser une question', `<textarea id="ia-q" class="in" rows="3" placeholder="Ex. : combien de sangliers ai-je pris cette saison ? Quelles sont les consignes de sécurité du jour ?">${V2.esc(q || '')}</textarea><button type="button" class="lg-big ia-go" onclick="V2.iaQuestionGo()">Demander</button><div id="ia-rep" class="ia-rep"></div>`); setTimeout(() => { const t = document.getElementById('ia-q'); t && t.focus(); }, 100); };
 V2.iaQuestionGo = async () => { const q = (document.getElementById('ia-q') || {}).value || '', o = document.getElementById('ia-rep'); if (!q.trim()) return; V2.iaAttente(o); const r = await V2.iaAppel('question', q, V2.iaCtxQuestion());
@@ -3406,7 +3417,8 @@ V2.iaCopier = async () => { try { await navigator.clipboard.writeText(V2._iaTxt 
 V2.iaVersCabane = () => { const t = document.getElementById(V2._iaCible || 'cab-txt'); if (t) { t.value = V2._iaTxt || ''; t.dispatchEvent(new Event('input', { bubbles: true })); } V2.iaFerme(); setTimeout(() => t && t.focus(), 80); };
 // 3) compte rendu (chef)
 V2.iaResume = async () => { if (!isChiefAuthenticated()) return; const m = V2.iaFeuille('Compte rendu de la battue', `<div id="ia-rep" class="ia-rep"></div>`), o = m.querySelector('#ia-rep'); V2.iaAttente(o, 'Rédaction du compte rendu…');
-  const r = await V2.iaAppel('resume', '', V2.iaCtxBattue()); if (!r.ok) { o.innerHTML = `<div class="ia-err">${V2.esc(r.error || 'Erreur')}</div>`; return; } V2._iaTxt = String(r.texte).replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '');
+  const r = await V2.iaAppel('resume', '', V2.iaCtxBattue()); V2.iaResumeRes(r, o); };
+V2.iaResumeRes = (r, o) => { if (!r.ok) { o.innerHTML = `<div class="ia-err">${V2.esc(r.error || 'Erreur')}</div>`; return; } V2._iaTxt = String(r.texte).replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '');
   o.innerHTML = `<textarea id="ia-cr" class="in" rows="10">${V2.esc(V2._iaTxt)}</textarea><div class="ia-row"><button type="button" class="lg-big" onclick="V2._iaTxt=document.getElementById('ia-cr').value;V2.iaVersEquipe()">Envoyer dans La Cabane</button><button type="button" onclick="V2._iaTxt=document.getElementById('ia-cr').value;V2.iaCopier()">📋 Copier</button></div>`; };
 V2.iaVersEquipe = () => { const t = V2._iaTxt || ''; V2.iaFerme(); try { go('chat'); } catch (e) {} setTimeout(() => { try { if (V2.CAB && V2.cabOuvrir && V2.CAB_EQ) V2.cabOuvrir(V2.CAB_EQ); } catch (e) {} setTimeout(() => { const x = document.getElementById('cab-txt'); if (x) { x.value = t; x.dispatchEvent(new Event('input', { bubbles: true })); x.focus(); } else { V2._iaTxt = t; V2.iaCopier(); } }, 500); }, 400); };
 // 4) plusieurs prélèvements dictés (chef)
@@ -3420,7 +3432,9 @@ V2.iaSp = e => { let n = V2.iaNorm(e); if (typeof ANI === 'undefined') return e 
 V2.iaPrelev = () => { if (!isChiefAuthenticated()) return; V2.iaFeuille('Dicter plusieurs prélèvements', `<div class="ia-aide">Dicte ou écris tout d’un coup (touche le micro du clavier). Ex. : « Jean Martin au poste 7 un sanglier de 62 kilos, Paul au 3 un chevreuil bague 1245, et Marc une laie de 48 kilos. »</div><textarea id="ia-q" class="in" rows="4" placeholder="Les prélèvements de la battue…"></textarea><button type="button" class="lg-big ia-go" onclick="V2.iaPrelevGo()">Analyser</button><div id="ia-rep" class="ia-rep"></div>`); setTimeout(() => { const t = document.getElementById('ia-q'); t && t.focus(); }, 100); };
 V2.iaPrelevGo = async () => { const q = (document.getElementById('ia-q') || {}).value || '', o = document.getElementById('ia-rep'); if (!q.trim()) return; V2.iaAttente(o, 'Lecture des prélèvements…');
   const ctx = 'Espèces possibles : ' + (typeof ANI !== 'undefined' ? ANI.map(a => a[0]).join(', ') : 'Sanglier') + '\nChasseurs de l’équipe : ' + (s.hunters || []).filter(Boolean).map(h => hn(h)).join(', ') + '\nPostes du jour : ' + Object.entries(V2.iaSd().as || {}).filter(([, h]) => h).map(([pid, hid]) => { const p = (s.postes || []).find(x => String(x.id) === String(pid)); return (p ? p.numero : '') + ' = ' + V2.iaHn(hid); }).join(' ; ');
-  const r = await V2.iaAppel('prelev', q, ctx); if (!r.ok) { o.innerHTML = `<div class="ia-err">${V2.esc(r.error || 'Erreur')}</div>`; return; }
+  const r = await V2.iaAppel('prelev', q, ctx); V2.iaPrelevRes(r, o); };
+V2.iaCtxPrelev = () => 'Espèces possibles : ' + (typeof ANI !== 'undefined' ? ANI.map(a => a[0]).join(', ') : 'Sanglier') + '\nChasseurs de l’équipe : ' + (s.hunters || []).filter(Boolean).map(h => hn(h)).join(', ') + '\nPostes du jour : ' + Object.entries(V2.iaSd().as || {}).filter(([, h]) => h).map(([pid, hid]) => { const p = (s.postes || []).find(x => String(x.id) === String(pid)); return (p ? p.numero : '') + ' = ' + V2.iaHn(hid); }).join(' ; ');
+V2.iaPrelevRes = (r, o) => { if (!r.ok) { o.innerHTML = `<div class="ia-err">${V2.esc(r.error || 'Erreur')}</div>`; return; }
   let l = []; try { const m = String(r.texte).match(/\{[\s\S]*\}/); l = (JSON.parse(m ? m[0] : r.texte).prelevements || []).filter(x => x && typeof x === 'object').slice(0, 30); } catch (e) {}
   if (!l.length) { o.innerHTML = `<div class="ia-err">Je n’ai pas compris de prélèvement. Reformule en citant pour chacun : le tireur, l’animal, et si possible le poste et le poids.</div>`; return; }
   V2._iaPr = l.map(x => { const h = V2.iaTrouveH(x.tireur), p = V2.iaTrouveP(x.poste) || (h ? V2.iaPosteDe(h.id) : null); return { sp: V2.iaSp(x.espece), esp: String(x.espece || ''), hid: h ? String(h.id) : '', pid: p ? String(p.id) : '', w: String(x.poids || '').replace(',', '.').replace(/[^\d.]/g, ''), br: String(x.bague || '').trim(), lu: x.tireur || '' }; });
@@ -3439,7 +3453,7 @@ V2.iaPrelevOk = () => { if (!isChiefAuthenticated()) return; const l = V2._iaPr 
   try { chiefEnsureSessionObj(); } catch (e) {} try { pushSharedChiefSliceNow(['battues', 'kills', 'boarSeasonTotal']); } catch (e) {} try { saveState({ immediate: true }); } catch (e) {} try { renderAll(); } catch (e) {} try { ChiefConsole.render(); } catch (e) {}
   V2.iaFerme(); V2.toast && V2.toast('✓ ' + l.length + ' prélèvement' + (l.length > 1 ? 's' : '') + ' enregistré' + (l.length > 1 ? 's' : '')); };
 // accès : carte « Assistant » sous Mon Carnet d'Or, et bouton ✨ dans La Cabane
-(() => { const h0 = V2.apHome; V2.apHome = (...a) => h0(...a) + `<button type="button" onclick="V2.iaOuvrir()" class="ia-home"><span class="ia-ico">✨</span><span><b>Assistant</b><small>Une question, un message à écrire${'${CHEF}'}</small></span><span aria-hidden="true">›</span></button>`.replace('${CHEF}', isChiefAuthenticated() ? ', les prélèvements à dicter' : ''); })();
+(() => { const h0 = V2.apHome; V2.apHome = (...a) => h0(...a) + `<button type="button" onclick="V2.iaOuvrir()" class="ia-home"><span class="ia-ico">✨</span><span><b>Assistant</b><small>Parle-lui directement : une question, un message${'${CHEF}'}</small></span><span aria-hidden="true">›</span></button>`.replace('${CHEF}', isChiefAuthenticated() ? ', la battue, les prélèvements' : ''); })();
 setInterval(() => { try { const t = document.getElementById('cab-txt'); if (!t || document.getElementById('cab-ia')) return; const b = document.createElement('button'); b.type = 'button'; b.id = 'cab-ia'; b.className = 'cab-ia'; b.setAttribute('aria-label', 'Aide à la rédaction'); b.textContent = '✨'; b.onclick = () => V2.iaRedige(t.value, 'cab-txt'); t.parentNode.insertBefore(b, t); } catch (e) {} }, 900);
 
 // ===== v455 : préparer toute la battue à la voix (chef) =====
@@ -3450,7 +3464,9 @@ V2.iaBattue = () => { if (!isChiefAuthenticated()) return; V2.iaFeuille('Prépar
 V2.iaBattueGo = async () => { const q = (document.getElementById('ia-q') || {}).value || '', o = document.getElementById('ia-rep'); if (!q.trim()) return; V2.iaAttente(o, 'Préparation du carnet…');
   const j = new Date(), jours = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   const ctx = 'Date du jour : ' + jours[j.getDay()] + ' ' + toIsoLocal(j) + '\nZones : ' + (typeof zonesChoix === 'function' ? zonesChoix() : (s.zones || [])).map(z => z.nom).join(', ') + '\nLignes de postes : ' + ((s.zones || []).flatMap(z => V2.lgDe(z).map(l => l.nom + ' (' + z.nom + ')')).join(', ') || 'aucune') + '\nChasseurs : ' + (s.hunters || []).filter(h => h && !h.isGuest).map(h => hn(h)).join(', ') + '\nPostes : ' + V2.lgTri((s.postes || []).filter(Boolean)).map(p => posteCourt(p.numero)).join(', ');
-  const r = await V2.iaAppel('battue', q, ctx); if (!r.ok) { o.innerHTML = `<div class="ia-err">${V2.esc(r.error || 'Erreur')}</div>`; return; }
+  const r = await V2.iaAppel('battue', q, ctx); V2.iaBattueRes(r, o); };
+V2.iaCtxBattuePrep = () => { const j = new Date(), jours = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']; return 'Date du jour : ' + jours[j.getDay()] + ' ' + toIsoLocal(j) + '\nZones : ' + (typeof zonesChoix === 'function' ? zonesChoix() : (s.zones || [])).map(z => z.nom).join(', ') + '\nLignes de postes : ' + ((s.zones || []).flatMap(z => V2.lgDe(z).map(l => l.nom + ' (' + z.nom + ')')).join(', ') || 'aucune') + '\nChasseurs : ' + (s.hunters || []).filter(h => h && !h.isGuest).map(h => hn(h)).join(', ') + '\nPostes : ' + V2.lgTri((s.postes || []).filter(Boolean)).map(p => posteCourt(p.numero)).join(', '); };
+V2.iaBattueRes = (r, o) => { if (!r.ok) { o.innerHTML = `<div class="ia-err">${V2.esc(r.error || 'Erreur')}</div>`; return; }
   let x = null; try { const m = String(r.texte).match(/\{[\s\S]*\}/); x = JSON.parse(m ? m[0] : r.texte); } catch (e) {}
   if (!x || typeof x !== 'object') { o.innerHTML = `<div class="ia-err">Je n’ai pas compris. Reformule en citant la zone, les présents et qui est à quel poste.</div>`; return; }
   const H = n => { const h = V2.iaTrouveH(n); return h ? String(h.id) : ''; }, arr = v => Array.isArray(v) ? v : (v ? [v] : []);
@@ -3489,4 +3505,4 @@ V2.iaBattueOk = () => { const B = V2._iaB; if (!B || !isChiefAuthenticated()) re
   try { persistLocalStateNow(); } catch (e) {} try { saveState({ immediate: true }); } catch (e) {}
   V2.iaFerme(); try { go('chef'); CC.setTab('carnet'); } catch (e) {} try { renderAll(); } catch (e) {} V2.toast && V2.toast('✓ Carnet rempli : vérifie puis « Enregistrer & publier »'); };
 // accès : menu de l'assistant et haut du carnet de battue
-(() => { const o0 = V2.iaOuvrir; V2.iaOuvrir = () => { o0(); const a = document.querySelector('#ia-feuille .ia-acts'); if (a && isChiefAuthenticated()) { const b = document.createElement('button'); b.type = 'button'; b.onclick = V2.iaBattue; b.innerHTML = 'Préparer la battue à la voix<small>chef : zone, présents, postes, traqueurs, horaires…</small>'; a.insertBefore(b, a.firstChild); } }; })();
+// (v456 : plus de catégories, une seule zone de texte)
