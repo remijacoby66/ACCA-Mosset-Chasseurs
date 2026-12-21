@@ -2271,7 +2271,7 @@ V2.cabMenu = (cid, id) => {
 };
 V2.cabCopier = (cid, id) => { const x = (V2.CAB.msgs[cid] || {})[id]; try { navigator.clipboard.writeText(x.txt || ''); V2.toast && V2.toast('Texte copié'); } catch (e) {} const m = document.getElementById('cab-menu'); if (m) m.remove(); };
 V2.cabSuppr = (cid, id) => { const x = (V2.CAB.msgs[cid] || {})[id], me = V2.cabMoi(); if (!x || !me) return; if (!confirm(x.a === me.k ? 'Supprimer ton message pour tout le monde ?' : 'Supprimer ce message de ' + x.n + ' pour tout le monde ?')) return; ['m', 'ph', 're', 'vo'].forEach(p => fbRef.child(V2.cabP(cid, p) + '/' + id).remove().catch(() => {})); const m = document.getElementById('cab-menu'); if (m) m.remove(); };
-V2.cabRepondre = (cid, id) => { const x = (V2.CAB.msgs[cid] || {})[id]; if (!x) return; V2.CAB.rep = { id, a: x.a, n: x.n, txt: (x.txt || (x.sond ? '📊 ' + x.sond.q : x.nph ? '📷 Photo' : '')).slice(0, 80) }; const m = document.getElementById('cab-menu'); if (m) m.remove(); V2.cabCompo(); setTimeout(() => { const t = document.getElementById('cab-txt'); if (t) t.focus(); }, 50); };
+V2.cabRepondre = (cid, id) => { const x = (V2.CAB.msgs[cid] || {})[id]; if (!x) return; V2.CAB.rep = { id, a: x.a, n: x.n, txt: (x.txt || (x.sond ? '📊 ' + x.sond.q : x.nph ? '📷 Photo' : x.vid ? '🎬 Vidéo' : x.doc ? '📄 ' + (x.doc.nom || 'Document') : '')).slice(0, 80) }; const m = document.getElementById('cab-menu'); if (m) m.remove(); V2.cabCompo(); setTimeout(() => { const t = document.getElementById('cab-txt'); if (t) t.focus(); }, 50); };
 // ----- sondages -----
 V2.cabSondHtml = (cid, id, x) => {
   const sd = x.sond, e = V2.esc, me = V2.cabMoi(), vo = ((V2.CAB.vo[cid] || {})[id]) || {}, mien = me ? vo[me.k] : undefined, tot = Object.keys(vo).length, ouvert = !!(V2._cabSondVoir || {})[id];
@@ -2355,7 +2355,7 @@ V2.cabBulle = (cid, [id, x], prec) => {
 V2.CAB_GEAR = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 V2.cabAccueilHtml = () => {
   const e = V2.esc, me = V2.cabMoi();
-  const lignes = V2.cabConvs().map(([cid, c, der]) => { const n = V2.cabNonLusDe(cid), mu = V2.cabMuet(cid), apercu = der ? ((der.a === me.k ? 'Toi : ' : (c.type === 'prive' ? '' : String(der.n || '').split(' ')[0] + ' : ')) + (der.sond ? '📊 ' + der.sond.q : der.txt || (der.au ? '🎙 Message vocal' : der.nph ? '📷 Photo' : ''))) : (cid === V2.CAB_EQ ? 'Le chat de toute l’équipe' : 'Pas encore de message');
+  const lignes = V2.cabConvs().map(([cid, c, der]) => { const n = V2.cabNonLusDe(cid), mu = V2.cabMuet(cid), apercu = der ? ((der.a === me.k ? 'Toi : ' : (c.type === 'prive' ? '' : String(der.n || '').split(' ')[0] + ' : ')) + (der.sond ? '📊 ' + der.sond.q : der.txt || (der.au ? '🎙 Message vocal' : der.nph ? '📷 Photo' : der.vid ? '🎬 Vidéo' : der.doc ? '📄 ' + (der.doc.nom || 'Document') : ''))) : (cid === V2.CAB_EQ ? 'Le chat de toute l’équipe' : 'Pas encore de message');
     return `<button type="button" class="cab-cv${n && !mu ? ' nl' : ''}" onclick="V2.cabOuvrir('${e(cid)}')">${V2.cabAvConv(cid, 50)}<span class="cab-cvt"><span class="cab-cvl"><b>${e(V2.cabNom(cid))}</b><small>${der ? e(V2.cabQuand(der.t)) : ''}</small></span><span class="cab-cvl"><span class="cab-cva">${e(apercu)}</span>${mu ? '<i class="cab-mu" aria-label="Notifications coupées">🔕</i>' : ''}${n ? `<i class="cab-n2${mu ? ' gris' : ''}">${n > 99 ? '99+' : n}</i>` : ''}</span></span></button>`; }).join('');
   const enl = (s.hunters || []).filter(h => h && h.id && V2.cleFb(h.id) !== me.k && V2.cabEnLigne(V2.cleFb(h.id)));
   return `<div class="cab-top"><div style="flex:1;min-width:0"><b class="font-display">La Cabane</b><small>Le chat de l’équipe${V2.cabSourd() ? ' · 🔕 en sourdine' : ''}</small></div><button type="button" class="cab-reg" onclick="V2.cabNouveau()" aria-label="Nouvelle discussion"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="cab-reg" onclick="V2.cabReglages()" aria-label="Réglages du chat">${V2.CAB_GEAR}</button></div>
@@ -3710,3 +3710,77 @@ V2.iaSortieOuvrir = () => { V2.iaFeuille('Dicter une sortie', `<div class="ia-ai
 // bouton dans Mon Carnet d'Or
 setInterval(() => { try { const b = document.getElementById('ap-box') || document.querySelector('#v2-ap .sheet'); if (!b || document.getElementById('ap-dicte') || (V2.ap && V2.ap.view === 'form')) return; const d = document.createElement('button'); d.type = 'button'; d.id = 'ap-dicte'; d.className = 'ap-dicte'; d.innerHTML = (V2.vxIco || '🎤') + '<span>Dicter une sortie</span>'; d.onclick = V2.iaSortieOuvrir; const cs = document.getElementById('cs-bar'); if (cs) cs.insertAdjacentElement('afterend', d); else b.insertBefore(d, b.firstChild); } catch (e) {} }, 900);
 V2.iaExemples = (e0 => () => isChiefAuthenticated() ? e0() : ['Ce matin à l’affût, un brocard de 18 kg à 80 m', 'Fais mon bilan de saison', 'Comment joue le vent à mon poste ?', 'Quelles sont les consignes du jour ?'])(V2.iaExemples);
+
+// ===== v461 : La Cabane — vidéos courtes (compressées dans le téléphone) et documents PDF =====
+V2.cabPMe = cid => cid === V2.CAB_EQ ? 'cabane/me' : 'cabane/cme/' + cid; // fichiers lourds à part, chargés seulement quand on les ouvre
+V2.CAB.me = V2.CAB.me || {};
+V2.VID_MAX_S = 45, V2.VID_MAX_OCTETS = 5.5e6, V2.DOC_MAX_OCTETS = 5e6;
+V2.cabLireUrl = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = ko; r.readAsDataURL(f); });
+V2.cabTaille = n => n > 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(n / 1e3)) + ' Ko';
+V2.cabDuree = s => { s = Math.round(+s || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+// compression : la vidéo est rejouée dans une image réduite (640 px) et réenregistrée à bas débit, son compris
+V2.vidCompresse = (f, prog) => new Promise(async (ok, ko) => {
+  const u = URL.createObjectURL(f), v = document.createElement('video'); v.src = u; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.crossOrigin = 'anonymous';
+  try { await new Promise((a, b) => { v.onloadedmetadata = a; v.onerror = () => b(new Error('vidéo illisible')); setTimeout(() => b(new Error('vidéo illisible')), 15000); }); } catch (e) { URL.revokeObjectURL(u); return ko(e); }
+  const dur = Math.min(v.duration || 0, V2.VID_MAX_S), k = Math.min(1, 640 / Math.max(v.videoWidth || 640, v.videoHeight || 640)), W = Math.max(2, Math.round((v.videoWidth || 640) * k / 2) * 2), H = Math.max(2, Math.round((v.videoHeight || 360) * k / 2) * 2);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const poster = () => { const p = document.createElement('canvas'), kk = Math.min(1, 320 / Math.max(W, H)); p.width = Math.round(W * kk); p.height = Math.round(H * kk); p.getContext('2d').drawImage(v, 0, 0, p.width, p.height); return p.toDataURL('image/jpeg', 0.6); };
+  const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'], mt = window.MediaRecorder ? types.find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) : null;
+  if (!mt || !c.captureStream) { // téléphone sans réenregistrement : on garde l'original s'il est assez léger
+    if (f.size <= V2.VID_MAX_OCTETS && (v.duration || 0) <= V2.VID_MAX_S + 1) { try { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); await new Promise(a => { v.onseeked = a; setTimeout(a, 2000); }); const pst = poster(); const d = await V2.cabLireUrl(f); URL.revokeObjectURL(u); return ok({ data: d, poster: pst, d: v.duration || 0, w: W, h: H, o: f.size }); } catch (e) {} }
+    URL.revokeObjectURL(u); return ko(new Error('Ce téléphone ne sait pas réduire les vidéos : choisis une vidéo plus courte (moins de ' + V2.VID_MAX_S + ' s).')); }
+  const flux = c.captureStream(24); let actx = null;
+  try { const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); const src = actx.createMediaElementSource(v), dst = actx.createMediaStreamDestination(); src.connect(dst); dst.stream.getAudioTracks().forEach(t => flux.addTrack(t)); } catch (e) { v.muted = true; }
+  const rec = new MediaRecorder(flux, { mimeType: mt, videoBitsPerSecond: 650000, audioBitsPerSecond: 64000 }), parts = []; rec.ondataavailable = ev => { if (ev.data && ev.data.size) parts.push(ev.data); };
+  let pst = '', fini = false, raf = 0; const dessine = () => { if (fini) return; try { g.drawImage(v, 0, 0, W, H); } catch (e) {} if (!pst && v.currentTime > 0.3) pst = poster(); if (prog) prog(Math.min(1, v.currentTime / (dur || 1))); if (v.currentTime >= dur - 0.05 || v.ended) return stop(); raf = requestAnimationFrame(dessine); };
+  const stop = () => { if (fini) return; fini = true; cancelAnimationFrame(raf); try { v.pause(); } catch (e) {} try { rec.stop(); } catch (e) {} };
+  rec.onstop = async () => { try { actx && actx.close(); } catch (e) {} URL.revokeObjectURL(u); const b = new Blob(parts, { type: mt.split(';')[0] }); if (!b.size) return ko(new Error('La vidéo n’a pas pu être préparée.')); if (b.size > V2.VID_MAX_OCTETS) return ko(new Error('Vidéo encore trop lourde après réduction : coupe-la plus court.'));
+    try { ok({ data: await V2.cabLireUrl(b), poster: pst || poster(), d: dur, w: W, h: H, o: b.size }); } catch (e) { ko(e); } };
+  v.onended = stop; rec.start(1000); try { if (actx && actx.state === 'suspended') await actx.resume(); await v.play(); } catch (e) { v.muted = true; try { await v.play(); } catch (er) { stop(); return ko(new Error('Lecture de la vidéo impossible.')); } }
+  raf = requestAnimationFrame(dessine); setTimeout(stop, (dur + 3) * 1000); });
+// envoi d'un message avec un fichier (vidéo ou PDF) : même chemin que les autres messages
+V2.cabEnvoyerMedia = async (meta, data, cid) => { const me = V2.cabMoi(); cid = cid || V2.CAB.vue; if (!me || !cid || cid === 'accueil') return;
+  const t = document.getElementById('cab-txt'), txt = ((t && t.value) || '').trim().slice(0, 2000), id = 'm' + Date.now() + Math.random().toString(36).slice(2, 6);
+  const msg = { a: me.k, n: me.n, t: Date.now(), txt, ...meta }; if (V2.CAB.rep) msg.rep = V2.CAB.rep; const ecrits = [];
+  if (cid !== V2.CAB_EQ && !V2.CAB.conv[cid] && V2.CAB._brouillon && V2.CAB._brouillonId === cid) { const c = V2.CAB._brouillon; V2.CAB.conv[cid] = c; V2.CAB._brouillon = null; ecrits.push(fbRef.child('cabane/c/' + cid).set(c)); try { V2.cabEcouteConv(cid); } catch (e) {} }
+  ecrits.push(fbRef.child(V2.cabPMe(cid) + '/' + id).set(data)); ecrits.push(fbRef.child(V2.cabP(cid, 'm') + '/' + id).set(msg));
+  V2.CAB.att[id] = 1; V2.CAB.me[id] = data; if (t) { t.value = ''; t.style.height = ''; } V2.CAB.rep = null;
+  V2.CAB.msgs[cid] = V2.CAB.msgs[cid] || {}; V2.CAB.msgs[cid][id] = msg; try { V2.cabTapeFin(); V2.cabMarquer(cid); } catch (e) {} V2.cabRendu(true);
+  Promise.all(ecrits).then(() => { delete V2.CAB.att[id]; V2.cabMaj(); try { const m = V2.mes && V2.mes(); if (m && m.s && V2.WORKER_URL) fetch(V2.WORKER_URL + '/cabane', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ root: ROOT_NAME, s: m.s, id, c: cid }) }).catch(() => {}); } catch (e) {} }).catch(() => { V2.CAB.att[id] = 'err'; V2.cabMaj(); }); };
+V2.cabMediaEtat = h => { let d = document.getElementById('cab-med'); if (!h) { if (d) d.remove(); return; } if (!d) { d = document.createElement('div'); d.id = 'cab-med'; d.className = 'cab-med'; const z = document.getElementById('cab-joint') || (document.getElementById('cab-txt') || {}).parentNode; if (z && z.parentNode) z.parentNode.insertBefore(d, z); else document.body.appendChild(d); } d.innerHTML = h; };
+V2.cabVideo = f => { const cid = V2.CAB.vue; V2._cabVidF = f; V2._cabVidCid = cid;
+  V2.cabMediaEtat(`<span>🎬 <b>${V2.esc(f.name || 'Vidéo')}</b> · ${V2.cabTaille(f.size)}<small>Réduite à ${V2.VID_MAX_S} s maximum, en qualité « téléphone », pour rester léger.</small></span><span class="cab-med-b"><button type="button" class="ok" onclick="V2.cabVideoGo()">Préparer et envoyer</button><button type="button" onclick="V2.cabMediaEtat('')">Annuler</button></span>`); };
+V2.cabVideoGo = async () => { const f = V2._cabVidF, cid = V2._cabVidCid; if (!f) return; V2._cabVidF = null; // le toucher sur « Préparer » autorise le son et la lecture
+  V2.cabMediaEtat('<span>🎬 Préparation de la vidéo… <b id="cab-med-p">0 %</b><small>Garde l’appli ouverte pendant la préparation.</small></span>');
+  try { const r = await V2.vidCompresse(f, p => { const b = document.getElementById('cab-med-p'); if (b) b.textContent = Math.round(p * 100) + ' %'; });
+    V2.cabMediaEtat(''); V2.cabEnvoyerMedia({ vid: { d: Math.round(r.d * 10) / 10, w: r.w, h: r.h, o: r.o, p: r.poster } }, r.data, cid);
+  } catch (e) { V2.cabMediaEtat(`<span class="err">⚠️ ${V2.esc(e && e.message || 'Vidéo impossible à préparer.')}</span><span class="cab-med-b"><button type="button" onclick="V2.cabMediaEtat('')">OK</button></span>`); } };
+V2.cabDoc = async f => { const cid = V2.CAB.vue; if (f.size > V2.DOC_MAX_OCTETS) return alert('Document trop lourd (' + V2.cabTaille(f.size) + ') : 5 Mo maximum.');
+  if (!/pdf$/i.test(f.type || '') && !/\.pdf$/i.test(f.name || '')) return alert('Seuls les documents PDF peuvent être envoyés.');
+  let d; try { d = await V2.cabLireUrl(f); } catch (e) { return alert('Document illisible.'); } if (!/^data:application\/pdf;base64,/.test(d)) d = 'data:application/pdf;base64,' + d.split(',')[1];
+  V2.cabEnvoyerMedia({ doc: { nom: String(f.name || 'document.pdf').slice(0, 80), o: f.size } }, d, cid); };
+// le bouton photo de La Cabane accepte aussi les vidéos et les PDF
+V2.cabPhChoisir = (p0 => () => { let i = document.getElementById('cab-fichier'); if (i) i.remove(); i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,video/*,application/pdf,.pdf'; i.multiple = true; i.id = 'cab-fichier'; i.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0'; document.body.appendChild(i);
+  i.addEventListener('change', async () => { const fs = [...(i.files || [])]; i.remove(); const vid = fs.find(f => /^video\//.test(f.type || '')), doc = fs.find(f => /pdf/i.test(f.type || '') || /\.pdf$/i.test(f.name || '')), img = fs.filter(f => /^image\//.test(f.type || '')).slice(0, 4 - V2.CAB.envoi.length);
+    for (const f of img) { try { V2.CAB.envoi.push(await V2.cabReduire(f)); } catch (e) { alert('Une photo n’a pas pu être lue.'); } } if (img.length) V2.cabCompo();
+    if (doc) V2.cabDoc(doc); if (vid) V2.cabVideo(vid); }); i.click(); })(V2.cabPhChoisir);
+// affichage dans les bulles
+V2.cabMedHtml = (cid, id, x) => { const e = V2.esc;
+  if (x.vid) { const r = x.vid.w && x.vid.h ? x.vid.w / x.vid.h : 16 / 9; return `<button type="button" class="cab-vid" style="aspect-ratio:${r.toFixed(3)}" onclick="event.stopPropagation();V2.cabMedOuvrir('${e(cid)}','${e(id)}')" aria-label="Lire la vidéo">${x.vid.p && /^data:image\/jpeg;base64,/.test(x.vid.p) ? `<img src="${x.vid.p}" alt="">` : ''}<i>▶</i><b>${V2.cabDuree(x.vid.d)}</b></button>`; }
+  if (x.doc) return `<button type="button" class="cab-doc" onclick="event.stopPropagation();V2.cabMedOuvrir('${e(cid)}','${e(id)}')" aria-label="Ouvrir le document"><i>PDF</i><span><b>${e(x.doc.nom || 'document.pdf')}</b><small>${V2.cabTaille(+x.doc.o || 0)} · toucher pour ouvrir</small></span></button>`;
+  return ''; };
+(() => { const b0 = V2.cabBulle; V2.cabBulle = (cid, m, prec) => { let h = b0(cid, m, prec); const [id, x] = m; if (x && (x.vid || x.doc)) h = h.replace(`<span class="cab-h">`, V2.cabMedHtml(cid, id, x) + `<span class="cab-h">`); return h; }; })();
+V2.cabUrlBlob = d => { const [t, b] = d.split(','), mt = (t.match(/data:([^;]+)/) || [])[1] || 'application/octet-stream', bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u], { type: mt })); };
+V2.cabMedOuvrir = async (cid, id) => { const x = (V2.CAB.msgs[cid] || {})[id]; if (!x) return; let d = V2.CAB.me[id];
+  const ov = document.createElement('div'); ov.className = 'cab-plein cab-medv'; ov.innerHTML = '<div class="cab-med-att">Chargement…</div><button type="button" class="cab-med-x" aria-label="Fermer">✕</button>'; document.body.appendChild(ov); let url = '';
+  const fermer = () => { try { const vv = ov.querySelector('video'); vv && vv.pause(); } catch (e) {} ov.remove(); if (url) setTimeout(() => URL.revokeObjectURL(url), 60000); }; ov.querySelector('.cab-med-x').onclick = fermer;
+  if (!d) { try { d = (await fbRef.child(V2.cabPMe(cid) + '/' + id).once('value')).val(); } catch (e) {} if (typeof d !== 'string') { ov.querySelector('.cab-med-att').textContent = 'Fichier introuvable (pas de réseau ?).'; return; } V2.CAB.me[id] = d; }
+  url = V2.cabUrlBlob(d);
+  if (x.vid) { ov.querySelector('.cab-med-att').outerHTML = `<video src="${url}" controls autoplay playsinline></video>`; return; }
+  const nom = (x.doc && x.doc.nom) || 'document.pdf';
+  ov.querySelector('.cab-med-att').outerHTML = `<div class="cab-docv"><i>PDF</i><b>${V2.esc(nom)}</b><button type="button" class="ok" id="cab-doc-o">Ouvrir le document</button><button type="button" id="cab-doc-s">Enregistrer / partager</button></div>`;
+  ov.querySelector('#cab-doc-o').onclick = () => { const w = window.open(url, '_blank'); if (!w) location.href = url; };
+  ov.querySelector('#cab-doc-s').onclick = async () => { try { const b = await (await fetch(url)).blob(), f = new File([b], nom, { type: 'application/pdf' }); if (navigator.canShare && navigator.canShare({ files: [f] })) return await navigator.share({ files: [f], title: nom }); } catch (e) {} const a = document.createElement('a'); a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); }; };
+// supprimer le message supprime aussi son fichier
+(() => { const s0 = V2.cabSuppr; V2.cabSuppr = (cid, id) => { const avant = !!(V2.CAB.msgs[cid] || {})[id]; s0(cid, id); if (avant && !document.getElementById('cab-menu')) { const x = (V2.CAB.msgs[cid] || {})[id]; if (!x) fbRef.child(V2.cabPMe(cid) + '/' + id).remove().catch(() => {}); } };
+  const g0 = V2.cabSupprConv; V2.cabSupprConv = cid => { g0(cid); if (!V2.CAB.conv[cid]) fbRef.child('cabane/cme/' + cid).remove().catch(() => {}); }; })();
