@@ -1078,7 +1078,7 @@ V2.moi = () => { try { return typeof getCurrentHunter === 'function' ? getCurren
 V2.jour = () => new Date().toISOString().slice(0, 10);
 V2.fichier = (nom, obj) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' })); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); };
 V2.cleFb = x => String(x || '').replace(/[.#$\[\]\/]/g, '_');
-V2.CONTACT = ''; // contact affiché dans les mentions légales (à remplir)
+V2.CONTACT = 'carnetdoradmin@gmail.com'; // contact affiché dans les mentions légales (à remplir)
 
 // ---------- 1. Photos de documents : effacer celles qui sont encore dans la base ----------
 // id = un chasseur, ou '*' = tous (bouton du chef)
@@ -1236,7 +1236,7 @@ V2.confidentialite = () => {
   ${T('Combien de temps ?', 'Tant que vous êtes membre. Au-delà de 3 saisons, les noms sont retirés des prélèvements et des battues (seuls les chiffres restent pour les bilans), et les membres partis sont supprimés.')}
   ${T('Qui y a accès ?', 'Les membres de votre équipe (le chef voit les fiches complètes, les chasseurs voient les noms et les postes). Hébergement des données : Google Firebase (serveurs en Belgique, Union européenne) ; application servie par GitHub Pages ; notifications par Cloudflare. Cartes : IGN. Météo : Open-Meteo (position de la commune ou du point choisi par le chef, pas la vôtre). Mon Carnet d’Or et les photos de documents : copie chiffrée dans votre téléphone avant l’envoi, lisible seulement sur vos appareils avec votre code.')}
   ${T('Vos droits', 'Vous pouvez consulter, corriger (Mon compte), télécharger vos données et demander la suppression de votre compte (Réglages › Mes données). Vous pouvez aussi vous opposer à un traitement ou en demander la limitation auprès du président de l’association. En cas de désaccord, vous pouvez saisir la CNIL (cnil.fr).')}
-  ${T('Mentions légales', 'Éditeur : Rémi Jacoby, à titre bénévole et non commercial. Hébergeur du site : GitHub Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis. Hébergeur des données : Google Ireland Ltd, Gordon House, Barrow Street, Dublin 4, Irlande. Fonds de carte © IGN. L’application aide à l’organisation ; elle ne remplace pas le carnet de battue officiel ni les consignes de la fédération.')}`;
+  ${T('Mentions légales', 'Éditeur : Rémi Jacoby, à titre bénévole et non commercial. Contact : <a href="mailto:' + V2.CONTACT + '" class="underline font-bold">' + V2.CONTACT + '</a>. Hébergeur du site : GitHub Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis. Hébergeur des données : Google Ireland Ltd, Gordon House, Barrow Street, Dublin 4, Irlande. Fonds de carte © IGN. L’application aide à l’organisation ; elle ne remplace pas le carnet de battue officiel ni les consignes de la fédération.')}`;
   $('modal').classList.remove('hidden');
 };
 
