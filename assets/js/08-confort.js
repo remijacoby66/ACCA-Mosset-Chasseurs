@@ -4162,3 +4162,57 @@ V2.altRemplir = async () => { try {
   if (n) { saveState({ immediate: true }); try { pushSharedChiefSliceNow(['postes']); } catch (x) {} try { renderAll(); } catch (x) {} }
 } catch (e) { V2._altPause = Date.now() + 60000; } finally { V2._altEnCours = false; } };
 setTimeout(V2.altRemplir, 6000); setInterval(V2.altRemplir, 8000);
+
+// ===== v473 : écran « Battue en cours » (espace chasseur) — gros boutons, l'essentiel du poste ; « Revenir à l'appli » ramène à l'écran normal =====
+V2.vibre = () => { try { if (navigator.vibrate) { navigator.vibrate(12); return; } let l = document.getElementById('cdo-haptic'); if (!l) { l = document.createElement('label'); l.id = 'cdo-haptic'; l.style.cssText = 'position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none'; l.innerHTML = '<input type="checkbox" switch>'; document.body.appendChild(l); } l.click(); } catch (e) {} }; /* iPhone (iOS 18) : petit retour au toucher par l'interrupteur système */
+V2.bcInfos = () => { const me = getCurrentHunter(); if (!me) return null; const sd = getSessionData(D, SESS) || {}, p = typeof getMyTodayPost === 'function' ? getMyTodayPost(me.id, sd) : null, z = (s.zones || []).find(x => String(x.id) === String(sd.zoneId || ''));
+  const trq = (sd.trackers || []).some(t => String(t.hunterId) === String(me.id)), ack = typeof getSafetyAckState === 'function' ? getSafetyAckState(D, SESS, me.id) : null, place = V2.myPlace ? V2.myPlace() : null;
+  const t = p && p.ligneId && V2.lgTrouve ? V2.lgTrouve(p.ligneId) : null, cl = t && V2.lgChefDe ? V2.lgChefDe(t.l.id) : null;
+  const al = (s.hunterAlerts || []).filter(a => a && a.date === D && a.ts && Date.now() - a.ts < 6 * 3600e3).sort((a, b) => b.ts - a.ts)[0] || null;
+  const chefNom = sd.chefBattue || '', chefH = (s.hunters || []).find(h => h && (hn(h) === chefNom || /chef/i.test(h.role || '')) && h.telephone);
+  const w = V2.meteoDerniere ? V2.meteoDerniere() : null;
+  return { me, sd, p, z, trq, ack, place, ligne: t ? t.l.nom : '', chefLigne: cl ? hn(cl) : '', al, chefTel: chefH ? String(chefH.telephone).replace(/[^\d+]/g, '') : '', chefNom: chefNom || (chefH ? hn(chefH) : ''), w: w && w.current };
+};
+V2.bcOuvrir = () => { V2.vibre(); let o = document.getElementById('bc'); if (!o) { o = document.createElement('div'); o.id = 'bc'; document.body.appendChild(o); } V2._bcOn = true; V2.bcDessin(); requestAnimationFrame(() => o.classList.add('on')); };
+V2.bcFermer = () => { V2._bcOn = false; V2._bcVu = D + SESS; const o = document.getElementById('bc'); if (o) { o.classList.remove('on'); setTimeout(() => o.remove(), 260); } };
+V2.bcDessin = () => { const o = document.getElementById('bc'); if (!o) return; const I = V2.bcInfos(); if (!I) { V2.bcFermer(); return; } const e = V2.esc, w = I.w;
+  const al = I.al, alCol = al ? (al.level === 'stop' ? '#b91c1c' : al.level === 'fin' ? '#15803d' : '#c2410c') : '';
+  const fl = w && w.wind_direction_10m != null ? `<svg viewBox="0 0 24 24" class="bc-fl" style="transform:rotate(${(Number(w.wind_direction_10m) + 180) % 360}deg)"><path d="M12 3v18M12 21l-6-6M12 21l6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>` : '';
+  const h = `<div class="bc-in">
+    <div class="bc-top"><span class="bc-live">● Battue en cours</span><span class="bc-ses">${e(sessLabel(SESS))}${I.z ? ' · ' + e(I.z.nom) : ''}</span></div>
+    ${al ? `<div class="bc-al" style="background:${alCol}"><b>${e(al.title || 'Message du chef')}</b><span>${e(al.sentAt || '')}</span></div>` : ''}
+    <div class="bc-poste">${I.p ? `<div class="bc-k">Ton poste</div><div class="bc-num">${e(I.p.numero)}</div><div class="bc-det">${[I.p.nom ? e(I.p.nom) : '', V2.altTxt(I.p).replace(/^ · /, '') ? '⛰ ' + e(V2.altTxt(I.p).replace(/^ · /, '')) : '', I.ligne ? e(I.ligne) + (I.chefLigne ? ' · chef de ligne : ' + e(I.chefLigne) : '') : ''].filter(Boolean).join('<br>')}</div>` : I.trq ? `<div class="bc-k">Aujourd’hui</div><div class="bc-num bc-num-t">Traqueur</div>` : `<div class="bc-k">Ton poste</div><div class="bc-num bc-num-t">Pas encore attribué</div>`}
+      ${I.p ? `<button type="button" class="bc-place ${I.place && I.place.on ? 'on' : ''}" onclick="V2.vibre();V2.setPlace(${I.place && I.place.on ? 'false' : 'true'}).then(()=>V2.bcDessin())">${I.place && I.place.on ? '✓ En place depuis ' + e(I.place.at || '') : '📍 Je suis en place'}</button>` : ''}</div>
+    <div class="bc-vent">${w ? `${fl}<div><b>${Math.round(w.wind_speed_10m)} km/h</b> · vent de ${e(windDegToDir(w.wind_direction_10m))}${w.wind_gusts_10m != null ? '<br><small>rafales ' + Math.round(w.wind_gusts_10m) + ' km/h · ton odeur part dans le sens de la flèche</small>' : ''}</div>` : '<div><small>Vent : ouvre la météo une fois avec du réseau</small></div>'}</div>
+    <div class="bc-gr">
+      <button type="button" class="bc-b bc-tir" onclick="V2.vibre();openHunterKillDeclaration()">🎯<span>Déclarer un tir</span></button>
+      <button type="button" class="bc-b" onclick="V2.vibre();V2.bsOpen&&V2.bsOpen()">🧭<span>Boussole</span></button>
+      <button type="button" class="bc-b" onclick="V2.vibre();V2.bcFermer();[...document.querySelectorAll('#nav .nvb')].find(b=>b.title==='Carte')?.click()">🗺<span>Carte</span></button>
+      <button type="button" class="bc-b ${I.ack ? '' : 'bc-warn'}" onclick="V2.vibre();signSafetyFromHunterApp()">📋<span>${I.ack ? 'Consignes ✓' : 'Signer les consignes'}</span></button>
+      ${I.chefTel ? `<a class="bc-b bc-tel" href="tel:${e(I.chefTel)}" onclick="V2.vibre()">📞<span>Appeler le chef${I.chefNom ? '<small>' + e(I.chefNom) + '</small>' : ''}</span></a>` : ''}
+      <button type="button" class="bc-b${I.chefTel ? ' bc-l2' : ''}" onclick="V2.vibre();V2.iaOuvrir(true)">✨<span>Parler à l’assistant</span></button>
+    </div>
+    <button type="button" class="bc-ret" onclick="V2.vibre();V2.bcFermer()">← Revenir à l’application</button></div>`;
+  if (o._h !== h) { o.innerHTML = h; o._h = h; } };
+setInterval(() => { try { if (V2._bcOn && document.getElementById('bc')) V2.bcDessin(); } catch (e) {} }, 5000);
+/* sur l'accueil du chasseur, pendant une battue : le gros bouton pour passer en mode battue */
+V2.bcBouton = () => { try { if (isChiefAuthenticated() || !getCurrentHunter() || !V2.chasseEnCours()) return ''; return `<button type="button" class="bc-entree" onclick="V2.bcOuvrir()"><span class="bc-pt"></span><b>Mode battue</b><small>Ton poste, le vent, déclarer un tir — en gros</small><i>›</i></button>`; } catch (e) { return ''; } };
+setInterval(() => { try { const acc = document.getElementById('v-accueil'); if (!acc || acc.classList.contains('hidden')) return; const h = V2.bcBouton(), cur = document.getElementById('bc-entree-w'); if (!h) { if (cur) cur.remove(); return; }
+  if (!cur) { const ref = acc.querySelector('.ac-wrap'); if (!ref) return; const d = document.createElement('div'); d.id = 'bc-entree-w'; d.innerHTML = h; ref.parentNode.insertBefore(d, ref); } } catch (e) {} }, 1500);
+
+// ===== v473 : écrans vides plus parlants (une icône, le texte, et le bouton pour commencer quand c'est utile) =====
+V2.VIDE_RE = /^(Aucun|Aucune|Pas encore de |Rien (ici|pour))/;
+V2.videIco = t => { const n = V2.iaNorm(t); return /prelev|tir|sanglier|tableau/.test(n) ? 'images/animaux/sanglier.webp' : /poste/.test(n) ? 'images/icones/essentiel.webp' : /zone|carte/.test(n) ? 'images/icones/zones.webp' : /chasseur|membre|invite|participant|compte|equipe/.test(n) ? 'images/icones/equipe.webp' : /bague|plan/.test(n) ? 'images/icones/plan.webp' : /battue|seance|sortie/.test(n) ? 'images/icones/historique.webp' : /message|commentaire|photo|lien/.test(n) ? 'images/icones/carnet.webp' : 'images/icones/essentiel.webp'; };
+V2.videAction = t => { const n = V2.iaNorm(t), chef = isChiefAuthenticated();
+  if (/prelevement (aujourd hui|declare)/.test(n) && !chef && V2.chasseEnCours && V2.chasseEnCours()) return ['Déclarer un tir', 'openHunterKillDeclaration()'];
+  if (chef && /prelevement (enregistre pour le moment|pour cette seance)|aucun pour cette seance/.test(n)) return ['Ajouter un prélèvement', 'openKillModal()'];
+  return null; };
+V2.videDecor = root => { try { if (!root) return; const l = []; root.querySelectorAll('div,p,li,td,span').forEach(el => { if (el.dataset.vide || el.closest('.vide2,select,button,.adm-tdb,#ia-feuille,#bc,.leaflet-container,#v2-alert')) return; if (el.children.length > 2) return;
+    const t = (el.textContent || '').trim(); if (t.length < 8 || t.length > 150 || !V2.VIDE_RE.test(t)) return; if (el.offsetWidth < 220) return; if ([...el.querySelectorAll('*')].some(c => V2.VIDE_RE.test((c.textContent || '').trim()))) return; l.push([el, t]); });
+  l.forEach(([el, t]) => { el.dataset.vide = '1'; const a = V2.videAction(t); el.classList.add('vide2'); el.innerHTML = `<img src="${V2.videIco(t)}" alt="" class="vide2-ic"><span class="vide2-t">${el.innerHTML}</span>${a ? `<button type="button" class="vide2-b" onclick="${a[1]}">${V2.esc(a[0])}</button>` : ''}`; }); } catch (e) {} };
+V2._videT = 0; new MutationObserver(() => { if (V2._videT) return; V2._videT = requestAnimationFrame(() => { V2._videT = 0; const m = document.querySelector('main>section:not(.hidden)'); V2.videDecor(m); V2.videDecor(document.getElementById('modal')); V2.videDecor(document.getElementById('v2-ap')); }); }).observe(document.body, { childList: true, subtree: true });
+
+// ===== v473 : transitions plus douces et petit retour au toucher sur les actions importantes =====
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('.btn:not(.btn-soft),.lg-big,.ac-tir2,.ac-chip,.adm-go,.vide2-b,[data-vibre]'); if (b && !b.disabled) V2.vibre(); }, true);
+(() => { const s0 = selectHomeRubrique; selectHomeRubrique = function () { const r = s0.apply(this, arguments); try { const c = document.getElementById('home-rubrique-content') || document.querySelector('#v-accueil .home-rubrique-body'); if (c) { c.classList.remove('tab-in'); void c.offsetWidth; c.classList.add('tab-in'); } } catch (e) {} return r; }; })();
+(() => { const t0 = ChiefConsole.setTab; ChiefConsole.setTab = function () { const r = t0.apply(this, arguments); try { const c = document.getElementById('v-chef'); if (c) { c.classList.remove('tab-in'); void c.offsetWidth; c.classList.add('tab-in'); } } catch (e) {} return r; }; })();
