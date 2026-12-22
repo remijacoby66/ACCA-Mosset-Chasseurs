@@ -1849,3 +1849,11 @@ body.theme-dark:not(#z) .cb-prog span{color:#d3dfd9!important}body.theme-dark:no
 .sig-it{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px}.sig-it.nv{border:2px solid #1e5aa8}.sig-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.sig-h small{font-size:11.5px;color:#6b7280}.sig-it p{margin:0;font-size:13.5px;line-height:1.45;color:#13251e;white-space:pre-wrap}.sig-it img{width:100%;max-height:260px;object-fit:cover;border-radius:12px}.sig-a{display:flex;gap:10px;align-items:center;justify-content:space-between}.sig-a .pcp-btn{text-decoration:none;font-size:13px;padding:8px 12px}
 body.theme-dark:not(#z) .sig-b:not(.nv){background:#1c2e26!important;border-color:#3a5547!important}body.theme-dark:not(#z) .sig-it{background:#1c2e26!important;border-color:#3a5547!important}
 .prom-sv{scroll-padding-left:14px}
+
+/* v481 : Présent / Absent (chasseur) ou Déclarer un prélèvement (chef) remontés à gauche de la météo */
+.cdo-hero .hrow .bj.he-seg,.cdo-hero .hrow .bj.he-tir{display:flex;align-items:center;font-size:inherit}
+.cdo-hero .bj .ac-seg{flex:1;width:100%;min-height:52px;background:rgba(255,253,248,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.cdo-hero .bj .ac-seg button{min-height:44px;font-size:14px;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.cdo-hero .bj .ac-tir2{flex:1;width:100%;min-height:52px;font-size:13.5px;line-height:1.2;padding:6px 8px;gap:6px;border:1px solid rgba(255,255,255,.4);box-shadow:0 4px 14px rgba(0,0,0,.2);font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.ac-chips:not(:has(.ac-seg)) .ac-chip{flex:1;min-height:52px;font-size:15.5px}
+
