@@ -15,3 +15,7 @@ else
   mv assets/app.src.js assets/app.js
   echo "assets/app.js assemblé sans compactage ($(wc -c < assets/app.js) octets)"
 fi
+# v494 : la vue 3D du poste est un fichier à part, chargé seulement quand on l'ouvre
+cat assets/vd/*.js > assets/vue-debout.src.js
+if npx --yes terser@5 assets/vue-debout.src.js --ecma 2020 --compress passes=1,keep_fargs=true --mangle --keep-fnames --comments false -o assets/vue-debout.js 2>/dev/null; then rm -f assets/vue-debout.src.js; else mv assets/vue-debout.src.js assets/vue-debout.js; fi
+echo "assets/vue-debout.js ($(wc -c < assets/vue-debout.js) octets)"
