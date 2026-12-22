@@ -1,8 +1,8 @@
 /* ===== v496 : personnages et local de chasse en 3D =====
-   Le dossier assets/local3d-1 (décor, 40 personnages, three.js) est un module à part, chargé seulement quand on ouvre le local.
+   Le dossier assets/local3d-2 (décor, 40 personnages, three.js) est un module à part, chargé seulement quand on ouvre le local.
    Il ne lit ni n'écrit aucune donnée : c'est ce fichier-ci qui lui donne la liste des présents et qui remplit le carnet avec les fonctions habituelles du chef.
    Si on modifie un fichier du dossier, renommer le dossier (local3d-2…) et V2.LOC_DIR : les téléphones gardent les fichiers en mémoire. */
-V2.LOC_DIR = 'assets/local3d-1/';
+V2.LOC_DIR = 'assets/local3d-2/';
 V2.PERSO_F = [3, 5, 9, 11, 13, 15, 19, 21, 24, 26, 29, 31, 35, 37, 39, 40];
 V2.PERSO_H = Array.from({ length: 40 }, (_, i) => i + 1).filter(n => !V2.PERSO_F.includes(n));
 /* prénoms féminins courants : seulement pour proposer un premier personnage, chacun peut en changer */
@@ -48,13 +48,13 @@ V2.locListe = () => { const o = getSessionData(D, SESS) || {}, as = o.as || {}, 
 V2.locTirs = () => (s.kills || []).filter(k => k && k.date === D && String(k.session || '1') === String(SESS));
 V2.locOuvrir = async () => { const L = V2.LOC; if (L.on) return; L.on = true; L.chef = isChiefAuthenticated(); L.pan = L.chef ? 'pres' : 'moi'; L.hid = null; L.tab = tab; L.sig = ''; L.psig = '';
   const el = document.createElement('div'); el.id = 'loc'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Le local de chasse');
-  el.innerHTML = `<div class="loc-v"><div id="loc-3d"></div><div class="loc-h"><div id="loc-t"></div><button type="button" class="loc-x" onclick="V2.locFermer()" aria-label="Fermer le local">✕</button></div><div id="loc-vide" hidden></div></div><div class="loc-p"><div class="loc-o" id="loc-o"></div><div class="loc-c" id="loc-c"></div>${L.chef ? '<div class="loc-b"><button type="button" class="btn" onclick="V2.locEnr()">Enregistrer et publier</button></div>' : ''}</div>`;
+  el.innerHTML = `<div class="loc-v"><div id="loc-3d"></div><div class="loc-h"><div id="loc-t"></div><button type="button" class="loc-x" onclick="V2.locFermer()" aria-label="Fermer le local">✕</button></div><div id="loc-vide" hidden></div></div><div class="loc-p" id="loc-p"><button type="button" class="loc-g" id="loc-g" aria-label="Monter ou descendre le volet"><i></i></button><div class="loc-o" id="loc-o"></div><div class="loc-c" id="loc-c"></div>${L.chef ? '<div class="loc-b"><button type="button" class="btn" onclick="V2.locEnr()">Enregistrer et publier</button></div>' : ''}</div>`;
   ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(n => el.addEventListener(n, ev => ev.stopPropagation(), { passive: true })); /* sinon l'appli change d'onglet dessous */
   document.body.appendChild(el); document.body.classList.add('loc-ouvert');
   try { history.pushState({ loc: 1 }, ''); L.pop = () => V2.locFermer(true); window.addEventListener('popstate', L.pop); } catch (e) {}
-  V2.locMaj(true); L.min = setInterval(() => V2.locMaj(), 1000); const tour = L.tour = (L.tour || 0) + 1;
+  L.niv = 'mi'; V2.locPoignee(); V2.locMaj(true); L.min = setInterval(() => V2.locMaj(), 1000); const tour = L.tour = (L.tour || 0) + 1;
   try { const box = document.getElementById('loc-3d'), M = await import(new URL(V2.LOC_DIR + 'local-chasse.js', document.baseURI).href); if (L.tour !== tour || !L.on) return; const me = V2.moi();
-    const m = await M.creerLocal(box, { chasseurs: V2.locListe(), moi: me ? String(me.id) : null, basLibre: 0, animer: !matchMedia('(prefers-reduced-motion: reduce)').matches, onChasseur: id => V2.locChoisir(id), onZone: z => V2.locPan({ carte: 'zone', bureau: 'heures', registre: 'sign', prelevements: 'tirs' }[z] || 'pres'), onVide: () => { if (L.hid) V2.locPan(L.chef ? 'pres' : 'moi'); } });
+    const m = await M.creerLocal(box, { chasseurs: V2.locListe(), moi: me ? String(me.id) : null, basLibre: 0, animer: !matchMedia('(prefers-reduced-motion: reduce)').matches, onChasseur: id => V2.locChoisir(id), onZone: z => V2.locPan({ carte: 'zone', bureau: 'heures', registre: 'sign', prelevements: 'tirs' }[z] || 'pres'), onVide: () => { if (L.hid && L.niv !== 'bas') V2.locPan(L.chef ? 'pres' : 'moi'); } });
     if (L.tour !== tour || !L.on) { m.fermer(); return; } L.m = m; L.sig = ''; V2.locMaj(); if (L.hid) m.choisir(L.hid);
   } catch (e) { console.warn('local 3D', e); if (L.on && L.tour === tour) { const b = document.getElementById('loc-3d'); if (b) { b.replaceChildren(); b.innerHTML = '<div class="loc-ko">Le local en 3D n’a pas pu s’ouvrir sur ce téléphone (réseau ?).<br>Tu peux quand même tout remplir ci-dessous.</div>'; } } } };
 V2.locFermer = retour => { const L = V2.LOC; if (!L.on) return; L.on = false; L.tour++; clearInterval(L.min); try { if (L.m) L.m.fermer(); } catch (e) {} L.m = null; const el = document.getElementById('loc'); if (el) el.remove(); document.body.classList.remove('loc-ouvert');
@@ -66,8 +66,8 @@ V2.locMaj = force => { const L = V2.LOC; if (!L.on) return; const l = V2.locList
   if (L.hid && !l.some(x => x.id === L.hid)) { L.hid = null; L.pan = L.chef ? 'pres' : 'moi'; force = true; }
   const v = document.getElementById('loc-vide'); if (v) { v.hidden = l.length > 0; v.textContent = L.chef ? 'Personne pour l’instant : coche les présents ci-dessous.' : 'Personne n’est encore marqué présent.'; }
   V2.locVolet(force, l, t); };
-V2.locPan = p => { const L = V2.LOC; L.hid = null; L.pan = p; if (L.m) L.m.choisir(null); V2.locMaj(true); const c = document.getElementById('loc-c'); if (c) c.scrollTop = 0; };
-V2.locChoisir = id => { const L = V2.LOC; L.hid = String(id); L.pan = 'ch'; if (L.m) L.m.choisir(L.hid); V2.locMaj(true); const c = document.getElementById('loc-c'); if (c) c.scrollTop = 0; };
+V2.locPan = p => { const L = V2.LOC; if (L.niv === 'bas') V2.locNiveau('mi'); L.hid = null; L.pan = p; if (L.m) L.m.choisir(null); V2.locMaj(true); const c = document.getElementById('loc-c'); if (c) c.scrollTop = 0; };
+V2.locChoisir = id => { const L = V2.LOC; if (L.niv !== 'mi') V2.locNiveau('mi'); L.hid = String(id); L.pan = 'ch'; if (L.m) L.m.choisir(L.hid); V2.locMaj(true); const c = document.getElementById('loc-c'); if (c) c.scrollTop = 0; };
 V2.locFait = fn => { try { fn(); } catch (e) { console.warn('local', e); } V2.locMaj(true); };
 V2.locChamp = (f, v) => { ChiefConsole.draftCarnetField(f, v); try { ChiefConsole.render(); } catch (e) {} V2.LOC.psig = ''; };
 V2.locEnr = () => V2.locFait(() => { ChiefConsole.saveCarnet(); V2.toast && V2.toast('✓ Carnet publié aux chasseurs'); });
@@ -104,3 +104,15 @@ V2.locHtml = (l, t, S) => { const e = V2.esc, L = V2.LOC, id = x => e(String(x))
 V2.locHtmlCh = (l, t, S) => { const L = V2.LOC, e = V2.esc, me = V2.moi(), moi = me ? l.find(x => x.id === String(me.id)) : null, vu = L.pan === 'ch' ? l.find(x => x.id === L.hid) : null, z = (s.zones || []).find(x => String(x.id) === String((getSessionData(D, SESS) || {}).zoneId || ''));
   const fiche = vu ? `<div class="loc-f">${V2.pfAv(vu.id, 54, vu.nom)}<div><b>${e(vu.nom)}</b><small>${V2.locDit(vu)}${vu.signe ? ' · a signé' : ''}</small></div><button type="button" class="loc-x cl" onclick="V2.locPan('moi')" aria-label="Fermer la fiche">✕</button></div>` : moi ? `<div class="loc-f">${V2.pfAv(moi.id, 54, moi.nom)}<div><b>${V2.locDit(moi)}</b><small>${z ? e(z.nom) : 'Zone pas encore donnée'} · ${moi.signe ? 'tu as signé' : 'consignes à signer'}</small></div>${moi.signe ? '' : '<button type="button" class="loc-k" onclick="V2.locFermer();setTimeout(signSafetyFromHunterApp,250)">Signer</button>'}</div>` : '<p class="loc-n">Tu n’es pas encore marqué présent. Touche « Présent » sur l’accueil pour entrer au local.</p>';
   return `${fiche}<h4>${l.length} présent${l.length > 1 ? 's' : ''}</h4>${l.map(x => V2.locQui(x, V2.locDit(x), x.signe ? V2.LOC_OK : '', true)).join('')}`; };
+
+/* v498 : le volet se monte et se descend au doigt. bas = le local en grand, mi = moitié-moitié, haut = le carnet en grand */
+V2.locHaut = n => { const H = innerHeight; return n === 'bas' ? (V2.LOC.chef ? 116 : 104) : n === 'haut' ? Math.round(H * .86) : Math.round(H * .54); };
+V2.locNiveau = n => { const L = V2.LOC, p = document.getElementById('loc-p'), v = document.querySelector('#loc .loc-v'); if (!p || !v) return; L.niv = n; p.dataset.niv = n; const h = V2.locHaut(n); p.style.setProperty('--h', h + 'px'); v.style.setProperty('--hv', (innerHeight - h + 16) + 'px');
+  const c = document.getElementById('loc-c'); if (c && n === 'bas') c.scrollTop = 0; };
+V2.locPoignee = () => { const g = document.getElementById('loc-g'), p = document.getElementById('loc-p'); if (!g || !p) return; V2.locNiveau('mi'); let y0 = 0, h0 = 0, h = 0, on = false, bouge = false, yd = 0, td = 0, vit = 0;
+  g.addEventListener('pointerdown', e => { on = true; bouge = false; y0 = yd = e.clientY; td = e.timeStamp; vit = 0; h = h0 = p.getBoundingClientRect().height; p.classList.add('tire'); try { g.setPointerCapture(e.pointerId); } catch (x) {} });
+  g.addEventListener('pointermove', e => { if (!on) return; const d = y0 - e.clientY; if (Math.abs(d) > 5) bouge = true; if (!bouge) return; if (e.timeStamp > td) vit = (yd - e.clientY) / (e.timeStamp - td); yd = e.clientY; td = e.timeStamp; h = Math.max(90, Math.min(innerHeight * .88, h0 + d)); p.style.setProperty('--h', h + 'px'); });
+  const fin = () => { if (!on) return; on = false; p.classList.remove('tire'); const N = ['bas', 'mi', 'haut']; if (!bouge) { V2.locNiveau(V2.LOC.niv === 'bas' ? 'mi' : V2.LOC.niv === 'mi' ? 'bas' : 'mi'); return; } let but = h + vit * 160; V2.locNiveau(N.slice().sort((a, b) => Math.abs(V2.locHaut(a) - but) - Math.abs(V2.locHaut(b) - but))[0]); };
+  g.addEventListener('pointerup', fin); g.addEventListener('pointercancel', fin);
+  g.addEventListener('keydown', e => { const N = ['bas', 'mi', 'haut'], i = N.indexOf(V2.LOC.niv); if (e.key === 'ArrowUp') V2.locNiveau(N[Math.min(2, i + 1)]); if (e.key === 'ArrowDown') V2.locNiveau(N[Math.max(0, i - 1)]); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); V2.locNiveau(V2.LOC.niv === 'bas' ? 'mi' : 'bas'); } }); };
+window.addEventListener('resize', () => { try { const a = document.activeElement; if (V2.LOC.on && !(a && /INPUT|TEXTAREA/.test(a.tagName))) V2.locNiveau(V2.LOC.niv || 'mi'); } catch (e) {} });
