@@ -1900,3 +1900,15 @@ body.theme-dark:not(#z) #apr-bandeau,body.theme-dark:not(#z) .bc-prom-al{backgro
 .ias-c{display:flex;flex-direction:column;gap:8px}.ias-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ias-h b{font-size:15.5px;color:#13251e}.ias-h small{font-size:11.5px;color:#57675f;font-weight:700}
 .ias-c p{font-size:12.5px;color:#4b5b54;line-height:1.45;margin:0}.ias-c textarea{font-size:13.5px;line-height:1.45}.ias-b{display:flex;gap:8px;flex-wrap:wrap}
 .ocr-anim{animation:ocrAnim 1.2s ease-in-out infinite}@keyframes ocrAnim{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+
+/* v487 : noms des lieux-dits sur la carte 3D */
+.e3n{pointer-events:none;display:flex;flex-direction:column;align-items:center;text-align:center;white-space:nowrap;font-family:"Plus Jakarta Sans",sans-serif;color:#fff;line-height:1.05;text-shadow:0 0 2px #0b1d15,0 0 4px #0b1d15,0 1px 3px rgba(0,0,0,.9)}
+.e3n b{font-weight:800;font-size:12.5px;letter-spacing:.01em}
+.e3n small{font-weight:700;font-size:10.5px;color:#ffe2b8}
+.e3n-som::before{content:"";width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:9px solid #f0a35e;filter:drop-shadow(0 0 1.5px #0b1d15);margin-bottom:2px;order:3}
+.e3n-som b{font-size:13px}
+.e3n-col b{color:#fff1c9}
+.e3n-col::after{content:"";display:block;width:16px;height:6px;border:2px solid #fff1c9;border-bottom:0;border-radius:10px 10px 0 0;margin-top:2px;box-shadow:0 0 2px #0b1d15}
+.e3n-hab b{font-size:12px}
+.e3n-hab::after{content:"";display:block;width:7px;height:7px;border-radius:50%;background:#f3ead8;border:1.5px solid #153b2e;margin-top:2px}
+.e3n-ld b,.e3n-rel b{font-style:italic;font-weight:700;font-size:11.5px;color:#f6f0e2}

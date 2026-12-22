@@ -187,7 +187,7 @@ V2.iaSavoirPlacer = () => { try { const el = document.getElementById('v-chef'); 
 (() => { const arm = () => { const el = document.getElementById('v-chef'); if (!el || el._iasMo) return; el._iasMo = 1; new MutationObserver(() => V2.iaSavoirPlacer()).observe(el, { childList: true, subtree: true }); V2.iaSavoirPlacer(); }; arm(); setInterval(arm, 3000); })();
 
 /* ===== v486 (4) : carte 3D plus précise — relief IGN (RGE ALTI, ~10 m) au lieu de l'ancien relief mondial (~30 m), ombrage du relief IGN, noms des lieux-dits, ciel ===== */
-V2.DEM_IGN_Z = 13;
+V2.DEM_IGN_Z = 13; V2.DEM_IGN_MIN = 11;
 V2.demIgn = async (z, x, y, signal) => { const n = 2 ** z, R = 6378137, sz = 2 * Math.PI * R / n, mnx = -Math.PI * R + x * sz, mxy = Math.PI * R - y * sz, cle = 'https://cdo.dem/' + z + '/' + x + '/' + y + '.png';
   let cache = null; try { cache = await caches.open('cdo-dem-v1'); const hit = await cache.match(cle); if (hit) return await hit.arrayBuffer(); } catch (e) {}
   const u = 'https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES&STYLES=&CRS=EPSG:3857&BBOX=' + [mnx, mxy - sz, mnx + sz, mxy].join(',') + '&WIDTH=256&HEIGHT=256&FORMAT=image/x-bil;bits=32';
@@ -199,7 +199,7 @@ V2.demIgn = async (z, x, y, signal) => { const n = 2 ** z, R = 6378137, sz = 2 *
   try { if (cache) await cache.put(cle, new Response(out.slice(0), { headers: { 'content-type': 'image/png' } })); } catch (e) {} return out; };
 V2.demProto = () => { if (V2._demProto || typeof maplibregl === 'undefined' || !maplibregl.addProtocol) return; V2._demProto = true;
   maplibregl.addProtocol('cdodem', async (params, ac) => { const m = String(params.url).match(/(\d+)\/(\d+)\/(\d+)/); const z = +m[1], x = +m[2], y = +m[3], sig = ac && ac.signal;
-    if (z >= 9 && navigator.onLine !== false) { try { return { data: await V2.demIgn(z, x, y, sig) }; } catch (e) { if (sig && sig.aborted) throw e; } }
+    if (z >= V2.DEM_IGN_MIN && navigator.onLine !== false) { try { return { data: await V2.demIgn(z, x, y, sig) }; } catch (e) { if (sig && sig.aborted) throw e; } }
     const r = await fetch(V2.DEM_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y), { signal: sig }); if (!r.ok) throw new Error('relief ' + r.status); return { data: await r.arrayBuffer() }; }); };
 (() => { const st0 = V2.e3style; V2.e3style = (...a) => { const st = st0(...a); try { V2.demProto(); if (V2._demProto) { st.sources.dem = { type: 'raster-dem', tiles: ['cdodem://{z}/{x}/{y}'], tileSize: 256, maxzoom: V2.DEM_IGN_Z, encoding: 'terrarium', attribution: 'Relief : © IGN (RGE ALTI)' }; st.terrain = { source: 'dem', exaggeration: 1.3 }; }
   const w = (L, S, F) => 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=' + L + '&STYLE=' + S + '&TILEMATRIXSET=PM&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}&FORMAT=' + F;
@@ -208,3 +208,56 @@ V2.demProto = () => { if (V2._demProto || typeof maplibregl === 'undefined' || !
   const k = st.layers.findIndex(l => l.id === 'ortho'); st.layers.splice(k + 1, 0, { id: 'ombre', type: 'raster', source: 'ombre', paint: { 'raster-opacity': 0.32 } }, { id: 'noms', type: 'raster', source: 'noms', minzoom: 11, paint: { 'raster-opacity': 0.95 } });
   st.sky = { 'sky-color': '#7fb2e5', 'horizon-color': '#dfe9f2', 'fog-color': '#dfe9f2', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.85 };
   } catch (e) {} return st; }; })();
+
+/* ===== v487 : carte 3D plus lisible — relief plus marqué (ombrage calculé sur le relief IGN), noms des lieux-dits IGN toujours droits et lisibles, bords des zones soulignés ===== */
+V2.E3_EXAG = 1.6;
+(() => { const d0 = V2.demIgn, enCours = {}; V2.demIgn = (z, x, y, sig) => { const k = z + '/' + x + '/' + y; if (enCours[k]) return enCours[k].then(b => b.slice(0)); const p = d0(z, x, y); enCours[k] = p; p.then(() => { delete enCours[k]; }, () => { delete enCours[k]; }); return p.then(b => b.slice(0)); }; })();
+(() => { const st0 = V2.e3style; V2.e3style = (...a) => { const st = st0(...a); try {
+  st.layers = st.layers.filter(l => l.id !== 'ombre' && l.id !== 'noms'); delete st.sources.ombre; delete st.sources.noms;
+  if (st.terrain) st.terrain.exaggeration = V2.E3_EXAG;
+  if (st.sources.dem) { st.sources.demh = Object.assign({}, st.sources.dem, { minzoom: 11 }); /* pas d'ombrage sur les tuiles lointaines grossières (rayures) */ const k = st.layers.findIndex(l => l.id === 'ortho');
+    st.layers.splice(k + 1, 0, { id: 'relief', type: 'hillshade', source: 'demh', paint: { 'hillshade-exaggeration': 0.5, 'hillshade-illumination-direction': 315, 'hillshade-shadow-color': '#0f1d16', 'hillshade-highlight-color': 'rgba(255,246,225,0.55)', 'hillshade-accent-color': '#1c3326' } }); }
+  const o = st.layers.find(l => l.id === 'ortho'); if (o) o.paint = Object.assign({}, o.paint, { 'raster-contrast': 0.12, 'raster-saturation': 0.08 });
+  const kl = st.layers.findIndex(l => l.id === 'o-l'); if (kl >= 0) st.layers.splice(kl, 0, { id: 'o-lc', type: 'line', source: 'o-line', layout: { 'line-join': 'round' }, paint: { 'line-color': 'rgba(10,20,15,0.55)', 'line-width': ['+', ['get', 'w'], 3] } });
+  } catch (e) {} return st; }; })();
+
+/* noms des lieux-dits, sommets, cols, hameaux (BD TOPO de l'IGN), par cases de 0,05°, gardés 30 jours dans le téléphone */
+V2.nomsCase = (i, j) => { V2._nc = V2._nc || {}; const k = i + '_' + j; if (V2._nc[k]) return V2._nc[k];
+  return V2._nc[k] = (async () => { const cle = 'https://cdo.noms/v1/' + k + '.json'; let cache = null;
+    try { cache = await caches.open('cdo-noms-v1'); const h = await cache.match(cle); if (h) { const j0 = await h.json(); if (Date.now() - (j0.t || 0) < 30 * 864e5) return j0.l; } } catch (e) {}
+    const bb = [j * .05, i * .05, (j + 1) * .05, (i + 1) * .05].map(v => v.toFixed(2)).join(',') + ',urn:ogc:def:crs:OGC:1.3:CRS84';
+    const un = async L => { const r = await fetch('https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3:' + L + '&OUTPUTFORMAT=application/json&COUNT=500&SRSNAME=EPSG:4326&BBOX=' + bb); if (!r.ok) throw new Error('wfs'); return ((await r.json()).features || []); };
+    const [ld, oro, hab] = await Promise.all(['lieu_dit_non_habite', 'detail_orographique', 'zone_d_habitation'].map(un));
+    const pt = g => { if (!g) return null; if (g.type === 'Point') return g.coordinates; const ring = g.type === 'Polygon' ? g.coordinates[0] : g.type === 'MultiPolygon' ? g.coordinates[0][0] : null; if (!ring || !ring.length) return null; let x = 0, y = 0; ring.forEach(c => { x += c[0]; y += c[1]; }); return [x / ring.length, y / ring.length]; };
+    const l = []; const add = (f, t) => { const p = f.properties || {}, n = String(p.toponyme || '').trim(), c = pt(f.geometry); if (!n || !c) return; l.push({ n, t, i: Number(p.importance) || 6, c: [Math.round(c[0] * 1e5) / 1e5, Math.round(c[1] * 1e5) / 1e5] }); };
+    oro.forEach(f => { const na = (f.properties || {}).nature || ''; add(f, /Sommet|Pic/.test(na) ? 'som' : /Col/.test(na) ? 'col' : 'rel'); });
+    hab.forEach(f => add(f, 'hab')); ld.forEach(f => add(f, 'ld'));
+    try { if (cache) await cache.put(cle, new Response(JSON.stringify({ t: Date.now(), l }), { headers: { 'content-type': 'application/json' } })); } catch (e) {}
+    return l; })().catch(e => { delete V2._nc[k]; return []; }); };
+V2.nomsVoir = m => { try { if (!m || !m.getContainer || typeof maplibregl === 'undefined') return; const N = m._cdoNoms || (m._cdoNoms = { mk: new Map(), t: 0, sig: '' });
+  const z = m.getZoom(), plan = (() => { try { return m.getLayoutProperty('plan', 'visibility') === 'visible'; } catch (e) { return false; } })();
+  const cacher = () => N.mk.forEach(o => { if (o.vu) { o.el.style.display = 'none'; o.vu = false; } });
+  if (z < 10.5 || plan || m.getContainer().offsetWidth < 50) return cacher();
+  const b = m.getBounds(), ce = m.getCenter(), rd = Math.min(0.15, 0.07 * Math.pow(2, 13 - z)), sud = Math.max(b.getSouth(), ce.lat - rd), nord = Math.min(b.getNorth(), ce.lat + rd), ouest = Math.max(b.getWest(), ce.lng - rd * 1.35), est = Math.min(b.getEast(), ce.lng + rd * 1.35); /* en vue penchée l'écran va jusqu'à l'horizon : on se limite aux alentours */
+  const i0 = Math.floor(sud / .05), i1 = Math.floor(nord / .05), j0 = Math.floor(ouest / .05), j1 = Math.floor(est / .05);
+  if ((i1 - i0 + 1) * (j1 - j0 + 1) > 30) return cacher();
+  const cs = []; for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) cs.push(V2.nomsCase(i, j));
+  Promise.all(cs).then(ls => { const W = m.getContainer().offsetWidth, H = m.getContainer().offsetHeight, haut = H * (m.getPitch() > 45 ? 0.2 : 0.04);
+    const lim = z < 11.5 ? 3 : z < 12.3 ? 4 : z < 13 ? 5 : z < 13.8 ? 6 : 9, ordre = { som: 0, col: 1, hab: 2, ld: 3, rel: 4 };
+    const tous = [].concat(...ls).filter(o => o.i <= lim || (o.t === 'som' && o.i <= lim + 1)).sort((a, b) => (a.i - b.i) || (ordre[a.t] - ordre[b.t]));
+    const pris = [], garde = new Set(); let n = 0;
+    for (const o of tous) { if (n >= 70) break; const p = m.project(o.c); if (p.y < haut || p.y > H - 20) continue;
+      const w = o.n.length * (o.t === 'ld' || o.t === 'rel' ? 6.4 : 7.2) + (o.t === 'som' ? 16 : 10), h = o.t === 'som' ? 30 : 18, r = [p.x - w / 2, p.y - h, p.x + w / 2, p.y + 4]; if (r[0] < 4 || r[2] > W - 4) continue;
+      if (pris.some(q => r[0] < q[2] + 6 && r[2] + 6 > q[0] && r[1] < q[3] + 3 && r[3] + 3 > q[1])) continue; pris.push(r); n++;
+      const id = o.t + o.c.join(','); garde.add(id); let e = N.mk.get(id);
+      if (!e) { const el = document.createElement('div'); el.className = 'e3n e3n-' + o.t; el.innerHTML = '<b>' + V2.esc(o.n) + '</b>' + (o.t === 'som' ? '<small></small>' : ''); e = { el, o, vu: false, mk: new maplibregl.Marker({ element: el, anchor: 'bottom', opacityWhenCovered: '0' }).setLngLat(o.c).addTo(m) }; N.mk.set(id, e); }
+      if (o.t === 'som' && !e.alt) { try { const t = m.terrain; const a = t && t.getElevationForLngLatZoom ? t.getElevationForLngLatZoom(maplibregl.LngLat.convert(o.c), Math.min(13, Math.floor(z))) / ((t.exaggeration || (m.getTerrain() || {}).exaggeration) || 1) : 0; if (a > 50) { e.alt = Math.round(a / 5) * 5; e.el.querySelector('small').textContent = e.alt.toLocaleString('fr-FR') + ' m'; } } catch (x) {} }
+      if (!e.vu) { e.el.style.display = ''; e.vu = true; } }
+    N.mk.forEach((e, id) => { if (!garde.has(id) && e.vu) { e.el.style.display = 'none'; e.vu = false; } });
+    if (N.mk.size > 400) N.mk.forEach((e, id) => { if (!e.vu && N.mk.size > 300) { e.mk.remove(); N.mk.delete(id); } }); }); } catch (e) {} };
+V2.nomsBrancher = m => { if (!m || m._cdoNomsOn) return; m._cdoNomsOn = 1; let t = 0, prochain = 0;
+  const go = () => { t = 0; prochain = Date.now() + 220; V2.nomsVoir(m); };
+  m.on('move', () => { if (!t) t = setTimeout(go, Math.max(0, prochain - Date.now())); });
+  m.on('moveend', () => { clearTimeout(t); t = 0; V2.nomsVoir(m); }); m.on('idle', () => V2.nomsVoir(m)); V2.nomsVoir(m); };
+(() => { const l0 = V2.e3layer; V2.e3layer = (...a) => { const r = l0(...a); try { V2.nomsVoir(V2.e3.m); } catch (e) {} return r; }; })();
+setInterval(() => { try { [V2.e3 && V2.e3.m, V2.pv && V2.pv.m].forEach(m => { if (m && m.loaded && m.isStyleLoaded && m.isStyleLoaded()) V2.nomsBrancher(m); }); } catch (e) {} }, 1500);
