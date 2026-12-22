@@ -1589,3 +1589,17 @@ body.hdr-flou #main-hdr,body.hdr-part #main-hdr{-webkit-backdrop-filter:blur(14p
 /* v466 : rond de profil à la place du « Bonjour » de l'accueil */
 .cdo-hero .bj-av{background:none;border:0;padding:0;display:inline-flex;border-radius:50%;box-shadow:0 0 0 3px rgba(255,253,248,.85),0 4px 14px rgba(0,0,0,.35)}
 .cdo-hero .bj-av .pf-av{font-weight:800;background:#153b2e;color:#f3ead8;border:0}
+/* v467 : bouton micro rond (toucher ou maintenir) */
+.mic2-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 6px}
+.mic2,.lg-modal .lg-sheet .mic2{position:relative;width:76px!important;height:76px!important;min-height:0!important;padding:0!important;border-radius:50%!important;border:0!important;background:radial-gradient(circle at 35% 30%,#2d6b54,#153b2e 70%)!important;color:#fff!important;display:flex!important;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(21,59,46,.38),inset 0 1px 0 rgba(255,255,255,.18);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;transition:transform .12s,background .2s;animation:none}
+.mic2 .mic2-ico svg{width:32px;height:32px}
+.mic2:active{transform:scale(.94)}
+.mic2.on,.lg-modal .lg-sheet .mic2.on{background:radial-gradient(circle at 35% 30%,#e0533f,#b91c1c 70%)!important;transform:scale(1.06);box-shadow:0 0 0 calc(6px + var(--niv,0) * 22px) rgba(185,28,28,.22),0 6px 18px rgba(185,28,28,.4)}
+.mic2 .mic2-ond{position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(185,28,28,.5);opacity:0;pointer-events:none}
+.mic2.on .mic2-ond{animation:mic2ond 1.4s ease-out infinite}
+@keyframes mic2ond{0%{transform:scale(.9);opacity:.8}100%{transform:scale(1.45);opacity:0}}
+.mic2.wait{background:radial-gradient(circle at 35% 30%,#8a7a5c,#5e5240 70%)!important}
+.mic2.wait .mic2-ico{animation:mic2tr 1s linear infinite}@keyframes mic2tr{50%{opacity:.4}}
+.mic2-hint{font:700 12px 'Plus Jakarta Sans',sans-serif;color:#4b5b54;text-align:center;min-height:16px}
+.mic-apercu{color:#6b7a72!important;font-style:italic}
+.mic2 .mic2-ico{display:flex;font-weight:400}

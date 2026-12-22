@@ -2070,7 +2070,7 @@ V2.vxAnalyse = (texte, especes) => {
   return r;
 };
 V2.vxResume = r => [r.sp, r.sexe === 'male' ? 'mâle' : r.sexe === 'femelle' ? 'femelle' : r.sexe === 'jeune' ? 'jeune' : '', r.poids ? r.poids + ' kg' : '', r.poste ? 'poste ' + r.poste : '', r.bague ? 'bague ' + r.bague : '', r.dist ? r.dist + ' m' : '', r.tireur ? 'tireur ' + r.tireur : ''].filter(Boolean).join(' · ');
-V2.vxDispo = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+V2.vxDispo = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition || (window.MediaRecorder && navigator.mediaDevices));
 V2.vxIco = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/></svg>';
 // la feuille d'écoute : texte modifiable, puis « Remplir »
 V2.vxOuvrir = (especes, appliquer) => {
@@ -3884,15 +3884,15 @@ V2.iaArchiver = () => { const o = document.getElementById('ia-rep'), f = documen
 V2.iaMicTel = V2.iaMic; V2.iaMicStopTel = V2.iaMicStop; V2._voixOk = true;
 V2.iaVocab = () => { const n = (s.hunters || []).filter(Boolean).map(h => hn(h)).slice(0, 40).join(', '), z = (s.zones || []).map(x => x && x.nom).filter(Boolean).slice(0, 20).join(', ');
   return ('Chasse en battue, ACCA de ' + (s.commune || 'Mosset') + '. Sanglier, laie, marcassin, chevreuil, brocard, cerf, biche, mouflon, isard, renard. Battue, traque, traqueur, poste, chef de ligne, bague, prélèvement, kilos. ' + (n ? 'Chasseurs : ' + n + '. ' : '') + (z ? 'Zones : ' + z + '.' : '')).slice(0, 700); };
-V2.iaMicStop = () => { const v = V2._voix; if (v) { clearTimeout(v.t); v.fini = true; try { v.rec.state !== 'inactive' && v.rec.stop(); } catch (e) {} return; } V2.iaMicStopTel(); };
-V2.iaMic = async (cible, fin) => { const x = document.getElementById(cible || 'ia-q'), b = document.getElementById('ia-mic'), rep = document.getElementById('ia-rep');
+V2.iaMicStop = () => { if (!V2._voix && V2._micDemarre) { V2._micVeutStop = true; return; } const v = V2._voix; if (v) { clearTimeout(v.t); v.fini = true; try { v.rec.state !== 'inactive' && v.rec.stop(); } catch (e) {} return; } V2.iaMicStopTel(); };
+V2.iaMic = async (cible, fin, opt) => { opt = opt || {}; const x = document.getElementById(cible || 'ia-q'), b = document.getElementById(opt.btn || 'ia-mic'), rep = document.getElementById(opt.rep || 'ia-rep');
   if (V2._voix) { V2.iaMicStop(); return; } if (V2._iaRec) { V2.iaMicStopTel(); return; }
   const m = V2.mes(); if (!V2._voixOk || !window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !navigator.onLine || !m || !m.s) return V2.iaMicTel(cible, fin);
-  const lbl = t => { if (b) { const sp = b.querySelector('span'); if (sp) sp.textContent = t; } };
-  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { return V2.iaMicTel(cible, fin); }
+  const lbl = t => { if (b) { const sp = b.querySelector('span'); if (sp) sp.textContent = t; const h = b.parentNode && b.parentNode.querySelector('.mic2-hint'); if (h) h.textContent = t === 'Toucher pour parler' ? V2.MIC_AIDE : t; } };
+  V2._micDemarre = true; V2._micVeutStop = false; let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { V2._micDemarre = false; return V2.iaMicTel(cible, fin); }
   const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'].find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) || '';
   let rec; try { rec = new MediaRecorder(st, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined); } catch (e) { st.getTracks().forEach(t => t.stop()); return V2.iaMicTel(cible, fin); }
-  const v = V2._voix = { rec, st, morceaux: [], t: 0, fini: false, parle: false, dernier: 0, t0: Date.now() };
+  const v = V2._voix = { rec, st, morceaux: [], t: 0, fini: false, parle: false, dernier: 0, t0: Date.now(), base: x ? x.value.trim() : '', pr: null };
   rec.ondataavailable = e => { if (e.data && e.data.size) v.morceaux.push(e.data); };
   // détection du silence : on coupe 1,8 s après la dernière parole, ou au bout de 8 s si personne ne parle, 45 s au plus
   let ac, an, buf; try { ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaStreamSource(st); an = ac.createAnalyser(); an.fftSize = 1024; src.connect(an); buf = new Uint8Array(an.fftSize); } catch (e) { ac = null; }
@@ -3901,10 +3901,10 @@ V2.iaMic = async (cible, fin) => { const x = document.getElementById(cible || 'i
     if (an) { an.getByteTimeDomainData(buf); let sm = 0; for (let i = 0; i < buf.length; i++) { const d = (buf[i] - 128) / 128; sm += d * d; } const rms = Math.sqrt(sm / buf.length);
       if (now - v.t0 < 500) { fond = Math.max(fond, rms); n0++; } else { const seuil = Math.max(0.02, fond * 2.2); if (rms > seuil) { v.parle = true; v.dernier = now; } }
       if (b) b.style.setProperty('--niv', Math.min(1, rms * 8).toFixed(2)); }
-    if ((v.parle && now - v.dernier > 1800) || (!v.parle && now - v.t0 > 8000) || now - v.t0 > 45000) { V2.iaMicStop(); return; }
+    if (opt.manuel ? now - v.t0 > 60000 : ((v.parle && now - v.dernier > 1800) || (!v.parle && now - v.t0 > 8000) || now - v.t0 > 45000)) { V2.iaMicStop(); return; }
     v.t = setTimeout(veille, 90); };
   if (!ac) v.t = setTimeout(() => V2.iaMicStop(), 15000);
-  rec.onstop = async () => { clearTimeout(v.t); st.getTracks().forEach(t => t.stop()); try { ac && ac.close(); } catch (e) {} if (b) { b.classList.remove('on'); b.style.removeProperty('--niv'); }
+  rec.onstop = async () => { clearTimeout(v.t); try { v.pr && v.pr.abort(); } catch (e) {} v.pr = null; if (x) x.classList.remove('mic-apercu'); st.getTracks().forEach(t => t.stop()); try { ac && ac.close(); } catch (e) {} if (b) { b.classList.remove('on'); b.style.removeProperty('--niv'); }
     const blob = new Blob(v.morceaux, { type: (rec.mimeType || type || 'audio/webm').split(';')[0] });
     if (ac && !v.parle) { V2._voix = null; lbl('Toucher pour parler'); if (rep) rep.innerHTML = '<div class="ia-warn">Je n’ai rien entendu. Touche le micro et parle un peu plus près.</div>'; return; }
     if (blob.size < 1500) { V2._voix = null; lbl('Toucher pour parler'); return; }
@@ -3915,8 +3915,8 @@ V2.iaMic = async (cible, fin) => { const x = document.getElementById(cible || 'i
     if (!r || !r.ok) { if (!r || r.error === 'clé refusée' || /route|introuvable|activé/.test(String(r.error || ''))) { V2._voixOk = false; if (rep) rep.innerHTML = '<div class="ia-warn">Je passe au micro du téléphone.</div>'; return V2.iaMicTel(cible, fin); }
       if (rep) rep.innerHTML = `<div class="ia-err">${V2.esc(r.error || 'Je n’ai pas compris.')}</div>`; return; }
     const txt = String(r.texte || '').trim(); if (!txt) { if (rep) rep.innerHTML = '<div class="ia-warn">Je n’ai rien compris. Réessaie en parlant un peu plus fort.</div>'; return; }
-    if (x) x.value = [x.value.trim(), txt].filter(Boolean).join(' '); if (typeof fin === 'function') fin(); };
-  if (b) b.classList.add('on'); lbl('J’écoute… touche pour finir'); try { rec.start(250); } catch (e) { V2._voix = null; st.getTracks().forEach(t => t.stop()); return V2.iaMicTel(cible, fin); } if (ac) veille(); };
+    if (x) { x.value = [v.base, txt].filter(Boolean).join(' '); x.dispatchEvent(new Event('input', { bubbles: true })); } if (typeof fin === 'function') fin(); };
+  if (b) b.classList.add('on'); lbl(opt.manuel ? (opt.tenu ? 'J’écoute… relâche pour envoyer' : 'J’écoute… touche pour envoyer') : 'J’écoute… touche pour finir'); V2._micDemarre = false; V2.micApercu(v, x); try { rec.start(250); } catch (e) { V2._voix = null; st.getTracks().forEach(t => t.stop()); return V2.iaMicTel(cible, fin); } if (ac) veille(); if (V2._micVeutStop) { V2._micVeutStop = false; V2.iaMicStop(); } };
 
 V2.iaFerme = (f0 => () => { try { V2.iaArchiver(); } catch (e) {} f0(); })(V2.iaFerme);
 (() => { const g0 = V2.iaAutoGo; V2.iaAutoGo = async () => { const t = document.getElementById('ia-q'), q = ((t || {}).value || '').trim(), n = V2.iaNorm(q), o = document.getElementById('ia-rep');
@@ -3949,3 +3949,34 @@ V2.heroW = () => { const d = V2.meteoDerniere(), c = d && d.current; if (!c || c
 setInterval(() => { try { const d = V2.meteoDerniere(), b = document.querySelector('[data-hero-w]'); if (!b) return; const h = V2.heroW(); if (b._h !== h) { b.innerHTML = h; b._h = h; } if (!d || Date.now() - d.__fetchedAt > 10 * 60000) V2.heroMeteo(); } catch (e) {} }, 3000);
 // v466 : plus de « Bonjour Prénom » dans le haut de l'accueil (le nom est déjà dans l'en-tête) : à sa place, le rond avec la photo de profil ou les initiales ; le reste ne bouge pas
 (() => { const h0 = V2.hero; V2.hero = me => { const x = h0(me); if (!me) return x; return x.replace(/<div class="bj">[\s\S]*?<\/div>/, `<button type="button" class="bj-av" aria-label="Mon compte" onclick="go('compte')">${V2.pfAv(me.id, 60, hn(me))}</button>`); }; })();
+
+// ===== v467 : bouton micro rond — toucher = on parle puis on retouche pour envoyer ; rester appuyé = on parle, on relâche, ça part ; le texte s'écrit pendant qu'on parle =====
+V2.MIC_AIDE = 'Touche pour parler · ou maintiens et relâche pour envoyer';
+V2.micApercu = (v, x) => { const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R || !x) return; let rejoue = 0;
+  const go = () => { if (v.fini || V2._voix !== v) return; let pr; try { pr = new R(); } catch (e) { return; } v.pr = pr; pr.lang = 'fr-FR'; pr.interimResults = true; pr.continuous = true; let deja = x.value.slice(v.base.length).trim();
+    pr.onresult = ev => { let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; if (v.fini) return; x.value = [v.base, deja, t.trim()].filter(Boolean).join(' '); x.classList.add('mic-apercu'); x.scrollTop = x.scrollHeight; };
+    pr.onerror = () => {}; pr.onend = () => { if (!v.fini && V2._voix === v && rejoue++ < 8) setTimeout(go, 150); };
+    try { pr.start(); } catch (e) {} };
+  setTimeout(go, 120); };
+V2.micBtn = (id, cible, fin) => `<div class="mic2-wrap"><button type="button" id="${id}" class="mic2 ${id === 'ia-mic' ? 'ia-mic' : ''}" data-mic-cible="${cible}" data-mic-fin="${V2.esc(fin || '')}" aria-label="Parler : touche pour commencer, ou maintiens et relâche pour envoyer"><b class="mic2-ico">${V2.vxIco}</b><i class="mic2-ond"></i></button><div class="mic2-hint">${V2.MIC_AIDE}</div></div>`;
+V2.iaMicBtn = fin => V2.micBtn('ia-mic', 'ia-q', fin);
+V2.micFin = b => { const e = b && b.dataset.micFin; if (!e) return null; try { const f = new Function('return (' + e + ')')(); return typeof f === 'function' ? f : null; } catch (er) { return null; } };
+V2.micDemarrer = (id, tenu) => { const b = document.getElementById(id); if (!b) return; V2.iaMic(b.dataset.micCible, V2.micFin(b), { btn: id, manuel: true, tenu, rep: id === 'vx-mic' ? 'vx-res' : 'ia-rep' }); };
+V2.micOccupe = () => !!(V2._voix || V2._iaRec || V2._micDemarre);
+document.addEventListener('pointerdown', ev => { const b = ev.target.closest && ev.target.closest('.mic2'); if (!b || ev.button > 0) return; ev.preventDefault();
+  if (b.classList.contains('wait')) return;
+  if (V2.micOccupe()) { V2._micAppui = null; V2.iaMicStop(); return; } /* 2e toucher : on envoie */
+  V2._micAppui = { id: b.id, t: Date.now() }; try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} V2.micDemarrer(b.id, false); }, { passive: false });
+const micLache = ev => { const a = V2._micAppui; if (!a) return; V2._micAppui = null;
+  if (Date.now() - a.t >= 450) { V2.iaMicStop(); return; } /* maintenu puis relâché : on envoie */
+  const b = document.getElementById(a.id), h = b && b.parentNode.querySelector('.mic2-hint'); if (h && V2.micOccupe()) h.textContent = 'J’écoute… touche pour envoyer'; };
+document.addEventListener('pointerup', micLache); document.addEventListener('pointercancel', micLache);
+document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('.mic2')) ev.preventDefault(); });
+/* pendant un appui long, l'indication change */
+setInterval(() => { const a = V2._micAppui; if (!a || Date.now() - a.t < 450) return; const b = document.getElementById(a.id), h = b && b.parentNode.querySelector('.mic2-hint'); if (h && h.textContent !== 'J’écoute… relâche pour envoyer') h.textContent = 'J’écoute… relâche pour envoyer'; }, 150);
+/* ouverture avec écoute directe (raccourci de l'accueil, dicter une sortie) : mode « toucher » */
+(() => { const m0 = V2.iaMic; V2.iaMic = (cible, fin, opt) => m0(cible, fin, opt || { manuel: true }); })();
+/* « Dire le prélèvement » : même bouton, même reconnaissance par le serveur */
+(() => { const o0 = V2.vxOuvrir; V2.vxOuvrir = (...a) => { const d = o0(...a); const old = document.getElementById('vx-mic'); if (old) { old.insertAdjacentHTML('beforebegin', V2.micBtn('vx-mic', 'vx-txt', 'V2.vxMaj')); old.remove(); } return d; }; })();
+V2.vxEcoute = () => { if (!V2.micOccupe()) V2.micDemarrer('vx-mic', false); };
+V2.vxStop = () => { V2.iaMicStop(); };
