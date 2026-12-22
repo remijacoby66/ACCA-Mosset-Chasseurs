@@ -803,7 +803,7 @@ V2.e3off = () => {
   try { map.invalidateSize(); } catch (e) {} V2.e3btn();
 };
 V2.e3layer = () => { const E3 = V2.e3; if (!E3.m) return; const sel = document.getElementById('map-layer-sel'); const plan = sel && sel.value === 'ign'; try { E3.m.setLayoutProperty('ortho', 'visibility', plan ? 'none' : 'visible'); E3.m.setLayoutProperty('plan', 'visibility', plan ? 'visible' : 'none'); } catch (e) {} };
-V2.e3btn = () => { const b = document.getElementById('btn-3d'), t = V2.e3.on ? '🗺 2D' : '🏔 3D'; if (b && b.textContent !== t) b.textContent = t; };
+V2.e3btn = () => { const b = document.getElementById('btn-3d'), t = V2.e3.on ? '🗺 2D' : '🏔 3D'; if (b && b.dataset.lb !== t) { b.textContent = t; b.dataset.lb = t; } };
 (() => { const o = syncMapLayers; syncMapLayers = function () { const r = o.apply(this, arguments); try { setTimeout(() => V2.e3draw(false), 40); } catch (e) {} return r; }; })();
 V2.e3toggle = () => { try { localStorage.setItem('acca_map3d_v1', V2.e3.on ? '0' : '1'); } catch (e) {} if (V2.e3.on) V2.e3off(); else { V2.e3.fail = false; V2.e3on().then(() => { if (!V2.e3.on) V2.toast('3D indisponible (réseau ou téléphone)'); }); } };
 setTimeout(() => { try { if (V2.e3pref() && V2.e3webgl() && navigator.onLine !== false) V2.loadML().catch(() => {}); } catch (e) {} }, 6000);
@@ -843,7 +843,7 @@ V2.pvdraw = force => {
 };
 V2.pvfit = () => { const P = V2.pv; try { const b = window._pvBounds; if (!P.on || !P.m || !b || !b.length) return; const la = b.map(x => x[0]), ln = b.map(x => x[1]); P.busy = true; P.m.fitBounds([[Math.min(...ln), Math.min(...la)], [Math.max(...ln), Math.max(...la)]], { padding: 26, maxZoom: 16, pitch: 55, duration: 0 }); setTimeout(() => { P.busy = false; V2.pvdom && 0; }, 120); } catch (e) {} };
 V2.pvscale = () => { const P = V2.pv; if (!P.m) return; const z = P.m.getZoom(), sc = z < 13.5 ? 0.55 : z < 14.5 ? 0.68 : z < 15.5 ? 0.85 : 1; P.markers.forEach(mk => { const i = mk.getElement().firstChild; if (i && i.style) i.style.transform = sc === 1 ? '' : 'scale(' + sc + ')'; }); };
-V2.pvbtn = () => { const P = V2.pv; if (P.btn) P.btn.textContent = P.on ? '🗺 2D' : '🏔 3D'; };
+V2.pvbtn = () => { const P = V2.pv, t = P.on ? '🗺 2D' : '🏔 3D'; if (P.btn && P.btn.dataset.lb !== t) { P.btn.textContent = t; P.btn.dataset.lb = t; } }; /* v483 : on ne réécrit le bouton que s'il change (sinon l'appli retravaillait toutes les 2 s) */
 V2.pvoff = () => { const P = V2.pv; P.on = false; if (P.el) P.el.style.display = 'none'; V2.pvbtn(); };
 V2.pvdestroy = () => { const P = V2.pv; try { P.markers.forEach(x => x.remove()); P.m && P.m.remove(); } catch (e) {} try { P.el && P.el.remove(); P.btn && P.btn.remove(); } catch (e) {} Object.assign(P, { lmap: null, m: null, el: null, btn: null, on: false, sig: '', markers: [] }); };
 V2.pvon = async () => {

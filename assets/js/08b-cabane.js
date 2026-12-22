@@ -504,8 +504,9 @@ V2.cabActions = cid => { const c = V2.CAB.conv[cid] || {}, me = V2.cabMoi(), che
     document.body.classList.toggle('hdr-masque', off > 0 && off >= H - top0 - 1); document.body.classList.toggle('hdr-part', off > 4); };
   V2.hdrMontre = () => { document.body.classList.remove('hdr-flou'); pose(0, true); }; V2.hdrMode = () => majMode();
   const mes = () => { const h = hdr(); if (!h) return; const v = h.offsetHeight; if (!v) return; H = v;
-    const t = document.createElement('div'); t.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(t); top0 = t.offsetHeight; t.remove();
-    document.documentElement.style.setProperty('--hdr-h', v + 'px'); document.documentElement.style.setProperty('--hdr-d', Math.max(0, v - top0) + 'px'); };
+    const wk = innerWidth + 'x' + innerHeight; if (V2._hdrSafeK !== wk) { V2._hdrSafeK = wk; const t = document.createElement('div'); t.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(t); V2._hdrSafe = t.offsetHeight; t.remove(); } top0 = V2._hdrSafe || 0;
+    /* v483 : la marge du haut (encoche) n'est remesurée que si l'écran change de taille, et les valeurs ne sont réécrites que si elles changent : l'appli ne retravaille plus toute seule toutes les 2 s */
+    const hh = v + 'px', hd = Math.max(0, v - top0) + 'px', ds = document.documentElement.style; if (ds.getPropertyValue('--hdr-h') !== hh) ds.setProperty('--hdr-h', hh); if (ds.getPropertyValue('--hdr-d') !== hd) ds.setProperty('--hdr-d', hd); };
   const sur = () => document.body.classList.contains('hdr-sur');
   document.addEventListener('scroll', e => { const el = e.target; if (!el || !el.classList || !(el.classList.contains('hdr-sec') || (el.parentElement && el.parentElement.classList.contains('hdr-flex'))) || !sur()) return;
     const y = el.scrollTop, y0 = last.has(el) ? last.get(el) : y; last.set(el, y); document.body.classList.toggle('hdr-flou', y > 4);
