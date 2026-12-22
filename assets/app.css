@@ -1912,3 +1912,21 @@ body.theme-dark:not(#z) #apr-bandeau,body.theme-dark:not(#z) .bc-prom-al{backgro
 .e3n-hab b{font-size:12px}
 .e3n-hab::after{content:"";display:block;width:7px;height:7px;border-radius:50%;background:#f3ead8;border:1.5px solid #153b2e;margin-top:2px}
 .e3n-ld b,.e3n-rel b{font-style:italic;font-weight:700;font-size:11.5px;color:#f6f0e2}
+
+/* v489 : haut de l'accueil plus compact (même style) */
+#v-accueil .ac-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#v-accueil .ac-duo>button{margin:0!important;min-height:58px!important;padding:8px 10px!important;gap:8px!important;border-radius:18px!important;align-items:center}
+#v-accueil .ac-duo>button.ac-duo-cdo>span:first-child{flex:none}
+#v-accueil .ac-duo>button.ac-duo-cdo img{width:32px!important;height:32px!important}
+#v-accueil .ac-duo>button.ac-duo-cdo>span:nth-child(2)>span:nth-child(n+2),#v-accueil .ac-duo>button.ac-duo-cdo>span:last-child{display:none!important}
+#v-accueil .ac-duo>button.ac-duo-cdo>span:nth-child(2)>span:first-child{font-size:14px!important;line-height:1.15;font-family:'Plus Jakarta Sans','DM Sans',sans-serif!important;font-weight:800!important}
+#v-accueil .ac-duo .ia-home .ia-ico{width:32px;height:32px;flex:none}
+#v-accueil .ac-duo .ia-home b{font-size:14px}
+#v-accueil .ac-duo .ia-home small{display:none!important}
+#v-accueil .ac-duo .ia-home .ia-hmic{width:34px!important;height:34px!important;flex:none;margin-left:auto}
+#notif-bandeau{padding-top:6px!important;padding-bottom:6px!important}
+/* tuiles de « Ma journée » : icône à gauche, moins hautes */
+body #v-accueil .home-mega-tab,body #v-accueil .home-mega-tab[class*="hmt-"]{display:grid!important;grid-template-columns:38px 1fr;grid-template-rows:auto auto;column-gap:9px!important;row-gap:1px!important;align-content:center;align-items:center;text-align:left!important;min-height:62px!important;padding:8px 10px!important}
+body #v-accueil .home-mega-tab>.mega-ico,body #v-accueil .home-mega-tab>.mega-ico.ico-img{grid-row:1/3;width:38px!important;height:38px!important;margin:0!important;align-self:center}
+body #v-accueil .home-mega-tab>*:not(.mega-ico){grid-column:2;justify-self:start;text-align:left!important;line-height:1.2}
+body #v-accueil .home-mega-tab>.text-sm{font-size:14px!important}

@@ -261,3 +261,10 @@ V2.nomsBrancher = m => { if (!m || m._cdoNomsOn) return; m._cdoNomsOn = 1; let t
   m.on('moveend', () => { clearTimeout(t); t = 0; V2.nomsVoir(m); }); m.on('idle', () => V2.nomsVoir(m)); V2.nomsVoir(m); };
 (() => { const l0 = V2.e3layer; V2.e3layer = (...a) => { const r = l0(...a); try { V2.nomsVoir(V2.e3.m); } catch (e) {} return r; }; })();
 setInterval(() => { try { [V2.e3 && V2.e3.m, V2.pv && V2.pv.m].forEach(m => { if (m && m.loaded && m.isStyleLoaded && m.isStyleLoaded()) V2.nomsBrancher(m); }); } catch (e) {} }, 1500);
+
+/* ===== v489 : accueil plus court en haut — Mon Carnet d'Or et l'Assistant côte à côte, pour que « Ma journée » arrive plus vite (même style) ===== */
+V2.accDuo = () => { try { const acc = document.getElementById('v-accueil'); if (!acc || acc.querySelector('.ac-duo')) return;
+  const ia = acc.querySelector('button.ia-home'); if (!ia) return; const box = ia.parentElement;
+  const cdo = [...box.children].find(e => e.tagName === 'BUTTON' && e !== ia && /Mon Carnet d.Or/.test(e.textContent || '')); if (!cdo) return;
+  const d = document.createElement('div'); d.className = 'ac-duo'; box.insertBefore(d, cdo); d.appendChild(cdo); d.appendChild(ia); cdo.classList.add('ac-duo-cdo'); } catch (e) {} };
+(() => { const arm = () => { const acc = document.getElementById('v-accueil'); if (!acc || acc._duoMo) return; acc._duoMo = 1; new MutationObserver(() => V2.accDuo()).observe(acc, { childList: true, subtree: true }); V2.accDuo(); }; arm(); setInterval(arm, 3000); })();
