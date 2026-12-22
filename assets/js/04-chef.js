@@ -810,7 +810,7 @@
                     icon: L.divIcon({
                         className: 'lf',
                         iconSize: [0, 0],
-                        html: pmxHtml({ col: trackerCol, small: !showNames, style: 'cursor:' + (isSelectedTrackerToMove ? 'grab' : 'pointer') + ';' + (isSelectedTrackerToMove ? 'outline:3px solid #facc15;border-radius:14px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : ''), title: isSelectedTrackerToMove ? 'Glisser-déposer pour déplacer ce traqueur' : 'Cliquer : déplacer, prélèvement, modifier ou supprimer', label: (showNames ? trLabel : 'Traqueur') + (isSelectedTrackerToMove ? ' · 📍' : ''), img: MAP_IMG.traqueur, sub: '' })
+                        html: pmxHtml({ col: trackerCol, small: !showNames, style: 'cursor:' + (isSelectedTrackerToMove ? 'grab' : 'pointer') + ';' + (isSelectedTrackerToMove ? 'outline:3px solid #facc15;border-radius:14px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : ''), title: isSelectedTrackerToMove ? 'Glisser-déposer pour déplacer ce traqueur' : 'Cliquer : déplacer, prélèvement, modifier ou supprimer', label: (showNames ? trLabel : 'Traqueur') + (isSelectedTrackerToMove ? ' · 📍' : ''), img: ((h && typeof V2 !== 'undefined' && V2.persoFig && V2.persoFig(h.id)) || MAP_IMG.traqueur), sub: '' })
 
                     })
                 }).addTo(TL);
@@ -900,7 +900,7 @@
                     icon: L.divIcon({
                         className: 'lf',
                         iconSize: [0, 0],
-                        html: pmxHtml({ col: bg, small: !showNames, style: isSelectedToMove ? 'outline:3px solid #facc15;border-radius:14px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : ((typeof V2 !== 'undefined' && V2.lgSelStyle) ? V2.lgSelStyle(p) : ''), label: E(showNames ? posteCourt(p.numero) : (String(p.numero).replace(/^\s*poste\s*(n\s*[°o]?\s*)?/i, '').trim() || p.numero)) + (isMe ? ' · MOI' : '') + (isSelectedToMove ? ' · DÉPLACER' : ''), img: h ? MAP_IMG.poste : MAP_IMG.mirador, sub: (h && showNames) ? E(hnCourt(h)) : '' })
+                        html: pmxHtml({ col: bg, small: !showNames, style: isSelectedToMove ? 'outline:3px solid #facc15;border-radius:14px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : ((typeof V2 !== 'undefined' && V2.lgSelStyle) ? V2.lgSelStyle(p) : ''), label: E(showNames ? posteCourt(p.numero) : (String(p.numero).replace(/^\s*poste\s*(n\s*[°o]?\s*)?/i, '').trim() || p.numero)) + (isMe ? ' · MOI' : '') + (isSelectedToMove ? ' · DÉPLACER' : ''), img: h ? ((typeof V2 !== 'undefined' && V2.persoFig && V2.persoFig(h.id)) || MAP_IMG.poste) : MAP_IMG.mirador, sub: (h && showNames) ? E(hnCourt(h)) : '' })
 
                     })
                 });
@@ -2226,7 +2226,7 @@
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 render();
                 if (typeof pushSharedChiefSliceNow === 'function') {
-                    pushSharedChiefSliceNow(['hunters', 'battues']);
+                    setTimeout(() => pushSharedChiefSliceNow(['hunters', 'battues']), 40);
                 }
                 if (typeof snapshotCurrentCommuneToVault === 'function') {
                     setTimeout(() => snapshotCurrentCommuneToVault(), 40);
@@ -2893,8 +2893,9 @@
                 bannerMsg = 'Présence mise à jour en brouillon (cliquez sur « 💾 Enregistrer » pour diffuser).';
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
-                try { if (typeof syncNow === 'function') syncNow(); } catch (e) {}
                 render();
+                /* v497 : l'écran d'abord, l'envoi aux autres téléphones juste après (déjà gardé sur ce téléphone) */
+                setTimeout(() => { try { if (typeof syncNow === 'function') syncNow(); } catch (e) {} }, 40);
             }
 
             function setHunterAbsent(hid) {
@@ -2919,8 +2920,9 @@
                 bannerMsg = 'Absent noté en brouillon (cliquez sur « 💾 Enregistrer » pour diffuser).';
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
-                try { if (typeof syncNow === 'function') syncNow(); } catch (e) {}
                 render();
+                /* v497 : l'écran d'abord, l'envoi aux autres téléphones juste après (déjà gardé sur ce téléphone) */
+                setTimeout(() => { try { if (typeof syncNow === 'function') syncNow(); } catch (e) {} }, 40);
             }
 
             function setAllPresence(val) {
@@ -3147,7 +3149,13 @@
                 render();
             }
 
+            // v497 : pendant qu'on dessine l'écran, la présence de chaque chasseur n'est calculée qu'une fois
             function render() {
+                const avant = window._presMemo; window._presMemo = new Map();
+                try { return dessine(); } finally { window._presMemo = avant || null; }
+            }
+
+            function dessine() {
                 const el = $('v-chef');
                 if (!el) return;
                 if (!isChiefAuthenticated()) {
@@ -3471,7 +3479,7 @@
                                 </div>
                             </div>`;
 
-                        const iaBtn = `<button type="button" onclick="V2.iaBattue()" class="btn btn-soft w-full text-sm py-2.5 ia-btn">✨ Préparer la battue à la voix</button>`; // v455
+                        const iaBtn = `${typeof V2 !== 'undefined' && V2.locBouton ? V2.locBouton('Ouvrir le local') : ''}<button type="button" onclick="V2.iaBattue()" class="btn btn-soft w-full text-sm py-2.5 ia-btn">✨ Préparer la battue à la voix</button>`; // v455
                         const lieu = sectionCard('cv-lieu', 1, 'Lieu de la battue', 'Zone et lieu-dit', `
                             ${(s.zones || []).length ? `<details class="rounded-2xl border-2 border-[#d9d1c1] bg-white" ${window._zoneOpen ? 'open' : ''} ontoggle="window._zoneOpen=this.open"><summary class="cursor-pointer list-none flex items-center justify-between gap-2 px-3 py-2.5"><span class="text-xs font-extrabold text-[#13251e]">${(() => { const zz = (s.zones || []).find(z => String(z.id).trim() === String(obj.zoneId || '').trim()); return zz ? `<span class="w-2.5 h-2.5 rounded-full inline-block mr-1.5" style="background:${E(zz.col || '#16a34a')}"></span>${E(zz.nom)}` : '<span class="text-slate-500">Aucune zone choisie</span>'; })()}</span><span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">Choisir ▾</span></summary><div class="flex flex-wrap gap-2 px-3 pb-3">${String(obj.zoneId || '').trim() ? `<button type="button" onclick="window._zoneOpen=false;ChiefConsole.setZone('')" class="px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer border-2 border-red-200 bg-red-50 text-red-700">✕ Aucune zone</button>` : ''}${(s.zones || []).map(z => {
                                     const isSel = String(z.id).trim() === String(obj.zoneId || '').trim();
@@ -4584,7 +4592,12 @@
                 const _html = hdrHtml + body; // v445 : rien n'a changé → on ne reconstruit pas l'écran (plus de clignotement)
                 if (el._h === _html && el._hn && el._hn === el.firstElementChild && el._hk === _tabKey) return;
                 el.innerHTML = _html; el._h = _html; el._hn = el.firstElementChild; el._hk = _tabKey;
-                if (render._lastKey === _tabKey) { el.scrollTop = _scr; el.querySelectorAll('.overflow-y-auto').forEach((x, i) => { if (_inner[i]) x.scrollTop = _inner[i]; }); }
+                /* v497 : on remet la position seulement s'il y en a une, et après les petites icônes : une seule mise en page au lieu de deux */
+                if (render._lastKey === _tabKey) {
+                    if (_scr || _inner.some(Boolean)) { try { if (typeof V2 !== 'undefined' && V2.emDecor) V2.emDecor(el); } catch (e) {} }
+                    if (_scr) el.scrollTop = _scr;
+                    if (_inner.some(Boolean)) el.querySelectorAll('.overflow-y-auto').forEach((x, i) => { if (_inner[i]) x.scrollTop = _inner[i]; });
+                }
                 render._lastKey = _tabKey;
                 const zSelEl = $('c-zone-sel');
                 if (zSelEl) {
@@ -4781,10 +4794,10 @@
                 obj._carnetDraftUpdatedAt = Math.max(Number(obj._carnetDraftUpdatedAt) || 0, ts);
             }
 
-            function addZoneTrackerFromPresent(customLabel = '') {
+            function addZoneTrackerFromPresent(customLabel = '', hidDirect = '') {
                 const obj = sess();
                 syncCarnetDraftInputsToSession(obj);
-                const hid = ($('c-zone-tracker-sel')?.value || '').trim();
+                const hid = String(hidDirect || $('c-zone-tracker-sel')?.value || '').trim(); /* v496 : choisi directement dans le local */
                 const radVal = Math.max(20, Math.min(2000, parseInt($('c-zone-tracker-rad')?.value || '150', 10) || 150));
                 if (!hid) {
                     alert('Sélectionnez un chasseur présent dans la liste.');

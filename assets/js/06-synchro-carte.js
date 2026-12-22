@@ -199,13 +199,19 @@ let syDirty = false;
 window._lastTouch = 0;
 ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'wheel'].forEach(ev => document.addEventListener(ev, () => { window._lastTouch = Date.now(); }, { capture: true, passive: true }));
 document.addEventListener('scroll', () => { window._lastTouch = Date.now(); }, { capture: true, passive: true });
+// v497 : plusieurs nouvelles du serveur au même moment = un seul dessin de plus à la fin, pas un par nouvelle
+let _syDern = 0, _syAtt = 0;
 function syRender() {
+  if (Date.now() - _syDern < 150) { if (!_syAtt) _syAtt = setTimeout(() => { _syAtt = 0; _syDern = 0; syRender(); }, 160); return; }
+  syRenderUn(); _syDern = Date.now();
+}
+function syRenderUn() {
   const a = document.activeElement;
   if (Date.now() - (window._lastTouch || 0) < 900) { syDirty = true; return; }
   syDirty = Boolean((a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || !$('modal').classList.contains('hidden') || chiefMapPickMode || mapToolListener || window._editingZoneContourId);
   if (syDirty) return;
   renderLoginSelect(); syncMapLayers(); renderAll();
-  if (tab === 'chef' && typeof ChiefConsole !== 'undefined' && ChiefConsole.render) ChiefConsole.render();
+  /* v497 : renderAll dessine déjà l'écran du chef quand il est ouvert */
 }
 setInterval(() => { if (syDirty) syRender(); }, 2000);
 // Firebase refuse . # $ / [ ] dans les noms de clés : on les code à l'envoi, on les décode à la réception

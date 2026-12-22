@@ -151,7 +151,7 @@
                         icon: L.divIcon({
                             className: 'lf',
                             iconSize: [0, 0],
-                            html: pmxHtml({ col, small: true, label: E(posteCourt(pNum)) + (isMine ? ' · MOI' : ''), img: occH ? MAP_IMG.poste : MAP_IMG.mirador, sub: occH ? E(hnCourt(occH)) : '' })
+                            html: pmxHtml({ col, small: true, label: E(posteCourt(pNum)) + (isMine ? ' · MOI' : ''), img: occH ? ((V2.persoFig && V2.persoFig(occH.id)) || MAP_IMG.poste) : MAP_IMG.mirador, sub: occH ? E(hnCourt(occH)) : '' })
                         })
                     }).addTo(hunterPreviewLayer);
                     bounds.push([Number(p.lat), Number(p.lng)]);
@@ -164,7 +164,7 @@
                     drawTrackerArrow(hunterPreviewLayer, tr, _pt);
                     L.marker([tr.lat, tr.lng], {
                         interactive: false,
-                        icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: pmxHtml({ col: _pt, small: true, label: E(hnCourt(th) || 'Traqueur') + (tr.label ? ' · ' + E(tr.label) : ''), img: MAP_IMG.traqueur }) })
+                        icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: pmxHtml({ col: _pt, small: true, label: E(hnCourt(th) || 'Traqueur') + (tr.label ? ' · ' + E(tr.label) : ''), img: (th && V2.persoFig && V2.persoFig(th.id)) || MAP_IMG.traqueur }) })
                     }).addTo(hunterPreviewLayer);
                 });
             } else {
@@ -1258,6 +1258,7 @@
                     </div>
 
                     <div class="home-mega-grid">
+                        ${typeof V2 !== 'undefined' && V2.locTuile ? V2.locTuile() : ''}
                         <button type="button" onclick="selectHomeRubrique('overview')" class="home-mega-tab hmt-emerald ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
                             <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
                             <span>Essentiel</span>
@@ -1472,6 +1473,7 @@
 
                         <!-- Gros boutons d'accès rapide au-dessus -->
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            ${typeof V2 !== 'undefined' && V2.locTuile ? V2.locTuile() : ''}
                             <button type="button" onclick="selectHomeRubrique('overview')" class="home-mega-tab hmt-emerald !min-h-[82px] !py-2.5 !px-2 ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
                                 <span class="mega-ico !text-2xl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span>
                                 <span class="text-sm font-extrabold">Essentiel</span>

@@ -1748,7 +1748,17 @@
             if ($('acc-msg')) $('acc-msg').textContent = 'Informations de compte enregistrées.';
         }
 
+        // v497 : mémoire courte, seulement le temps de dessiner un écran (window._presMemo, voir render du chef)
         function isHunterPresentForDate(h, targetDate = D, targetSess = SESS) {
+            const memo = window._presMemo;
+            if (!memo || !h) return presenceCalcul(h, targetDate, targetSess);
+            const k = h.id + '|' + targetDate + '|' + targetSess;
+            let r = memo.get(k);
+            if (r === undefined) { r = presenceCalcul(h, targetDate, targetSess); memo.set(k, r); }
+            return r;
+        }
+
+        function presenceCalcul(h, targetDate, targetSess) {
             if (!h) return false;
             const hid = String(h.id);
             const sessKey = `${targetDate}_${targetSess}`;
