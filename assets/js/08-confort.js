@@ -213,7 +213,7 @@ setTimeout(() => { V2.authBoot().then(() => { try { sessionStorage.removeItem('a
     if (e && e.preventDefault) e.preventDefault();
     const err = $('login-err'); if (err) err.textContent = '⏳ Vérification…';
     V2.wcall('/login', { root: ROOT_NAME, login: id, code: pin, mode: activeRoleMode === 'chief' ? 'chef' : '' }).then(async x => {
-      if (!x.ok) { if (err) err.textContent = x.status === 429 ? 'Trop d’essais : attendez 15 minutes.' : x.status === 403 ? (/chasseur/.test(x.error || '') ? 'Ce compte est un compte chasseur : choisissez « Chasseur ».' : 'Identifiant ou code PIN incorrect.') : 'Serveur injoignable : vérifiez votre connexion.'; return; }
+      if (!x.ok) { if (err) err.textContent = x.status === 429 ? 'Trop d’essais : attendez 15 minutes.' : x.status === 403 ? (/chasseur/.test(x.error || '') ? 'Ce compte est un compte chasseur : choisissez « Chasseur ».' : 'Identifiant, code PIN ou mot de passe incorrect.') : 'Serveur injoignable : vérifiez votre connexion.'; return; }
       V2.mesSave(x, true); await V2.fbAuth(x.token); if (err) err.textContent = '';
       const eq = x.equipes && x.equipes[0]; if (eq) V2.teamEnter({ ...eq, chef: eq.chef && activeRoleMode === 'chief' });
     }, () => { if (err) err.textContent = 'Serveur injoignable : vérifiez votre connexion.'; });
