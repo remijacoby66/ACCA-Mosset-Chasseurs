@@ -3927,3 +3927,25 @@ V2.iaFerme = (f0 => () => { try { V2.iaArchiver(); } catch (e) {} f0(); })(V2.ia
   return g0(); }; })();
 (() => { const g0 = V2.iaAutoGo; V2.iaAutoGo = async () => { const t = document.getElementById('ia-q'), q = ((t || {}).value || '').trim(); if (!q && !V2._iaPj) return g0();
   V2.iaArchiver(); const o = document.getElementById('ia-rep'), r = await g0(); if (o && q && o.innerHTML.trim() && !o.querySelector('.ia-moi')) o.insertAdjacentHTML('afterbegin', `<div class="ia-moi">${V2.esc(q)}</div>`); V2.iaFilMaj(); return r; }; })();
+
+// ===== v466 : le bandeau météo de l'accueil affiche exactement la même météo que la rubrique Météo =====
+/* même point, même altitude, mêmes modèles (Météo-France + ICON + ECMWF fusionnés), même relevé partagé */
+V2.meteoDerniere = () => { let best = null; try { Object.values(_weatherCache || {}).forEach(j => { if (j && j.current && j.__fetchedAt && (!best || j.__fetchedAt > best.__fetchedAt)) best = j; }); } catch (e) {} return best; };
+V2.meteoCharger = async () => {
+  const legacy = Number(s.weatherLat) === 42.7 && Number(s.weatherLng) === 2.3;
+  const wLat = !legacy && Number.isFinite(Number(s.weatherLat)) ? Number(s.weatherLat) : 42.6692, wLng = !legacy && Number.isFinite(Number(s.weatherLng)) ? Number(s.weatherLng) : 2.3489, wElev = Number.isFinite(Number(s.weatherElevation)) ? Number(s.weatherElevation) : 750;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${wLat}&longitude=${wLng}&elevation=${wElev}&current=temperature_2m,apparent_temperature,relative_humidity_2m,pressure_msl,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,precipitation_probability&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,wind_gusts_10m_max,precipitation_sum,precipitation_probability_max&timezone=Europe%2FParis&past_days=14&forecast_days=7`;
+  const M = [['meteofrance_seamless', 'Météo-France'], ['icon_seamless', 'ICON'], ['ecmwf_ifs025', 'ECMWF']];
+  const st = await Promise.allSettled(M.map(async ([m]) => { const r = await fetch(url + '&models=' + m); if (!r.ok) throw 0; const j = await r.json(); if (!j || !j.current) throw 0; return j; }));
+  const ok = st.map((x, i) => x.status === 'fulfilled' ? { j: x.value, name: M[i][1] } : null).filter(Boolean); if (!ok.length) return null;
+  const json = mixWeatherModels(ok); json.__fetchedAt = Date.now(); json.__coords = [wLat, wLng]; _weatherCache[D] = json; return json; };
+V2.heroMeteo = async () => { const now = Date.now(), d = V2.meteoDerniere();
+  if (d && now - d.__fetchedAt < 10 * 60000) { V2.paint(); return; } if (now - V2._hwTry < 60000) return; V2._hwTry = now;
+  try { const j = await V2.meteoCharger(); if (j) { try { localStorage.setItem('cdo_meteo', JSON.stringify({ c: j.current.weather_code, t: now })); } catch (e) {} V2.paint(); } } catch (e) {} };
+V2.heroW = () => { const d = V2.meteoDerniere(), c = d && d.current; if (!c || c.temperature_2m == null) return '<b>Météo' + V2.heroPill() + '</b>Voir les prévisions';
+  const t = Math.round(c.temperature_2m * 10) / 10; /* même arrondi que la rubrique Météo */
+  return `<b>${t} °C${V2.heroPill()}</b>${V2.esc(describeWeatherCode(c.weather_code).replace(/^\S+\s/, ''))} · ${c.wind_speed_10m != null ? Math.round(c.wind_speed_10m) : '--'} km/h ${V2.esc(windDegToDir(c.wind_direction_10m))}`; };
+/* quand la rubrique Météo reçoit un nouveau relevé, le bandeau se met à jour aussi */
+setInterval(() => { try { const d = V2.meteoDerniere(), b = document.querySelector('[data-hero-w]'); if (!b) return; const h = V2.heroW(); if (b._h !== h) { b.innerHTML = h; b._h = h; } if (!d || Date.now() - d.__fetchedAt > 10 * 60000) V2.heroMeteo(); } catch (e) {} }, 3000);
+// v466 : plus de « Bonjour Prénom » dans le haut de l'accueil (le nom est déjà dans l'en-tête) : à sa place, le rond avec la photo de profil ou les initiales ; le reste ne bouge pas
+(() => { const h0 = V2.hero; V2.hero = me => { const x = h0(me); if (!me) return x; return x.replace(/<div class="bj">[\s\S]*?<\/div>/, `<button type="button" class="bj-av" aria-label="Mon compte" onclick="go('compte')">${V2.pfAv(me.id, 60, hn(me))}</button>`); }; })();
