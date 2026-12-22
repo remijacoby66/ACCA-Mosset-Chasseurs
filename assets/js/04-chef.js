@@ -3188,8 +3188,8 @@
                     const isOnlineHotspot = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
                     const isPublishedNow = Boolean(obj.published || obj.savedAt);
                     const pubBadgeHtml = isPublishedNow
-                        ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-[#153b2e] border border-emerald-300 text-[10.5px] font-extrabold">✓ Publié aux chasseurs (${E(obj.savedAt || 'Enregistré')})</span>`
-                        : `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-[#9a470e] border border-amber-300 text-[10.5px] font-extrabold">✏ Brouillon · Non publié (cliquez Enregistrer)</span>`;
+                        ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-[#153b2e] border border-emerald-300 text-[10px] font-extrabold" title="Publié aux chasseurs">✓ Publié${obj.savedAt ? ' · ' + E(obj.savedAt) : ''}</span>`
+                        : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-[#9a470e] border border-amber-300 text-[10px] font-extrabold" title="Les chasseurs ne le voient pas encore : touchez Enregistrer">✏ Brouillon · non publié</span>`;
                     const netPillHtml = !isOnlineHotspot
                         ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-extrabold">📴 Hors-ligne</span>`
                         : '';
@@ -3455,13 +3455,11 @@
                         const jump = id => `onclick="document.getElementById('${id}').scrollIntoView({behavior:'smooth',block:'start'})"`;
                         const head = `
                             <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e;background:linear-gradient(180deg,#ffffff 0%,#f1f7f2 100%)">
-                                <div class="flex items-start justify-between gap-2 flex-wrap">
-                                    <div>
+                                <!-- v496 : état du carnet en petit à côté de la date, « Remettre à zéro » sous Matin / Après-midi -->
+                                <div>
                                         <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Carnet de battue</div>
-                                        <h2 class="font-display font-extrabold text-lg text-[#13251e] leading-tight">${E(fd(D))}</h2>
+                                        <div class="flex items-center gap-2 flex-wrap cv-etat"><h2 class="font-display font-extrabold text-lg text-[#13251e] leading-tight">${E(fd(D))}</h2>${pubBadgeHtml}${netPillHtml}</div>
                                         <div class="text-[11px] font-semibold text-slate-600">${E(s.name || 'ACCA')}${s.commune ? ' · ' + E(s.commune) : ''}</div>
-                                    </div>
-                                    <div class="flex flex-col items-end gap-1">${pubBadgeHtml}${netPillHtml}<button type="button" onclick="ChiefConsole.startNewFreshBattueSession()" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full cursor-pointer" style="background:#fee2e2;color:#991b1b;border:1px solid #fecaca">↺ Remettre à zéro</button></div>
                                 </div>
                                 <div class="grid grid-cols-2 gap-1.5">
                                     <button type="button" onclick="ChiefConsole.setSess('1')" class="py-2.5 rounded-xl text-sm font-extrabold cursor-pointer ${SESS === '1' ? 'bg-[#153b2e] text-white shadow' : 'bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1]'}">☀️ Matin</button>
@@ -3469,6 +3467,7 @@
                                 </div>
                                 <div class="flex flex-wrap gap-1.5">
                                     <button type="button" ${jump('cv-prelev')} class="px-2.5 py-1 rounded-full text-[11px] font-extrabold cursor-pointer border bg-amber-50 border-amber-300 text-[#9a470e]">🎯 ${dayKills.length} prélèvement(s)</button>
+                                    <button type="button" onclick="ChiefConsole.startNewFreshBattueSession()" class="ml-auto text-[11px] font-extrabold px-2.5 py-1 rounded-full cursor-pointer" style="background:#fee2e2;color:#991b1b;border:1px solid #fecaca">↺ Remettre à zéro</button>
                                 </div>
                             </div>`;
 
