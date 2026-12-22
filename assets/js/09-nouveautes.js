@@ -62,3 +62,74 @@ V2.aprEnvoyer = async btn => { if (!confirm('Prévenir toute l’équipe qu’un
   let r = null; try { r = await V2.wcall('/alerte-promeneur', { s: m.s, root: ROOT_NAME, lat: p0 && p0[0], lng: p0 && p0[1], poste: I && I.p ? String(I.p.numero || '') : '' }); } catch (e) {}
   if (btn) { btn.disabled = false; btn.querySelector('small').textContent = 'Prévenir toute l’équipe'; }
   if (r && r.ok) { V2.toast && V2.toast('✓ L’équipe est prévenue'); V2.vibre && V2.vibre(); } else alert((r && r.error) ? 'Pas envoyé : ' + r.error + '.' : 'Pas de réseau : appelle le chef ou préviens à la radio.'); };
+
+/* ===== v485 : réalité augmentée plus juste et plus fluide =====
+   - cap corrigé : déclinaison magnétique (≈ +2° dans les Pyrénées-Orientales), écran en paysage sur iPhone, lissage adaptatif (calme quand on vise, réactif quand on tourne) ;
+   - « Recaler » : on vise un repère connu (poste, local…) et on touche son étiquette → le téléphone corrige son erreur de boussole (gardée sur ce téléphone) ;
+   - champ de vue calculé d'après l'image réelle de la caméra (recadrage compris) ;
+   - hauteur réelle : chaque repère est placé selon son altitude et la distance (dénivelé affiché) ;
+   - dessin à chaque image (60 images/s) sans tout reconstruire : les étiquettes glissent au lieu de sauter ;
+   - viseur et écran teintés de rouge dans un angle interdit, vibration à l'entrée ; alerte si la boussole est mal calibrée. */
+V2.AR = { decl: 2.0, off: (() => { try { return Number(localStorage.getItem('cdo_ar_off')) || 0; } catch (e) { return 0; } })(), acc: null, alts: (() => { try { return JSON.parse(localStorage.getItem('cdo_ar_alts') || '{}') || {}; } catch (e) { return {}; } })(), cal: false, els: {}, raf: 0, monAlt: null, monAltK: '' };
+V2.arCleAlt = ll => (+ll[0]).toFixed(4) + ',' + (+ll[1]).toFixed(4);
+V2.arAltitudes = async pts => { const A = V2.AR, manque = pts.filter(p => A.alts[V2.arCleAlt(p)] == null).slice(0, 80); if (!manque.length || A._altEnCours) return; A._altEnCours = true;
+  try { const j = await (await fetch('https://api.open-meteo.com/v1/elevation?latitude=' + manque.map(p => (+p[0]).toFixed(5)).join(',') + '&longitude=' + manque.map(p => (+p[1]).toFixed(5)).join(','))).json(); if (j && Array.isArray(j.elevation)) { manque.forEach((p, i) => { const v = Number(j.elevation[i]); if (Number.isFinite(v)) A.alts[V2.arCleAlt(p)] = Math.round(v); }); const ks = Object.keys(A.alts); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(k => delete A.alts[k]); try { localStorage.setItem('cdo_ar_alts', JSON.stringify(A.alts)); } catch (e) {} } } catch (e) {} A._altEnCours = false; };
+/* cibles enrichies : position et altitude */
+(() => { const c0 = V2.bsCibles; V2.bsCibles = () => { const l = c0(), A = V2.AR; const ici = V2.bs.pos || (() => { const p = V2.bsPoste(); return p ? [+p.lat, +p.lng] : null; })(); if (!ici) return l;
+  const pts = []; (s.postes || []).forEach(p => { if (p && Number.isFinite(+p.lat)) pts.push(p); });
+  const trouve = c => { if (c.k === 'poste') { const n = c.nom.replace(/^Poste /, ''); const p = pts.find(x => String(x.numero || x.nom || '') === n); if (p) return { ll: [+p.lat, +p.lng], alt: Number.isFinite(+p.alt) && p.alt !== '' && p.alt != null ? +p.alt : null }; }
+    if (/Local de chasse/.test(c.nom) && s.localChasse) return { ll: [+s.localChasse.lat, +s.localChasse.lng] }; const q = (s.pois || []).find(x => x && Math.abs(V2.geo.dist(ici, [+x.lat, +x.lng]) - c.d) < 1 && Math.abs(V2.geo.ecart(V2.geo.cap(ici, [+x.lat, +x.lng]), c.cap)) < .5); return q ? { ll: [+q.lat, +q.lng] } : null; };
+  const aDemander = [ici]; l.forEach(c => { const t = trouve(c); if (!t) return; c.ll = t.ll; c.alt = t.alt != null ? t.alt : A.alts[V2.arCleAlt(t.ll)]; if (c.alt == null) aDemander.push(t.ll); c.id = c.k + '|' + V2.arCleAlt(t.ll); });
+  const mine = V2.bsPoste(); A.monAlt = mine && Number.isFinite(+mine.alt) && mine.alt !== '' && mine.alt != null && (!V2.bs.pos || V2.geo.dist(V2.bs.pos, [+mine.lat, +mine.lng]) < 60) ? +mine.alt : A.alts[V2.arCleAlt(ici)];
+  if (aDemander.length && navigator.onLine !== false) V2.arAltitudes(aDemander); return l; }; })();
+
+/* cap : remplace l'écoute de la boussole par une version corrigée */
+V2.arOnO = e => { let c = null, so = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  if (typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0) { c = e.webkitCompassHeading + so; if (typeof e.webkitCompassAccuracy === 'number') V2.AR.acc = e.webkitCompassAccuracy; }
+  else if ((e.type === 'deviceorientationabsolute' || e.absolute === true) && typeof e.alpha === 'number') c = 360 - e.alpha + so;
+  else return;
+  c = ((c + V2.AR.decl + V2.AR.off) % 360 + 360) % 360; const B = V2.bs;
+  if (B.cap == null) B.cap = c; else { const d = V2.geo.ecart(c, B.cap), k = Math.min(.55, .06 + Math.abs(d) / 45); B.cap = (B.cap + d * k + 360) % 360; } };
+(() => { const o0 = V2.bsOpen; V2.bsOpen = async (...a) => { const r = await o0(...a); try { if (V2.bs.onO) { window.removeEventListener('deviceorientationabsolute', V2.bs.onO, true); window.removeEventListener('deviceorientation', V2.bs.onO, true); }
+  V2.bs.onO = V2.arOnO; window.addEventListener('deviceorientationabsolute', V2.arOnO, true); window.addEventListener('deviceorientation', V2.arOnO, true); V2.arBoucle(); V2.arBoutons(); } catch (e) {} return r; }; })();
+
+/* champ de vue réel : objectif principal ≈ 66° sur le grand côté, puis recadrage de l'image pour remplir l'écran */
+V2.arFov = (W, H) => { const v = document.getElementById('bs-vid'), vw = v && v.videoWidth, vh = v && v.videoHeight, r = x => x * Math.PI / 180, dg = x => x * 180 / Math.PI;
+  if (!vw || !vh) return W > H ? [66, 40] : [48, 66]; const L = 66, lg = Math.max(vw, vh), ct = Math.min(vw, vh), fS = 2 * dg(Math.atan(Math.tan(r(L / 2)) * ct / lg)), fx = vw >= vh ? L : fS, fy = vw >= vh ? fS : L;
+  const sc = Math.max(W / vw, H / vh), px = W / (vw * sc), py = H / (vh * sc); return [2 * dg(Math.atan(Math.tan(r(fx / 2)) * px)), 2 * dg(Math.atan(Math.tan(r(fy / 2)) * py))]; };
+
+/* l'ancien dessin (toutes les 70 ms, tout reconstruit) est remplacé par une boucle à chaque image */
+V2.bsAr = () => {};
+V2.arBoucle = () => { cancelAnimationFrame(V2.AR.raf); const f = () => { if (!V2.bs.on) return; try { if (V2.bs.mode === 'cam') V2.arImage(); } catch (e) {} V2.AR.raf = requestAnimationFrame(f); }; V2.AR.raf = requestAnimationFrame(f); };
+V2.arScene = ar => { if (ar.querySelector('.ar2')) return ar.querySelector('.ar2'); ar.innerHTML = `<div class="ar2"><div class="ar2-bands"></div><div class="ar2-hz"></div><div class="ar2-tags"></div><div class="ar2-regle"><div class="ar2-rin"></div><i class="ar2-cap"></i></div><div class="ar2-mire"><i></i></div><div class="ar2-cote g"></div><div class="ar2-cote d"></div><div class="ar2-msg"></div></div>`; V2.AR.els = {}; V2.AR.regleW = 0; return ar.querySelector('.ar2'); };
+V2.arImage = () => { const ar = document.getElementById('bs-ar'); if (!ar) return; const sc = V2.arScene(ar), W = ar.clientWidth || innerWidth, H = ar.clientHeight || innerHeight, A = V2.AR, cap = V2.bs.cap, esc = V2.esc;
+  const msg = sc.querySelector('.ar2-msg'), [FOV, VFOV] = V2.arFov(W, H), ppd = W / FOV;
+  if (cap == null) { msg.textContent = 'Tourne doucement le téléphone… la boussole cherche le nord.'; msg.className = 'ar2-msg on'; sc.classList.remove('danger'); return; }
+  const now = performance.now(); if (!A._cib || now - A._cibT > 500) { A._cib = V2.bsCibles(); A._cibT = now; } const cibles = A._cib;
+  const beta = V2.bs.beta == null ? 90 : V2.bs.beta, hz = H / 2 + (beta - 90) * (H / VFOV);
+  /* horizon */ const hzEl = sc.querySelector('.ar2-hz'); hzEl.style.transform = `translateY(${hz.toFixed(1)}px)`; hzEl.style.opacity = hz > -20 && hz < H + 20 ? 1 : 0;
+  /* règle de cap : construite une fois sur 2 tours, puis glissée */
+  const rin = sc.querySelector('.ar2-rin'); if (A.regleW !== ppd) { A.regleW = ppd; let t = ''; for (let a = -180; a <= 540; a += 5) { const aa = (a % 360 + 360) % 360, card = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SO', 270: 'O', 315: 'NO' }[aa]; t += `<span class="ar2-t${aa % 15 ? '' : ' g'}" style="left:${((a + 180) * ppd).toFixed(1)}px">${card ? `<b${aa === 0 ? ' class="n"' : ''}>${card}</b>` : (aa % 15 ? '' : aa)}</span>`; } rin.innerHTML = t; }
+  rin.style.transform = `translateX(${(W / 2 - (cap + 180) * ppd).toFixed(1)}px)`; sc.querySelector('.ar2-cap').textContent = Math.round(cap) + '°';
+  /* bandes rouges des angles interdits */
+  const bd = sc.querySelector('.ar2-bands'); let bh = ''; cibles.forEach(c => { const e = V2.geo.ecart(c.cap, cap); if (Math.abs(e) > FOV / 2 + V2.ANGLE) return; const x1 = W / 2 + (e - V2.ANGLE) * ppd, x2 = W / 2 + (e + V2.ANGLE) * ppd; bh += `<div class="bs-band" style="left:${Math.max(0, x1).toFixed(0)}px;width:${Math.max(0, Math.min(W, x2) - Math.max(0, x1)).toFixed(0)}px"></div>`; }); if (bd._h !== bh) { bd.innerHTML = bh; bd._h = bh; }
+  /* étiquettes : créées une fois, puis déplacées */
+  const tg = sc.querySelector('.ar2-tags'), vus = new Set(), pris = [];
+  cibles.map(c => ({ ...c, e: V2.geo.ecart(c.cap, cap) })).filter(c => Math.abs(c.e) <= FOV / 2 + 4).sort((a, b) => a.d - b.d).forEach(c => { const id = c.id || (c.k + '|' + c.nom); vus.add(id); let el = A.els[id];
+    const dz = A.monAlt != null && c.alt != null ? c.alt - A.monAlt : null, sol = dz != null ? hz - Math.atan2(dz, c.d) * 180 / Math.PI * (H / VFOV) : hz + Math.min(40, 4000 / Math.max(60, c.d));
+    const x0 = W / 2 + c.e * ppd, x = Math.max(90, Math.min(W - 90, x0)); let y = sol - 58; while (pris.some(p => Math.abs(p[0] - x) < 150 && Math.abs(p[1] - y) < 44)) y -= 46; pris.push([x, y]);
+    const dans = Math.abs(c.e) < V2.ANGLE, txt = `${esc(c.k === 'poste' && c.qui ? c.nom + ' · ' : '')}${V2.bsDistTxt(c.d)}${dz != null && Math.abs(dz) >= 5 ? ' · ' + (dz > 0 ? '↑' : '↓') + Math.abs(Math.round(dz)) + ' m' : ''}`;
+    if (!el) { el = document.createElement('div'); el.className = 'ar2-tag ' + c.k; el.dataset.id = id; el.innerHTML = `<span class="ar-i">${c.k === 'poste' && c.hid && V2.pfAv ? V2.pfAv(c.hid, 26, c.qui) : (V2.BS_ICO[c.k] || '')}</span><span class="ar-t"><b>${esc(c.k === 'poste' && c.qui ? c.qui : c.nom)}</b><small></small></span><i class="ar2-pied"></i><i class="ar2-sol"></i>`; el.onclick = () => V2.arCaler(c.cap, c.nom); tg.appendChild(el); A.els[id] = el; }
+    const sm = el.querySelector('small'); if (sm._t !== txt) { sm.innerHTML = txt; sm._t = txt; } el.classList.toggle('dans', dans); el.style.transform = `translate(${(x - 0).toFixed(1)}px,${y.toFixed(1)}px) translateX(-50%)`; el.style.zIndex = String(2000 - Math.round(c.d / 10));
+    const pied = el.querySelector('.ar2-pied'); pied.style.height = Math.max(6, sol - y - 34).toFixed(0) + 'px'; pied.style.marginLeft = (x0 - x).toFixed(0) + 'px'; const so = el.querySelector('.ar2-sol'); so.style.top = Math.max(6, sol - y - 34) + 34 + 'px'; so.style.marginLeft = (x0 - x).toFixed(0) + 'px'; });
+  Object.keys(A.els).forEach(id => { if (!vus.has(id)) { A.els[id].remove(); delete A.els[id]; } });
+  /* hors champ */ const g = cibles.filter(c => V2.geo.ecart(c.cap, cap) < -FOV / 2 - 4).length, dr = cibles.filter(c => V2.geo.ecart(c.cap, cap) > FOV / 2 + 4).length, cg = sc.querySelector('.ar2-cote.g'), cd = sc.querySelector('.ar2-cote.d'); cg.textContent = g ? '‹ ' + g : ''; cd.textContent = dr ? dr + ' ›' : ''; cg.style.display = g ? '' : 'none'; cd.style.display = dr ? '' : 'none';
+  /* danger : tout l'écran se teinte */ const dg = V2.bsDanger(cap, cibles); sc.classList.toggle('danger', !!dg); if (dg && !A._vib) { try { navigator.vibrate && navigator.vibrate([90, 60, 90]); } catch (e) {} A._vib = true; } if (!dg) A._vib = false;
+  /* messages */ let m = ''; if (A.cal) m = 'RECALAGE : vise un repère que tu vois (poste, local…) avec le trait jaune, puis touche son étiquette.'; else if (A.acc != null && (A.acc < 0 || A.acc > 25)) m = 'Boussole imprécise : fais des « 8 » avec le téléphone, ou touche « Recaler ».'; else if (V2.bs.acc && V2.bs.acc > 40) m = 'GPS peu précis (± ' + V2.bs.acc + ' m) : distances approximatives.';
+  if (msg.textContent !== m) msg.textContent = m; msg.className = 'ar2-msg' + (m ? ' on' : '') + (A.cal ? ' cal' : ''); sc.classList.toggle('cal', A.cal); };
+
+/* recalage de la boussole sur un repère connu */
+V2.arCaler = (capVrai, nom) => { const A = V2.AR; if (!A.cal || V2.bs.cap == null) return; const d = V2.geo.ecart(capVrai, V2.bs.cap); A.off = ((A.off + d + 540) % 360) - 180; V2.bs.cap = capVrai; try { localStorage.setItem('cdo_ar_off', String(A.off.toFixed(1))); } catch (e) {} A.cal = false; V2.arBoutons(); V2.toast && V2.toast('✓ Boussole recalée sur ' + nom + ' (' + (d > 0 ? '+' : '') + Math.round(d) + '°)'); try { navigator.vibrate && navigator.vibrate(40); } catch (e) {} };
+V2.arBoutons = () => { const b = document.querySelector('#bs .bs-modes'); if (!b) return; let z = document.getElementById('ar-cal'); if (!z) { z = document.createElement('div'); z.id = 'ar-cal'; z.className = 'ar-calz'; b.parentNode.insertBefore(z, b.nextSibling); }
+  const A = V2.AR; z.innerHTML = `<button type="button" class="${A.cal ? 'on' : ''}" onclick="V2.AR.cal=!V2.AR.cal;V2.arBoutons()">${A.cal ? 'Annuler le recalage' : '◎ Recaler la boussole'}</button>${Math.abs(A.off) >= 1 ? `<button type="button" onclick="V2.AR.off=0;try{localStorage.removeItem('cdo_ar_off')}catch(e){};V2.bs.cap=null;V2.arBoutons()">Correction ${A.off > 0 ? '+' : ''}${Math.round(A.off)}° · effacer</button>` : ''}`; z.style.display = V2.bs.mode === 'cam' ? '' : 'none'; };
+(() => { const m0 = V2.bsMode; V2.bsMode = async (...a) => { const r = await m0(...a); try { V2.arBoutons(); V2.AR.els = {}; const ar = document.getElementById('bs-ar'); if (ar && V2.bs.mode !== 'cam') ar.innerHTML = ''; } catch (e) {} return r; }; })();
