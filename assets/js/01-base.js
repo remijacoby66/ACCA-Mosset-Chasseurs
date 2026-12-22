@@ -315,7 +315,7 @@
                 </div></details>`;
         }
         // v303 : icônes illustrées sur la carte (poste, poste avec chasseur, traqueur, local de chasse)
-        const IMG_V = '?v=' + String(APP_BUILD_VERSION).split('.').pop(); // v306 : nouvelle adresse à chaque version, le téléphone ne garde pas les anciennes images
+        const IMG_V = '?v=' + (typeof APP_IMG_VERSION !== 'undefined' ? APP_IMG_VERSION : String(APP_BUILD_VERSION).split('.').pop()); /* v470 : les images ne changent d'adresse que quand on les modifie (APP_IMG_VERSION) : une mise à jour ne les retélécharge plus */ // v306 : nouvelle adresse à chaque version, le téléphone ne garde pas les anciennes images
         const MAP_IMG = { mirador: 'images/carte/poteau.webp' + IMG_V, poste: 'images/carte/chasseur-poste.webp' + IMG_V, // v323 : poste occupé = le chasseur seul
             posteMirador: 'images/carte/mirador-occupe.webp' + IMG_V, traqueur: 'images/carte/traqueur.webp' + IMG_V, local: 'images/carte/local.webp' + IMG_V };
         function hnCourt(h) { const n = String(hn(h) || '').trim().split(/\s+/); return n.length > 1 ? n[0].charAt(0).toUpperCase() + '. ' + n.slice(1).join(' ') : n.join(''); }

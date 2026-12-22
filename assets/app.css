@@ -1633,3 +1633,5 @@ body.hdr-flou #main-hdr,body.hdr-part #main-hdr{-webkit-backdrop-filter:blur(14p
 .adm-rech{width:100%}
 .adm-pied{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0));background:#fffdf8;border-top:1px solid #e3d9c4}
 .adm-pied button{flex:1;border:1px solid #d9cdb4;background:#f4efe3;border-radius:12px;padding:11px 6px;font:800 13px 'Plus Jakarta Sans',sans-serif;color:#153b2e}
+/* v470 : administration — actions par chasseur */
+.adm-ch2{flex-wrap:wrap}.adm-ch-act{width:100%;display:flex;gap:4px;justify-content:flex-end;border-top:1px dashed #e3d9c4;margin-top:4px;padding-top:2px}

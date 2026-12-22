@@ -4053,3 +4053,55 @@ V2.admJauge = (n, max, t) => { const p = Math.min(100, Math.round(100 * (n || 0)
 /* le bouton « Tableau de bord » dans la fenêtre d'administration, et la pastille Admin ouvre directement le tableau de bord */
 (() => { const o0 = V2.adminOpen; V2.adminOpen = async function () { const r = await o0.apply(this, arguments); try { const l = document.getElementById('adm-list'); if (V2.adminOn && l && !document.getElementById('adm-tdb-btn')) l.insertAdjacentHTML('beforebegin', '<button type="button" id="adm-tdb-btn" class="btn w-full py-3 mb-2" onclick="V2.admOuvrir()">📊 Tableau de bord</button>'); } catch (e) {} return r; }; })();
 (() => { const p0 = V2.adminPill; V2.adminPill = () => { p0(); const b = document.getElementById('admin-pill'); if (b) b.onclick = () => V2.admOuvrir(); }; })();
+
+// ===== v470 : administration — versions installées, annonce aux chefs, aide aux comptes (serveur v306) =====
+/* chaque téléphone connecté dit une fois par jour sa version (rien de personnel : numéro de version, type de téléphone) */
+V2.pingVersion = async () => { try { if (V2.adminOn || !navigator.onLine) return; const m = V2.mes(); if (!m || !m.s || !loggedHunterId) return; const j = new Date().toISOString().slice(0, 10), k = 'cdo_ping';
+  if (localStorage.getItem(k) === j + '|' + APP_BUILD_VERSION) return; const r = await V2.wcall('/ping', { s: m.s, v: String(APP_BUILD_VERSION).split('.').pop(), root: ROOT_NAME, hid: String(loggedHunterId), a: V2.jrAppareil() });
+  if (r && r.ok) localStorage.setItem(k, j + '|' + APP_BUILD_VERSION); } catch (e) {} };
+setTimeout(V2.pingVersion, 15000); setInterval(V2.pingVersion, 3 * 3600000);
+/* tableau de bord : on lit aussi les versions */
+(() => { const c0 = V2.admCharger; V2.admCharger = async () => { await c0(); try { const x = await V2.adminCall('/admin/versions', { s: V2.adminSess() }); if (x && x.ok && V2.ADM.d) { V2.ADM.d.versions = x.versions; V2.admDessin(); } } catch (e) {} }; })();
+V2.admVersionDe = h => { const l = ((V2.ADM.d || {}).versions || []).filter(x => x.root === h.q.root && String(x.hid) === String(h.id)).sort((a, b) => b.t - a.t); return l[0] || null; };
+V2.admVersionsHtml = () => { const d = V2.ADM.d; if (!d || !d.versions) return ''; const cur = String(APP_BUILD_VERSION).split('.').pop(), mois = Date.now() - 30 * 864e5, l = d.versions.filter(x => x.t > mois), c = {};
+  l.forEach(x => { c[x.v] = (c[x.v] || 0) + 1; }); const a = l.filter(x => x.v === cur).length;
+  return `<div class="adm-bloc"><h4>Versions installées (téléphones vus ce mois-ci)</h4>${l.length ? `<div>${a === l.length ? '✓ Tous les téléphones ont la dernière version.' : `<b>${a}</b> sur ${l.length} ont la dernière version (n° ${V2.e2(cur)}).`}</div><div class="adm-sp" style="margin-top:6px">${Object.entries(c).sort((x, y) => Number(y[0]) - Number(x[0])).map(([v, n]) => `<span${v === cur ? ' style="background:#dcfce7"' : ''}><b>${n}</b> en n° ${V2.e2(v)}</span>`).join('')}</div>` : '<div>Aucun téléphone n’a encore donné sa version (il faut la V 1.3 et le serveur v306).</div>'}</div>`; };
+V2.e2 = x => V2.esc(String(x == null ? '' : x));
+/* annonce + actions sur les comptes */
+V2.admAnnonce = async () => { const t = (document.getElementById('adm-an-t') || {}).value || '', x = ((document.getElementById('adm-an-x') || {}).value || '').trim(), tous = ((document.getElementById('adm-an-c') || {}).value === 'tous'), o = document.getElementById('adm-an-r');
+  if (!x) { if (o) o.textContent = 'Écris le message.'; return; } if (!confirm('Envoyer cette annonce en notification à ' + (tous ? 'TOUS les chasseurs' : 'tous les chefs de battue') + ' de toutes les équipes ?')) return;
+  let page = 0, pages = 1, n = 0, ko = 0; if (o) o.textContent = 'Envoi…';
+  while (page < pages && page < 20) { let r; try { r = await V2.adminCall('/admin/annonce', { s: V2.adminSess(), titre: t.trim(), texte: x, cible: tous ? 'tous' : 'chefs', page }); } catch (e) { r = {}; }
+    if (!r.ok) { if (o) o.textContent = r.error === 'clé refusée' ? 'Il faut le serveur v306 dans Cloudflare.' : (r.error || 'Envoi impossible.'); return; } pages = r.pages || 1; n += r.envoyes || 0; ko += r.rates || 0; page++; }
+  if (o) o.textContent = '✓ Annonce envoyée à ' + n + ' téléphone' + (n > 1 ? 's' : '') + (ko ? ' (' + ko + ' injoignable' + (ko > 1 ? 's' : '') + ')' : '') + '. Seuls ceux qui ont activé les notifications la reçoivent.'; };
+V2.admCompte = async (root, id, action, b) => { const nom = b && b.dataset.nom || 'ce chasseur'; if (action === 'code' && !confirm('Envoyer un nouveau code à ' + nom + ' par mail ? Son ancien code ne marchera plus.')) return;
+  if (b) b.disabled = true; let r; try { r = await V2.adminCall('/admin/compte', { s: V2.adminSess(), root, id, action }); } catch (e) { r = {}; } if (b) b.disabled = false;
+  alert(r.ok ? r.message : (r.error === 'clé refusée' ? 'Il faut le serveur v306 dans Cloudflare.' : (r.error || 'Action impossible.'))); };
+/* le dessin : onglet « Outils », versions dans la vue d'ensemble, version et boutons par chasseur */
+(() => { const d0 = V2.admDessin; V2.admDessin = () => { d0(); const o = document.getElementById('adm-tdb'); if (!o) return; const A = V2.ADM, ong = o.querySelector('.adm-ong'), corps = o.querySelector('.adm-corps');
+  if (ong && !ong.querySelector('[data-v="outils"]')) ong.insertAdjacentHTML('beforeend', `<button type="button" data-v="outils" class="${A.vue === 'outils' ? 'on' : ''}" onclick="V2.admVue('outils')">Outils</button>`);
+  if (!corps || !A.d) return;
+  if (A.vue === 'ensemble') { const s0 = corps.querySelector('.adm-bloc'); const h = V2.admVersionsHtml(); if (h) (s0 ? s0.insertAdjacentHTML('beforebegin', h) : corps.insertAdjacentHTML('beforeend', h)); }
+  if (A.vue === 'chasseurs') { const eqs = A.d.equipes.filter(q => !q.erreur), ch = eqs.flatMap(q => (q.chasseurs || []).map(h => ({ ...h, q }))), qq = V2.iaNorm(A.q || '');
+    const nomEq = q => V2.admNom(q.insee) + (q.equipe ? ' · ' + q.equipe : ''), l = ch.filter(h => !qq || V2.iaNorm(h.n + ' ' + nomEq(h.q)).includes(qq)).sort((a, b) => b.vu - a.vu);
+    [...corps.querySelectorAll('.adm-ch')].forEach((el, i) => { const h = l[i]; if (!h) return; const v = V2.admVersionDe(h), cur = String(APP_BUILD_VERSION).split('.').pop();
+      const sm = el.querySelector('.adm-ch-t small'); if (sm && v) sm.insertAdjacentHTML('beforeend', ` · <span class="${v.v === cur ? '' : 'adm-or'}">n° ${V2.e2(v.v)}${v.a ? ' · ' + V2.e2(v.a) : ''}</span>`);
+      el.classList.add('adm-ch2'); el.insertAdjacentHTML('beforeend', `<div class="adm-ch-act"><button type="button" class="adm-lien" data-nom="${V2.e2(h.n)}" onclick="V2.admCompte('${V2.e2(h.q.root)}','${V2.e2(h.id)}','debloquer',this)">Débloquer</button><button type="button" class="adm-lien" data-nom="${V2.e2(h.n)}" onclick="V2.admCompte('${V2.e2(h.q.root)}','${V2.e2(h.id)}','code',this)">Nouveau code</button></div>`); }); }
+  if (A.vue === 'outils') corps.innerHTML = `<div class="adm-bloc"><h4>Annonce</h4><div class="adm-pt" style="margin-bottom:6px">Une notification sur les téléphones de toutes les équipes (ceux qui ont activé les notifications).</div>
+      <select id="adm-an-c" class="in"><option value="chefs">À tous les chefs de battue</option><option value="tous">À tous les chasseurs</option></select>
+      <input id="adm-an-t" class="in" style="margin-top:6px" maxlength="60" placeholder="Titre (ex. Mise à jour de l’appli)">
+      <textarea id="adm-an-x" class="in" style="margin-top:6px" rows="4" maxlength="400" placeholder="Ton message…"></textarea>
+      <button type="button" class="adm-go" onclick="V2.admAnnonce()">Envoyer l’annonce</button><div id="adm-an-r" class="adm-pt"></div></div>
+    <div class="adm-bloc"><h4>Aide aux comptes</h4><div>Dans l’onglet <b>Chasseurs</b>, chaque chasseur a deux boutons :</div><div class="adm-pt">• <b>Débloquer</b> : après trop d’essais de code, il peut réessayer tout de suite.<br>• <b>Nouveau code</b> : un nouveau code part sur son adresse mail enregistrée.</div></div>`;
+}; })();
+/* v470 : les derniers émojis de l'interface deviennent aussi des icônes au trait (Lucide, licence ISC) */
+Object.assign(V2.EMI, {
+  '❓': '<circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" />',
+  '⬇': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <polyline points="7 10 12 15 17 10" /> <line x1="12" x2="12" y1="15" y2="3" />',
+  '🆕': '<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" /> <line x1="12" x2="12" y1="8" y2="16" /> <line x1="8" x2="16" y1="12" y2="12" />',
+  '🌬': '<path d="M12.8 19.6A2 2 0 1 0 14 16H2" /> <path d="M17.5 8a2.5 2.5 0 1 1 2 4H2" /> <path d="M9.8 4.4A2 2 0 1 1 11 8H2" />',
+  '🔕': '<path d="M10.268 21a2 2 0 0 0 3.464 0" /> <path d="M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742" /> <path d="m2 2 20 20" /> <path d="M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05" />',
+  '🟢': '<circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="4" fill="currentColor" />'
+});
+V2._emRe = new RegExp('(' + Object.keys(V2.EMI).concat(Object.keys(V2.EMI_ANI)).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'g');
+V2.emDecor(document.body);
