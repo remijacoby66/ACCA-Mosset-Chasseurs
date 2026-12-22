@@ -36,3 +36,29 @@ V2.loginAbc = () => { const i = document.getElementById('login-pin'), b = docume
 /* v483 : après une connexion par le serveur, l'appli se recharge ; le code tapé est gardé 2 minutes (dans cet onglet seulement) pour ouvrir Mon Carnet d'Or, puis effacé */
 (() => { const w0 = V2.wcall; V2.wcall = async (p, o) => { const r = await w0(p, o); try { if (p === '/login' && o && o.code && r && r.ok && r.uid) sessionStorage.setItem('acca_cs_tmp', JSON.stringify({ u: r.uid, c: String(o.code), t: Date.now() })); } catch (e) {} return r; }; })();
 setTimeout(() => { try { const x = JSON.parse(sessionStorage.getItem('acca_cs_tmp') || 'null'); sessionStorage.removeItem('acca_cs_tmp'); if (!x || Date.now() - x.t > 120000) return; const m = V2.mes(); if (!m || m.uid !== x.u || (V2.csDkGet && V2.csDkGet(x.u))) return; V2.CS.codes[x.u] = x.c; V2.csCle(x.u); } catch (e) {} }, 3500);
+
+/* ===== v484 : « Promeneur en vue » dans le Mode battue — notification urgente à toute l'équipe (serveur v312), point orange sur la carte 45 min, bandeau sur l'accueil ===== */
+V2.APR = {}; V2._aprRef = '';
+V2.aprRecents = () => Object.entries(V2.APR || {}).map(([k, x]) => ({ k, ...x })).filter(x => x && x.t && Date.now() - x.t < 45 * 60000).sort((a, b) => b.t - a.t);
+V2.aprHeure = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+V2.aprTxt = x => (x.poste ? 'près du poste ' + x.poste : 'près de ' + String(x.n || '').split(' ')[0]) + ' (' + (x.n || 'un chasseur') + ') à ' + V2.aprHeure(x.t);
+V2.aprEcoute = () => { try { if (typeof fbRef === 'undefined' || !(getCurrentHunter() || isChiefAuthenticated())) return; const k = fbRef.toString() + '|' + D; if (V2._aprRef === k) return; if (V2._aprQ) V2._aprQ.off(); V2._aprRef = k; V2._aprQ = fbRef.child('alertesProm').child(V2.apToday ? V2.apToday() : D); V2._aprQ.on('value', x => { V2.APR = x.val() || {}; V2.aprPeindre(); }, () => {}); } catch (e) {} };
+setInterval(V2.aprEcoute, 6000); setTimeout(V2.aprEcoute, 3000); setInterval(() => { try { V2.aprPeindre(); } catch (e) {} }, 60000);
+V2.aprPeindre = () => { const l = V2.aprRecents();
+  /* carte : un point orange par signalement récent */
+  try { if (typeof map !== 'undefined' && map && typeof L !== 'undefined') { if (!V2._aprL) V2._aprL = L.layerGroup().addTo(map); V2._aprL.clearLayers(); l.filter(x => Array.isArray(x.pos)).forEach(x => L.marker(x.pos, { icon: L.divIcon({ className: 'apr-mk', html: '<span>!</span>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 900 }).bindPopup('<b>Promeneur signalé</b><br>' + V2.esc(V2.aprTxt(x))).addTo(V2._aprL)); } } catch (e) {}
+  /* accueil : bandeau tant qu'un signalement a moins de 45 min */
+  const acc = document.getElementById('v-accueil'); let b = document.getElementById('apr-bandeau');
+  if (!l.length) { if (b) b.remove(); } else if (acc) { if (!b) { b = document.createElement('div'); b.id = 'apr-bandeau'; acc.insertBefore(b, acc.firstChild); } const h = `<b>⚠ Promeneur signalé</b><span>${V2.esc(V2.aprTxt(l[0]))}${l.length > 1 ? ' · ' + (l.length - 1) + ' autre' + (l.length > 2 ? 's' : '') + ' signalement' + (l.length > 2 ? 's' : '') : ''}</span>`; if (b._h !== h) { b.innerHTML = h; b._h = h; } }
+  if (V2._bcOn) V2.bcPromPeindre(); };
+V2.bcPromPeindre = () => { const o = document.querySelector('#bc .bc-in'); if (!o) return; let z = document.getElementById('bc-prom'); if (!z) { z = document.createElement('div'); z.id = 'bc-prom'; const gr = o.querySelector('.bc-gr'); o.insertBefore(z, gr || null); }
+  const l = V2.aprRecents(), h = `${l.length ? `<div class="bc-prom-al"><b>⚠ Promeneur signalé</b><span>${V2.esc(V2.aprTxt(l[0]))}</span></div>` : ''}<button type="button" class="bc-prom-b" onclick="V2.aprEnvoyer(this)">🚶<span>Promeneur en vue<small>Prévenir toute l’équipe</small></span></button>`;
+  if (z._h !== h) { z.innerHTML = h; z._h = h; } };
+(() => { const d0 = V2.bcDessin; V2.bcDessin = (...a) => { const r = d0(...a); try { const z = document.getElementById('bc-prom'); if (z && !z.closest('.bc-in')) z.remove(); V2.bcPromPeindre(); } catch (e) {} return r; }; })();
+V2.aprEnvoyer = async btn => { if (!confirm('Prévenir toute l’équipe qu’un promeneur est près de toi ?')) return; V2.vibre && V2.vibre(); const m = V2.mes(); if (!m || !m.s) return alert('Reconnecte-toi d’abord pour pouvoir prévenir l’équipe.');
+  if (btn) { btn.disabled = true; btn.querySelector('small').textContent = 'Envoi…'; }
+  const pos = await new Promise(ok => { if (!navigator.geolocation) return ok(null); let fini = false; setTimeout(() => { if (!fini) { fini = true; ok(null); } }, 6000); navigator.geolocation.getCurrentPosition(p => { if (!fini) { fini = true; ok([p.coords.latitude, p.coords.longitude]); } }, () => { if (!fini) { fini = true; ok(null); } }, { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 }); });
+  let I = null; try { I = V2.bcInfos ? V2.bcInfos() : null; } catch (e) {} const p0 = pos || (I && I.p && Number.isFinite(+I.p.lat) ? [+I.p.lat, +I.p.lng] : null);
+  let r = null; try { r = await V2.wcall('/alerte-promeneur', { s: m.s, root: ROOT_NAME, lat: p0 && p0[0], lng: p0 && p0[1], poste: I && I.p ? String(I.p.numero || '') : '' }); } catch (e) {}
+  if (btn) { btn.disabled = false; btn.querySelector('small').textContent = 'Prévenir toute l’équipe'; }
+  if (r && r.ok) { V2.toast && V2.toast('✓ L’équipe est prévenue'); V2.vibre && V2.vibre(); } else alert((r && r.error) ? 'Pas envoyé : ' + r.error + '.' : 'Pas de réseau : appelle le chef ou préviens à la radio.'); };

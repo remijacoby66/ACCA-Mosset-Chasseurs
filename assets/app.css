@@ -1861,3 +1861,12 @@ body.theme-dark:not(#z) .sig-b:not(.nv){background:#1c2e26!important;border-colo
 /* v483 : mot de passe personnel */
 .mdp-c{display:flex;flex-direction:column;gap:8px}.mdp-et{font-size:12px;font-weight:800;color:#6b7280}.mdp-et.on{color:#15803d}.mdp-p{font-size:12.5px;color:#4b5b54;line-height:1.45;margin:0}.mdp-l{display:flex;gap:6px}.mdp-l input{flex:1}.mdp-oeil{padding:0 12px;border-radius:12px;background:#f4f0e6;font-weight:800;font-size:12.5px;color:#13251e}.mdp-b{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .login-pinw{position:relative}.login-pinw input{width:100%;padding-right:64px!important}.login-abc{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:6px 10px;border-radius:10px;background:#153b2e;color:#fff;font-weight:800;font-size:12px}
+
+/* v484 : Promeneur en vue */
+.bc-prom-b{width:100%;display:flex;align-items:center;gap:12px;min-height:74px;border:0;border-radius:20px;background:linear-gradient(140deg,#f97316,#c2410c);color:#fff;font-size:30px;padding:10px 16px;box-shadow:0 6px 16px rgba(194,65,12,.35);margin:10px 0 2px;text-align:left}
+.bc-prom-b span{display:flex;flex-direction:column;font-size:19px;font-weight:800;line-height:1.15}.bc-prom-b small{font-size:12.5px;font-weight:700;opacity:.92}.bc-prom-b:disabled{opacity:.7}
+.bc-prom-al{display:flex;flex-direction:column;gap:2px;background:#fff7ed;border:2px solid #f97316;color:#7c2d12;border-radius:16px;padding:10px 12px;margin-top:10px}.bc-prom-al b{font-size:15px}.bc-prom-al span{font-size:13px;font-weight:700}
+#apr-bandeau{display:flex;flex-direction:column;gap:2px;background:#fff7ed;border:2px solid #f97316;color:#7c2d12;border-radius:16px;padding:10px 12px;margin-bottom:10px;position:relative;z-index:2}#apr-bandeau b{font-size:15px}#apr-bandeau span{font-size:13px;font-weight:700}
+.apr-mk span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f97316;color:#fff;font:900 18px 'Plus Jakarta Sans',sans-serif;border:3px solid #fff;box-shadow:0 0 0 3px rgba(249,115,22,.4),0 3px 8px rgba(0,0,0,.35);animation:aprPulse 1.6s infinite}
+@keyframes aprPulse{0%,100%{box-shadow:0 0 0 3px rgba(249,115,22,.4),0 3px 8px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 10px rgba(249,115,22,.15),0 3px 8px rgba(0,0,0,.35)}}
+body.theme-dark:not(#z) #apr-bandeau,body.theme-dark:not(#z) .bc-prom-al{background:rgba(249,115,22,.16)!important;color:#fed7aa!important}
