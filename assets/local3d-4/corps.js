@@ -1,0 +1,216 @@
+// Corps et vêtements : tout est modelé autour des mêmes sections du buste.
+import { Z } from './zones.js';
+import { PI, sin, cos, abs, min, max, hypot, rad, borne, mel, pal, add, nrm, vec, sca, courbe, bruit, OS } from './forme.js';
+import { HT } from './tete.js';
+
+const S0 = { h: [[.56, .128, .098, 0], [.62, .150, .108, 0], [.70, .150, .108, .002], [.80, .149, .108, .004], [.92, .160, .108, .003], [1.02, .167, .104, -.001], [1.075, .162, .093, -.005], [1.115, .137, .082, -.007], [1.145, .092, .070, -.006], [1.175, .064, .060, -.004]],
+  f: [[.56, .132, .100, -.002], [.62, .154, .112, -.002], [.70, .143, .104, 0], [.80, .128, .096, .002], [.92, .143, .110, .010], [1.02, .152, .101, .004], [1.075, .149, .088, -.004], [1.115, .127, .077, -.007], [1.145, .086, .066, -.006], [1.175, .058, .055, -.004]] };
+const sg = (v, e) => Math.sign(v) * abs(v) ** e, sqrtp = x => Math.sqrt(max(0, x));
+/** Repères des articulations (côté x > 0). */
+export const ART = { hanche: [.084, .635, 0], genou: [.094, .355, .004], cheville: [.101, .085, -.004], epaule: [.166, 1.080, -.002], coude: [.208, .862, -.010], poignet: [.226, .664, .012] };
+
+export function buste(v) {
+  const c = courbe(S0[v.sexe === 'f' ? 'f' : 'h']), vt = v.ventre || 0;
+  /** point du buste à l'angle a (0 devant), hauteur y, décalé de e */
+  return (a, y, e = 0) => { const [w, d, z] = c(y), n = 2 / 2.35, g = vt * Math.exp(-(((y - .76) / .13) ** 2)), s = sin(a), k = cos(a); return [sg(s, n) * (w + e + g * .018), y, z + sg(k, n) * (d + e + (k > 0 ? g * .045 : g * .008))]; };
+}
+/** le bas des vestes suit un peu les cuisses, pour ne pas être traversé en marchant */
+const pan = p => p[1] < .70 ? [OS.tor, p[0] > 0 ? OS.jd : OS.jg, .62 * pal(.70, .57, p[1]) * min(1, abs(p[0]) / .055)] : [OS.tor, OS.tor, 0], sommeil = pan, tissu = (u, w, p) => [Math.atan2(p[0], p[2]) * .15, p[1]];
+
+export function habiller(m, v) {
+  const s2 = a => sin(a) ** 4;
+  const H = v.haut, B = buste(v), ep = { tshirt: .006, pull: .010, chemise: .009, polaire: .015, veste: .014, parka: .018, doudoune: .016, cire: .017 }[H] ?? .010, bas = { tshirt: .635, pull: .630, chemise: .610, polaire: .622, veste: .605, parka: .535, doudoune: .620, cire: .580 }[H] ?? .62;
+  const ouvert = !!v.ouvert && !['tshirt', 'pull'].includes(H), salop = v.salopette && ['tshirt', 'pull', 'chemise'].includes(H), nu = m.k(52, 22);
+  cou(m);
+  /* coque : tour de buste, fermé ou ouvert devant selon a0(y) */
+  const coque = (y0, y1, e, z, o = {}) => m.surface(o.nu || nu, o.nv || m.k(24, 11), (u, w) => {
+    const y = mel(y0, y1, w), A = o.a0 ? o.a0(y) : 0; let a = mel(A, 2 * PI - A, u), E = e; const b = o.a0 ? min(u, 1 - u) : 1;
+    if (A > .001 && b < .001) E -= .012; const h = y - y0, ev = (o.evase || 0) * pal(.20, 0, h); let k = 0;
+    if (o.bouffe) k = o.bouffe * (abs(sin((y - y0) * PI / .052)) ** .55 - .5); else if (o.plis !== 0) k = (o.plis || .0032) * (bruit(a * 1.6 + 3, y * 13, 4) * .7 + sin(y * 62 + 2.4 * sin(a * 2 + 1)) * .5 * pal(.98, .8, y) * pal(0, .06, h));
+    if (w === 0) { E -= .012; } else if (w === 1) E -= .010; return B(a, y + (w === 0 ? .008 : 0), E + ev + k); },
+    { f: o.a0 ? 0 : 1, r: 0, z, os: sommeil, uv: tissu, ao: (u, w) => { const y = mel(y0, y1, w), a = u * 2 * PI; let k = 1 - .30 * pal(1.10, 1.16, y) - .22 * Math.exp(-(((abs(sin(a)) - 1) / .12) ** 2)) * pal(.70, .95, y) * pal(1.06, 1.0, y); if (o.col) { const d = min(a, 2 * PI - a), b = 1.150 - .034 * (1 + .95 * Math.exp(-(((d - .25) / .22) ** 2))) * mel(.95, .66, s2(a)) - .020 * pal(.25, .95, cos(a)); k *= 1 - .50 * pal(b - .016, b + .002, y); } if (o.bouffe) k *= .72 + .28 * abs(sin((y - y0) * PI / .052)) ** .5; return k; }, ...o.s });
+  const E = { m, B, coque, v, ep, bas, H, ouvert, nu };
+  // dessous, visible au col et par la veste ouverte
+  if (H !== 'tshirt' && H !== 'pull') { m.surface(m.k(28, 14), m.k(ouvert ? 18 : 8, 6), (u, w) => B((u - .5) * 2.4, mel(ouvert ? .60 : .96, 1.168, w), .003), { r: 0, z: Z.dessous, os: OS.tor, uv: tissu, ao: (u, w) => (ouvert ? .62 + .38 * sin(u * PI) : .8) }); if (H !== 'chemise' || ouvert) col(m, B, 'rond', Z.dessous, .004); }
+
+  const V = ouvert ? (y => mel(.30, .50, pal(.85, 1.14, y))) : null, V2 = y => .24 * pal(1.10, 1.15, y);
+  if (H === 'tshirt' || H === 'pull') { coque(bas, 1.158, ep, Z.haut); col(m, B, 'rond', H === 'pull' ? Z.haut2 : Z.haut, H === 'pull' ? .012 : .009); if (H === 'pull') bandeBas(E, Z.haut2, .034); }
+  else {
+    coque(bas, 1.155, ep, Z.haut, { a0: ouvert ? V : V2, col: H === 'chemise' || H === 'cire', evase: { parka: .020, cire: .016, polaire: .004, doudoune: .002 }[H] || .006, bouffe: H === 'doudoune' ? .013 : 0, nv: H === 'doudoune' ? m.k(52, 26) : H === 'parka' ? m.k(28, 12) : 0 });
+    if (H === 'polaire' && v.empiecement) m.surface(nu, m.k(10, 5), (u, w) => B(u * 2 * PI, mel(1.015, 1.158, w), ep + (w === 0 ? -.004 : .0035)), { f: 1, z: Z.haut2, os: OS.tor, uv: tissu });
+    if (H === 'polaire' || H === 'doudoune') bandeBas(E, H === 'polaire' ? Z.haut : Z.haut2, .020);
+    // fermeture
+    if (!ouvert) {
+      if (H === 'polaire' || H === 'doudoune' || H === 'veste') { trait(E, 0, bas + .004, 1.115, ep + .003, .0042, Z.haut2); trait(E, 0, bas + .006, 1.118, ep + .0052, .0019, Z.metal); pave(m, B(0, 1.095, ep + .010), [.0042, .012, .0032], { z: Z.metal, os: OS.tor }); }
+      else { patte(E, -.03, H === 'parka' ? .30 : .22, bas + .003, 1.10, ep + .0045, Z.haut); const n = H === 'chemise' ? 6 : 5; if (!v.gilet) for (let i = 0; i < n; i++) if (H !== 'parka' || i % 2 === 0) bouton(m, B, H === 'parka' ? .22 : .09, mel(bas + .05, 1.075, i / (n - 1)), ep + .0060, H === 'chemise' ? .0052 : .0075); }
+    } else { for (const s of [1, -1]) { trait(E, y => s * (V(y) + .012), bas + .004, 1.13, ep + .002, H === 'chemise' ? .004 : .0055, Z.haut2); if (H === 'cire' || H === 'chemise') for (let i = 0; i < 5; i++) bouton(m, B, s * (V(mel(bas + .05, 1.06, i / 4)) + .075), mel(bas + .05, 1.06, i / 4), ep + .003, H === 'chemise' ? .005 : .007); } }
+    // poches
+    if (H === 'parka' || H === 'cire') for (const s of [1, -1]) poche(E, s * .78, bas + .092, .092, .088, ep + .010, Z.haut, .013, 1);
+    if (H === 'veste' && !v.gilet) for (const s of [1, -1]) { poche(E, s * .80, bas + .080, .086, .080, ep, Z.haut, .008, 1); poche(E, s * .66, .985, .066, .066, ep, Z.haut, .007, 1); }
+    if (H === 'chemise' && !v.gilet) for (const s of ouvert ? [1, -1] : [1]) poche(E, s * (ouvert ? .86 : .62), .985, .056, .062, ep, Z.haut, .004, 1);
+    if (H === 'polaire' || H === 'doudoune') for (const s of [1, -1]) fente(E, s, bas + .07, ep);
+    if (H === 'polaire' && v.logo !== 0) m.boule(B(.62, 1.01, ep + .001), [.0125, .0125, .0045], { z: Z.cuir, os: OS.tor });
+    col(m, B, H === 'polaire' || H === 'doudoune' ? 'montant' : H === 'parka' || (H === 'veste' && v.capuche !== 0) ? 'capuche' : 'revers', H === 'cire' || H === 'chemise' && 0 ? Z.haut2 : Z.haut, ep, ouvert, H);
+  }
+  const f0 = m.nb; manches(m, v, H, ep); fondre(m, B, ep, f0, m.nb);
+  if (salop) salopette(E); else pantalonHaut(m, v, B);
+  jambes(m, v); m.paire(() => pied(m, v));
+  if (v.gilet && v.gilet !== 'aucun') gilet(E); if (v.ceinture) ceinture(E); if (v.sac) sac(E); if (v.cou) foulard(m, B, v); if (v.jumelles) jumelles(E); if (v.trompe) trompe(E); if (v.radio) radio(E);
+}
+
+/** Adoucit la lumière à la couture des manches : buste et bras se lisent comme un seul vêtement. */
+function fondre(m, B, ep, i1, i2) {
+  const { epaule: E, coude: C } = ART, S = add(E, [-.036, .034, 0]), d = add(C, S, -1), L2 = sca(d, d), mele = (i, n, k) => { const q = nrm([0, 1, 2].map(c => mel(m.N[i * 3 + c], n[c], k))); for (let c = 0; c < 3; c++) m.N[i * 3 + c] = q[c]; };
+  for (let i = 0; i < i2; i++) {
+    const x = m.P[i * 3], y = m.P[i * 3 + 1], z = m.P[i * 3 + 2], s = x < 0 ? -1 : 1, zo = m.Z[i]; if (y < .96 || y > 1.17 || abs(x) < .09 || (zo !== Z.haut && zo !== Z.haut2)) continue;
+    if (i < i1) { const p = [x * s - S[0], y - S[1], z - S[2]], t = borne(sca(p, d) / L2), q = add(p, d, -t), k = pal(.095, .058, hypot(...q)) * .55; if (k > 0) mele(i, nrm([(q[0] + .02) * s, q[1] + .03, q[2]]), k); }
+    else { const a = Math.atan2(x, z), b = B(a, y, ep), k = pal(.045, 0, hypot(x, z) - hypot(b[0], b[2])) * .6 * pal(.96, 1.02, y); if (k > 0) { const n = nrm(vec(add(B(a + .03, y, ep), b, -1), add(B(a, y + .01, ep), b, -1))), g = n[0] * x + n[2] * z < 0 ? -1 : 1; mele(i, n.map(c => c * g), k); } }
+  }
+}
+
+function cou(m) { m.surface(m.k(20, 10), m.k(7, 4), (u, w) => { const a = u * 2 * PI, y = mel(1.115, HT[1] - .13, w), r = .054 + .016 * pal(1.17, 1.12, y); return [r * sin(a), y, -.004 + r * cos(a) * .98]; }, { f: 1, z: Z.peau, os: p => [OS.tor, OS.tet, pal(1.14, 1.23, p[1])], uv: () => [9, 9], ao: (u, w) => mel(.80, .42, w) }); }
+function trait(E, a, y0, y1, e, l, z) { const n = 10, P = Array.from({ length: n + 1 }, (_, i) => { const y = mel(y0, y1, i / n); return E.B(typeof a === 'function' ? a(y) : a, y, e); }); E.m.boudin(P, [l, l * .7].length && (() => [l, l * .62]), { z, os: pan, dehors: p => nrm([p[0], 0, p[2]]), uv: (u, w) => [u * .02, w * (y1 - y0)] }, 14, 6); }
+/** pièce de tissu posée sur le buste, aux bords arrondis */
+function piece(E, f, e, h, z, o = {}) { return E.m.surface(E.m.k(o.nu || 14, 7), E.m.k(o.nv || 12, 6), (u, w) => { const [a, y] = f(u, w), b = min(u, 1 - u) * 2, c = min(w, 1 - w) * 2, k = (1 - (1 - min(1, b / .28)) ** 2) * (1 - (1 - min(1, c / .28)) ** 2); return E.B(a, y, e - .003 + (h + .003) * sqrtp(k)); }, { z, os: pan, uv: tissu, ao: (u, w) => .62 + .38 * min(1, min(u, 1 - u, w, 1 - w) * 9), ...o }); }
+function patte(E, a0, a1, y0, y1, e, z) { E.m.surface(6, E.m.k(18, 8), (u, w) => { const y = mel(y0, y1, w); return E.B(mel(a0, a1, u), y, e - (u === 0 || u === 1 ? .008 : 0) + .0012 * sin(y * 50)); }, { z, os: pan, uv: tissu, ao: u => u === 0 || u === 1 ? .5 : 1 }); }
+function bouton(m, B, a, y, e, r) { const c = B(a, y, e), i = m.nb; m.boule(c, [r, r, r * .55], { z: Z.bouton, os: pan }, 9, 5); }
+function poche(E, a, y, l, h, e, z, ep, rabat) {
+  const R = .150, d = l / R / 2; piece(E, (u, w) => [mel(a - d, a + d, u), mel(y - h / 2, y + h / 2, w)], e, ep, z);
+  if (rabat) { piece(E, (u, w) => [mel(a - d * 1.06, a + d * 1.06, u), mel(y + h * .14 - .004 * sin(u * PI), y + h * .56, w)], e + ep * .55, ep * .75, z, { nv: 9 }); if (rabat === 1) bouton(E.m, E.B, a, y + h * .25, e + ep * 1.3, .0045); }
+}
+function fente(E, s, y, e) { E.m.boudin([0, .5, 1].map(t => E.B(s * mel(.86, .66, t), y + t * .085, e + .002)), .0032, { z: Z.haut2, os: pan, dehors: p => nrm([p[0], 0, p[2]]) }, 6, 5); }
+function bandeBas(E, z, h) { E.m.surface(E.nu, 5, (u, w) => E.B(u * 2 * PI, E.bas - .012 + h * w, E.ep + .0015 - (w === 0 || w === 1 ? .010 : 0) + .0010 * cos(u * 2 * PI * 40)), { f: 1, z, os: pan, uv: tissu, ao: (u, w) => w === 1 ? .6 : 1 }); }
+/** pavé aux angles doux */
+export function pave(m, c, t, o, n = 4.5) { const p = 2 / n; return m.surface(m.k(20, 12), m.k(12, 8), (u, w) => { const a = u * 2 * PI, b = (w - .5) * PI, k = sg(cos(b), p); return [c[0] + t[0] * k * sg(sin(a), p), c[1] + t[1] * sg(sin(b), p), c[2] + t[2] * k * sg(cos(a), p)]; }, { f: 1, uv: (u, w) => [u * .2, w * .1], ...o }); }
+
+function col(m, B, g, z, ep, ouvert, H) {
+  const os = OS.tor, U = m.k(40, 18);
+  if (g === 'rond') return m.surface(U, 7, (u, w) => { const a = u * 2 * PI, t = w * 2 * PI, y = 1.150 - .012 * cos(a), b = B(a, y, ep - .002), n = nrm([b[0], 0, b[2]]); return add(add(b, n, .0062 * cos(t)), [0, 1, 0], .0085 * sin(t)); }, { f: 1, r: 1, z, os, uv: (u, w) => [u * .5, w * .03] });
+  if (g === 'montant') {   // col droit, fendu devant
+    const pr = courbe([[0, 1.128, .010], [.12, 1.138, .017], [.40, 1.168, .021], [.50, 1.190, .020], [.58, 1.186, .012], [.80, 1.155, .005], [1, 1.12, 0]]), A = ouvert ? .52 : .055;
+    return m.surface(U, m.k(13, 8), (u, w) => { const a = mel(A, 2 * PI - A, u), [y, e] = pr(w), av = cos(a), b = B(a, min(1.150, y), 0), n = nrm([b[0], 0, b[2]]), h = max(0, y - 1.150), bd = min(u, 1 - u) === 0 ? .55 : 1; const q = add(b, n, .004 + e * bd + h * .10); q[1] = y - .016 * max(0, av) * pal(1.14, 1.18, y); return q; }, { z, os, uv: (u, w) => [u * .5, w * .1], ao: (u, w) => w > .58 ? .5 : 1 - .3 * pal(.2, 0, w) });
+  }
+  if (g === 'capuche') {   // capuche rabattue : bourrelet derrière, revers devant
+    m.surface(U, m.k(16, 10), (u, w) => { const a = mel(.10, 2 * PI - .10, u), t = w * 2 * PI, ar = pal(-.1, -1, cos(a)), bd = sqrtp(min(1, min(u, 1 - u) / .05)), R = (.0165 + .016 * ar) * (.35 + .65 * bd), y = 1.140 - .050 * pal(.55, 1, cos(a)) + .010 * ar, b = B(a, min(y, 1.15), ep * .5 + .010 + .012 * ar), n = nrm([b[0], 0, b[2]]); return add(add(b, n, R * cos(t) * (1 + .5 * ar)), [0, 1, 0], R * 1.25 * sin(t) + .004 * bruit(a * 3, t) - .012 * ar * cos(t)); }, { r: 1, z, os, uv: (u, w) => [u * .6, w * .12], ao: (u, w) => .72 + .28 * sin(w * 2 * PI + .8) });
+    if (H === 'parka' || H === 'veste') m.paire(() => m.boudin([[.10, 1.118], [.13, 1.085], [.12, 1.052]].map(([a, y]) => B(a * 1.4, y, ep + .008)), .0021, { z: Z.haut2, os }, 5, 5)); return;
+  }
+  // col à revers (chemise, veste huilée) : monte le long du cou puis se rabat, avec deux pointes devant
+  const L = H === 'cire' ? .050 : .040, A = ouvert ? .46 : .09, zc = H === 'cire' ? Z.haut2 : z, pr = courbe([[0, .004, 1.128, 0], [.22, .008, 1.166, 0], [.34, .013, 1.176, 0], [.46, .021, 1.171, .05], [.93, .024, 1.168, 1], [1, .018, 1.166, 1]]);
+  m.surface(U, m.k(14, 9), (u, w) => { const a = mel(A, 2 * PI - A, u), dv = pal(.25, .95, cos(a)), cote = abs(sin(a)), [r, y, s] = pr(w), l = L * (1 + .95 * Math.exp(-(((min(a, 2 * PI - a) - A - .16) / .22) ** 2))), R = r + ep * .6 * s + l * s * mel(.34, .62, cote * cote) + .010 * dv * s, x = sin(a), z = cos(a); const q = [(.062 + R) * x + Math.sign(x) * .006 * dv * s, y - l * s * mel(.95, .66, cote * cote) - .020 * dv + .004 * pal(0, -1, z) + .0012 * sin(a * 7) * s, -.004 + (.060 + R) * z], b = B(a, min(q[1], 1.150), ep + .0055 + .007 * s), k = s > 0 ? max(1, hypot(b[0], b[2]) / hypot(q[0], q[2])) : 1; return [q[0] * k, q[1], q[2] * k]; }, { r: 1, z: zc, os, uv: (u, w) => [u * .6, w * .07], ao: (u, w) => w < .28 ? .55 : 1 - .25 * pal(.95, 1, w) });
+}
+
+/* ---------------------------------------------------------------- bras et mains */
+function manches(m, v, H, ep) {
+  const { epaule: A, coude: C, poignet: P } = ART, court = H === 'tshirt' && !v.manchesLongues, g = { tshirt: 1, pull: 1.06, chemise: 1.05, polaire: 1.14, veste: 1.14, parka: 1.20, doudoune: 1.22, cire: 1.16 }[H] || 1.05, k = v.sexe === 'f' ? .90 : 1;
+  const R0 = courbe([[0, .0605], [.14, .0605], [.35, .0545], [.52, .0505], [.75, .0480], [.93, .0425], [1, .0415]]), R = t => R0(t) * (t < .15 ? sqrtp(1 - ((.15 - t) / .15) ** 2) : 1), S = add(A, [-.036, .034, 0]), L = t => t < .53 ? add(S, add(C, S, -1), t / .53) : add(C, add(P, C, -1), (t - .53) / .47), axe = t => { const e = .10, a = L(max(0, t - e)), b = L(min(1, t + e)); return t < .1 || t > .9 ? L(t) : [0, 1, 2].map(i => (a[i] + b[i]) / 2 * .4 + L(t)[i] * .6); };
+  const os = p => { const y = p[1]; return y > 1.0 ? [OS.tor, OS.bd, pal(.095, .150, p[0]) * .25 + .75] : [OS.bd, OS.bd2, pal(C[1] + .045, C[1] - .045, y)]; };
+  const tube = (t0, t1, f, z, nv, o = {}) => m.surface(m.k(22, 11), nv, (u, w) => { const t = mel(t0, t1, t0 ? w : w < .3 ? .15 * (1 - cos(w / .3 * PI / 2)) / 1 : mel(.15, 1, (w - .3) / .7)), c = axe(t), d = nrm(add(axe(min(1, t + .03)), axe(max(0, t - .03)), -1)), a = u * 2 * PI, X = nrm(vec([0, 0, 1], d)), Y = vec(d, X), r = f(t, a, w); return add(add(c, X, cos(a) * r), Y, sin(a) * r); }, { f: 1, r: 1, z, os, uv: (u, w) => [u * .30, -mel(t0, t1, w) * .42], ao: (u, w, p) => (1 - .42 * pal(.03, -.05, p[0] - axe(mel(t0, t1, w))[0]) * pal(1.06, .98, p[1]) * pal(.62, .8, p[1])) * (o.ao ? o.ao(w) : 1), ...o.s });
+  m.paire(() => {
+    if (court) tube(.40, 1, t => R(t) * .74 * k * (1 - .10 * pal(.8, 1, t)), Z.peau, m.k(14, 8), { s: { uv: () => [9, 9] } });
+    const fin = court ? .42 : .955, pl = (t, a) => H === 'doudoune' ? .0085 * (abs(sin(t * PI * 8.2)) ** .55 - .5) : (.0019 * sin(t * 58 + 1.6 * sin(a)) * Math.exp(-(((t - .53) / .13) ** 2)) * (1.2 + cos(a)) + .0014 * sin(t * 90 + a) * pal(.78, .92, t) + .0016 * bruit(a * 1.2, t * 9, 6)) * (g > 1.1 ? 1.4 : 1);
+    tube(0, fin, (t, a, w) => (w === 0 ? .0005 : R(t) * g * k + pl(t, a) * pal(.1, .25, t)) - (w === 1 && court ? .010 : 0), Z.haut, m.k(H === 'doudoune' ? 40 : 26, H === 'doudoune' ? 24 : 12));
+    if (court) tube(.385, .425, (t, a, w) => R(t) * g * k + .0015 - (w === 0 ? .008 : w === 1 ? R(t) * .45 : 0), Z.haut, 4, { ao: w => w === 1 ? .35 : 1 });
+    else { const zc = H === 'pull' || H === 'polaire' && v.empiecement ? Z.haut2 : Z.haut, l = H === 'parka' || H === 'cire' ? .10 : .07; tube(1 - l, 1.0, (t, a, w) => R(t) * (g * .98 + .06) * k + (H === 'pull' ? .0008 * cos(a * 20) : .001) - (w === 0 ? .006 : w > .9 ? R(t) * .62 : 0), zc, m.k(6, 5), { ao: w => w > .9 ? .35 : w === 0 ? .6 : 1 }); if (H === 'chemise' || H === 'cire') { const q = add(L(.965), [.020, 0, .040]); m.boule(q, .0048, { z: Z.bouton, os: OS.bd2 }, 7, 4); } }
+    main(m, P, k, v.gants);
+  });
+}
+function main(m, P, k, gants) {   // la paume regarde la cuisse, le pouce est devant
+  const z = gants ? Z.cuir : Z.peau, os = OS.md, uv = () => [9, 9], K = .95 * k + .05, W = add(P, [.001, -.004, .002]), g = gants ? 1.10 : 1, D = (p, r, n = 7) => m.boudin(p, r, { z, os, uv, dehors: () => [1, 0, 0] }, n, 9);
+  // poignet et paume
+  m.surface(m.k(20, 11), m.k(14, 8), (u, w) => { const a = u * 2 * PI, y = mel(.030, -.074, w), [l, e, dz] = PAUME(w), s = w === 0 || w === 1 ? .02 : 1; return add(W, [(sg(cos(a), .9) * e * s - .004 * pal(.3, 1, w)) * g * K, y * K, (sg(sin(a), .85) * l * s + dz) * K]); }, { f: 1, r: 1, z, os: p => [OS.bd2, OS.md, pal(P[1] + .016, P[1] - .012, p[1])], uv, ao: (u, w) => .62 + .38 * pal(0, .22, w) });
+  for (let i = 0; i < 4; i++) { const f = i - 1.5, l = [.050, .056, .053, .042][i], r = [.0112, .0116, .0112, .0100][i] * g, b = add(W, [-.003 * K, (-.062 + .004 * abs(f)) * K, (.004 - f * .0152) * K]), c = .010 + i * .003, o = -f * .0035; D([b, add(b, [-.001, -l * .36 * K, o * .5]), add(b, [-c * .6, -l * .72 * K, o]), add(b, [-c * 1.7, -l * .98 * K, o])], s => { const q = s < .72 ? 1 : sqrtp(1 - ((s - .72) / .29) ** 2); return [r * K * q * (1 - .10 * s) + .0004, r * K * q * (1 - .10 * s) + .0004]; }, 9); }
+  const t = add(W, [-.004 * K, -.018 * K, .020 * K]); D([t, add(t, [-.004, -.012, .016]), add(t, [-.009, -.030, .025]), add(t, [-.014, -.046, .026])], s => { const q = s < .7 ? 1 : sqrtp(1 - ((s - .7) / .31) ** 2), r = mel(.0150, .0118, s) * g * K; return [r * q + .0004, r * q + .0004]; }, 8);
+}
+const PAUME = courbe([[0, .026, .025, 0], [.18, .0265, .0235, 0], [.42, .0305, .0200, .002], [.72, .0325, .0175, .001], [.92, .0310, .0150, .0], [1, .029, .012, 0]]);
+
+/* ---------------------------------------------------------------- jambes et pieds */
+const TOP = { basse: .098, brodequin: .122, botte: .330, basket: .090 };
+function pantalonHaut(m, v, B) { m.surface(m.k(40, 18), m.k(9, 5), (u, w) => { const y = mel(.592, .725, w), k = w === 0 ? .15 : 1, b = B(u * 2 * PI, y, .002 - (w < .3 ? .010 * (1 - w / .3) : 0)); return [b[0] * k, y - (w === 0 ? .012 : 0), b[2] * k]; }, { f: 1, z: Z.pantalon, os: p => p[1] > .64 ? [OS.tor, OS.tor, 0] : [OS.tor, p[0] > 0 ? OS.jd : OS.jg, .5 * pal(.64, .56, p[1]) * min(1, abs(p[0]) / .05)], uv: tissu, ao: (u, w) => mel(.72, .95, w) }); }
+export const osJambe = p => { const y = p[1]; return y > .50 ? [OS.tor, OS.jd, pal(.70, .60, y)] : y > .16 ? [OS.jd, OS.jd2, pal(ART.genou[1] + .05, ART.genou[1] - .05, y)] : [OS.jd2, OS.pd, pal(.115, .075, y)]; };
+function jambes(m, v) {
+  const ch = v.chaussure || 'brodequin', slim = v.pantalon === 'slim' || v.sexe === 'f' && v.pantalon === 'jean' ? .88 : v.sexe === 'f' ? .94 : 1, dedans = ch === 'botte', revers = !dedans && v.revers, bout = dedans ? TOP.botte - .012 : revers ? .138 : .078;
+  const R = courbe([[.078, .056, .064], [.13, .0545, .062], [.22, .058, .066], [.355, .0635, .0715], [.48, .073, .083], [.58, .080, .098], [.66, .078, .100]]), cx = courbe([[.08, ART.cheville[0], -.002], [.355, ART.genou[0], .004], [.60, .079, .002], [.66, .076, 0]]);
+  const J = (a, y, e, r = 1) => { const [x, z] = cx(y), [w, d] = R(y); return [x + (w * slim * r + e) * sg(sin(a), .92), y, z + (d * slim * r + e) * sg(cos(a), .92)]; };
+  m.paire(() => {
+    m.surface(m.k(26, 12), m.k(28, 13), (u, w) => { const a = u * 2 * PI, y = mel(bout, .66, w), t = pal(bout + .10, bout, y); let e = .0030 * sin(y * 92 + 1.8 * sin(a)) * Math.exp(-(((y - .36) / .075) ** 2)) * (1.1 - cos(a)) + .0035 * sin(y * 105 + a * .7) * t + .0020 * bruit(a, y * 11, 3); if (dedans) e += .012 * pal(.44, .36, y) * pal(.318, .345, y); if (w === 0 && !revers) e -= .012; return J(a, y, e); }, { f: 1, z: Z.pantalon, os: osJambe, uv: (u, w) => [u * .42, mel(bout, .66, w)], ao: (u, w, p) => (1 - .40 * pal(.050, .015, p[0]) * pal(.30, .55, p[1]) - .25 * pal(.60, .66, p[1])) * (w === 0 ? .5 : 1) });
+    if (revers) m.surface(m.k(26, 12), 6, (u, w) => J(u * 2 * PI, .112 + .046 * w, w === 0 || w === 1 ? -.004 : .0065), { f: 1, z: Z.revers, os: osJambe, uv: (u, w) => [u * .42, w * .05], ao: (u, w) => w === 1 ? .6 : 1 });
+    const plaque = (a0, a1, y0, y1, h, e0 = 0) => m.surface(m.k(10, 6), m.k(10, 6), (u, w) => { const b = min(u, 1 - u) * 2, c = min(w, 1 - w) * 2, k = (1 - (1 - min(1, b / .3)) ** 2) * (1 - (1 - min(1, c / .3)) ** 2); return J(mel(a0, a1, u), mel(y0, y1, w), e0 - .003 + (h + .003) * sqrtp(k)); }, { z: Z.pantalon, os: osJambe, uv: (u, w) => [u * .1, mel(y0, y1, w)], ao: (u, w) => .6 + .4 * min(1, min(u, 1 - u, w, 1 - w) * 9) });
+    if (v.pantalon === 'cargo') { plaque(rad(52), rad(118), .425, .525, .011); plaque(rad(49), rad(121), .488, .540, .010, .007); const q = J(rad(85), .500, .019); m.boule(q, [.003, .0045, .0045], { z: Z.bouton, os: OS.jd }, 7, 4); }
+    // couture de côté et poche
+    m.boudin([[rad(50), .655], [rad(62), .625], [rad(84), .605]].map(([a, y]) => J(a, y, .001)), .0016, { z: Z.pantalon, os: osJambe, ao: .45 }, 6, 4);
+  });
+}
+function pied(m, v) {
+  const g = v.chaussure === 'brodequin' && !v.revers ? 'basse' : v.chaussure || 'basse', h = TOP[g], bot = g === 'botte', i0 = m.nb, K = v.sexe === 'f' ? .92 : 1, C = [ART.cheville[0] + .003, 0, -.004], ys = .024;
+  const zf = courbe([[0, .140], [.026, .146], [.050, .138], [.070, .112], [.088, .076], [.105, .056], [.15, bot ? .058 : .054], [.33, .069]]), zb = courbe([[0, -.060], [.03, -.064], [.08, -.058], [.15, bot ? -.060 : -.058], [.33, -.066]]), hw = courbe([[0, .050], [.030, .054], [.060, .051], [.09, .046], [.15, bot ? .050 : .049], [.33, .066]]);
+  const pt = (a, y, e) => { const f = zf(y) * K + e, b = zb(y) * K - e, zc = (f + b) / 2, l = (f - b) / 2, z = cos(a), t = pal(.11, .05, y), w = (hw(y) * K + e) * (1 - .16 * t * pal(.1, -1, z)) * (1 - .05 * t * pal(.55, 1, z)); return [C[0] + w * sg(sin(a), .88) + .004 * t * pal(0, 1, z), y, C[2] + zc + l * sg(z, .90)]; }, os = p => p[1] > .16 ? [OS.jd2, OS.jd2, 0] : [OS.jd2, OS.pd, pal(.125, .085, p[1])], N = m.k(30, 14);
+  m.surface(N, m.k(bot ? 26 : 18, bot ? 12 : 9), (u, w) => { const a = u * 2 * PI, q = w < .8 || bot ? w ** (bot ? 1.5 : 1.15) : mel(.8 ** 1.15, 1, (w - .8) / .2), y = mel(ys - .004, h, q); return pt(a, y, w === 1 ? -.008 : bot ? .0012 * sin(y * 120) * pal(.12, .09, y) * pal(.05, .07, y) : .0014 * sin(y * 150 + a) * pal(.06, .085, y)); }, { f: 1, z: Z.chaussure, os, uv: (u, w) => [u * .3, w * h], ao: (u, w) => w === 1 ? .4 : .72 + .28 * pal(0, .15, w) });
+  // semelle
+  m.surface(N, 8, (u, w) => { const a = u * 2 * PI, [y, e] = [[0, -.05], [0, -.004], [.003, .003], [.012, .0055], [.021, .0052], [.0265, .003], [.0275, -.004], [.0275, -.01], [.0275, -.02]][Math.round(w * 8)]; const cr = !bot && g !== 'basket' && w > .1 && w < .5 ? .0014 * Math.sign(sin(a * 22)) : 0, q = pt(a, .026, e + cr); const c = pal(-.030, -.012, q[2]) * pal(.028, .008, q[2]); return [q[0], y + (y < .004 ? .007 * c : 0), q[2]]; }, { f: 1, z: Z.semelle, os: OS.pd, uv: (u, w) => [u * .3, w * .05], ao: (u, w) => w < .2 ? .5 : .85 });
+  if (bot) { m.surface(N, 6, (u, w) => pt(u * 2 * PI, mel(h - .020, h + .004, w), [.000, .0035, .0045, .0045, .0035, -.002, -.012][Math.round(w * 6)]), { f: 1, z: Z.lacet, os: OS.jd2, uv: (u, w) => [u * .3, w * .02] }); m.surface(m.k(14, 8), 5, (u, w) => pt(mel(-.9, .9, u), mel(.030, .056, w), w === 0 || w === 1 || u === 0 || u === 1 ? -.002 : .0022), { z: Z.chaussure, os: OS.pd, uv: (u, w) => [u * .1, w * .03] }); }
+  else {
+    m.surface(N, 5, (u, w) => pt(u * 2 * PI, mel(h - .016, h + .004, w), [-.004, .0045, .0065, .006, .002, -.012][Math.round(w * 5)]), { f: 1, z: Z.lacet, os, uv: (u, w) => [u * .3, w * .02] });
+    const n = g === 'basse' || g === 'basket' ? 3 : 5; for (let i = 0; i < n; i++) { const y = mel(.066, h - .020, i / (n - 1)), l = .40 + .25 * (i / n), P = [-1, -.5, 0, .5, 1].map(t => pt(t * l, y + (i % 2 ? 1 : -1) * t * .0025, .0032 - .0025 * t * t)); m.boudin(P, .0032, { z: Z.lacet, os }, 7, 5); }
+    m.paire2?.(); for (const s of [1, -1]) m.boudin([0, .5, 1].map(t => pt(s * mel(.42, .66, t), mel(.058, h - .012, t), .0012)), .0026, { z: Z.chaussure, os, ao: .6 }, 8, 5);
+    const y = h - .022, c = pt(0, y, .007); for (const s of [1, -1]) m.boudin([c, add(c, [s * .012, .007, .003]), add(c, [s * .023, .001, .002]), add(c, [s * .013, -.005, .003]), c], .0023, { z: Z.lacet, os }, 9, 5);
+    m.boudin(Array.from({ length: 9 }, (_, i) => pt(mel(-1.15, 1.15, i / 8), .036 + .026 * sin(i / 8 * PI) ** .8, .0006)), .0016, { z: Z.chaussure, os: OS.pd, ao: .5 }, 14, 5);
+  }
+  // pied tourné vers l'extérieur
+  for (let i = i0; i < m.nb; i++) { const y = m.P[i * 3 + 1], q = .20 * pal(.20, .10, y), x = m.P[i * 3] - C[0], z = m.P[i * 3 + 2] - C[2], c = cos(q), s = sin(q); m.P[i * 3] = C[0] + c * x + s * z; m.P[i * 3 + 2] = C[2] - s * x + c * z; const a = m.N[i * 3], b = m.N[i * 3 + 2]; m.N[i * 3] = c * a + s * b; m.N[i * 3 + 2] = -s * a + c * b; }
+}
+
+/* ---------------------------------------------------------------- par-dessus */
+function gilet(E) {
+  const { m, B, coque, v } = E, g = v.gilet, e = E.ep + (E.H === 'doudoune' ? .012 : .009), y0 = max(E.bas - .012, .585), fluo = g === 'fluo', yv = fluo ? .925 : g === 'matelasse' ? 1.09 : 1.03, a0 = y => .66 * pal(yv, 1.15, y), y1 = 1.142, z = Z.gilet;
+  coque(y0, y1, e, z, { a0, evase: .005, plis: fluo ? .0018 : .0026, bouffe: g === 'matelasse' ? .012 : 0, nv: g === 'matelasse' ? m.k(48, 24) : 0 });
+  // emmanchures
+  m.paire(() => { const A = [ART.epaule[0] - .012, 1.080, -.002], n = nrm([.95, .26, 0]), X = [0, 0, 1], Y = vec(n, X), R = (v.sexe === 'f' ? .058 : .064) * ({ parka: 1.14, doudoune: 1.18, veste: 1.10, polaire: 1.10, cire: 1.12 }[E.H] || 1.03); m.surface(m.k(26, 13), 8, (u, w) => { const a = u * 2 * PI, t = w * 2 * PI, r = R + .0055 * cos(t); return add(add(add(A, X, cos(a) * r), Y, sin(a) * (r - .012)), n, .013 * sin(t) - .010); }, { f: 1, r: 1, z: fluo ? Z.bord : z, os: OS.tor, uv: (u, w) => [u * .4, w * .05] }); });
+  const bd = (z, r) => { for (const s of [1, -1]) m.boudin(Array.from({ length: 15 }, (_, i) => { const y = mel(y0 + .003, y1, i / 14); return B(s * (a0(y) + .028), y, e + .002); }), () => [r, r * .8], { z, os: pan, dehors: p => nrm([p[0], 0, p[2]]) }, 20, 6); };
+  if (fluo) {
+    bd(Z.bord, .0046); m.surface(E.nu, 4, (u, w) => B(u * 2 * PI, y0 - .003 + .012 * w, e + (w === 0 || w === 1 ? -.004 : .0022)), { f: 1, z: Z.bord, os: pan });
+    trait(E, 0, y0, yv, e + .004, .0022, Z.metal);
+    const h = .034, yb = .800; m.surface(E.nu, 4, (u, w) => B(mel(.045, 2 * PI - .045, u), yb + h * w, e + (w === 0 || w === 1 ? -.002 : .0034)), { z: Z.bande, os: OS.tor, uv: (u, w) => [u * .95, w * h] });
+    for (const c of [0, PI]) for (const s of [1, -1]) m.surface(4, m.k(14, 7), (u, w) => { const y = mel(yb + h, 1.136, w), x = s * mel(.66, .88, u) * (c ? .9 : 1); return B(c + x * (c ? -1 : 1), y, e + (u === 0 || u === 1 ? -.002 : .0036)); }, { r: s < 0 !== !!c ? 1 : 0, z: Z.bande, os: OS.tor, uv: (u, w) => [u * .034, w * .3] });
+    for (const s of [1, -1]) poche(E, s * .72, y0 + .082, .092, .086, e, z, .010, 2);
+  } else if (g === 'poches') {
+    bd(z, .0045); trait(E, 0, y0, yv, e + .003, .0026, Z.metal); for (const s of [1, -1]) { poche(E, s * .76, y0 + .085, .098, .090, e, z, .013, 1); poche(E, s * .74, .972, .076, .070, e, z, .011, 1); }
+  } else { col(m, B, 'montant', z, e); trait(E, 0, y0, yv, e + .004, .0026, Z.metal); for (const s of [1, -1]) fente(E, s, y0 + .05, e + .004); }
+  E.dessus = e;
+}
+const dessus = E => E.dessus || E.ep;
+function ceinture(E) { const { m, B } = E, e = dessus(E) + .008, y = max(.665, E.bas + .045); m.surface(E.nu, 5, (u, w) => B(u * 2 * PI, y + .030 * w, e + (w === 0 || w === 1 ? -.012 : 0)), { f: 1, z: Z.ceinture, os: OS.tor, uv: (u, w) => [u * .9, w * .03] }); pave(m, B(0, y + .015, e + .004), [.019, .017, .005], { z: Z.metal, os: OS.tor }, 6); pave(m, B(0, y + .015, e + .0062), [.012, .010, .005], { z: Z.ceinture, os: OS.tor }, 6);
+  m.paire(() => { const c = B(.88, y + .006, e + .010), i = m.nb, q = nrm([c[0], 0, c[2]]), an = Math.atan2(q[0], q[2]), r = p => add(c, [cos(an) * p[0] + sin(an) * p[2], p[1], -sin(an) * p[0] + cos(an) * p[2]]); const tourne = j => { for (; j < m.nb; j++) { const p = r(m.P.slice(j * 3, j * 3 + 3)), n = m.N.slice(j * 3, j * 3 + 3); m.P.splice(j * 3, 3, ...p); m.N.splice(j * 3, 3, cos(an) * n[0] + sin(an) * n[2], n[1], -sin(an) * n[0] + cos(an) * n[2]); } }; pave(m, [0, 0, 0], [.042, .040, .021], { z: Z.cuir, os: OS.tor }, 5); pave(m, [0, .020, .004], [.0445, .023, .021], { z: Z.cuir, os: OS.tor }, 5); pave(m, [0, .004, .026], [.0075, .010, .003], { z: Z.metal, os: OS.tor }); tourne(i); }); }
+function sac(E) { const { m, B } = E, e = dessus(E), os = OS.tor, z = -.118 - e; pave(m, [0, .905, z - .055], [.118, .165, .062], { z: Z.sac, os, uv: (u, w) => [u * .5, w * .35] }, 3.6); pave(m, [0, 1.045, z - .058], [.122, .040, .070], { z: Z.sac, os, uv: (u, w) => [u * .5, w * .1] }, 3.4); pave(m, [0, .835, z - .118], [.082, .070, .026], { z: Z.sac, os }, 4); pave(m, [0, .885, z - .122], [.086, .022, .027], { z: Z.sac2, os }, 4); for (const s of [1, -1]) { pave(m, [s * .126, .845, z - .052], [.022, .070, .040], { z: Z.sac, os }, 4); m.boudin([[s * .058, 1.085, z - .020], [s * .058, 1.05, z - .130], [s * .058, .955, z - .124]], () => [.009, .003], { z: Z.sac2, os }, 9, 6); m.boudin([[s * .070, 1.075, z + .01], [s * .078, 1.137 + e, -.03], [s * .080, 1.128 + e, .03], ...[1.06, 1.0, .93, .86].map((y, i) => B(s * [.52, .56, .68, .95][i], y, e + .006)), [s * (.150 + e), .800, z * .2], [s * .105, .770, z + .01]], () => [.0165, .0052], { z: Z.sac2, os, dehors: p => nrm([p[0] * .5, p[1] > 1.08 ? 1 : 0, p[2] + .02]) }, 30, 8); }
+  m.boudin([[-.028, 1.075, z - .03], [-.018, 1.112, z - .034], [.018, 1.112, z - .034], [.028, 1.075, z - .03]], .005, { z: Z.sac2, os }, 8, 6); }
+function foulard(m, B, v) { const os = p => [OS.tor, OS.tet, pal(1.15, 1.24, p[1]) * .4]; m.surface(m.k(36, 18), m.k(14, 9), (u, w) => { const a = u * 2 * PI, t = w * 2 * PI, av = cos(a); const r = .079 + .010 * av + .006 * sin(a * 3), e = .0185 + .0030 * sin(a * 5 + 3 * sin(t)); return [(r + e * cos(t)) * sin(a), 1.168 - .016 * av + e * 1.35 * sin(t) + .004 * sin(a * 2 + 1), -.002 + (r + e * cos(t)) * cos(a)]; }, { f: 1, r: 1, z: Z.cou, os, uv: (u, w) => [u * .5, w * .15], ao: (u, w) => .75 + .25 * sin(w * 2 * PI + .5) });
+  const c = [.030, 1.140, .098]; m.boule(c, [.021, .019, .016], { z: Z.cou, os: OS.tor }); for (const [dx, l] of [[-.010, .115], [.022, .090]]) m.boudin([c, add(c, [dx * .6, -.030, .020]), add(c, [dx, -l * .65, .022]), add(c, [dx * 1.4, -l, .018])], s => [.014 + .012 * s, .0055 * (s > .97 ? .2 : 1)], { z: Z.cou, os: OS.tor, dehors: () => [0, 0, 1], uv: (u, w) => [u * .1, w * .12] }, 9, 9); }
+function jumelles(E) { const { m, B } = E, e = dessus(E), os = OS.tor, y = .905, c = B(0, y, e + .034), cyl = (p, L, z) => { const n = L.length - 1; m.surface(m.k(18, 10), n, (u, w) => { const [h, r] = L[Math.round(w * n)], a = u * 2 * PI; return add(p, [r * sin(a), h, r * cos(a)]); }, { f: 1, z, os, r: 1, uv: (u, w) => [u * .2, w * .1] }); };
+  for (const s of [1, -1]) { const p = add(c, [s * .031, 0, 0]); cyl(p, [[.058, 0], [.058, .017], [.055, .0195], [.040, .0195], [.034, .017], [.018, .0235], [-.030, .0255], [-.054, .0285], [-.062, .0285], [-.062, .023], [-.055, 0]].reverse().map(x => x).reverse(), Z.noir); cyl(add(p, [0, .001, 0]), [[.0585, 0], [.0585, .012]], Z.verre); m.surface(m.k(18, 10), 3, (u, w) => { const a = u * 2 * PI, h = -.026 + .012 * w; return add(p, [(.0262 + .0012 * sin(w * PI)) * sin(a), h, (.0262 + .0012 * sin(w * PI)) * cos(a)]); }, { f: 1, z: Z.metal, os }); }
+  pave(m, add(c, [0, .010, .002]), [.014, .026, .010], { z: Z.noir, os }); m.boule(add(c, [0, .040, .002]), [.0095, .012, .0095], { z: Z.metal, os });
+  m.paire(() => m.boudin([add(c, [.048, .036, -.002]), B(.42, .99, e + .008), B(.62, 1.07, e + .008), [.092, 1.135 + e * .8, .020], [.080, 1.158 + e * .5, -.030], [.040, 1.158 + e * .5, -.080 - e]], () => [.0075, .0028], { z: Z.noir, os, dehors: p => nrm([p[0] * .7, p[1] > 1.1 ? 1 : 0, p[2]]) }, 18, 6)); }
+function trompe(E) { const { m, B } = E, e = dessus(E), os = OS.tor, c = B(-1.05, .80, e + .030), P = Array.from({ length: 17 }, (_, i) => { const a = i / 16 * PI * 2.6 + .6, r = .052 + .004 * i / 16; return add(c, [r * cos(a) * .55, r * sin(a), r * cos(a) * .8 + .010 * i / 16]); }); const f = P[16]; P.push(add(f, [-.012, .030, .022]), add(f, [-.022, .058, .040])); m.boudin(P, s => { const r = s < .80 ? .0052 + .004 * s : .0084 + .030 * ((s - .80) / .2) ** 2.2; return [r, r]; }, { z: Z.metal, os }, 60, 9);
+  m.boudin([B(-1.0, .86, e + .012), B(-.62, .98, e + .008), B(-.05, 1.07, e + .008), [.085, 1.135 + e * .8, .022], [.115, 1.128 + e * .8, -.03], B(2.5, 1.02, e + .006), B(3.5, .90, e + .006), B(4.6, .84, e + .010)], () => [.0085, .003], { z: Z.cuir, os, dehors: p => nrm([p[0], p[1] > 1.11 ? .12 : 0, p[2]]) }, 34, 6); }
+function radio(E) { const { m, B } = E, e = dessus(E), os = OS.tor, c = B(.60, 1.0, e + .016), t = add(c, [0, 0, 0]); pave(m, t, [.0205, .038, .0135], { z: Z.noir, os }, 5); m.boudin([add(t, [.012, .034, 0]), add(t, [.0125, .062, -.001]), add(t, [.013, .100, -.004])], s => [.0050 - .0012 * s, .0050 - .0012 * s], { z: Z.noir, os }, 6, 7); m.boule(add(t, [-.008, .041, 0]), [.0055, .0065, .0055], { z: Z.metal, os }, 8, 5); pave(m, add(t, [0, .014, .0125]), [.0135, .0095, .0022], { z: Z.ecran, os }); for (let i = 0; i < 6; i++) pave(m, add(t, [((i % 3) - 1) * .0095, -.008 - Math.floor(i / 3) * .010, .0128]), [.0032, .003, .002], { z: Z.metal, os }, 3); }
+function salopette(E) { const { m, B, v } = E, e = E.ep + .007, os = OS.tor, z = Z.pantalon;
+  m.surface(E.nu, m.k(12, 6), (u, w) => B(u * 2 * PI, mel(.598, .795, w), e + (w === 1 ? -.010 : 0) + .002 * bruit(u * 9, w * 5)), { f: 1, z, os: p => p[1] > .64 ? [OS.tor, OS.tor, 0] : [OS.tor, p[0] > 0 ? OS.jd : OS.jg, .5 * pal(.64, .56, p[1]) * min(1, abs(p[0]) / .05)], uv: tissu });
+  m.surface(E.nu, 4, (u, w) => B(u * 2 * PI, .775 + .026 * w, e + (w === 0 || w === 1 ? -.004 : .003)), { f: 1, z, os, uv: tissu, ao: (u, w) => w === 0 ? .5 : 1 });
+  const la = w => mel(.92, .66, pal(0, 1, w)); piece(E, (u, w) => [mel(-1, 1, u) * la(w), mel(.785, 1.02, w)], e, .0055, z, { nu: 22, nv: 14 }); piece(E, (u, w) => [mel(-.40, .40, u), mel(.870, .965, w)], e + .005, .0050, z); trait(E, 0, .872, .962, e + .010, .0012, z);
+  for (const s of [1, -1]) { m.boudin([B(s * .55, .985, e + .011), B(s * .55, 1.05, e + .007), [s * .092, 1.128 + e, .045], [s * .092, 1.140 + e, -.01], B(PI - s * .5, 1.07, e + .004), B(PI - s * .35, .94, e + .004), B(PI - s * .22, .79, e + .004)], () => [.0165, .0038], { z, os, dehors: p => nrm([p[0] * .4, p[1] > 1.1 ? 1 : 0, p[2]]) }, 28, 8); pave(m, B(s * .55, .992, e + .017), [.0135, .012, .0035], { z: Z.metal, os }, 5); m.boule(B(s * .55, .968, e + .012), [.006, .006, .004], { z: Z.metal, os }, 9, 5); } }
+
+/* ---------------------------------------------------------------- lunettes et casque antibruit */
+export function lunettes(m, v, V) {
+  const g = v.lunettes; if (!g || g === 'aucune') return; const o = V.oeil, os = OS.tet, sol = g === 'soleil', T = p => add(p, HT), rond = g === 'rondes', av = g === 'aviateur', x0 = o.x + .003, y0 = o.y - .002, W = rond ? .049 : .052, H = rond ? .047 : sol ? .038 : .037, n = rond ? 2 : av ? 2.2 : 3.4, z0 = max(V.face(.030, .004), o.z + o.r) + .010, ep = av ? .0028 : rond ? .0040 : .0050;
+  const tour = a => { const s = sin(a), c = cos(a); let x = sg(c, 2 / n) * W, y = sg(s, 2 / n) * H; if (av && y < 0) y *= 1.15; if (av) x *= 1 - .10 * pal(0, -H, y) * 1; return [x0 + x, y0 + y, z0 - .55 * max(0, x) ** 1.6 * 1.4 - .06 * abs(y)]; };
+  m.paire(() => {
+    const N = m.k(34, 18); m.surface(N, m.k(8, 5), (u, w) => { const a = u * 2 * PI, t = w * 2 * PI, p = tour(a), q = nrm([p[0] - x0, p[1] - y0, 0]); return T([p[0] + q[0] * ep * cos(t), p[1] + q[1] * ep * cos(t), p[2] + ep * 1.1 * sin(t)]); }, { f: 1, r: 0, z: Z.monture, os });
+    if (sol || av) m.surface(N, 4, (u, w) => { const p = tour(u * 2 * PI), k = w; return T([mel(x0, p[0], k), mel(y0, p[1], k), mel(z0 + .004, p[2], k * k)]); }, { f: 1, r: 1, z: Z.verre, os, uv: (u, w, p) => [0, (p[1] - HT[1]) * 14] });
+    const e = tour(rad(12)), ox = sortieX(V); m.boudin([e, add(e, [.010, .002, -.012]), [ox + .006, o.y + .012, .06], [ox + .008, o.y + .012, .0], [ox + .004, o.y - .004, -.035]].map(T), () => [.0034, .0056], { z: Z.monture, os, dehors: () => [0, 1, 0] }, 14, 6);
+  });
+  const p = tour(rad(165)); m.boudin([[p[0], p[1] + .006, p[2]], [0, p[1] + .011, z0 + .003], [-p[0], p[1] + .006, p[2]]].map(T), ep * .85, { z: Z.monture, os }, 8, 6);
+}
+const sortieX = V => { let t = .3; for (let i = 0; i < 40; i++) { const e = V.crane(t, .01, .02); if (abs(e) < 1e-4) break; t -= e * .9; } return t; };
+export function casque(m, v, V) {
+  if (!v.casque) return; const os = OS.tet, T = p => add(p, HT), x = sortieX(V), c = v.coiffe && v.coiffe !== 'aucune', gros = /boucle|afro/.test(v.coupe) && !c, up = c ? .262 : gros ? .285 : .248, X = x + (gros ? .055 : .020);
+  const P = Array.from({ length: 15 }, (_, i) => { const a = i / 14 * PI; return T([(X + .022) * cos(a), .012 + (up - .012) * sin(a) ** .9, -.022]); }); m.boudin(P, () => [.0125, .0048], { z: Z.mousse, os, dehors: p => nrm([p[0], p[1] - HT[1], 0]) }, 30, 9); m.boudin(P.slice(3, 12).map(p => add(p, [0, -.004, 0])), () => [.0165, .0075], { z: Z.mousse, os, dehors: p => nrm([p[0], p[1] - HT[1], 0]) }, 20, 9);
+  m.paire(() => { const k = [X + .004, -.012, -.018], L = [[-.014, .044], [.004, .050], [.012, .049], [.012, .053], [.020, .055], [.036, .051], [.044, .040], [.046, .020], [.046, 0]], n = L.length - 1; for (const [a, b, z] of [[0, 3, Z.mousse], [3, 8, Z.casque]]) m.surface(m.k(28, 14), b - a, (u, w) => { const [h, r] = L[a + Math.round(w * (b - a))], t = u * 2 * PI; return T([k[0] + h, k[1] + r * 1.18 * sin(t), k[2] + r * .92 * cos(t)]); }, { f: 1, r: 1, z, os }); m.boudin([T([X + .024, .055, -.022]), T([X + .040, .035, -.022]), T([X + .046, .008, -.020])], () => [.007, .003], { z: Z.metal, os }, 6, 6); });
+}
