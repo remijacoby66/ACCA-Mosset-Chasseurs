@@ -10,7 +10,10 @@ import { MODELES, matieres, reglagesVisage } from './modeles.js';
 const borne = (v, a, b) => Math.min(b, Math.max(a, v)), { sin, cos, abs, PI } = Math;
 const numero = n => { n = Math.round(Number(typeof n === 'object' && n ? n.tete : n)); return n >= 1 && n <= 40 ? n : 1; };
 /** Rend la main au téléphone entre deux personnages, pour que l'image reste fluide. */
-const souffler = () => new Promise(ok => setTimeout(ok, 0));
+/* appli : modelages gardés d'une ouverture à l'autre du local (40 au plus) */
+const RESERVE = new Map(), garder = (cle, f) => { RESERVE.delete(cle); RESERVE.set(cle, f); if (RESERVE.size > 40) RESERVE.delete(RESERVE.keys().next().value); return f; };
+let depuis = 0, part = 90; /* appli : par groupes de 90 ms de travail, tout le monde arrive plus vite */
+const souffler = async () => { const t = performance.now(); if (t - depuis < part) return; if (t - depuis < 4000) await new Promise(ok => setTimeout(ok, 0)); depuis = performance.now(); part = Math.min(400, Math.max(90, (depuis - t) * 2)); /* téléphone lent : de plus gros groupes */ };
 
 export class Personnages {
   /** rendu : le WebGLRenderer, utile seulement pour portrait() */
@@ -23,7 +26,7 @@ export class Personnages {
   }
   /** Un personnage à la fois : à 25 présents, l'écran ne se fige pas. */
   creer(n, q = this.finesse) {
-    n = numero(n); const cle = n + '/' + q, p = this.file.then(async () => { let f = this.formes.get(cle); if (!f) { await souffler(); this.formes.set(cle, f = this.modeler(n, q)); f.usages = 0; f.n = n; } f.usages++; return new Perso(f, () => { if (--f.usages <= 0) { f.g.dispose(); this.formes.delete(cle); } }, this.tete, this.leve); });
+    n = numero(n); const cle = n + '/' + q, p = this.file.then(async () => { let f = this.formes.get(cle); if (!f) { const g = RESERVE.get(cle); if (!g) await souffler(); this.formes.set(cle, f = { ...garder(cle, g || this.modeler(n, q)) }); f.usages = 0; f.n = n; } f.usages++; return new Perso(f, () => { if (--f.usages <= 0) { f.g.dispose(); this.formes.delete(cle); } }, this.tete, this.leve); });
     this.file = p.catch(() => {}); return p;
   }
 

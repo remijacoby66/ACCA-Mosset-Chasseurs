@@ -30,11 +30,21 @@ function feuillage() {        // camouflage « sous-bois » : brindilles et feui
   for (let i = 0; i < 210; i++) { const t = i % 5; feuille(h() * T, h() * T, t < 2 ? 22 + h() * 26 : 9 + h() * 9, t < 2 ? 1.6 + h() * 1.8 : 3.5 + h() * 4, h() * 6.3, i % 3); }
   return i => [A[i], B[i], S[i]];
 }
-let motifs = null;
+let motifs = null, pret = null;
+/** appli : tissus déjà calculés dans decor/tissus.webp (même résultat, ~1 s gagnée) ; sans l'image, calcul comme avant. */
+export function chargerMotifs(base) {
+  return pret || (pret = (async () => {
+    try {
+      const i = new Image(); i.src = base + 'decor/tissus.webp'; await i.decode(); const h = T * DESSINS.length; if (i.naturalWidth !== T || i.naturalHeight !== h) return;
+      const c = document.createElement('canvas'); c.width = T; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, T, h).data; if (!motifs) motifs = enTexture(new Uint8Array(d.buffer));
+    } catch (e) { pret = null; }
+  })());
+}
+const enTexture = d => { const t = new THREE.DataArrayTexture(d, T, T, DESSINS.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
 export function texMotifs() {
   if (motifs) return motifs; const d = new Uint8Array(T * T * 4 * DESSINS.length);
   DESSINS.forEach((f, l) => { const g = f || feuillage(); for (let j = 0, k = l * T * T * 4; j < T; j++) for (let i = 0; i < T; i++, k += 4) { const v = f ? f((i + .5) / T, (j + .5) / T) : g(j * T + i); d[k] = borne(v[0]) * 255; d[k + 1] = borne(v[1]) * 255; d[k + 2] = borne(v[2]) * 255; d[k + 3] = 255; } });
-  const t = motifs = new THREE.DataArrayTexture(d, T, T, DESSINS.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  return motifs = enTexture(d);
 }
 
 const TETE_V = `

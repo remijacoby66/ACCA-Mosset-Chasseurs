@@ -1,5 +1,6 @@
 // Local de chasse 3D — module autonome. Voir LISEZMOI.md pour le branchement.
 import * as THREE from './vendor/three.module.min.js';
+import { chargerMotifs } from './matiere.js';
 import { construireLocal, SALLE, PORTE, CENTRE } from './decor.js';
 import { Personnages } from './personnages.js';
 
@@ -56,7 +57,7 @@ class Local {
     this.couche = Object.assign(document.createElement('div'), { className: 'lc-c' }); el.append(r.domElement, this.couche, this.attente);
     const s = this.s = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(26, 1, 2, 240);
     { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#6fa3cf'); g.addColorStop(.3, '#b9d6e6'); g.addColorStop(.5, '#eef0e2'); g.addColorStop(1, '#c9d9d2'); x.fillStyle = g; x.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; s.background = t; }
-    this.P = new Personnages(this.o.base, r); this.P.tete = 1.16; this.P.leve = .17; const d = this.d = await construireLocal(this.o.base); s.add(d.scene);
+    this.P = new Personnages(this.o.base, r); this.P.tete = 1.16; this.P.leve = .17; const [d] = await Promise.all([construireLocal(this.o.base), chargerMotifs(this.o.base)]); this.d = d; /* appli : tissus prêts */ s.add(d.scene);
     if (Math.min(innerWidth, innerHeight) < 900 && matchMedia('(pointer:coarse)').matches) this.P.taille = 640;
     // ombres et anneaux au sol
     this.ombres = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: d.tOmb, transparent: true, depthWrite: false, opacity: .75 }), 64); this.ombres.renderOrder = 2; this.ombres.frustumCulled = false; this.ombres.count = 0; s.add(this.ombres);
@@ -70,7 +71,7 @@ class Local {
     });
     this._gestes(); this.ro = new ResizeObserver(() => this._taille()); this.ro.observe(el); this._taille();
     this.vu = true; this.io = new IntersectionObserver(e => { this.vu = e[e.length - 1].isIntersecting; }); this.io.observe(el);
-    this._changerChasseurs(this.o.chasseurs, true); await this.pret; r.compile(s, this.cam);
+    this._changerChasseurs(this.o.chasseurs, true); await this.premier; r.compile(s, this.cam); /* appli : la pièce s'ouvre dès le premier chasseur prêt, les autres arrivent aussitôt après */
     this.der = performance.now(); this._boucle = n => { this.raf = requestAnimationFrame(this._boucle); this._image(n); }; this.raf = requestAnimationFrame(this._boucle);
     this.attente.style.opacity = 0; setTimeout(() => this.attente.remove(), 600);
   }
@@ -106,7 +107,7 @@ class Local {
       if (h.n !== n) { h.n = n; const f = h; at.push(this.P.creer(n).then(p => { if (this.mort || f.n !== n) return; if (f.p) { this.s.remove(f.p.groupe); f.p.liberer(); p.jouer('saut', 1); } f.p = p; p.h0 = p.hauteur; this._grandir(p); this.s.add(p.groupe); p.groupe.visible = !f.frais; })); }
     }
     for (const [id, h] of this.h) if (!vus.has(id) && !h.sort) { h.sort = true; h.occ = null; h.chemin = this._route(h, [[PORTE.x, -SALLE.P / 2 + .5], [PORTE.x, -SALLE.P / 2 - 1.2]]); h.et.style.opacity = 0; if (this.sel === h) this.choisir(null); }
-    this.d.registre(liste.filter(h => h.signe).length); this._places(debut); this.pret = Promise.all(at);
+    this.d.registre(liste.filter(h => h.signe).length); this._places(debut); this.premier = at[0]; this.pret = Promise.all(at);
   }
 
   _places(direct) {

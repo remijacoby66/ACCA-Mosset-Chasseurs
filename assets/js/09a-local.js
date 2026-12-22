@@ -1,8 +1,8 @@
 /* ===== v496 : personnages et local de chasse en 3D =====
-   Le dossier assets/local3d-2 (décor, 40 personnages, three.js) est un module à part, chargé seulement quand on ouvre le local.
+   Le dossier assets/local3d-3 (décor, 40 personnages, three.js) est un module à part, chargé seulement quand on ouvre le local.
    Il ne lit ni n'écrit aucune donnée : c'est ce fichier-ci qui lui donne la liste des présents et qui remplit le carnet avec les fonctions habituelles du chef.
-   Si on modifie un fichier du dossier, renommer le dossier (local3d-2…) et V2.LOC_DIR : les téléphones gardent les fichiers en mémoire. */
-V2.LOC_DIR = 'assets/local3d-2/';
+   Si on modifie un fichier du dossier, renommer le dossier (local3d-3…) et V2.LOC_DIR : les téléphones gardent les fichiers en mémoire. */
+V2.LOC_DIR = 'assets/local3d-3/';
 V2.PERSO_F = [3, 5, 9, 11, 13, 15, 19, 21, 24, 26, 29, 31, 35, 37, 39, 40];
 V2.PERSO_H = Array.from({ length: 40 }, (_, i) => i + 1).filter(n => !V2.PERSO_F.includes(n));
 /* prénoms féminins courants : seulement pour proposer un premier personnage, chacun peut en changer */
@@ -46,13 +46,15 @@ V2.locListe = () => { const o = getSessionData(D, SESS) || {}, as = o.as || {}, 
   return (s.hunters || []).filter(h => h && h.id != null && isHunterPresentForDate(h, D, SESS)).map(h => { const id = String(h.id), p = pd[id] ? (s.postes || []).find(x => String(x.id) === String(pd[id])) : null;
     return { id, nom: hn(h), present: true, poste: p ? String(p.numero || p.nom || '') : null, role: chef && stripAccents(hn(h)).toLowerCase().trim() === chef ? 'chef' : tr.has(id) ? 'traqueur' : null, signe: Boolean(sig[id]), avatar: P[id] }; }); };
 V2.locTirs = () => (s.kills || []).filter(k => k && k.date === D && String(k.session || '1') === String(SESS));
+/* demande tous les morceaux d'un coup au lieu de les découvrir l'un après l'autre */
+V2.locPrecharger = () => { if (V2._locPre) return; V2._locPre = 1; try { ['local-chasse', 'decor', 'personnages', 'forme', 'matiere', 'tete', 'coiffure', 'corps', 'modeles', 'vendor/three.module.min'].forEach(f => { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = new URL(V2.LOC_DIR + f + '.js', document.baseURI).href; document.head.appendChild(l); }); } catch (e) {} };
 V2.locOuvrir = async () => { const L = V2.LOC; if (L.on) return; L.on = true; L.chef = isChiefAuthenticated(); L.pan = L.chef ? 'pres' : 'moi'; L.hid = null; L.tab = tab; L.sig = ''; L.psig = '';
   const el = document.createElement('div'); el.id = 'loc'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Le local de chasse');
   el.innerHTML = `<div class="loc-v"><div id="loc-3d"></div><div class="loc-h"><div id="loc-t"></div><button type="button" class="loc-x" onclick="V2.locFermer()" aria-label="Fermer le local">✕</button></div><div id="loc-vide" hidden></div></div><div class="loc-p" id="loc-p"><button type="button" class="loc-g" id="loc-g" aria-label="Monter ou descendre le volet"><i></i></button><div class="loc-o" id="loc-o"></div><div class="loc-c" id="loc-c"></div>${L.chef ? '<div class="loc-b"><button type="button" class="btn" onclick="V2.locEnr()">Enregistrer et publier</button></div>' : ''}</div>`;
   ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(n => el.addEventListener(n, ev => ev.stopPropagation(), { passive: true })); /* sinon l'appli change d'onglet dessous */
   document.body.appendChild(el); document.body.classList.add('loc-ouvert');
   try { history.pushState({ loc: 1 }, ''); L.pop = () => V2.locFermer(true); window.addEventListener('popstate', L.pop); } catch (e) {}
-  L.niv = 'mi'; V2.locPoignee(); V2.locMaj(true); L.min = setInterval(() => V2.locMaj(), 1000); const tour = L.tour = (L.tour || 0) + 1;
+  V2.locPrecharger(); L.niv = 'mi'; V2.locPoignee(); V2.locMaj(true); L.min = setInterval(() => V2.locMaj(), 1000); const tour = L.tour = (L.tour || 0) + 1;
   try { const box = document.getElementById('loc-3d'), M = await import(new URL(V2.LOC_DIR + 'local-chasse.js', document.baseURI).href); if (L.tour !== tour || !L.on) return; const me = V2.moi();
     const m = await M.creerLocal(box, { chasseurs: V2.locListe(), moi: me ? String(me.id) : null, basLibre: 0, animer: !matchMedia('(prefers-reduced-motion: reduce)').matches, onChasseur: id => V2.locChoisir(id), onZone: z => V2.locPan({ carte: 'zone', bureau: 'heures', registre: 'sign', prelevements: 'tirs' }[z] || 'pres'), onVide: () => { if (L.hid && L.niv !== 'bas') V2.locPan(L.chef ? 'pres' : 'moi'); } });
     if (L.tour !== tour || !L.on) { m.fermer(); return; } L.m = m; L.sig = ''; V2.locMaj(); if (L.hid) m.choisir(L.hid);
