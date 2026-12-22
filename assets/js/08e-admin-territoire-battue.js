@@ -31,7 +31,7 @@ V2.admDessin = () => { const o = document.getElementById('adm-tdb'); if (!o) ret
   else if (A.vue === 'ensemble') { const sp = {}; eqs.forEach(q => Object.entries(q.especes || {}).forEach(([a, n]) => { sp[a] = (sp[a] || 0) + n; }));
     const errs = eqs.reduce((n, q) => n + (q.journal || []).filter(j => j.t > sem).length, 0), av = eqs.reduce((n, q) => n + (q.aValider || 0), 0);
     corps = `<div class="adm-gr">${tuile(eqs.length, 'équipes')}${tuile(ch.length, 'chasseurs', (n => n + (n > 1 ? ' actifs' : ' actif') + ' cette semaine')(ch.filter(h => h.vu > sem).length))}${tuile(eqs.reduce((n, q) => n + (q.battues || 0), 0), 'battues', 'saison depuis le ' + (d.saison ? new Date(d.saison + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '—'))}${tuile(eqs.reduce((n, q) => n + (q.prelev || 0), 0), 'prélèvements', av ? av + ' à valider' : 'tous validés')}</div>
-      ${d.ia ? `<div class="adm-bloc"><h4>Assistant aujourd’hui (toutes équipes)</h4>${V2.admJauge(d.ia.demandes, d.ia.max, 'demandes')}${V2.admJauge(d.ia.dictees, d.ia.maxDictees, 'dictées')}</div>` : ''}
+      ${d.ia ? `<div class="adm-bloc"><h4>Flair IA aujourd’hui (toutes équipes)</h4>${V2.admJauge(d.ia.demandes, d.ia.max, 'demandes')}${V2.admJauge(d.ia.dictees, d.ia.maxDictees, 'dictées')}</div>` : ''}
       <div class="adm-bloc"><h4>Tableau de chasse du département</h4><div class="adm-sp">${Object.entries(sp).sort((a, b) => b[1] - a[1]).map(([a, n]) => `<span><b>${n}</b> ${e(a)}</span>`).join('') || 'Aucun prélèvement cette saison.'}</div></div>
       <div class="adm-bloc"><h4>Santé de l’appli</h4><div>${errs ? `<b class="adm-rouge">${errs} erreur${errs > 1 ? 's' : ''}</b> signalée${errs > 1 ? 's' : ''} par les téléphones cette semaine · <button type="button" class="adm-lien" onclick="V2.admVue('erreurs')">voir</button>` : '✓ Aucune erreur signalée cette semaine.'}</div><div class="adm-pt">Chasseurs jamais connectés : <b>${ch.filter(h => !h.vu).length}</b> · inactifs depuis plus d’un mois : <b>${ch.filter(h => h.vu && h.vu < mois).length}</b></div></div>`; }
   else if (A.vue === 'equipes') corps = eqs.slice().sort((a, b) => b.dernier - a.dernier).map(q => { const n = (q.chasseurs || []).length, act = (q.chasseurs || []).filter(h => h.vu > sem).length, chefs = (q.chasseurs || []).filter(h => /chef/i.test(h.r)).map(h => h.n);
@@ -190,7 +190,7 @@ V2.bcDessin = () => { const o = document.getElementById('bc'); if (!o) return; c
       <button type="button" class="bc-b" onclick="V2.vibre();V2.bcFermer();[...document.querySelectorAll('#nav .nvb')].find(b=>b.title==='Carte')?.click()">🗺<span>Carte</span></button>
       <button type="button" class="bc-b ${I.ack ? '' : 'bc-warn'}" onclick="V2.vibre();signSafetyFromHunterApp()">📋<span>${I.ack ? 'Consignes ✓' : 'Signer les consignes'}</span></button>
       ${I.chefTel ? `<a class="bc-b bc-tel" href="tel:${e(I.chefTel)}" onclick="V2.vibre()">📞<span>Appeler le chef${I.chefNom ? '<small>' + e(I.chefNom) + '</small>' : ''}</span></a>` : ''}
-      <button type="button" class="bc-b${I.chefTel ? ' bc-l2' : ''}" onclick="V2.vibre();V2.iaOuvrir(true)">✨<span>Parler à l’assistant</span></button>
+      <button type="button" class="bc-b${I.chefTel ? ' bc-l2' : ''}" onclick="V2.vibre();V2.iaOuvrir(true)">✨<span>Parler à Flair IA</span></button>
     </div>
     <button type="button" class="bc-ret" onclick="V2.vibre();V2.bcFermer()">← Revenir à l’application</button></div>`;
   if (o._h !== h) { o.innerHTML = h; o._h = h; } };

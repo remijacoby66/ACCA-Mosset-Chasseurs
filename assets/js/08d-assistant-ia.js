@@ -1,7 +1,7 @@
 // ===== v454 : assistant IA (serveur v303, Cloudflare Workers AI) =====
-V2.iaAppel = async (mode, texte, contexte) => { const m = V2.mes(); if (!m || !m.s) return { error: 'Connecte-toi avec ton adresse mail et ton code pour utiliser l’assistant.' }; if (!navigator.onLine) return { error: 'Pas de réseau : l’assistant a besoin d’internet.' };
+V2.iaAppel = async (mode, texte, contexte) => { const m = V2.mes(); if (!m || !m.s) return { error: 'Connecte-toi avec ton adresse mail et ton code pour utiliser Flair IA.' }; if (!navigator.onLine) return { error: 'Pas de réseau : Flair IA a besoin d’internet.' };
   const r = await V2.wcall('/ia', { s: m.s, mode, texte: String(texte || '').slice(0, 2500), contexte: String(contexte || '').slice(0, 14000) });
-  if (r && r.error === 'clé refusée') return { error: 'L’assistant arrive bientôt (mise à jour du serveur en attente).' }; return r || { error: 'serveur injoignable' }; };
+  if (r && r.error === 'clé refusée') return { error: 'Flair IA arrive bientôt (mise à jour du serveur en attente).' }; return r || { error: 'serveur injoignable' }; };
 V2.iaSd = () => V2.lgSd ? V2.lgSd() : {};
 V2.iaHn = id => { const h = (s.hunters || []).find(x => String(x.id) === String(id)); return h ? hn(h) : ''; };
 V2.iaCtxBattue = () => { const sd = V2.iaSd(), z = (s.zones || []).find(x => String(x.id) === String(sd.zoneId || '')), L0 = [];
@@ -24,19 +24,19 @@ V2.iaCtxQuestion = () => { const me = getCurrentHunter(), sd = V2.iaSd(), L0 = [
   const tous = (s.kills || []).filter(k => k && (!s.season || k.date >= s.season)), ct = {}; tous.forEach(k => { ct[k.sp] = (ct[k.sp] || 0) + 1; }); L0.push('Tableau de l’équipe cette saison : ' + (Object.entries(ct).map(([a, n]) => n + ' ' + a).join(', ') || 'aucun'));
   L0.push('Battue du jour :\n' + V2.iaCtxBattue()); return L0.join('\n'); };
 // feuille de l'assistant
-V2.iaFeuille = (titre, corps) => { V2.iaFerme(); const m = document.createElement('div'); m.id = 'ia-feuille'; m.className = 'lg-modal'; m.innerHTML = `<div class="lg-sheet ia-sheet"><div class="ia-tt"><b>✨ ${titre}</b><button type="button" aria-label="Fermer" onclick="V2.iaFerme()">✕</button></div>${corps}<div class="ia-note">Assistant gratuit : il peut se tromper, vérifie avant d’utiliser.</div></div>`; m.onclick = e => { if (e.target === m) V2.iaFerme(); }; document.body.appendChild(m); return m; };
+V2.iaFeuille = (titre, corps) => { V2.iaFerme(); const m = document.createElement('div'); m.id = 'ia-feuille'; m.className = 'lg-modal'; m.innerHTML = `<div class="lg-sheet ia-sheet"><div class="ia-tt"><b>✨ ${titre}</b><button type="button" aria-label="Fermer" onclick="V2.iaFerme()">✕</button></div>${corps}<div class="ia-note">Flair IA est gratuit : il peut se tromper, vérifie avant d’utiliser.</div></div>`; m.onclick = e => { if (e.target === m) V2.iaFerme(); }; document.body.appendChild(m); return m; };
 V2.iaFerme = () => { const m = document.getElementById('ia-feuille'); if (m) m.remove(); };
-V2.iaAttente = (el, txt) => { if (el) el.innerHTML = `<div class="ia-wait"><i></i><i></i><i></i> ${txt || 'L’assistant réfléchit…'}</div>`; };
+V2.iaAttente = (el, txt) => { if (el) el.innerHTML = `<div class="ia-wait"><i></i><i></i><i></i> ${txt || 'Flair IA réfléchit…'}</div>`; };
 V2.iaTexteHtml = t => V2.esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
 V2.iaExemples = () => isChiefAuthenticated() ? ['Prépare la battue de samedi matin sur …', 'Jean au 7 un sanglier de 60 kg, Paul au 3 une biche bague …', 'Fais le compte rendu de la battue', 'Quelles sont les consignes du jour ?'] : ['Quelles sont les consignes du jour ?', 'Combien de sangliers j’ai pris cette saison ?', 'Qui est chef de ma ligne ?', 'Corrige mon message : …'];
-V2.iaOuvrir = () => { V2.iaFeuille('Assistant', `<div class="ia-aide">Parle (micro), écris, ou joins une photo d’un document avec le trombone : une question, un message à corriger${isChiefAuthenticated() ? ', la battue à préparer, les prélèvements, le compte rendu' : ''}.</div>
+V2.iaOuvrir = () => { V2.iaFeuille('Flair IA', `<div class="ia-aide">Parle (micro), écris, ou joins une photo d’un document avec le trombone : une question, un message à corriger${isChiefAuthenticated() ? ', la battue à préparer, les prélèvements, le compte rendu' : ''}.</div>
   <textarea id="ia-q" class="in" rows="3" placeholder="Ta demande…"></textarea><button type="button" class="lg-big ia-go" onclick="V2.iaAutoGo()">Envoyer</button>
   <div class="ia-ex">${V2.iaExemples().map(x => `<button type="button" onclick="const t=document.getElementById('ia-q');t.value=this.textContent.replace(/ …$/,' ');t.focus()">${E(x)}</button>`).join('')}</div><div id="ia-rep" class="ia-rep"></div>`); setTimeout(() => { const t = document.getElementById('ia-q'); t && t.focus(); }, 100); };
 V2.iaAutoGo = async () => { const q = ((document.getElementById('ia-q') || {}).value || '').trim(), o = document.getElementById('ia-rep'); if (!q) return; V2.iaAttente(o);
   const chef = isChiefAuthenticated(), ctx = [V2.iaCtxQuestion(), chef ? V2.iaCtxBattuePrep() : '', chef ? V2.iaCtxPrelev() : ''].filter(Boolean).join('\n');
-  const m = V2.mes(); if (!m || !m.s) { o.innerHTML = `<div class="ia-err">Connecte-toi avec ton adresse mail et ton code pour utiliser l’assistant.</div>`; return; }
-  if (!navigator.onLine) { o.innerHTML = `<div class="ia-err">Pas de réseau : l’assistant a besoin d’internet.</div>`; return; }
-  let r = await V2.wcall('/ia', { s: m.s, mode: 'auto', chef, texte: q.slice(0, 2500), contexte: ctx.slice(0, 14000) }); if (r && r.error === 'clé refusée') r = { error: 'L’assistant arrive bientôt (mise à jour du serveur en attente).' }; r = r || { error: 'serveur injoignable' };
+  const m = V2.mes(); if (!m || !m.s) { o.innerHTML = `<div class="ia-err">Connecte-toi avec ton adresse mail et ton code pour utiliser Flair IA.</div>`; return; }
+  if (!navigator.onLine) { o.innerHTML = `<div class="ia-err">Pas de réseau : Flair IA a besoin d’internet.</div>`; return; }
+  let r = await V2.wcall('/ia', { s: m.s, mode: 'auto', chef, texte: q.slice(0, 2500), contexte: ctx.slice(0, 14000) }); if (r && r.error === 'clé refusée') r = { error: 'Flair IA arrive bientôt (mise à jour du serveur en attente).' }; r = r || { error: 'serveur injoignable' };
   if (!r.ok) { o.innerHTML = `<div class="ia-err">${V2.esc(r.error || 'Erreur')}</div>`; return; }
   const a = r.action || 'question';
   if (a === '_sortie') return; // déjà envoyé vers Mon Carnet d'Or
@@ -50,7 +50,7 @@ V2.iaQuestion = q => { V2.iaFeuille('Poser une question', `<textarea id="ia-q" c
 V2.iaQuestionGo = async () => { const q = (document.getElementById('ia-q') || {}).value || '', o = document.getElementById('ia-rep'); if (!q.trim()) return; V2.iaAttente(o); const r = await V2.iaAppel('question', q, V2.iaCtxQuestion());
   if (o) o.innerHTML = r.ok ? `<div class="ia-txt">${V2.iaTexteHtml(r.texte)}</div>` : `<div class="ia-err">${V2.esc(r.error || 'Erreur')}</div>`; };
 // 2) rédiger
-V2.iaRedige = (txt, cible) => { V2._iaCible = cible || ''; V2.iaFeuille('Aider à rédiger', `<textarea id="ia-q" class="in" rows="4" placeholder="Écris ton message comme il vient, l’assistant le remet au propre.">${V2.esc(txt || '')}</textarea><button type="button" class="lg-big ia-go" onclick="V2.iaRedigeGo()">Améliorer</button><div id="ia-rep" class="ia-rep"></div>`); };
+V2.iaRedige = (txt, cible) => { V2._iaCible = cible || ''; V2.iaFeuille('Aider à rédiger', `<textarea id="ia-q" class="in" rows="4" placeholder="Écris ton message comme il vient, Flair IA le remet au propre.">${V2.esc(txt || '')}</textarea><button type="button" class="lg-big ia-go" onclick="V2.iaRedigeGo()">Améliorer</button><div id="ia-rep" class="ia-rep"></div>`); };
 V2.iaRedigeGo = async () => { const q = (document.getElementById('ia-q') || {}).value || '', o = document.getElementById('ia-rep'); if (!q.trim()) return; V2.iaAttente(o); const r = await V2.iaAppel('redige', q, '');
   if (!o) return; if (!r.ok) { o.innerHTML = `<div class="ia-err">${V2.esc(r.error || 'Erreur')}</div>`; return; } V2._iaTxt = r.texte;
   o.innerHTML = `<div class="ia-txt">${V2.iaTexteHtml(r.texte)}</div><div class="ia-row">${V2._iaCible ? `<button type="button" class="lg-big" onclick="V2.iaVersCabane()">Mettre dans mon message</button>` : ''}<button type="button" onclick="V2.iaCopier()">📋 Copier</button></div>`; };
@@ -94,7 +94,7 @@ V2.iaPrelevOk = () => { if (!isChiefAuthenticated()) return; const l = V2._iaPr 
   try { chiefEnsureSessionObj(); } catch (e) {} try { pushSharedChiefSliceNow(['battues', 'kills', 'boarSeasonTotal']); } catch (e) {} try { saveState({ immediate: true }); } catch (e) {} try { renderAll(); } catch (e) {} try { ChiefConsole.render(); } catch (e) {}
   V2.iaFerme(); V2.toast && V2.toast('✓ ' + l.length + ' prélèvement' + (l.length > 1 ? 's' : '') + ' enregistré' + (l.length > 1 ? 's' : '')); };
 // accès : carte « Assistant » sous Mon Carnet d'Or, et bouton ✨ dans La Cabane
-(() => { const h0 = V2.apHome; V2.apHome = (...a) => h0(...a) + `<button type="button" onclick="V2.iaOuvrir()" class="ia-home"><span class="ia-ico">✨</span><span><b>Assistant</b><small>Parle-lui directement : une question, un message${'${CHEF}'}</small></span><span aria-hidden="true">›</span></button>`.replace('${CHEF}', isChiefAuthenticated() ? ', la battue, les prélèvements' : ''); })();
+(() => { const h0 = V2.apHome; V2.apHome = (...a) => h0(...a) + `<button type="button" onclick="V2.iaOuvrir()" class="ia-home"><span class="ia-ico">✨</span><span><b>Flair IA</b><small>Parle-lui directement : une question, un message${'${CHEF}'}</small></span><span aria-hidden="true">›</span></button>`.replace('${CHEF}', isChiefAuthenticated() ? ', la battue, les prélèvements' : ''); })();
 false && setInterval(() => { try { const t = document.getElementById('cab-txt'); if (!t || document.getElementById('cab-ia')) return; /* v462 : ✨ rangé dans le menu + */ const b = document.createElement('button'); b.type = 'button'; b.id = 'cab-ia'; b.className = 'cab-ia'; b.setAttribute('aria-label', 'Aide à la rédaction'); b.textContent = '✨'; b.onclick = () => V2.iaRedige(t.value, 'cab-txt'); t.parentNode.insertBefore(b, t); } catch (e) {} }, 900);
 
 // ===== v455 : préparer toute la battue à la voix (chef) =====
@@ -172,7 +172,7 @@ V2.iaMic = (cible, fin) => { const R = window.SpeechRecognition || window.webkit
     rec.start(); };
   if (b) b.classList.add('on'); lbl('J’écoute… parle, puis touche pour finir'); attente(8000);
   try { lancer(); } catch (e) { V2._iaRec = null; if (b) b.classList.remove('on'); if (x) x.focus(); } };
-V2.iaMicBtn = fin => `<button type="button" id="ia-mic" class="vx-mic ia-mic" onclick="V2.iaMic('ia-q',${fin})" aria-label="Parler à l’assistant">${V2.vxIco || '🎤'}<span>Toucher pour parler</span></button>`;
+V2.iaMicBtn = fin => `<button type="button" id="ia-mic" class="vx-mic ia-mic" onclick="V2.iaMic('ia-q',${fin})" aria-label="Parler à Flair IA">${V2.vxIco || '🎤'}<span>Toucher pour parler</span></button>`;
 // la feuille principale : gros bouton micro, envoi automatique à la fin de la phrase
 (() => { const o0 = V2.iaOuvrir; V2.iaOuvrir = (ecoute) => { o0(); const t = document.getElementById('ia-q'); if (t) { t.insertAdjacentHTML('beforebegin', V2.iaMicBtn('V2.iaAutoGo')); t.rows = 2; t.placeholder = 'Ou écris ta demande…'; }
   if (ecoute) setTimeout(() => V2.iaMic('ia-q', V2.iaAutoGo), 250); }; })();
@@ -181,17 +181,17 @@ V2.iaMicBtn = fin => `<button type="button" id="ia-mic" class="vx-mic ia-mic" on
   V2.iaBattue = () => { b0(); add('V2.iaBattueGo'); }; V2.iaPrelev = () => { p0(); add('V2.iaPrelevGo'); }; })();
 V2.iaFerme = (f0 => () => { V2.iaMicStop(); f0(); })(V2.iaFerme);
 // raccourci micro sur la carte « Assistant » de l'accueil
-(() => { const h0 = V2.apHome; V2.apHome = (...a) => h0(...a).replace('<span aria-hidden="true">›</span></button>', '<span class="ia-hmic" role="button" aria-label="Parler à l’assistant" onclick="event.stopPropagation();V2.iaOuvrir(true)">' + (V2.vxIco || '🎤') + '</span></button>'); })();
+(() => { const h0 = V2.apHome; V2.apHome = (...a) => h0(...a).replace('<span aria-hidden="true">›</span></button>', '<span class="ia-hmic" role="button" aria-label="Parler à Flair IA" onclick="event.stopPropagation();V2.iaOuvrir(true)">' + (V2.vxIco || '🎤') + '</span></button>'); })();
 
 // ===== v458 : créer les chasseurs à partir d'une photo du listing (carnet manuscrit, tableau…) =====
 V2.ilReduit = f => new Promise((ok, ko) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const M = 1800, k = Math.min(1, M / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.82)); }; im.onerror = () => { URL.revokeObjectURL(u); ko(new Error('photo illisible')); }; im.src = u; });
-V2.iaListing = () => { if (!isChiefAuthenticated()) return; V2.iaFeuille('Créer les chasseurs depuis une photo', `<div class="ia-aide">Prends en photo le listing de l’équipe (carnet, tableau, feuille), <b>bien à plat, une page par photo</b>, avec de la lumière. L’assistant relève les noms, mails, téléphones, adresses et numéros de permis. Tu vérifies tout avant de créer.</div>
+V2.iaListing = () => { if (!isChiefAuthenticated()) return; V2.iaFeuille('Créer les chasseurs depuis une photo', `<div class="ia-aide">Prends en photo le listing de l’équipe (carnet, tableau, feuille), <b>bien à plat, une page par photo</b>, avec de la lumière. Flair IA relève les noms, mails, téléphones, adresses et numéros de permis. Tu vérifies tout avant de créer.</div>
   <button type="button" class="lg-big" onclick="V2.ilChoisir(true)">📷 Prendre la photo</button><button type="button" onclick="V2.ilChoisir(false)">🖼 Choisir des photos</button><div id="ia-rep" class="ia-rep"></div>`); V2._il = []; };
 V2.ilChoisir = cam => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (cam) i.setAttribute('capture', 'environment'); else i.multiple = true; i.style.display = 'none'; document.body.appendChild(i); i.onchange = () => { const fs = [...(i.files || [])].slice(0, 6); i.remove(); if (fs.length) V2.ilLire(fs); }; i.click(); };
-V2.ilLire = async fs => { const o = document.getElementById('ia-rep'); if (!o) return; const m = V2.mes(); if (!m || !m.s) { o.innerHTML = '<div class="ia-err">Connecte-toi avec ton adresse mail et ton code pour utiliser l’assistant.</div>'; return; }
+V2.ilLire = async fs => { const o = document.getElementById('ia-rep'); if (!o) return; const m = V2.mes(); if (!m || !m.s) { o.innerHTML = '<div class="ia-err">Connecte-toi avec ton adresse mail et ton code pour utiliser Flair IA.</div>'; return; }
   let n = 0; for (const f of fs) { n++; V2.iaAttente(o, 'Lecture de la photo ' + n + (fs.length > 1 ? ' / ' + fs.length : '') + '… (jusqu’à une minute)');
     let img; try { img = await V2.ilReduit(f); } catch (e) { continue; }
-    let r = await V2.wcall('/ia-image', { s: m.s, image: img, contexte: (s.name || '') + ' · ' + (s.commune || '') }); if (r && r.error === 'clé refusée') r = { error: 'L’assistant arrive bientôt (mise à jour du serveur en attente).' };
+    let r = await V2.wcall('/ia-image', { s: m.s, image: img, contexte: (s.name || '') + ' · ' + (s.commune || '') }); if (r && r.error === 'clé refusée') r = { error: 'Flair IA arrive bientôt (mise à jour du serveur en attente).' };
     if (!r || !r.ok) { o.innerHTML = `<div class="ia-err">${V2.esc((r && r.error) || 'serveur injoignable')}</div>`; if (!V2._il.length) return; else break; }
     try { const t = String(r.texte).match(/\{[\s\S]*\}/); const l = (JSON.parse(t ? t[0] : r.texte).chasseurs || []).filter(x => x && (x.nom || x.prenom)); V2._il = V2._il.concat(l.map(V2.ilNet)); } catch (e) {} }
   if (!V2._il.length) { o.innerHTML = '<div class="ia-err">Je n’ai trouvé aucun nom sur la photo. Reprends-la bien à plat, avec de la lumière, une page à la fois.</div>'; return; }
@@ -269,11 +269,11 @@ V2.iaImprimer = () => { const w = window.open('', '_blank'); if (!w) return V2.i
 // exemples proposés
 V2.iaExemples = (e0 => () => isChiefAuthenticated() ? ['Prépare la battue de samedi matin sur …', 'Jean au 7 un sanglier de 60 kg, Paul au 3 une biche bague …', 'Bilan de fin de saison pour l’assemblée générale', 'Comment joue le vent à mon poste ?'] : ['Fais mon bilan de saison', 'Comment joue le vent à mon poste ?', 'Quelles sont les consignes du jour ?', 'Corrige mon message : …'])(V2.iaExemples);
 // 4) lire un document en photo : liste de chasseurs, plan de chasse, feuille de battue, permis
-V2.iaDoc = () => { V2.iaFerme(); V2.iaFeuille('Lire un document en photo', `<div class="ia-aide">Prends en photo ${isChiefAuthenticated() ? 'une liste de chasseurs, l’attribution du plan de chasse, une feuille de battue papier ou' : ''} un permis de chasser / sa validation. L’assistant reconnaît le document et prépare tout : tu vérifies avant d’enregistrer.</div><button type="button" class="lg-big" onclick="V2.docChoisir(true)">📷 Prendre la photo</button><button type="button" onclick="V2.docChoisir(false)">🖼 Choisir une photo</button><div id="ia-rep" class="ia-rep"></div>`); };
+V2.iaDoc = () => { V2.iaFerme(); V2.iaFeuille('Lire un document en photo', `<div class="ia-aide">Prends en photo ${isChiefAuthenticated() ? 'une liste de chasseurs, l’attribution du plan de chasse, une feuille de battue papier ou' : ''} un permis de chasser / sa validation. Flair IA reconnaît le document et prépare tout : tu vérifies avant d’enregistrer.</div><button type="button" class="lg-big" onclick="V2.docChoisir(true)">📷 Prendre la photo</button><button type="button" onclick="V2.docChoisir(false)">🖼 Choisir une photo</button><div id="ia-rep" class="ia-rep"></div>`); };
 V2.docChoisir = cam => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (cam) i.setAttribute('capture', 'environment'); i.style.display = 'none'; document.body.appendChild(i); i.onchange = () => { const f = (i.files || [])[0]; i.remove(); if (f) V2.docLire(f); }; i.click(); };
-V2.docLire = async f => { const o = document.getElementById('ia-rep'), m = V2.mes(); if (!o) return; if (!m || !m.s) { o.innerHTML = '<div class="ia-err">Connecte-toi avec ton adresse mail et ton code pour utiliser l’assistant.</div>'; return; }
+V2.docLire = async f => { const o = document.getElementById('ia-rep'), m = V2.mes(); if (!o) return; if (!m || !m.s) { o.innerHTML = '<div class="ia-err">Connecte-toi avec ton adresse mail et ton code pour utiliser Flair IA.</div>'; return; }
   V2.iaAttente(o, 'Lecture du document… (jusqu’à une minute)'); let img; try { img = await V2.ilReduit(f); } catch (e) { o.innerHTML = '<div class="ia-err">Photo illisible.</div>'; return; } V2._docImg = img;
-  let r = await V2.wcall('/ia-image', { s: m.s, mode: 'doc', image: img, contexte: (s.name || '') + ' · ' + (s.commune || '') }); if (r && r.error === 'clé refusée') r = { error: 'L’assistant arrive bientôt (mise à jour du serveur en attente).' };
+  let r = await V2.wcall('/ia-image', { s: m.s, mode: 'doc', image: img, contexte: (s.name || '') + ' · ' + (s.commune || '') }); if (r && r.error === 'clé refusée') r = { error: 'Flair IA arrive bientôt (mise à jour du serveur en attente).' };
   if (!r || !r.ok) { o.innerHTML = `<div class="ia-err">${V2.esc((r && r.error) || 'serveur injoignable')}</div>`; return; }
   let x = null; try { const t = String(r.texte).match(/\{[\s\S]*\}/); x = JSON.parse(t ? t[0] : r.texte); } catch (e) {}
   if (!x || !x.type) { o.innerHTML = '<div class="ia-err">Je n’ai pas réussi à lire ce document. Reprends la photo bien à plat, avec de la lumière.</div>'; return; }
