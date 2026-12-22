@@ -4105,3 +4105,46 @@ Object.assign(V2.EMI, {
 });
 V2._emRe = new RegExp('(' + Object.keys(V2.EMI).concat(Object.keys(V2.EMI_ANI)).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'g');
 V2.emDecor(document.body);
+
+// ===== v471 : une équipe peut chasser sur plusieurs communes (serveur v307) =====
+V2.terrSup = () => [...new Set((Array.isArray(s.communesSup) ? s.communesSup : []).map(String).filter(i => i !== ACTIVE_INSEE && COMMUNES_66.some(c => c[0] === i)))].slice(0, 8);
+V2.terrNoms = () => [V2.communeName(ACTIVE_INSEE)].concat(V2.terrSup().map(V2.communeName));
+/* contours des autres communes sur la carte (2D, repris en 3D), et la carte peut aller sur tout le territoire */
+V2._terrLG = null; V2._terrGeo = {};
+V2.terrGeo = async insee => { if (V2._terrGeo[insee]) return V2._terrGeo[insee];
+  try { const c = JSON.parse(localStorage.getItem('cdo_contour_' + insee) || 'null'); if (c && c.length) return (V2._terrGeo[insee] = c); } catch (e) {}
+  const cc = COMMUNES_66.find(c => c[0] === insee); if (!cc) return null; const f = await resolveCommuneBoundaryGeoJson(_communeLabel(cc)).catch(() => null), rings = extractLatLngRings(f && f.geometry);
+  if (rings && rings.length) { V2._terrGeo[insee] = rings; try { localStorage.setItem('cdo_contour_' + insee, JSON.stringify(rings)); } catch (e) {} } return V2._terrGeo[insee] || null; };
+V2.terrDessin = async fit => { try { if (typeof map === 'undefined' || !map) return; const l = V2.terrSup(); if (!V2._terrLG) V2._terrLG = L.layerGroup().addTo(map); V2._terrLG.clearLayers();
+  if (!l.length) { V2._terrSig = ''; return; } const sig = l.join(','); let bnds = null;
+  for (const i of l) { const r = await V2.terrGeo(i); if (!r) continue; const p = L.polygon(r, { color: '#dc2626', weight: 3, opacity: 0.85, dashArray: '8 6', fillColor: '#dc2626', fillOpacity: 0.04, interactive: false }).addTo(V2._terrLG); bnds = bnds ? bnds.extend(p.getBounds()) : L.latLngBounds(p.getBounds().getSouthWest(), p.getBounds().getNorthEast()); }
+  if (!bnds) return; try { const m = (typeof officialMossetLayer !== 'undefined' && officialMossetLayer) ? officialMossetLayer.getBounds() : (Array.isArray(s.mossetPts) && s.mossetPts.length > 2 ? L.latLngBounds(s.mossetPts) : null); if (m && m.isValid()) bnds.extend(m); } catch (e) {}
+  map.setMaxBounds(bnds.pad(0.1)); if (fit || V2._terrSig !== sig) { map.invalidateSize(); map.fitBounds(bnds, { padding: [20, 20] }); } V2._terrSig = sig; try { V2.e3 && V2.e3.on && V2.e3draw(true); } catch (e) {} } catch (e) {} };
+(() => { const l0 = loadOfficialMossetBoundary; loadOfficialMossetBoundary = async function (zoomToFit) { const r = await l0.apply(this, arguments); await V2.terrDessin(!!zoomToFit); return r; }; })();
+setInterval(() => { const sig = V2.terrSup().join(','); if (sig !== (V2._terrSig || '') && typeof map !== 'undefined' && map) V2.terrDessin(false); }, 4000);
+/* météo : la zone de la battue du jour, quand l'équipe a plusieurs communes */
+V2.meteoZone = d => { try { if (!V2.terrSup().length) return null; const sd = getSessionData(d || D, SESS) || {}, z = (s.zones || []).find(x => x && String(x.id) === String(sd.zoneId || '')); if (!z || !Array.isArray(z.pts) || z.pts.length < 3) return null;
+  const P = z.pts.map(q => Array.isArray(q) ? q : [q.lat, q.lng]), la = P.reduce((a, q) => a + Number(q[0]), 0) / P.length, ln = P.reduce((a, q) => a + Number(q[1]), 0) / P.length; return Number.isFinite(la) && Number.isFinite(ln) ? { id: String(z.id), nom: z.nom, lat: +la.toFixed(4), lng: +ln.toFixed(4) } : null; } catch (e) { return null; } };
+(() => { const c0 = V2.meteoCharger; V2.meteoCharger = async () => { const zp = V2.meteoZone(D); if (!zp) return c0(); const o = [s.weatherLat, s.weatherLng, s.weatherElevation]; s.weatherLat = zp.lat; s.weatherLng = zp.lng; delete s.weatherElevation; try { return await c0(); } finally { s.weatherLat = o[0]; s.weatherLng = o[1]; if (o[2] != null) s.weatherElevation = o[2]; } }; })();
+/* « Mon équipe » : les communes du territoire (le chef les ajoute ou les retire) */
+V2.terrMaj = async l => { if (!isChiefAuthenticated() && !V2.adminOn) return; s.communesSup = [...new Set(l)].filter(i => i !== ACTIVE_INSEE).slice(0, 8);
+  saveState({ immediate: true }); try { pushSharedChiefSliceNow(['communesSup']); } catch (e) {} renderAll(); V2.terrDessin(true);
+  const m = V2.mes(); try { await V2.wcall('/equipe-communes', V2.adminOn ? { admin: V2.adminSess(), root: ROOT_NAME, communes: s.communesSup } : { s: m && m.s, root: ROOT_NAME, communes: s.communesSup }); } catch (e) {} };
+V2.terrAjout = v => { if (!v) return; V2.terrMaj(V2.terrSup().concat([v])); V2.toast && V2.toast('✓ ' + V2.communeName(v) + ' ajoutée au territoire'); };
+V2.terrRetire = v => { if (!confirm('Retirer ' + V2.communeName(v) + ' du territoire de l’équipe ?')) return; V2.terrMaj(V2.terrSup().filter(x => x !== v)); };
+V2.terrHtml = () => { const l = V2.terrSup(), chef = isChiefAuthenticated() || V2.adminOn;
+  if (!chef && !l.length) return '';
+  return `<div class="terr-b"><div class="terr-t">Communes où chasse l’équipe</div><div class="terr-l"><span class="terr-c terr-p">${V2.esc(V2.communeName(ACTIVE_INSEE))}</span>${l.map(i => `<span class="terr-c">${V2.esc(V2.communeName(i))}${chef ? `<button type="button" aria-label="Retirer ${V2.esc(V2.communeName(i))}" onclick="V2.terrRetire('${i}')">✕</button>` : ''}</span>`).join('')}</div>
+    ${chef ? `<select class="in text-xs" onchange="V2.terrAjout(this.value);this.value=''"><option value="">＋ Ajouter une commune…</option>${COMMUNES_66.filter(c => c[0] !== ACTIVE_INSEE && !l.includes(c[0])).map(c => `<option value="${c[0]}">${V2.esc(c[1])}</option>`).join('')}</select><div class="terr-a">Les contours s’affichent sur la carte, l’équipe apparaît aussi dans ces communes pour les nouveaux chasseurs, et la météo suit la zone de la battue.</div>` : ''}</div>`; };
+(() => { const t0 = V2.teamCard; V2.teamCard = () => { const h = t0(); if (!h) return h; const b = '<button type="button" onclick="V2.teamsOpen()"'; return h.includes(b) ? h.replace(b, V2.terrHtml() + b) : h; }; })();
+/* inscription : les équipes d'autres communes qui chassent aussi ici */
+(() => { const f0 = V2.teamsFetch; V2.teamsFetch = async insee => { const j = await V2.wcall('/equipes', { insee }); if (!j.ok || !Array.isArray(j.equipes)) return f0(insee);
+  const c = V2.eqCache(); c[insee] = j.equipes.filter(x => x && /^e\d{1,2}$/.test(x.e)).map(x => ({ e: x.e, nom: String(x.nom || '').slice(0, 40), insee: x.aussi && /^66\d{3}$/.test(String(x.insee)) ? String(x.insee) : undefined })); try { localStorage.setItem(V2.EQC_KEY, JSON.stringify(c)); } catch (e) {} return c[insee]; }; })();
+(() => { const p0 = V2.teamSelPaint; V2.teamSelPaint = () => { const all = V2.eqCache()[ACTIVE_INSEE] || [], ailleurs = all.filter(x => x.insee && x.insee !== ACTIVE_INSEE);
+  if (ailleurs.length) { const c = V2.eqCache(); c[ACTIVE_INSEE] = all.filter(x => !x.insee || x.insee === ACTIVE_INSEE); try { localStorage.setItem(V2.EQC_KEY, JSON.stringify(c)); } catch (e) {} p0(); c[ACTIVE_INSEE] = all; try { localStorage.setItem(V2.EQC_KEY, JSON.stringify(c)); } catch (e) {} } else p0();
+  const opt = ailleurs.map(x => `<option value="${x.insee}:${x.e}">${V2.esc((x.nom || 'Équipe') + ' · ' + V2.communeName(x.insee) + ' (chasse aussi ici)')}</option>`).join(''); if (!opt) return;
+  ['login-team-sel', 'reg-team-sel'].forEach(id => { const el = $(id); if (!el) return; const nw = el.querySelector('option[value="__new__"]'); const g = document.createElement('optgroup'); g.label = 'Équipes voisines qui chassent ici'; g.innerHTML = opt; if (nw) el.insertBefore(g, nw); else el.appendChild(g); }); }; })();
+(() => { const k0 = V2.teamPick; V2.teamPick = (v, tab) => { const m = /^(66\d{3}):(e\d{1,2})$/.exec(String(v || '')); if (m) return V2.teamSwitchTo(m[1], m[2], tab); return k0(v, tab); }; })();
+/* admin : les communes de chaque équipe */
+(() => { const n0 = V2.admNom; V2.admNom = i => n0(i); const d0 = V2.admDessin; V2.admDessin = () => { d0(); const A = V2.ADM; if (!A.d || A.vue !== 'equipes') return; const eqs = A.d.equipes.filter(q => !q.erreur).slice().sort((a, b) => b.dernier - a.dernier);
+  [...document.querySelectorAll('#adm-tdb .adm-eq')].forEach((el, i) => { const q = eqs[i]; if (q && q.aussi && q.aussi.length) { const h = el.querySelector('.adm-eq-h b'); if (h) h.insertAdjacentHTML('afterend', `<span class="adm-eq-l" style="margin:0 0 0 4px">+ ${V2.esc(q.aussi.map(V2.admNom).join(', '))}</span>`); } }); }; })();

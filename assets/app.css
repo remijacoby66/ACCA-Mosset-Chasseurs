@@ -1635,3 +1635,11 @@ body.hdr-flou #main-hdr,body.hdr-part #main-hdr{-webkit-backdrop-filter:blur(14p
 .adm-pied button{flex:1;border:1px solid #d9cdb4;background:#f4efe3;border-radius:12px;padding:11px 6px;font:800 13px 'Plus Jakarta Sans',sans-serif;color:#153b2e}
 /* v470 : administration — actions par chasseur */
 .adm-ch2{flex-wrap:wrap}.adm-ch-act{width:100%;display:flex;gap:4px;justify-content:flex-end;border-top:1px dashed #e3d9c4;margin-top:4px;padding-top:2px}
+/* v471 : territoire sur plusieurs communes */
+.terr-b{margin:8px 0;padding:10px;border:1px dashed #e0c9a6;border-radius:14px;background:#fffaf0}
+.terr-t{font-size:11px;font-weight:800;color:#9a470e;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.terr-l{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.terr-c{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #e3d9c4;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700;color:#13251e}
+.terr-c.terr-p{background:#153b2e;color:#fff;border-color:#153b2e}
+.terr-c button{border:0;background:#f4ece0;border-radius:99px;width:20px;height:20px;font-size:10px;line-height:20px;padding:0;color:#9a470e}
+.terr-a{font-size:11px;color:#4b5b54;margin-top:4px}

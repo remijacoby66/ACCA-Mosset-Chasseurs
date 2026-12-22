@@ -468,7 +468,7 @@
         async function loadMossetWeather(targetId = 'hunter-weather-box', dateIso = D) {
             const box = $(targetId);
             if (!box) return;
-            const cacheKey = `${dateIso}`;
+            const cacheKey = `${dateIso}` + ((typeof V2 !== 'undefined' && V2.meteoZone && V2.meteoZone(dateIso)) ? '|' + V2.meteoZone(dateIso).id : '');
             const applyData = (data) => {
                 if (!data || !data.current) return;
                 const cur = data.current;
@@ -571,10 +571,11 @@
                 // anciennes coordonnées approximatives (42.7 ; 2.3) remplacées par celles du village de Mosset
                 const legacyCoords = Number(s.weatherLat) === 42.7 && Number(s.weatherLng) === 2.3;
                 if (legacyCoords) { s.weatherLat = 42.6692; s.weatherLng = 2.3489; }
-                const wLat = legacyCoords ? 42.6692 : (Number.isFinite(Number(s.weatherLat)) ? Number(s.weatherLat) : 42.6692);
-                const wLng = legacyCoords ? 2.3489 : (Number.isFinite(Number(s.weatherLng)) ? Number(s.weatherLng) : 2.3489);
-                const wElev = Number.isFinite(Number(s.weatherElevation)) ? Number(s.weatherElevation) : 750;
-                const url = `https://api.open-meteo.com/v1/forecast?latitude=${wLat}&longitude=${wLng}&elevation=${wElev}&current=temperature_2m,apparent_temperature,relative_humidity_2m,pressure_msl,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,precipitation_probability&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,wind_gusts_10m_max,precipitation_sum,precipitation_probability_max&timezone=Europe%2FParis&past_days=14&forecast_days=7`;
+                let wLat = legacyCoords ? 42.6692 : (Number.isFinite(Number(s.weatherLat)) ? Number(s.weatherLat) : 42.6692);
+                let wLng = legacyCoords ? 2.3489 : (Number.isFinite(Number(s.weatherLng)) ? Number(s.weatherLng) : 2.3489);
+                let wElev = Number.isFinite(Number(s.weatherElevation)) ? Number(s.weatherElevation) : 750;
+                try { const zp = (typeof V2 !== 'undefined' && V2.meteoZone) ? V2.meteoZone(dateIso) : null; if (zp) { wLat = zp.lat; wLng = zp.lng; wElev = null; } } catch (e) {} /* v471 : équipe sur plusieurs communes : météo de la zone de la battue (altitude réelle du terrain) */
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${wLat}&longitude=${wLng}${wElev == null ? '' : '&elevation=' + wElev}&current=temperature_2m,apparent_temperature,relative_humidity_2m,pressure_msl,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,precipitation_probability&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,wind_gusts_10m_max,precipitation_sum,precipitation_probability_max&timezone=Europe%2FParis&past_days=14&forecast_days=7`;
                 const MODELS = [['meteofrance_seamless', 'Météo-France'], ['icon_seamless', 'ICON'], ['ecmwf_ifs025', 'ECMWF']];
                 const settled = await Promise.allSettled(MODELS.map(async ([m]) => {
                     const r = await fetch(url + '&models=' + m);
@@ -1748,7 +1749,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             'seasonLabel', 'season', 'seasonEnd', 'mossetPts',
             'deletedChiefAccounts', 'deletedPresetChiefs', 'deletedBattues',
             'deletedBattueSessions', 'deletedKillIds', 'deletedHunterIds',
-            'chiefPresetOverrides', 'gibierSources', 'localChasse', 'pois', 'huntersMasques', 'comJour'
+            'chiefPresetOverrides', 'gibierSources', 'localChasse', 'pois', 'huntersMasques', 'comJour', 'communesSup'
         ];
 
         const HUNTER_SAFE_FB_KEYS = ['hunterNotifications'];
