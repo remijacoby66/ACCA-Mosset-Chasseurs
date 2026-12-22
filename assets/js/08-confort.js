@@ -3895,10 +3895,11 @@ V2.iaMic = async (cible, fin, opt) => { opt = opt || {}; const x = document.getE
   const v = V2._voix = { rec, st, morceaux: [], t: 0, fini: false, parle: false, dernier: 0, t0: Date.now(), base: x ? x.value.trim() : '', pr: null };
   rec.ondataavailable = e => { if (e.data && e.data.size) v.morceaux.push(e.data); };
   // détection du silence : on coupe 1,8 s après la dernière parole, ou au bout de 8 s si personne ne parle, 45 s au plus
-  let ac, an, buf; try { ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaStreamSource(st); an = ac.createAnalyser(); an.fftSize = 1024; src.connect(an); buf = new Uint8Array(an.fftSize); } catch (e) { ac = null; }
+  let ac, an, buf; try { ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaStreamSource(st); an = ac.createAnalyser(); an.fftSize = 1024; src.connect(an); buf = new Uint8Array(an.fftSize); try { ac.resume && ac.resume(); } catch (e) {} } catch (e) { ac = null; } /* v468 : sur iPhone, le mesureur de son peut rester en pause : on ne s'y fie plus pour bloquer l'envoi */
   let fond = 0, n0 = 0;
   const veille = () => { if (v.fini) return; const now = Date.now();
     if (an) { an.getByteTimeDomainData(buf); let sm = 0; for (let i = 0; i < buf.length; i++) { const d = (buf[i] - 128) / 128; sm += d * d; } const rms = Math.sqrt(sm / buf.length);
+      if (rms > 0.001) v.niv = (v.niv || 0) + 1;
       if (now - v.t0 < 500) { fond = Math.max(fond, rms); n0++; } else { const seuil = Math.max(0.02, fond * 2.2); if (rms > seuil) { v.parle = true; v.dernier = now; } }
       if (b) b.style.setProperty('--niv', Math.min(1, rms * 8).toFixed(2)); }
     if (opt.manuel ? now - v.t0 > 60000 : ((v.parle && now - v.dernier > 1800) || (!v.parle && now - v.t0 > 8000) || now - v.t0 > 45000)) { V2.iaMicStop(); return; }
@@ -3906,12 +3907,16 @@ V2.iaMic = async (cible, fin, opt) => { opt = opt || {}; const x = document.getE
   if (!ac) v.t = setTimeout(() => V2.iaMicStop(), 15000);
   rec.onstop = async () => { clearTimeout(v.t); try { v.pr && v.pr.abort(); } catch (e) {} v.pr = null; if (x) x.classList.remove('mic-apercu'); st.getTracks().forEach(t => t.stop()); try { ac && ac.close(); } catch (e) {} if (b) { b.classList.remove('on'); b.style.removeProperty('--niv'); }
     const blob = new Blob(v.morceaux, { type: (rec.mimeType || type || 'audio/webm').split(';')[0] });
-    if (ac && !v.parle) { V2._voix = null; lbl('Toucher pour parler'); if (rep) rep.innerHTML = '<div class="ia-warn">Je n’ai rien entendu. Touche le micro et parle un peu plus près.</div>'; return; }
-    if (blob.size < 1500) { V2._voix = null; lbl('Toucher pour parler'); return; }
+    const apercu = x ? x.value.slice(v.base.length).trim() : '', mesure = ac && ac.state === 'running' && v.niv > 0;
+    if (!opt.manuel && mesure && !v.parle && !apercu) { V2._voix = null; lbl('Toucher pour parler'); if (rep) rep.innerHTML = '<div class="ia-warn">Je n’ai rien entendu. Touche le micro et parle un peu plus près.</div>'; return; }
+    if (blob.size < 1500 && !apercu) { V2._voix = null; lbl('Toucher pour parler'); if (rep) rep.innerHTML = '<div class="ia-warn">Trop court : parle un peu plus longtemps.</div>'; return; }
     lbl('Je transcris…'); if (b) b.classList.add('wait');
-    const audio = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result || '')); fr.onerror = () => ok(''); fr.readAsDataURL(blob); });
+    const wav = await V2.enWav(blob).catch(() => null), envoi = wav || blob; /* v468 : converti en WAV 16 kHz, lu partout (l'iPhone enregistre en MP4) */
+    const audio = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result || '')); fr.onerror = () => ok(''); fr.readAsDataURL(envoi); });
     let r = null; try { r = await V2.wcall('/ia-voix', { s: m.s, audio, vocab: V2.iaVocab() }); } catch (e) {}
     V2._voix = null; if (b) b.classList.remove('wait'); lbl('Toucher pour parler');
+    try { if (!r || !r.ok) V2.jrNote('Dictée : ' + ((r && r.error) || 'pas de réponse') + (r && r.detail ? ' · ' + r.detail : '') + ' · ' + blob.type + ' ' + blob.size); else if (!String(r.texte || '').trim()) V2.jrNote('Dictée vide · ' + blob.type + ' ' + blob.size + (apercu ? ' · aperçu ok' : '')); } catch (e) {}
+    if ((!r || !r.ok || !String(r.texte || '').trim()) && apercu) r = { ok: true, texte: apercu }; /* v468 : le serveur n'a rien compris : on garde ce que le téléphone a écrit */
     if (!r || !r.ok) { if (!r || r.error === 'clé refusée' || /route|introuvable|activé/.test(String(r.error || ''))) { V2._voixOk = false; if (rep) rep.innerHTML = '<div class="ia-warn">Je passe au micro du téléphone.</div>'; return V2.iaMicTel(cible, fin); }
       if (rep) rep.innerHTML = `<div class="ia-err">${V2.esc(r.error || 'Je n’ai pas compris.')}</div>`; return; }
     const txt = String(r.texte || '').trim(); if (!txt) { if (rep) rep.innerHTML = '<div class="ia-warn">Je n’ai rien compris. Réessaie en parlant un peu plus fort.</div>'; return; }
@@ -3952,7 +3957,8 @@ setInterval(() => { try { const d = V2.meteoDerniere(), b = document.querySelect
 
 // ===== v467 : bouton micro rond — toucher = on parle puis on retouche pour envoyer ; rester appuyé = on parle, on relâche, ça part ; le texte s'écrit pendant qu'on parle =====
 V2.MIC_AIDE = 'Touche pour parler · ou maintiens et relâche pour envoyer';
-V2.micApercu = (v, x) => { const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R || !x) return; let rejoue = 0;
+V2.estIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1);
+V2.micApercu = (v, x) => { const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R || !x || V2.estIOS()) return; /* v468 : sur iPhone, la dictée du téléphone en même temps coupe l'enregistrement */ let rejoue = 0;
   const go = () => { if (v.fini || V2._voix !== v) return; let pr; try { pr = new R(); } catch (e) { return; } v.pr = pr; pr.lang = 'fr-FR'; pr.interimResults = true; pr.continuous = true; let deja = x.value.slice(v.base.length).trim();
     pr.onresult = ev => { let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; if (v.fini) return; x.value = [v.base, deja, t.trim()].filter(Boolean).join(' '); x.classList.add('mic-apercu'); x.scrollTop = x.scrollHeight; };
     pr.onerror = () => {}; pr.onend = () => { if (!v.fini && V2._voix === v && rejoue++ < 8) setTimeout(go, 150); };
@@ -3980,3 +3986,14 @@ setInterval(() => { const a = V2._micAppui; if (!a || Date.now() - a.t < 450) re
 (() => { const o0 = V2.vxOuvrir; V2.vxOuvrir = (...a) => { const d = o0(...a); const old = document.getElementById('vx-mic'); if (old) { old.insertAdjacentHTML('beforebegin', V2.micBtn('vx-mic', 'vx-txt', 'V2.vxMaj')); old.remove(); } return d; }; })();
 V2.vxEcoute = () => { if (!V2.micOccupe()) V2.micDemarrer('vx-mic', false); };
 V2.vxStop = () => { V2.iaMicStop(); };
+
+// v468 : l'enregistrement est converti en WAV mono 16 kHz avant l'envoi (format que la reconnaissance lit sans faute, iPhone compris)
+V2.enWav = async blob => { const AC = window.AudioContext || window.webkitAudioContext, OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!AC || !OC) return null;
+  const ab = await blob.arrayBuffer(), ac = new AC(); let buf; try { buf = await new Promise((ok, ko) => { const p = ac.decodeAudioData(ab, ok, ko); if (p && p.then) p.then(ok, ko); }); } finally { try { ac.close(); } catch (e) {} }
+  if (!buf || !buf.duration) return null; const sr = 16000, n = Math.max(1, Math.ceil(buf.duration * sr)), oc = new OC(1, n, sr), src = oc.createBufferSource(); src.buffer = buf; src.connect(oc.destination); src.start(0);
+  const out = await new Promise((ok, ko) => { oc.oncomplete = e => ok(e.renderedBuffer); const p = oc.startRendering(); if (p && p.then) p.then(ok, ko); });
+  const d = out.getChannelData(0), b = new ArrayBuffer(44 + d.length * 2), w = new DataView(b), t = (o, x) => { for (let i = 0; i < x.length; i++) w.setUint8(o + i, x.charCodeAt(i)); };
+  t(0, 'RIFF'); w.setUint32(4, 36 + d.length * 2, true); t(8, 'WAVE'); t(12, 'fmt '); w.setUint32(16, 16, true); w.setUint16(20, 1, true); w.setUint16(22, 1, true); w.setUint32(24, sr, true); w.setUint32(28, sr * 2, true); w.setUint16(32, 2, true); w.setUint16(34, 16, true); t(36, 'data'); w.setUint32(40, d.length * 2, true);
+  let pk = 0; for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i])); const g = pk > 0.001 && pk < 0.5 ? 0.9 / pk : 1; /* on remonte le volume si on a parlé loin du téléphone */
+  for (let i = 0; i < d.length; i++) { const x = Math.max(-1, Math.min(1, d[i] * g)); w.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7FFF, true); }
+  return new Blob([b], { type: 'audio/wav' }); };
