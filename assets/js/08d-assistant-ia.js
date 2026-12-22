@@ -1,6 +1,6 @@
 // ===== v454 : assistant IA (serveur v303, Cloudflare Workers AI) =====
 V2.iaAppel = async (mode, texte, contexte) => { const m = V2.mes(); if (!m || !m.s) return { error: 'Connecte-toi avec ton adresse mail et ton code pour utiliser l’assistant.' }; if (!navigator.onLine) return { error: 'Pas de réseau : l’assistant a besoin d’internet.' };
-  const r = await V2.wcall('/ia', { s: m.s, mode, texte: String(texte || '').slice(0, 2500), contexte: String(contexte || '').slice(0, 7000) });
+  const r = await V2.wcall('/ia', { s: m.s, mode, texte: String(texte || '').slice(0, 2500), contexte: String(contexte || '').slice(0, 14000) });
   if (r && r.error === 'clé refusée') return { error: 'L’assistant arrive bientôt (mise à jour du serveur en attente).' }; return r || { error: 'serveur injoignable' }; };
 V2.iaSd = () => V2.lgSd ? V2.lgSd() : {};
 V2.iaHn = id => { const h = (s.hunters || []).find(x => String(x.id) === String(id)); return h ? hn(h) : ''; };
@@ -36,7 +36,7 @@ V2.iaAutoGo = async () => { const q = ((document.getElementById('ia-q') || {}).v
   const chef = isChiefAuthenticated(), ctx = [V2.iaCtxQuestion(), chef ? V2.iaCtxBattuePrep() : '', chef ? V2.iaCtxPrelev() : ''].filter(Boolean).join('\n');
   const m = V2.mes(); if (!m || !m.s) { o.innerHTML = `<div class="ia-err">Connecte-toi avec ton adresse mail et ton code pour utiliser l’assistant.</div>`; return; }
   if (!navigator.onLine) { o.innerHTML = `<div class="ia-err">Pas de réseau : l’assistant a besoin d’internet.</div>`; return; }
-  let r = await V2.wcall('/ia', { s: m.s, mode: 'auto', chef, texte: q.slice(0, 2500), contexte: ctx.slice(0, 7000) }); if (r && r.error === 'clé refusée') r = { error: 'L’assistant arrive bientôt (mise à jour du serveur en attente).' }; r = r || { error: 'serveur injoignable' };
+  let r = await V2.wcall('/ia', { s: m.s, mode: 'auto', chef, texte: q.slice(0, 2500), contexte: ctx.slice(0, 14000) }); if (r && r.error === 'clé refusée') r = { error: 'L’assistant arrive bientôt (mise à jour du serveur en attente).' }; r = r || { error: 'serveur injoignable' };
   if (!r.ok) { o.innerHTML = `<div class="ia-err">${V2.esc(r.error || 'Erreur')}</div>`; return; }
   const a = r.action || 'question';
   if (a === '_sortie') return; // déjà envoyé vers Mon Carnet d'Or
