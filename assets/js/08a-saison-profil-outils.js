@@ -119,9 +119,9 @@ V2.nsMasquer = id => { const h = (s.hunters || []).find(x => x && String(x.id) =
 
 // ===================== v389 : Réglages regroupés en 4 groupes dépliables (aucune rubrique supprimée) =====================
 V2.RG = [
-  ['equipe', '👥', 'Mon équipe & saison', /^(Mon équipe|Association & Saison|Consigne de sécurité)/],
+  ['equipe', '👥', 'Mon équipe & saison', /^(Mon équipe|Ce que Flair IA|Association & Saison|Consigne de sécurité)/],
   ['tel', '📱', 'Mon téléphone', /^(Affichage|Réglages de la carte|Carte hors réseau|Navigation|Mise à jour)/],
-  ['donnees', '🛡️', 'Données & sécurité', /^(Sécurité des données|Mes données|Données de l’équipe|Données, Exports|Avancé)/],
+  ['donnees', '🛡️', 'Données & sécurité', /^(Sécurité des données|Mes données|Données de l’équipe|Sauvegardes|Données, Exports|Avancé)/],
   ['aide', '❓', 'Aide', /Aide/]
 ];
 V2._rgOpen = V2._rgOpen || {};

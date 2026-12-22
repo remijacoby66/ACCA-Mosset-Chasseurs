@@ -1983,3 +1983,6 @@ body.theme-dark:not(#z) .pf-pt b,body.theme-dark:not(#z) .pf-ps summary b,body.t
 body.theme-dark:not(#z) .pf-ps summary small,body.theme-dark:not(#z) .mdp-p,body.theme-dark:not(#z) .ias-c p,body.theme-dark:not(#z) .ias-h small,body.theme-dark:not(#z) .mdp-et:not(.on){color:#c9d6cf!important}
 body.theme-dark:not(#z) .pf-ps summary i{color:#f0a35e!important}
 body.theme-dark:not(#z) .pf-rch button:not(.on){background:#1c2e26;color:#e6eee9;border-color:#3f5c4d}
+/* v493 : en haut de Mon compte, la photo et la fiche ne font plus qu'une seule carte */
+#v-compte .pf-carte{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;margin-bottom:0!important;border-bottom:1px dashed #d9d1c1!important}
+#v-compte .pf-carte+*,#v-compte .pf-carte~.sheet:not(.cr-rub):not([id^="compte-sec-"]):first-of-type{border-top-left-radius:0!important;border-top-right-radius:0!important;margin-top:0!important}

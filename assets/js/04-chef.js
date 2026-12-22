@@ -4326,13 +4326,13 @@
 
 <details class="sheet" ${regSec === 'donnees' ? 'open' : ''} style="border-top:4px solid #153b2e">
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between">
-                                    <span>☁️ Données, Exports Essentiels &amp; Sauvegarde</span>
+                                    <span>☁️ Sauvegardes &amp; exports</span>
                                     
                                 </summary>
                                 <div class="pt-3 space-y-3">
+                                    ${(typeof V2 !== 'undefined' && V2.donneesCard) ? V2.donneesCard() : ''}
                                     <div class="grid grid-cols-2 gap-2">
                                         <button type="button" onclick="forceSyncFromServer()" class="btn text-xs py-2">🔄 Renvoyer mes données maintenant</button>
-                                        <button type="button" onclick="resetHunterPrefs()" class="btn btn-soft text-xs py-2">Réinitialiser réglages</button>
                                         <button type="button" onclick="exportHunterJsonBackup()" class="btn btn-soft text-xs py-2 text-center">📤 Exporter sauvegarde</button>
                                         <label class="btn btn-soft text-xs py-2 text-center cursor-pointer !m-0 !normal-case">📥 Importer sauvegarde JSON<input type="file" accept=".json,application/json" class="hidden" onchange="importAdminJsonBackup(this)"></label>
                                     </div>
@@ -4571,6 +4571,7 @@
                                 </div>
                             </details>
 
+                                    <div class="pt-2 mt-1 border-t border-dashed border-[#d9d1c1]"><button type="button" onclick="resetHunterPrefs()" class="btn btn-soft text-xs py-2 w-full">↺ Réinitialiser mes réglages d’affichage (ce téléphone)</button></div>
                                 </div>
                             </details>
 

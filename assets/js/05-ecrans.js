@@ -825,7 +825,6 @@
                 ${(typeof V2 !== 'undefined' && V2.teamCard) ? V2.teamCard() : ''}
                 ${(typeof V2 !== 'undefined' && V2.offCard) ? V2.offCard() : ''}
                 ${(typeof V2 !== 'undefined' && V2.aideCard) ? V2.aideCard() : ''}
-                ${(typeof V2 !== 'undefined' && V2.donneesCard) ? V2.donneesCard() : ''}
                 ${(typeof V2 !== 'undefined' && V2.rgpdCard) ? V2.rgpdCard() : ''}
                 <div id="regl-sec-affichage" class="sheet space-y-2" style="border-top:4px solid #153b2e">
                     <button type="button" onclick="toggleHunterRegSection('affichage')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
@@ -854,6 +853,7 @@
                                     return `<button type="button" onclick="saveHunterPrefs({fontSize:'${k}'})" class="py-2 px-2.5 rounded-xl text-xs font-extrabold border cursor-pointer ${cls}">${lblMap[k]}</button>`;
                                 }).join('')}
                             </div>
+                            ${typeof V2 !== 'undefined' && V2.pfFondHtml ? V2.pfFondHtml() : ''}
                             <div class="mt-2">${typeof V2 !== 'undefined' && V2.grosHtml ? V2.grosHtml() : ''}</div>${isChiefAuthenticated() && typeof V2 !== 'undefined' && V2.prelevCarteHtml ? '<div class="mt-2">' + V2.prelevCarteHtml() + '</div>' : ''}
 
                             <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">
@@ -964,8 +964,8 @@
                 <div id="regl-sec-session" class="sheet space-y-2" style="border-top:4px solid #153b2e">
                     <button type="button" onclick="toggleHunterRegSection('session')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                         <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application &amp; Compte</div>
-                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🚪 Mise à jour &amp; Déconnexion</h2>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Application</div>
+                            <h2 class="font-display font-extrabold text-base text-[#13251e]">🔄 Mise à jour de l’appli</h2>
                         </div>
                         <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">${hunterRegOpen.session ? '▲ Fermer' : ''}</span>
                     </button>
@@ -974,7 +974,7 @@
                             <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">${typeof APP_VERSION_NOM !== 'undefined' ? E(APP_VERSION_NOM) + ' (' + E(APP_VERSION_DATE) + ')' : 'récente'}</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
-                                ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
+                                ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}
                             </div>
                         </div>
                     ` : ''}
@@ -1952,7 +1952,7 @@
                     <div id="compte-sec-identifiant" class="sheet space-y-2" style="border-top:4px solid #153b2e">
                         <button type="button" onclick="toggleHunterCompteSection('identifiant')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                             <div>
-                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Connexion &amp; Profil</div>
+                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Identité</div>
                                 <div class="font-display font-extrabold text-sm text-[#13251e]">✏ Mes informations d’identifiant</div>
                             </div>
                             <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.identifiant ? '▲ Fermer' : ''}</span>
