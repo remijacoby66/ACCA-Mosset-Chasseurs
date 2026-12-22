@@ -1619,9 +1619,11 @@ V2.rgFaire = root => {
     });
   } catch (e) {}
 };
-V2.rgTout = () => { V2.rgFaire(document.getElementById('v-reglages')); try { if (typeof tab !== 'undefined' && tab === 'chef' && typeof ChiefConsole !== 'undefined' && (ChiefConsole.tab ? ChiefConsole.tab() : window._chiefTab) !== undefined) {} } catch (e) {} const r = document.getElementById('v-chef'); if (r && r.offsetParent && (r.querySelector('.rg-wrap') || [...r.querySelectorAll('.sheet, details')].some(e => /^Association & Saison/.test(V2.rgTitre(e))))) V2.rgFaire(r); }; // seulement l'onglet Réglages du chef
+V2.rgTout = () => { V2.rgFaire(document.getElementById('v-reglages')); try { if (typeof tab !== 'undefined' && tab === 'chef' && typeof ChiefConsole !== 'undefined' && (ChiefConsole.tab ? ChiefConsole.tab() : window._chiefTab) !== undefined) {} } catch (e) {} const r = document.getElementById('v-chef'); if (r && !r.classList.contains('hidden') && (r.querySelector('.rg-wrap') || [...r.querySelectorAll('.sheet, details')].some(e => /^(Association & Saison|Mon équipe|Sécurité des données|Affichage)/.test(V2.rgTitre(e))))) V2.rgFaire(r); }; // seulement l'onglet Réglages du chef
 (() => { try { const r0 = renderAll; renderAll = function () { const x = r0.apply(this, arguments); try { V2.rgTout(); } catch (e) {} return x; }; } catch (e) {} })();
-new MutationObserver(() => { if (V2._rgT) return; const r = document.getElementById('v-reglages'); if (!r || r.classList.contains('hidden')) return; V2._rgT = setTimeout(() => { V2._rgT = 0; V2.rgTout(); }, 60); }).observe(document.body, { childList: true, subtree: true });
+/* v465 : on regroupe tout de suite (avant l'affichage), aussi dans l'onglet Réglages du chef : sinon, à chaque mise à jour de l'écran, les rubriques s'affichaient tout ouvertes ou se refermaient */
+new MutationObserver(() => { if (V2._rgEnCours) return; const r = document.getElementById('v-reglages'), c = document.getElementById('v-chef'); let chefRegl = false; try { chefRegl = c && !c.classList.contains('hidden') && ChiefConsole.getTab() === 'regl'; } catch (e) {} if ((!r || r.classList.contains('hidden')) && !chefRegl) return;
+  V2._rgEnCours = true; try { V2.rgTout(); } catch (e) {} V2._rgEnCours = false; }).observe(document.body, { childList: true, subtree: true });
 
 // v389 : chasseurs masqués affichés en gris à la fin de la liste Équipe, avec « Réactiver »
 V2.nsMasquesHtml = () => { const l = (s.huntersMasques || []).filter(Boolean); if (!l.length) return ''; return `<div class="pt-2"><div class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 mb-1.5">Masqués (${l.length}) · ne peuvent plus se connecter</div>${l.slice().sort((a, b) => hn(a).localeCompare(hn(b))).map(h => `<div class="sheet-alt flex items-center justify-between gap-2 text-xs mb-1.5" style="opacity:.6;filter:grayscale(1)"><span class="min-w-0"><b class="text-[#13251e] line-through decoration-1">${V2.esc(hn(h))}</b><br><span class="text-slate-600">Masqué${h.masqueLe ? ' le ' + new Date(h.masqueLe + 'T12:00:00').toLocaleDateString('fr-FR') : ''} · historique gardé</span></span><button type="button" class="btn btn-soft text-[11px] py-1.5 px-3 shrink-0" style="filter:none" onclick="V2.nsReactiver('${V2.esc(String(h.id))}')">Réactiver</button></div>`).join('')}</div>`; };
@@ -3687,13 +3689,17 @@ V2.iaPjChoisir = () => { const i = document.createElement('input'); i.type = 'fi
 // ===== v460 : le chasseur regarde les zones (et leurs postes) sans rien modifier ; une fois la battue publiée, seule la zone du chef =====
 V2.hzPub = sd => { const r = (V2.lgSd && V2.lgSd()) || {}; sd = sd || {}; return Boolean(sd.published || sd.savedAt || sd._carnetSavedAt || r.published || r.savedAt || r._carnetSavedAt); }; // la copie de session des chasseurs ne garde pas ces champs : on lit la battue brute
 V2.hzZone = sd => { sd = sd || getSessionData(D, SESS) || {}; if (isChiefAuthenticated() || V2.hzPub(sd)) return sd.zoneId || ''; const z = V2._hzSel && (s.zones || []).find(x => String(x.id) === String(V2._hzSel)); return z ? z.id : (sd.zoneId || ''); };
-V2.hzChoix = v => { V2._hzSel = v || ''; try { syncMapLayers(); } catch (e) {} const z = (s.zones || []).find(x => String(x.id) === String(v)); try { if (z && z.pts && z.pts.length > 2) map.fitBounds(z.pts, { padding: [40, 40] }); } catch (e) {} };
+V2.hzChoix = v => { V2._hzSel = v || ''; try { syncMapLayers(); } catch (e) {} const z = (s.zones || []).find(x => String(x.id) === String(v) || (!v && String(x.id) === String((getSessionData(D, SESS) || {}).zoneId || '')));
+  try { if (z && z.pts && z.pts.length > 2) map.fitBounds(z.pts, { padding: [40, 40] }); } catch (e) {}
+  /* v465 : la carte 3D suit aussi : la zone choisie et ses postes s'y dessinent, et la vue s'y centre */
+  try { const E3 = V2.e3; if (E3 && E3.on && E3.m) { V2.e3draw(true); setTimeout(() => V2.e3draw(true), 400); if (z && z.pts && z.pts.length > 2) { const P = z.pts.map(q => Array.isArray(q) ? q : [q.lat, q.lng]), la = P.map(q => +q[0]), ln = P.map(q => +q[1]); E3.m.fitBounds([[Math.min(...ln), Math.min(...la)], [Math.max(...ln), Math.max(...la)]], { padding: 50, pitch: E3.m.getPitch(), duration: 900 }); } } } catch (e) {} };
 setInterval(() => { try { if (typeof map === 'undefined' || !map || !map.getContainer) return; const cont = map.getContainer(); let b = document.getElementById('hz-bar'); const chef = isChiefAuthenticated(), me = getCurrentHunter();
   const zs = (typeof zonesChoix === 'function' ? zonesChoix() : (s.zones || [])).filter(z => z && Array.isArray(z.pts) && z.pts.length > 2);
   if (chef || !me || !zs.length) { if (b) b.remove(); return; }
   const sd = getSessionData(D, SESS) || {}, pub = V2.hzPub(sd), cur = V2.hzZone(sd), zc = (s.zones || []).find(x => String(x.id) === String(sd.zoneId || ''));
   const h = pub ? `<span class="hz-lock">🔒 Zone de la battue : <b>${E(zc ? zc.nom : '—')}</b></span>` : `<label class="hz-sel"><span>Voir la zone</span><select onchange="V2.hzChoix(this.value)"><option value="">${E(zc ? zc.nom + ' (battue)' : '— choisir —')}</option>${zs.filter(z => !zc || String(z.id) !== String(zc.id)).map(z => `<option value="${E(z.id)}" ${String(z.id) === String(cur) && String(cur) !== String(sd.zoneId || '') ? 'selected' : ''}>${E(z.nom)}</option>`).join('')}</select></label>`;
-  if (!b) { b = document.createElement('div'); b.id = 'hz-bar'; cont.appendChild(b); ['click', 'dblclick', 'mousedown', 'touchstart', 'wheel', 'pointerdown'].forEach(ev => b.addEventListener(ev, e => e.stopPropagation())); }
+  if (b && b.parentNode !== (cont.parentNode || cont)) { b.remove(); b = null; }
+  if (!b) { b = document.createElement('div'); b.id = 'hz-bar'; (cont.parentNode || cont).appendChild(b); /* v465 : au-dessus de la carte 3D aussi */ ['click', 'dblclick', 'mousedown', 'touchstart', 'wheel', 'pointerdown'].forEach(ev => b.addEventListener(ev, e => e.stopPropagation())); }
   if (b._h !== h && !(document.activeElement && b.contains(document.activeElement))) { b.innerHTML = h; b._h = h; }
   if (pub && V2._hzSel) { V2._hzSel = ''; try { syncMapLayers(); } catch (e) {} } } catch (e) {} }, 1000);
 
@@ -3818,3 +3824,106 @@ document.addEventListener('click', ev => { const t = ev.target.closest && ev.tar
   const bb = document.getElementById('kv-banner'); if (bb) bb.remove(); go('chef'); ChiefConsole.setTab('carnet');
   setTimeout(() => { const d = document.getElementById('cv-prelev'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350); });
 setInterval(() => { try { V2.kvPaint(); } catch (e) {} }, 3000);
+
+// ===== v465 : l'assistant résume toute la dernière journée (matin + après-midi), discussion suivie, meilleur micro =====
+V2.iaSeancePub = o => Boolean(o && (o.published || o.savedAt || o._carnetSavedAt || o.heureDebutTraque || o.heureFinTraque || o.heureCloture));
+V2.iaSeanceUtile = (d, sn) => { const o = ((((s.battues || {})[d] || {}).sessions) || {})[sn], k = (s.kills || []).some(x => x && x.date === d && (x.session || '1') === sn);
+  if (k) return true; if (!o) return false; if (!isChiefAuthenticated() && !V2.iaSeancePub(o)) return false; return Boolean(o.zoneId || Object.values(o.as || {}).some(Boolean) || (o.trackers || []).length || V2.iaSeancePub(o)); };
+V2.iaCtxSeance = (d, sn) => { const sd = ((((s.battues || {})[d] || {}).sessions) || {})[sn] || {}, z = (s.zones || []).find(x => String(x.id) === String(sd.zoneId || '')), L0 = [];
+  L0.push((sn == '2' ? 'Séance de l’après-midi' : 'Séance du matin') + (V2.iaSeancePub(sd) ? '' : ' (pas encore publiée)')); if (z) L0.push('Zone : ' + z.nom);
+  if (sd.chefBattue) L0.push('Chef de battue : ' + sd.chefBattue); if (sd.heureDebutTraque || sd.heureFinTraque) L0.push('Traque : ' + (sd.heureDebutTraque || '?') + ' à ' + (sd.heureFinTraque || '?'));
+  const as = Object.entries(sd.as || {}).filter(([, h]) => h); if (as.length) L0.push('Postes : ' + as.map(([pid, hid]) => { const p = (s.postes || []).find(x => String(x.id) === String(pid)), t = p && p.ligneId && V2.lgTrouve(p.ligneId); return (p ? p.numero : pid) + (t ? ' (' + t.l.nom + ')' : '') + ' = ' + V2.iaHn(hid); }).join(' ; '));
+  const cl = Object.entries(sd.chefsLigne || {}).map(([lid, hid]) => { const t = V2.lgTrouve(lid); return t ? t.l.nom + ' : ' + V2.iaHn(hid) : ''; }).filter(Boolean); if (cl.length) L0.push('Chefs de ligne : ' + cl.join(' ; '));
+  const tr = (sd.trackers || []).map(t => V2.iaHn(t.hunterId) || t.nom || 'traqueur'); if (tr.length) L0.push('Traqueurs : ' + tr.join(', '));
+  const nb = (s.hunters || []).filter(h => { try { return isHunterPresentForDate(h, d, sn); } catch (e) { return false; } }).length; if (nb) L0.push('Participants pointés : ' + nb);
+  const k = (s.kills || []).filter(x => x && x.date === d && (x.session || '1') === sn); L0.push('Prélèvements : ' + (k.length ? k.map(x => [x.sp + (x.code ? ' (' + x.code + ')' : ''), x.tireur, x.poste ? 'poste ' + x.poste : '', x.w ? x.w + ' kg' : '', x.br ? 'bague ' + x.br : '', x.validated ? '' : 'à valider'].filter(Boolean).join(', ')).join(' ; ') : 'aucun'));
+  const inc = (sd.incidents || []).map(i => i && (i.txt || i.texte || i.note || i.type)).filter(Boolean); if (inc.length) L0.push('Incidents / observations : ' + inc.join(' ; '));
+  return L0.join('\n'); };
+// la dernière journée de chasse (aujourd'hui si elle a commencé), avec toutes ses séances
+V2.iaDerniereJournee = () => { const ds = new Set(Object.keys(s.battues || {})); (s.kills || []).forEach(k => k && k.date && ds.add(k.date));
+  return [...ds].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= D && ['1', '2'].some(sn => V2.iaSeanceUtile(d, sn))).sort().pop() || ''; };
+V2.iaCtxJournee = () => { const d = V2.iaDerniereJournee(); if (!d) return 'Dernière journée de chasse : aucune battue enregistrée pour le moment.';
+  const ses = ['1', '2'].filter(sn => V2.iaSeanceUtile(d, sn)), K = (s.kills || []).filter(x => x && x.date === d), j = new Date(d + 'T12:00:00');
+  const jour = j.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return 'Dernière journée de chasse : ' + jour + (d === D ? ' (aujourd’hui)' : '') + ' · ' + ses.length + ' séance' + (ses.length > 1 ? 's' : '') + ' (' + ses.map(sn => sessLabel(sn).toLowerCase()).join(' et ') + ')\n'
+    + ses.map(sn => V2.iaCtxSeance(d, sn)).join('\n\n') + '\nTotal de la journée : ' + (K.length ? V2.iaCompte(K.map(k => k.sp)) : 'aucun prélèvement'); };
+(() => { const q0 = V2.iaCtxQuestion; V2.iaCtxQuestion = () => { const t = q0(), i = t.indexOf('Battue du jour :'); return (i >= 0 ? t.slice(0, i) : t + '\n') + V2.iaCtxJournee(); }; })();
+V2.iaResume = async () => { const m = V2.iaFeuille('Compte rendu de la journée', `<div id="ia-rep" class="ia-rep"></div>`), o = m.querySelector('#ia-rep'); V2.iaAttente(o, 'Rédaction du compte rendu…');
+  const r = await V2.iaAppel('resume', 'Fais le compte rendu de la dernière journée de chasse.', 'Équipe : ' + (s.name || '') + ' · ' + (s.commune || '') + '\n' + V2.iaCtxJournee());
+  if (isChiefAuthenticated()) V2.iaResumeRes(r, o); else V2.iaRendu(o, r); };
+(() => { const e0 = V2.iaExemples; V2.iaExemples = () => { const l = e0(); return isChiefAuthenticated() ? l.map(x => /compte rendu/.test(x) ? 'Fais le compte rendu de la dernière journée' : x) : ['Résume la dernière journée de chasse'].concat(l.slice(0, 3)); }; })();
+
+// --- discussion suivie : l'assistant garde les derniers échanges ---
+V2._iaHisto = []; V2._iaFil = ''; V2._iaFilT = 0;
+V2.iaNouvelle = () => { V2._iaHisto = []; V2._iaFil = ''; const f = document.getElementById('ia-fil'); if (f) f.innerHTML = ''; const o = document.getElementById('ia-rep'); if (o) o.innerHTML = ''; V2.iaFilMaj(); const t = document.getElementById('ia-q'); if (t) { t.value = ''; t.focus(); } };
+V2.iaFilMaj = () => { const m = document.getElementById('ia-feuille'); if (!m) return; const on = V2._iaHisto.length > 0 || !!V2._iaFil;
+  m.classList.toggle('ia-conv', on); const b = document.getElementById('ia-new'); if (b) b.hidden = !on; };
+V2.iaArchiver = () => { const o = document.getElementById('ia-rep'), f = document.getElementById('ia-fil'); if (!o || !f || !o.innerHTML.trim() || o.querySelector('.ia-wait')) return;
+  const c = o.cloneNode(true); c.querySelectorAll('.ia-row,button,.ia-wait').forEach(x => x.remove()); c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+  c.querySelectorAll('textarea').forEach(x => { const d = document.createElement('div'); d.className = 'ia-txt'; d.innerHTML = V2.iaTexteHtml(x.value); x.replaceWith(d); });
+  if (c.innerHTML.trim()) { f.insertAdjacentHTML('beforeend', '<div class="ia-tour">' + c.innerHTML + '</div>'); V2._iaFil = f.innerHTML; V2._iaFilT = Date.now(); } o.innerHTML = ''; V2.iaFilMaj(); };
+// la feuille : la conversation au-dessus, la zone pour écrire et le micro en bas
+(() => { const o0 = V2.iaOuvrir; V2.iaOuvrir = (...a) => { o0(...a); const m = document.getElementById('ia-feuille'), o = document.getElementById('ia-rep'); if (!m || !o) return;
+  if (Date.now() - V2._iaFilT > 30 * 60000) { V2._iaHisto = []; V2._iaFil = ''; }
+  const aide = m.querySelector('.ia-aide'), fil = document.createElement('div'); fil.id = 'ia-fil'; fil.className = 'ia-fil'; fil.innerHTML = V2._iaFil;
+  if (aide) { aide.after(fil); fil.after(o); }
+  const tt = m.querySelector('.ia-tt'); if (tt && !document.getElementById('ia-new')) tt.lastElementChild.insertAdjacentHTML('beforebegin', '<button type="button" id="ia-new" class="ia-new" onclick="V2.iaNouvelle()" hidden>＋ Nouvelle</button>');
+  V2.iaFilMaj(); if (V2._iaFil) setTimeout(() => { const s0 = m.querySelector('.ia-sheet'); if (s0) s0.scrollTop = s0.scrollHeight; }, 60); }; })();
+(() => { const g0 = V2.iaAutoGo; V2.iaAutoGo = async () => { const t = document.getElementById('ia-q'), q = ((t || {}).value || '').trim(); if (!q && !V2._iaPj) return g0();
+  V2.iaArchiver(); const o = document.getElementById('ia-rep'); const r = await g0();
+  if (o && q && o.innerHTML.trim() && !o.querySelector('.ia-moi')) o.insertAdjacentHTML('afterbegin', `<div class="ia-moi">${V2.esc(q)}</div>`);
+  V2.iaFilMaj(); setTimeout(() => { if (o && o.innerHTML.trim()) o.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); if (t) t.placeholder = 'Écris la suite…'; return r; }; })();
+// on envoie les derniers échanges au serveur, et on retient la réponse
+(() => { const w0 = V2.wcall; V2.wcall = async (p, o) => { const suivi = p === '/ia' && o && ['auto', 'question', 'resume', 'bilan', 'vent', 'ag'].includes(o.mode);
+  if (suivi && V2._iaHisto.length && document.getElementById('ia-feuille')) o = { ...o, histo: V2._iaHisto.slice(-4) };
+  const r = await w0(p, o);
+  try { if (suivi && r && r.ok && r.texte && !['prelev', 'battue', 'sortie', '_sortie'].includes(r.action || o.mode)) { V2._iaHisto.push({ q: String(o.texte || '').slice(0, 600), r: String(r.texte).slice(0, 900) }); V2._iaHisto = V2._iaHisto.slice(-6); V2._iaFilT = Date.now(); } } catch (e) {}
+  return r; }; })();
+
+// --- micro : enregistrement puis reconnaissance par le serveur (Whisper), sinon micro du téléphone ---
+V2.iaMicTel = V2.iaMic; V2.iaMicStopTel = V2.iaMicStop; V2._voixOk = true;
+V2.iaVocab = () => { const n = (s.hunters || []).filter(Boolean).map(h => hn(h)).slice(0, 40).join(', '), z = (s.zones || []).map(x => x && x.nom).filter(Boolean).slice(0, 20).join(', ');
+  return ('Chasse en battue, ACCA de ' + (s.commune || 'Mosset') + '. Sanglier, laie, marcassin, chevreuil, brocard, cerf, biche, mouflon, isard, renard. Battue, traque, traqueur, poste, chef de ligne, bague, prélèvement, kilos. ' + (n ? 'Chasseurs : ' + n + '. ' : '') + (z ? 'Zones : ' + z + '.' : '')).slice(0, 700); };
+V2.iaMicStop = () => { const v = V2._voix; if (v) { clearTimeout(v.t); v.fini = true; try { v.rec.state !== 'inactive' && v.rec.stop(); } catch (e) {} return; } V2.iaMicStopTel(); };
+V2.iaMic = async (cible, fin) => { const x = document.getElementById(cible || 'ia-q'), b = document.getElementById('ia-mic'), rep = document.getElementById('ia-rep');
+  if (V2._voix) { V2.iaMicStop(); return; } if (V2._iaRec) { V2.iaMicStopTel(); return; }
+  const m = V2.mes(); if (!V2._voixOk || !window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !navigator.onLine || !m || !m.s) return V2.iaMicTel(cible, fin);
+  const lbl = t => { if (b) { const sp = b.querySelector('span'); if (sp) sp.textContent = t; } };
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { return V2.iaMicTel(cible, fin); }
+  const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'].find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) || '';
+  let rec; try { rec = new MediaRecorder(st, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined); } catch (e) { st.getTracks().forEach(t => t.stop()); return V2.iaMicTel(cible, fin); }
+  const v = V2._voix = { rec, st, morceaux: [], t: 0, fini: false, parle: false, dernier: 0, t0: Date.now() };
+  rec.ondataavailable = e => { if (e.data && e.data.size) v.morceaux.push(e.data); };
+  // détection du silence : on coupe 1,8 s après la dernière parole, ou au bout de 8 s si personne ne parle, 45 s au plus
+  let ac, an, buf; try { ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaStreamSource(st); an = ac.createAnalyser(); an.fftSize = 1024; src.connect(an); buf = new Uint8Array(an.fftSize); } catch (e) { ac = null; }
+  let fond = 0, n0 = 0;
+  const veille = () => { if (v.fini) return; const now = Date.now();
+    if (an) { an.getByteTimeDomainData(buf); let sm = 0; for (let i = 0; i < buf.length; i++) { const d = (buf[i] - 128) / 128; sm += d * d; } const rms = Math.sqrt(sm / buf.length);
+      if (now - v.t0 < 500) { fond = Math.max(fond, rms); n0++; } else { const seuil = Math.max(0.02, fond * 2.2); if (rms > seuil) { v.parle = true; v.dernier = now; } }
+      if (b) b.style.setProperty('--niv', Math.min(1, rms * 8).toFixed(2)); }
+    if ((v.parle && now - v.dernier > 1800) || (!v.parle && now - v.t0 > 8000) || now - v.t0 > 45000) { V2.iaMicStop(); return; }
+    v.t = setTimeout(veille, 90); };
+  if (!ac) v.t = setTimeout(() => V2.iaMicStop(), 15000);
+  rec.onstop = async () => { clearTimeout(v.t); st.getTracks().forEach(t => t.stop()); try { ac && ac.close(); } catch (e) {} if (b) { b.classList.remove('on'); b.style.removeProperty('--niv'); }
+    const blob = new Blob(v.morceaux, { type: (rec.mimeType || type || 'audio/webm').split(';')[0] });
+    if (ac && !v.parle) { V2._voix = null; lbl('Toucher pour parler'); if (rep) rep.innerHTML = '<div class="ia-warn">Je n’ai rien entendu. Touche le micro et parle un peu plus près.</div>'; return; }
+    if (blob.size < 1500) { V2._voix = null; lbl('Toucher pour parler'); return; }
+    lbl('Je transcris…'); if (b) b.classList.add('wait');
+    const audio = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result || '')); fr.onerror = () => ok(''); fr.readAsDataURL(blob); });
+    let r = null; try { r = await V2.wcall('/ia-voix', { s: m.s, audio, vocab: V2.iaVocab() }); } catch (e) {}
+    V2._voix = null; if (b) b.classList.remove('wait'); lbl('Toucher pour parler');
+    if (!r || !r.ok) { if (!r || r.error === 'clé refusée' || /route|introuvable|activé/.test(String(r.error || ''))) { V2._voixOk = false; if (rep) rep.innerHTML = '<div class="ia-warn">Je passe au micro du téléphone.</div>'; return V2.iaMicTel(cible, fin); }
+      if (rep) rep.innerHTML = `<div class="ia-err">${V2.esc(r.error || 'Je n’ai pas compris.')}</div>`; return; }
+    const txt = String(r.texte || '').trim(); if (!txt) { if (rep) rep.innerHTML = '<div class="ia-warn">Je n’ai rien compris. Réessaie en parlant un peu plus fort.</div>'; return; }
+    if (x) x.value = [x.value.trim(), txt].filter(Boolean).join(' '); if (typeof fin === 'function') fin(); };
+  if (b) b.classList.add('on'); lbl('J’écoute… touche pour finir'); try { rec.start(250); } catch (e) { V2._voix = null; st.getTracks().forEach(t => t.stop()); return V2.iaMicTel(cible, fin); } if (ac) veille(); };
+
+V2.iaFerme = (f0 => () => { try { V2.iaArchiver(); } catch (e) {} f0(); })(V2.iaFerme);
+(() => { const g0 = V2.iaAutoGo; V2.iaAutoGo = async () => { const t = document.getElementById('ia-q'), q = ((t || {}).value || '').trim(), n = V2.iaNorm(q), o = document.getElementById('ia-rep');
+  if (q && !V2._iaPj && /resume|recap|compte rendu|bilan de (la|cette) (journee|battue)/.test(n) && /battue|journee|chasse|ce matin|cet apres midi|hier|samedi|dimanche|mercredi/.test(n) && !/saison|assemblee|\bag\b/.test(n)) {
+    if (t) t.value = ''; V2.iaAttente(o, 'Je résume la dernière journée…');
+    const r = await V2.iaAppel('resume', q, 'Équipe : ' + (s.name || '') + ' · ' + (s.commune || '') + '\n' + V2.iaCtxJournee());
+    if (isChiefAuthenticated()) V2.iaResumeRes(r, o); else V2.iaRendu(o, r); return; }
+  return g0(); }; })();
+(() => { const g0 = V2.iaAutoGo; V2.iaAutoGo = async () => { const t = document.getElementById('ia-q'), q = ((t || {}).value || '').trim(); if (!q && !V2._iaPj) return g0();
+  V2.iaArchiver(); const o = document.getElementById('ia-rep'), r = await g0(); if (o && q && o.innerHTML.trim() && !o.querySelector('.ia-moi')) o.insertAdjacentHTML('afterbegin', `<div class="ia-moi">${V2.esc(q)}</div>`); V2.iaFilMaj(); return r; }; })();
