@@ -4346,3 +4346,22 @@ V2.promChanger = async () => { const ps = V2.promSess(), c = (document.getElemen
 V2.promDeco = () => { try { localStorage.removeItem(V2.PSK); localStorage.removeItem('cdo_prom_d'); } catch (e) {} V2.promD = { favoris: [], parcours: [] }; const f = document.getElementById('prom-cpt'); if (f) f.remove(); V2.promAuth('connexion'); };
 V2.promSupprimer = async () => { if (!confirm('Supprimer définitivement ton compte promeneur, tes favoris et tes parcours ?')) return; const ps = V2.promSess(); let r = null; try { r = await V2.wcall('/prom/supprimer', { s: ps && ps.s }); } catch (e) {}
   if (r && r.ok) { alert('Ton compte et tes données sont supprimés.'); V2.promDeco(); } else { const m = document.getElementById('pc-msg'); if (m) m.textContent = (r && r.error) || 'Pas de réseau : réessaie.'; } };
+
+/* v475 : promeneur, recherche de commune au clavier et carte en grand écran */
+V2.promNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[-'’]/g, ' ').replace(/\s+/g, ' ').trim();
+V2.promRech = () => { const i = document.getElementById('prom-q'), z = document.getElementById('prom-sug'); if (!i || !z) return; const q = V2.promNorm(i.value);
+  if (q.length < 2) { z.innerHTML = ''; z.style.display = 'none'; return; }
+  const l = COMMUNES_66.filter(c => V2.promNorm(c[1]).includes(q)).sort((a, b) => (V2.promNorm(a[1]).startsWith(q) ? 0 : 1) - (V2.promNorm(b[1]).startsWith(q) ? 0 : 1) || a[1].localeCompare(b[1], 'fr')).slice(0, 8);
+  z.innerHTML = l.length ? l.map(c => `<button type="button" onclick="V2.promChoisir('${c[0]}')">${V2.esc(c[1])}</button>`).join('') : '<div class="prom-sug-vide">Aucune commune trouvée</div>'; z.style.display = 'block'; };
+V2.promChoisir = ins => { const c = COMMUNES_66.find(x => x[0] === ins), i = document.getElementById('prom-q'), z = document.getElementById('prom-sug'), s = document.getElementById('prom-com');
+  if (i) { i.value = c ? c[1] : ''; i.blur(); } if (z) { z.innerHTML = ''; z.style.display = 'none'; } if (s) s.value = ins; V2.promCommune(ins); try { V2.promFavDessin(); } catch (e) {} };
+V2.promGrand = on => { const o = document.getElementById('prom'), P = V2.PROM; if (!o) return; o.classList.toggle('grand', on); const b = document.getElementById('prom-gd'); if (b) b.innerHTML = on ? '✕ Réduire' : '⛶ Plein écran'; setTimeout(() => { try { P.map && P.map.invalidateSize(); } catch (e) {} }, 60); };
+(() => { const o0 = V2.promOuvrir; V2.promOuvrir = (...a) => { const r = o0(...a); try {
+  const s = document.getElementById('prom-com'); if (s && !document.getElementById('prom-q')) { const w = document.createElement('div'); w.className = 'prom-rech';
+    const c = COMMUNES_66.find(x => x[0] === s.value); w.innerHTML = `<input id="prom-q" class="in" type="search" autocomplete="off" placeholder="Rechercher une commune…" value="${c ? V2.esc(c[1]) : ''}" oninput="V2.promRech()" onfocus="this.select();V2.promRech()"><div id="prom-sug" class="prom-sug"></div>`;
+    s.parentNode.insertBefore(w, s); s.style.display = 'none';
+    if (!V2._promClic) { V2._promClic = 1; document.addEventListener('click', ev => { const z = document.getElementById('prom-sug'); if (z && !ev.target.closest('.prom-rech')) z.style.display = 'none'; }); } }
+  const k = document.querySelector('#prom .prom-carte'); if (k && !document.getElementById('prom-gd')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'prom-gd'; b.className = 'prom-gd'; b.innerHTML = '⛶ Plein écran'; b.onclick = () => V2.promGrand(!document.getElementById('prom').classList.contains('grand')); k.appendChild(b); }
+} catch (e) {} return r; }; })();
+(() => { const c0 = V2.promCommune; if (!c0) return; V2.promCommune = (ins, ...a) => { const r = c0(ins, ...a); try { const i = document.getElementById('prom-q'), c = COMMUNES_66.find(x => x[0] === ins); if (i && c && document.activeElement !== i) i.value = c[1]; } catch (e) {} return r; }; })();
+(() => { const f0 = V2.promFermer; V2.promFermer = (...a) => { try { document.getElementById('prom').classList.remove('grand'); } catch (e) {} return f0(...a); }; })();

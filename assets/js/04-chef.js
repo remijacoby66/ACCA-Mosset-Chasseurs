@@ -342,10 +342,11 @@
                 map.on('resize', frame); map.whenReady(() => setTimeout(frame, 300)); window._frameCommune = frame;
             }
             L.control.zoom({ position: 'bottomright' }).addTo(map);
-            const g = l => L.tileLayer('https://mt1.google.com/vt/lyrs=' + l + '&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: '© Google' });
+            /* v475 : plus de tuiles Google (accès direct non autorisé) ; satellite Esri, comme le reste de l'appli */
+            const esriSat = () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, attribution: '© Esri' });
             BL = {
-                hyb: g('y'),
-                sat: g('s'),
+                hyb: L.layerGroup([esriSat(), L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, opacity: 0.85 })]),
+                sat: esriSat(),
                 topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenTopoMap' }),
                 ign: L.tileLayer(IGN_PLAN_URL, { maxZoom: 20, maxNativeZoom: 18, attribution: '© IGN' }),
                 ignsat: L.tileLayer(IGN_ORTHO_URL, { maxZoom: 20, maxNativeZoom: 18, attribution: '© IGN' })

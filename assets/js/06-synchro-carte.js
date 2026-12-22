@@ -61,7 +61,7 @@
         populateCommuneSelects();
         try { if (sessionStorage.getItem('acca_reopen_tab') === 'signup') { sessionStorage.removeItem('acca_reopen_tab'); setAuthScreenTab('signup'); } else sessionStorage.removeItem('acca_reopen_tab'); } catch (e) {}
         const startTab = (hunterPrefs.defaultStartTab === 'territoire') ? 'territoire' : 'accueil'; // v296 : même choix pour le chef et le chasseur
-        go(startTab);
+        try { go(startTab); } catch (e) { setTimeout(() => { try { go(startTab); } catch (e2) { try { V2.jrNote('Démarrage : ' + String(e2 && e2.message || e2), 'demarrage'); } catch (e3) {} } }, 0); } /* v475 : un affichage trop tôt ne doit jamais arrêter le chargement de l'appli */
         if (typeof refreshAppCacheOnNewBuild === 'function') {
             refreshAppCacheOnNewBuild().then(reloading => {
                 if (!reloading && typeof silentSyncAllFromServer === 'function') {
