@@ -281,7 +281,7 @@
                         } catch (e) {}
                     }
                     window._availableServerBuild = serverBuild;
-                    window._lastSyncStatus = `Nouvelle version dispo (${serverBuild.split('.').pop()})`;
+                    window._lastSyncStatus = 'Nouvelle version disponible';
                     let already = '';
                     try { already = sessionStorage.getItem('acca_reload_for') || ''; } catch (e) {}
                     const ae = document.activeElement;

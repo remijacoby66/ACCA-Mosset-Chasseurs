@@ -62,8 +62,8 @@
     <link rel="preconnect" href="https://carnetdor.remi-jacoby66.workers.dev" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=Plus+Jakarta+Sans:wght@600;700;800&family=EB+Garamond:wght@500;600;700&display=swap"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=Plus+Jakarta+Sans:wght@600;700;800&family=EB+Garamond:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="assets/app.css?v=2026.12.19.477">
-<link rel="stylesheet" href="assets/tw.css?v=2026.12.19.477">
+    <link rel="stylesheet" href="assets/app.css?v=2026.12.19.478">
+<link rel="stylesheet" href="assets/tw.css?v=2026.12.19.478">
 </head>
 <body class="flex flex-col text-sm" style="height:100dvh">
     <div id="sb-fond" aria-hidden="true"></div>
@@ -382,9 +382,9 @@
         };
     })();
     </script>
-    <script>const APP_BUILD_VERSION = '2026.12.19.477'; const APP_VERSION_NOM = 'V 1.10', APP_VERSION_DATE = '22/12/2026', APP_IMG_VERSION = '469';</script>
+    <script>const APP_BUILD_VERSION = '2026.12.19.478'; const APP_VERSION_NOM = 'V 1.11', APP_VERSION_DATE = '22/12/2026', APP_IMG_VERSION = '469';</script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-    <script src="assets/app.js?v=2026.12.19.477"></script>
+    <script src="assets/app.js?v=2026.12.19.478"></script>
 <script>
 // v286 : l'indicateur de synchro quitte l'en-tête (il gênait le logo) et passe dans Réglages › Mise à jour & Déconnexion
 (function(){try{
@@ -396,7 +396,7 @@ V2.syncPaint=function(){var x=st(),k=COL[x.c];document.querySelectorAll('[data-s
 setInterval(V2.syncPaint,3000);
 try{fbRef.root.child('.info/connected').on('value',function(x){window._fbConn=x.val()===true;});}catch(e){}
 V2.syncInfo=function(){var hm=function(ts){return ts?new Date(ts).toTimeString().slice(0,8):'jamais'};
-var msg='SYNCHRO\nVersion : '+APP_BUILD_VERSION+'\nServeur joignable : '+(window._fbConn===true?'oui':'non')+'\nPrêt : '+(syReady?'oui':'non')+'\nDernière réception : '+hm(window._syRecv)+'\nÉtat : '+(window._lastSyncStatus||'?')+(window._syBad?'\nDonnée trop longue ignorée : '+window._syBad:'')+'\nJour/séance affichés : '+D+' / '+SESS+'\n\nOK = forcer la synchro maintenant';
+var msg='SYNCHRO\nVersion : '+(typeof APP_VERSION_NOM!=='undefined'?APP_VERSION_NOM+' ('+APP_VERSION_DATE+')':'')+'\nServeur joignable : '+(window._fbConn===true?'oui':'non')+'\nPrêt : '+(syReady?'oui':'non')+'\nDernière réception : '+hm(window._syRecv)+'\nÉtat : '+(window._lastSyncStatus||'?')+(window._syBad?'\nDonnée trop longue ignorée : '+window._syBad:'')+'\nJour/séance affichés : '+D+' / '+SESS+'\n\nOK = forcer la synchro maintenant';
 if(confirm(msg)){try{syncNow();V2.fetchRemote().then(function(){syRender();V2.syncPaint();alert('Synchro faite à '+hm(Date.now()));});}catch(e){alert('Erreur : '+e);}}};
 }catch(e){}})();
 </script>

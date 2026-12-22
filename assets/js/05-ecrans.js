@@ -971,7 +971,7 @@
                     </button>
                     ${hunterRegOpen.session ? `
                         <div class="space-y-2 pt-1 border-t border-dashed border-[#d9d1c1]">
-                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">${typeof APP_VERSION_NOM !== 'undefined' ? E(APP_VERSION_NOM) + ' (' + E(APP_VERSION_DATE) + ')' : 'v' + E(String(APP_BUILD_VERSION).split('.').pop())}</b> <span class="text-slate-400">· n° ${E(String(APP_BUILD_VERSION).split('.').pop())}</span></div>
+                            <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">${typeof APP_VERSION_NOM !== 'undefined' ? E(APP_VERSION_NOM) + ' (' + E(APP_VERSION_DATE) + ')' : 'récente'}</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
                                 ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}<button type="button" onclick="logoutHunter()" class="btn btn-danger w-full text-xs py-2.5">🚪 Déconnexion</button>
@@ -1203,7 +1203,7 @@
                     <div class="grid grid-cols-2 gap-1.5 text-xs">
                         <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
                             <div class="text-[10px] font-bold text-slate-500 uppercase">📍 Mon poste</div>
-                            <div class="font-extrabold text-[#b85d19] truncate mt-0.5">${E(myPostLabel)}</div>
+                            <div class="font-extrabold text-[#b85d19] mt-0.5 leading-tight" style="overflow-wrap:anywhere">${E(myPostLabel)}</div>
                         </div>
                         <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
                             <div class="text-[10px] font-bold text-slate-500 uppercase">🗺 Secteur / Zone</div>
@@ -1515,7 +1515,7 @@
                                 <div class="px-2.5 py-2 rounded-xl bg-[#fffaf3] border border-[#e6cfb3] flex items-center justify-between gap-2">
                                     <div class="min-w-0">
                                         <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-[#9a470e]">📍 Mon poste du jour</div>
-                                        <div class="font-display font-extrabold text-xs sm:text-sm text-[#b85d19] truncate">${E(myPostLabel)}</div>
+                                        <div class="font-display font-extrabold text-xs sm:text-sm text-[#b85d19] leading-tight" style="overflow-wrap:anywhere">${E(myPostLabel)}</div>
                                     </div>
                                     <span class="text-[10px] font-bold text-slate-600 truncate max-w-[90px]">${E(chiefNameFull)}</span>
                                 </div>
@@ -1615,7 +1615,7 @@
                             <div class="min-w-0">
                                 <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Repérage terrain</div>
                                 <div class="font-display font-extrabold text-base text-[#13251e] zone-nom">🗺 Zone : ${E(zoneLabel)}</div>
-                                <div class="text-xs font-extrabold text-[#b85d19] mt-0.5 truncate">📍 Mon poste : ${E(myPostLabel)}</div>
+                                <div class="text-xs font-extrabold text-[#b85d19] mt-0.5 leading-tight" style="overflow-wrap:anywhere">📍 Mon poste : ${E(myPostLabel)}</div>
                             </div>
                             <button type="button" onclick="go('territoire')" class="btn btn-soft text-xs py-1 px-2.5">Plein écran →</button>
                         </div>
@@ -1979,7 +1979,7 @@
                                 <div class="font-display font-extrabold text-base text-[#13251e]">👤 ${E((me.nom || '').toUpperCase())} ${E(me.prenom || '')}</div>
                                 <div class="text-xs font-bold text-[#235946]">${E(me.role || 'Chasseur')} · ${isMePresent ? '✓ Présent (' + fd(D) + ')' : '○ Absent (' + fd(D) + ')'}</div>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="flex flex-wrap items-center justify-end gap-1.5 min-w-0">
                                 <button type="button" onclick="logoutHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">🚪 Déconnexion</button>
                                 <button type="button" onclick="deleteCurrentAccountWithConfirm()" class="btn btn-danger text-xs py-1.5 px-2.5">🗑 Supprimer</button>
                             </div>

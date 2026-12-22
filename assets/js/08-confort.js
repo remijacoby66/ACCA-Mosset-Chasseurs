@@ -886,7 +886,7 @@ document.addEventListener('click', e => {
 // v369 : page d'aide dans les Réglages (questions fréquentes, en mots simples) + revoir le guide
 V2.AIDE = [
   ['Je n’ai pas reçu mon poste ou la notification', 'Va dans <b>Réglages › Notifications</b> et active-les sur ce téléphone. Ton poste s’affiche aussi sur l’accueil et sur la Carte dès que le chef publie la battue, même sans notification.'],
-  ['L’application n’a pas la dernière version', 'Ferme complètement l’application puis rouvre-la, deux fois de suite. Le numéro de version est dans <b>Réglages › Mise à jour &amp; Déconnexion</b>.'],
+  ['L’application n’a pas la dernière version', 'Ferme complètement l’application puis rouvre-la, deux fois de suite. La version (par exemple « V 1.10 ») est indiquée dans <b>Réglages › Mise à jour &amp; Déconnexion</b>.'],
   ['Pas de réseau en montagne', 'Tout continue de marcher : ta présence, ta signature et tes tirs partent dès que le téléphone capte. Pour voir le fond de carte sans réseau, télécharge-le avant à la maison : <b>Réglages › Carte hors réseau</b>.'],
   ['J’ai oublié mon code PIN', 'Sur l’écran de connexion, touche <b>Mot de passe oublié ?</b>. Sinon, demande à ton chef de battue, il peut te donner un nouveau code.'],
   ['Matin et après-midi', 'À midi, l’application passe d’elle-même sur l’après-midi. Il faut <b>signer les consignes à chaque demi-journée</b> : la signature du matin ne compte pas pour l’après-midi.'],

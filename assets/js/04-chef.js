@@ -4308,7 +4308,7 @@
                             <details class="sheet" ${regSec === 'saison' ? 'open' : ''}>
                                 <summary class="font-display font-extrabold text-sm text-[#13251e] cursor-pointer list-none flex items-center justify-between gap-2">
                                     <span>🐗 Association &amp; Saison</span>
-                                    <span class="text-[10.5px] font-bold text-slate-500 truncate">${E(s.name || accaDefaut())} · ${E(s.seasonLabel || '2026-2027')}</span>
+                                    <span class="text-[10.5px] font-bold text-slate-500 text-right leading-tight min-w-0" style="overflow-wrap:anywhere">${E(s.name || accaDefaut())} · ${E(s.seasonLabel || '2026-2027')}</span>
                                 </summary>
                                 <div class="pt-3 space-y-2">
                                     <div class="grid grid-cols-2 gap-2">
