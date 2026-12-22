@@ -3953,7 +3953,7 @@ V2.heroW = () => { const d = V2.meteoDerniere(), c = d && d.current; if (!c || c
 /* quand la rubrique Météo reçoit un nouveau relevé, le bandeau se met à jour aussi */
 setInterval(() => { try { const d = V2.meteoDerniere(), b = document.querySelector('[data-hero-w]'); if (!b) return; const h = V2.heroW(); if (b._h !== h) { b.innerHTML = h; b._h = h; } if (!d || Date.now() - d.__fetchedAt > 10 * 60000) V2.heroMeteo(); } catch (e) {} }, 3000);
 // v466 : plus de « Bonjour Prénom » dans le haut de l'accueil (le nom est déjà dans l'en-tête) : à sa place, le rond avec la photo de profil ou les initiales ; le reste ne bouge pas
-(() => { const h0 = V2.hero; V2.hero = me => { const x = h0(me); if (!me) return x; return x.replace(/<div class="bj">[\s\S]*?<\/div>/, `<button type="button" class="bj-av" aria-label="Mon compte" onclick="go('compte')">${V2.pfAv(me.id, 60, hn(me))}</button>`); }; })();
+(() => { const h0 = V2.hero; V2.hero = me => { const x = h0(me); if (!me) return x; return x.replace(/<div class="bj">[\s\S]*?<\/div>/, '<div class="bj"></div>'); }; })(); /* v469 : la photo de profil reste seulement dans l'en-tête (une seule fois) */
 
 // ===== v467 : bouton micro rond — toucher = on parle puis on retouche pour envoyer ; rester appuyé = on parle, on relâche, ça part ; le texte s'écrit pendant qu'on parle =====
 V2.MIC_AIDE = 'Touche pour parler · ou maintiens et relâche pour envoyer';
@@ -3997,3 +3997,59 @@ V2.enWav = async blob => { const AC = window.AudioContext || window.webkitAudioC
   let pk = 0; for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i])); const g = pk > 0.001 && pk < 0.5 ? 0.9 / pk : 1; /* on remonte le volume si on a parlé loin du téléphone */
   for (let i = 0; i < d.length; i++) { const x = Math.max(-1, Math.min(1, d[i] * g)); w.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7FFF, true); }
   return new Blob([b], { type: 'audio/wav' }); };
+
+// ===== v469 : vraie interface d'administration (seulement en mode admin : rien ne change pour les chasseurs ni pour les chefs) =====
+/* 1) l'administrateur a aussi l'assistant, le micro et la lecture de documents (serveur v305) */
+V2._iaAdm = 0;
+(() => { const m0 = V2.mes; V2.mes = () => { const m = m0(); if (m && m.s) return m; if (V2.adminOn && V2._iaAdm > 0 && V2.adminSess && V2.adminSess()) return { uid: 'admin', s: V2.adminSess(), equipes: [] }; return m; }; })();
+V2.admAvec = f => async function (...a) { if (!V2.adminOn) return f.apply(this, a); V2._iaAdm++; try { return await f.apply(this, a); } finally { setTimeout(() => { V2._iaAdm = Math.max(0, V2._iaAdm - 1); }, 0); } };
+['iaAutoGo', 'iaAppel', 'docLire', 'iaPrelevGo', 'iaBattueGo', 'iaRedigeGo', 'iaQuestionGo', 'iaResume', 'iaBilan', 'iaVent', 'iaAG', 'iaSortie'].forEach(k => { if (typeof V2[k] === 'function') V2[k] = V2.admAvec(V2[k]); });
+(() => { const m0 = V2.iaMic; V2.iaMic = function (cible, fin, opt) { if (!V2.adminOn) return m0(cible, fin, opt); V2._iaAdm++; setTimeout(() => { V2._iaAdm = Math.max(0, V2._iaAdm - 1); }, 70000); return m0(cible, fin, opt); }; })();
+
+/* 2) tableau de bord : toutes les équipes, tous les chasseurs, les erreurs, l'assistant */
+V2.ADM = { d: null, vue: 'ensemble', q: '', charge: false };
+V2.admNom = i => ((typeof COMMUNES_66 !== 'undefined' ? COMMUNES_66 : []).find(c => c[0] === i) || [])[1] || i || '?';
+V2.admQuand = t => { if (!t) return 'jamais'; const m = Math.round((Date.now() - t) / 60000); if (m < 2) return 'à l’instant'; if (m < 60) return 'il y a ' + m + ' min'; const h = Math.round(m / 60); if (h < 24) return 'il y a ' + h + ' h'; const j = Math.round(h / 24); return j < 31 ? 'il y a ' + j + ' j' : new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: '2-digit' }); };
+V2.admCharger = async () => { const A = V2.ADM; if (A.charge) return; A.charge = true; V2.admDessin();
+  const tout = { equipes: [], ia: null, total: 0, saison: '' }; let page = 0, pages = 1, err = '';
+  while (page < pages && page < 12) { let x; try { x = await V2.adminCall('/admin/tableau', { s: V2.adminSess(), page }); } catch (e) { x = {}; }
+    if (x.status === 403) { A.charge = false; V2.adminQuit(); return; }
+    if (!x.ok) { err = x.error === 'clé refusée' ? 'Le tableau de bord a besoin du serveur v305 dans Cloudflare.' : 'Pas de réseau pour l’instant : réessaie.'; break; }
+    pages = x.pages || 1; tout.total = x.total; tout.saison = x.saison; if (x.ia) tout.ia = x.ia; tout.equipes.push(...(x.equipes || [])); page++; A.d = { ...tout, at: Date.now(), partiel: page < pages }; V2.admDessin(); }
+  A.charge = false; A.err = err; if (!A.d && !err) A.err = 'Aucune équipe.'; V2.admDessin(); };
+V2.admOuvrir = () => { let o = document.getElementById('adm-tdb'); if (!o) { o = document.createElement('div'); o.id = 'adm-tdb'; o.className = 'adm-tdb'; document.body.appendChild(o); } try { closeModal(); } catch (e) {} V2.admDessin(); if (!V2.ADM.d || Date.now() - V2.ADM.d.at > 120000) V2.admCharger(); };
+V2.admFermer = () => { const o = document.getElementById('adm-tdb'); if (o) o.remove(); };
+V2.admVue = v => { V2.ADM.vue = v; V2.admDessin(); };
+V2.admDessin = () => { const o = document.getElementById('adm-tdb'); if (!o) return; const A = V2.ADM, d = A.d, e = V2.esc;
+  const eqs = d ? d.equipes.filter(q => !q.erreur) : [], ch = eqs.flatMap(q => (q.chasseurs || []).map(h => ({ ...h, q })));
+  const sem = Date.now() - 7 * 864e5, mois = Date.now() - 30 * 864e5;
+  const nomEq = q => V2.admNom(q.insee) + (q.equipe ? ' · ' + q.equipe : (q.e && q.e !== 'e1' ? ' · Équipe ' + String(q.e).slice(1) : ''));
+  const tuile = (n, t, s) => `<div class="adm-tu"><b>${n}</b><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`;
+  const ong = [['ensemble', 'Vue d’ensemble'], ['equipes', 'Équipes'], ['chasseurs', 'Chasseurs'], ['erreurs', 'Erreurs']].map(([k, n]) => `<button type="button" class="${A.vue === k ? 'on' : ''}" onclick="V2.admVue('${k}')">${n}</button>`).join('');
+  let corps = '';
+  if (!d) corps = `<div class="adm-vide">${A.err ? e(A.err) : 'Lecture de toutes les équipes…'}</div>`;
+  else if (A.vue === 'ensemble') { const sp = {}; eqs.forEach(q => Object.entries(q.especes || {}).forEach(([a, n]) => { sp[a] = (sp[a] || 0) + n; }));
+    const errs = eqs.reduce((n, q) => n + (q.journal || []).filter(j => j.t > sem).length, 0), av = eqs.reduce((n, q) => n + (q.aValider || 0), 0);
+    corps = `<div class="adm-gr">${tuile(eqs.length, 'équipes')}${tuile(ch.length, 'chasseurs', (n => n + (n > 1 ? ' actifs' : ' actif') + ' cette semaine')(ch.filter(h => h.vu > sem).length))}${tuile(eqs.reduce((n, q) => n + (q.battues || 0), 0), 'battues', 'saison depuis le ' + (d.saison ? new Date(d.saison + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '—'))}${tuile(eqs.reduce((n, q) => n + (q.prelev || 0), 0), 'prélèvements', av ? av + ' à valider' : 'tous validés')}</div>
+      ${d.ia ? `<div class="adm-bloc"><h4>Assistant aujourd’hui (toutes équipes)</h4>${V2.admJauge(d.ia.demandes, d.ia.max, 'demandes')}${V2.admJauge(d.ia.dictees, d.ia.maxDictees, 'dictées')}</div>` : ''}
+      <div class="adm-bloc"><h4>Tableau de chasse du département</h4><div class="adm-sp">${Object.entries(sp).sort((a, b) => b[1] - a[1]).map(([a, n]) => `<span><b>${n}</b> ${e(a)}</span>`).join('') || 'Aucun prélèvement cette saison.'}</div></div>
+      <div class="adm-bloc"><h4>Santé de l’appli</h4><div>${errs ? `<b class="adm-rouge">${errs} erreur${errs > 1 ? 's' : ''}</b> signalée${errs > 1 ? 's' : ''} par les téléphones cette semaine · <button type="button" class="adm-lien" onclick="V2.admVue('erreurs')">voir</button>` : '✓ Aucune erreur signalée cette semaine.'}</div><div class="adm-pt">Chasseurs jamais connectés : <b>${ch.filter(h => !h.vu).length}</b> · inactifs depuis plus d’un mois : <b>${ch.filter(h => h.vu && h.vu < mois).length}</b></div></div>`; }
+  else if (A.vue === 'equipes') corps = eqs.slice().sort((a, b) => b.dernier - a.dernier).map(q => { const n = (q.chasseurs || []).length, act = (q.chasseurs || []).filter(h => h.vu > sem).length, chefs = (q.chasseurs || []).filter(h => /chef/i.test(h.r)).map(h => h.n);
+    return `<div class="adm-eq"><div class="adm-eq-h"><b>${e(nomEq(q))}</b>${q.root === (typeof ROOT_NAME !== 'undefined' ? ROOT_NAME : '') ? '<span class="adm-ouv">ouverte ici</span>' : ''}</div>
+      <div class="adm-eq-l">${n} chasseur${n > 1 ? 's' : ''} · ${act} actif${act > 1 ? 's' : ''} cette semaine · dernière activité ${e(V2.admQuand(q.dernier))}</div>
+      <div class="adm-eq-l">${q.battues || 0} battue${q.battues > 1 ? 's' : ''} cette saison${q.derniereBattue ? ' (dernière le ' + e(new Date(q.derniereBattue + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })) + ')' : ''} · ${q.prelev || 0} prélèvement${q.prelev > 1 ? 's' : ''}${q.aValider ? ` · <b class="adm-or">${q.aValider} à valider</b>` : ''}</div>
+      ${chefs.length ? `<div class="adm-eq-l">Chef${chefs.length > 1 ? 's' : ''} : ${e(chefs.slice(0, 4).join(', '))}</div>` : '<div class="adm-eq-l adm-or">Pas encore de chef</div>'}
+      ${(q.journal || []).length ? `<div class="adm-eq-l adm-rouge">${q.journal.length} erreur${q.journal.length > 1 ? 's' : ''} récente${q.journal.length > 1 ? 's' : ''}</div>` : ''}
+      <button type="button" class="adm-go" onclick="V2.admFermer();V2.adminGoRoot('${e(q.root)}')">Ouvrir comme chef ›</button></div>`; }).join('') || '<div class="adm-vide">Aucune équipe.</div>';
+  else if (A.vue === 'chasseurs') { const qq = V2.iaNorm(A.q || ''), l = ch.filter(h => !qq || V2.iaNorm(h.n + ' ' + nomEq(h.q)).includes(qq)).sort((a, b) => b.vu - a.vu);
+    corps = `<input type="search" class="in adm-rech" placeholder="Chercher un chasseur ou une commune…" value="${e(A.q || '')}" oninput="V2.ADM.q=this.value;clearTimeout(V2._admT);V2._admT=setTimeout(()=>{V2.admDessin();const i=document.querySelector('.adm-rech');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)">
+      <div class="adm-pt">${l.length} chasseur${l.length > 1 ? 's' : ''}</div>` + l.slice(0, 300).map(h => `<div class="adm-ch"><span class="adm-pt-${h.vu > sem ? 'v' : h.vu > mois ? 'o' : 'g'}"></span><div class="adm-ch-t"><b>${e(h.n || '—')}</b>${/chef/i.test(h.r) ? ' <span class="adm-chef">chef</span>' : ''}<small>${e(nomEq(h.q))} · ${e(V2.admQuand(h.vu))}</small></div><button type="button" class="adm-lien" onclick="V2.admFermer();V2.adminGoRoot('${e(h.q.root)}')">Équipe ›</button></div>`).join(''); }
+  else { const l = eqs.flatMap(q => (q.journal || []).map(j => ({ ...j, q }))).sort((a, b) => b.t - a.t);
+    corps = l.length ? l.slice(0, 120).map(j => `<div class="adm-err"><div><b>${e(V2.admQuand(j.t))}</b> · ${e(nomEq(j.q))} · v${e(j.v)} · ${e(j.a)} · ${e(j.r)}${j.e ? ' · onglet ' + e(j.e) : ''}</div><code>${e(j.m)}</code></div>`).join('') : '<div class="adm-vide">✓ Aucune erreur signalée par les téléphones.</div>'; }
+  o.innerHTML = `<div class="adm-tete"><b>🛡️ Administration</b><span>${d ? (d.partiel || A.charge ? 'Lecture… ' + d.equipes.length + '/' + d.total : 'Mis à jour ' + e(V2.admQuand(d.at))) : ''}</span><button type="button" onclick="V2.admCharger()" aria-label="Actualiser">↻</button><button type="button" onclick="V2.admFermer()" aria-label="Fermer">✕</button></div>
+    <div class="adm-ong">${ong}</div><div class="adm-corps">${corps}</div>
+    <div class="adm-pied"><button type="button" onclick="V2.admFermer();V2.adminOpen()">Demandes et communes</button><button type="button" onclick="V2.admFermer();V2.iaOuvrir()">✨ Assistant</button></div>`; };
+V2.admJauge = (n, max, t) => { const p = Math.min(100, Math.round(100 * (n || 0) / (max || 1))); return `<div class="adm-ja"><div><b>${n || 0}</b> / ${max} ${t}</div><i><em style="width:${p}%;background:${p > 85 ? '#b91c1c' : p > 60 ? '#c2410c' : '#15803d'}"></em></i></div>`; };
+/* le bouton « Tableau de bord » dans la fenêtre d'administration, et la pastille Admin ouvre directement le tableau de bord */
+(() => { const o0 = V2.adminOpen; V2.adminOpen = async function () { const r = await o0.apply(this, arguments); try { const l = document.getElementById('adm-list'); if (V2.adminOn && l && !document.getElementById('adm-tdb-btn')) l.insertAdjacentHTML('beforebegin', '<button type="button" id="adm-tdb-btn" class="btn w-full py-3 mb-2" onclick="V2.admOuvrir()">📊 Tableau de bord</button>'); } catch (e) {} return r; }; })();
+(() => { const p0 = V2.adminPill; V2.adminPill = () => { p0(); const b = document.getElementById('admin-pill'); if (b) b.onclick = () => V2.admOuvrir(); }; })();
