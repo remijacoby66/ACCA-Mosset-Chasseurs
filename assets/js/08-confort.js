@@ -4148,3 +4148,17 @@ V2.terrHtml = () => { const l = V2.terrSup(), chef = isChiefAuthenticated() || V
 /* admin : les communes de chaque équipe */
 (() => { const n0 = V2.admNom; V2.admNom = i => n0(i); const d0 = V2.admDessin; V2.admDessin = () => { d0(); const A = V2.ADM; if (!A.d || A.vue !== 'equipes') return; const eqs = A.d.equipes.filter(q => !q.erreur).slice().sort((a, b) => b.dernier - a.dernier);
   [...document.querySelectorAll('#adm-tdb .adm-eq')].forEach((el, i) => { const q = eqs[i]; if (q && q.aussi && q.aussi.length) { const h = el.querySelector('.adm-eq-h b'); if (h) h.insertAdjacentHTML('afterend', `<span class="adm-eq-l" style="margin:0 0 0 4px">+ ${V2.esc(q.aussi.map(V2.admNom).join(', '))}</span>`); } }); }; })();
+
+// ===== v472 : altitude de chaque poste (relevée toute seule par le téléphone du chef, relief à ~90 m) =====
+V2.altTxt = p => { const a = p && p.alt != null ? Number(p.alt) : NaN; return Number.isFinite(a) ? ' · ' + Math.round(a).toLocaleString('fr-FR') + ' m' : ''; };
+V2.altCle = p => Number(p.lat).toFixed(5) + ',' + Number(p.lng).toFixed(5);
+V2._altPause = 0;
+V2.altRemplir = async () => { try {
+  if (!isChiefAuthenticated() || !navigator.onLine || Date.now() < V2._altPause || V2._altEnCours) return;
+  const l = (s.postes || []).filter(p => p && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng)) && (p.alt == null || p._altK !== V2.altCle(p))).slice(0, 80); if (!l.length) return;
+  V2._altEnCours = true; const r = await fetch('https://api.open-meteo.com/v1/elevation?latitude=' + l.map(p => Number(p.lat).toFixed(5)).join(',') + '&longitude=' + l.map(p => Number(p.lng).toFixed(5)).join(','));
+  if (!r.ok) throw 0; const e = (await r.json()).elevation || []; let n = 0;
+  l.forEach((p, i) => { const a = Math.round(Number(e[i])); if (Number.isFinite(a)) { p.alt = a; p._altK = V2.altCle(p); n++; } });
+  if (n) { saveState({ immediate: true }); try { pushSharedChiefSliceNow(['postes']); } catch (x) {} try { renderAll(); } catch (x) {} }
+} catch (e) { V2._altPause = Date.now() + 60000; } finally { V2._altEnCours = false; } };
+setTimeout(V2.altRemplir, 6000); setInterval(V2.altRemplir, 8000);

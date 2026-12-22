@@ -1566,7 +1566,7 @@
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <h3 class="font-display font-extrabold text-lg text-[#13251e]">Poste ${E(p.numero)} ${E(p.nom || '')}</h3>
-                        <div class="text-xs font-bold text-slate-500">Fiche de poste</div>
+                        <div class="text-xs font-bold text-slate-500">Fiche de poste${typeof V2 !== 'undefined' && V2.altTxt && V2.altTxt(p) ? ' · altitude ' + E(V2.altTxt(p).replace(/^ · /, '')) : ''}</div>
                     </div>
                     <button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
                 </div>

@@ -4666,7 +4666,7 @@
                     if (!hid) return;
                     const pObj = (s.postes || []).find(x => String(x.id) === String(pid));
                     const hObj = (s.hunters || []).find(x => String(x.id) === String(hid));
-                    postsAssigned.push(`${pObj ? pObj.numero : 'Poste'} : ${hObj ? hn(hObj) : 'Chasseur'}`);
+                    postsAssigned.push(`${pObj ? pObj.numero + (V2.altTxt ? V2.altTxt(pObj) : '') : 'Poste'} : ${hObj ? hn(hObj) : 'Chasseur'}`);
                 });
                 const trackerNames = (sd.trackers || []).map(tr => {
                     const hObj = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
