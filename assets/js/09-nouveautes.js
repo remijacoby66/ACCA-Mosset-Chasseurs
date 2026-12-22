@@ -271,3 +271,36 @@ V2.accDuo = () => { try { const acc = document.getElementById('v-accueil'); if (
 
 /* ===== v490 : l'assistant s'appelle « Flair IA » (il se présente sous ce nom) ===== */
 (() => { const q0 = V2.iaCtxQuestion; V2.iaCtxQuestion = (...a) => 'Tu t’appelles « Flair IA », l’assistant de l’appli Carnet d’Or des chasseurs. Si on te demande ton nom, réponds Flair IA.\n\n' + q0(...a); })();
+
+/* ===== v492 : profil personnalisé — couleur du cadre, paysage de fond, rôles (sans médailles) ; fiche visible par l'équipe ===== */
+V2.PF_COUL = [['#C9A24A', 'Or'], ['#153b2e', 'Vert forêt'], ['#c2410c', 'Orange'], ['#b91c1c', 'Rouge'], ['#1e5aa8', 'Bleu'], ['#7c3aed', 'Violet'], ['#7c4a1e', 'Brun'], ['#475569', 'Ardoise']];
+V2.PF_FOND = [['vallee', 'Vallée'], ['jour', 'Montagne'], ['aube', 'Aube'], ['soir', 'Soir'], ['neige', 'Neige'], ['nuit', 'Nuit']];
+V2.PF_ROLES = [['tir', 'Tireur'], ['trq', 'Traqueur'], ['chien', 'Conducteur de chien'], ['piq', 'Piqueur'], ['lig', 'Chef de ligne'], ['bat', 'Chef de battue']];
+V2.pfInfo = id => (V2.PF && V2.PF[V2.pfCle(id)]) || {};
+V2.pfMaj = async patch => { const me = V2.moi(); if (!me) return; const k = V2.pfCle(me.id), p = { ...(V2.PF[k] || {}), ...patch }; p.n = hn(me); Object.keys(p).forEach(x => { if (p[x] === '' || p[x] == null || (Array.isArray(p[x]) && !p[x].length)) delete p[x]; });
+  V2.PF[k] = p; V2.pfFondAppliquer(); try { await fbRef.child('profils').child(k).set(p); V2.vibre && V2.vibre(); } catch (e) { alert('Enregistrement impossible pour l’instant (réseau ?). Réessaie avec du réseau.'); } V2.pfRedessine(); V2.pfPerso(true); };
+(() => { const a0 = V2.pfAv; V2.pfAv = (id, t, nom) => { const h = a0(id, t, nom), c = V2.pfInfo(id).c; if (!c || !/^#[0-9a-fA-F]{6}$/.test(c)) return h; const w = (t || 32) >= 50 ? 3 : 2; return h.replace(/class="pf-av([^"]*)" style="/, (m, x) => `class="pf-av${x} pf-cadre" style="box-shadow:0 0 0 ${w}px ${c},0 0 0 ${w + 1.5}px rgba(255,255,255,.9)!important;`); }; })();
+V2.pfRolesHtml = id => { const r = V2.pfInfo(id).r; if (!Array.isArray(r) || !r.length) return ''; return `<span class="pf-roles">${r.map(k => (V2.PF_ROLES.find(x => x[0] === k) || [])[1]).filter(Boolean).map(t => `<span>${V2.esc(t)}</span>`).join('')}</span>`; };
+/* le paysage choisi devient le fond de l'appli sur le téléphone du chasseur */
+V2.pfFondAppliquer = () => { try { const el = document.getElementById('cdo-fond'); if (!el) return; const me = V2.moi(), f = me ? V2.pfInfo(me.id).f : ''; const ok = f && f !== 'vallee' && V2.PF_FOND.some(x => x[0] === f);
+  const v = ok ? `linear-gradient(var(--cdo-teinte,transparent),var(--cdo-teinte,transparent)),url("paysages/${f}.webp")` : ''; if (el._pf !== v) { el._pf = v; el.style.backgroundImage = v; if (v) { el.style.backgroundSize = 'cover'; el.style.backgroundPosition = '50% 40%'; } } } catch (e) {} };
+setInterval(V2.pfFondAppliquer, 2500);
+/* la fiche d'un chasseur, vue par l'équipe */
+V2.pfFiche = id => { const h = (s.hunters || []).find(x => x && String(x.id) === String(id)); if (!h) return; const e = V2.esc, p = V2.pfInfo(id), fond = V2.PF_FOND.some(x => x[0] === p.f) ? p.f : 'vallee', st = p.st ? String(p.st) : '';
+  const f = document.createElement('div'); f.className = 'lg-modal'; f.id = 'pf-fiche'; f.style.zIndex = 3700;
+  f.innerHTML = `<div class="lg-sheet pf-fs"><div class="pf-fh" style="background-image:linear-gradient(180deg,rgba(0,0,0,.05),rgba(6,20,15,.55)),url('paysages/${fond}.webp')"><button type="button" class="pcp-x" onclick="this.closest('.lg-modal').remove()" aria-label="Fermer">✕</button><div class="pf-fav">${V2.pfAv(id, 84, hn(h))}</div></div>
+    <div class="pf-fn"><b>${e(hn(h))}</b>${V2.pfSurnom(id) ? `<span>« ${e(V2.pfSurnom(id))} »</span>` : ''}${st ? `<small>${e(st)}</small>` : ''}<em>${e(h.role || 'Chasseur')}</em></div>
+    ${V2.pfRolesHtml(id) ? `<div class="pf-fsec"><h4>Rôles</h4>${V2.pfRolesHtml(id)}</div>` : ''}
+    ${h.telephone && String(h.id) !== String((V2.moi() || {}).id) ? `<a class="lg-big pf-tel" href="tel:${e(String(h.telephone).replace(/[^\d+]/g, ''))}">Appeler</a>` : ''}</div>`;
+  f.onclick = ev => { if (ev.target === f) f.remove(); }; document.body.appendChild(f); };
+/* dans Mon compte : personnaliser son profil */
+V2.pfPerso = rafraichir => { const z = document.getElementById('pf-perso'); if (!z) return; const me = V2.moi(); if (!me) return; const p = V2.pfInfo(me.id), e = V2.esc, r = Array.isArray(p.r) ? p.r : [];
+  const ouv = rafraichir ? Array.from(z.querySelectorAll('details[open]')).map(d => d.dataset.k) : [];
+  const sec = (k, t, sub, html) => `<details class="pf-ps" data-k="${k}"${ouv.includes(k) ? ' open' : ''}><summary><span><b>${t}</b><small>${sub}</small></span><i>›</i></summary><div>${html}</div></details>`;
+  z.innerHTML = `<div class="pf-pt"><b>Personnaliser mon profil</b><button type="button" class="btn btn-soft text-xs py-1.5 px-3" onclick="V2.pfFiche('${e(String(me.id))}')">Voir ma fiche</button></div>
+    ${sec('coul', 'Couleur du cadre', 'Autour de ta photo, partout dans l’appli', `<div class="pf-cols">${V2.PF_COUL.map(c => `<button type="button" class="${p.c === c[0] ? 'on' : ''}" style="background:${c[0]}" aria-label="${c[1]}" onclick="V2.pfMaj({c:'${c[0]}'})"></button>`).join('')}<button type="button" class="pf-sans${!p.c ? ' on' : ''}" onclick="V2.pfMaj({c:''})">Aucune</button></div>`)}
+    ${sec('fond', 'Paysage de fond', 'Le fond de ton appli et le haut de ta fiche', `<div class="pf-fonds">${V2.PF_FOND.map(f => `<button type="button" class="${(p.f || 'vallee') === f[0] ? 'on' : ''}" style="background-image:url('paysages/${f[0]}.webp')" onclick="V2.pfMaj({f:'${f[0] === 'vallee' ? '' : f[0]}'})"><span>${f[1]}</span></button>`).join('')}</div>`)}
+    ${sec('roles', 'Mes rôles', r.length ? r.length + ' choisi' + (r.length > 1 ? 's' : '') : '4 au plus, vus par l’équipe', `<div class="pf-rch">${V2.PF_ROLES.map(x => `<button type="button" class="${r.includes(x[0]) ? 'on' : ''}" onclick="V2.pfRole('${x[0]}')">${x[1]}</button>`).join('')}</div>`)}`; };
+V2.pfRole = k => { const me = V2.moi(); if (!me) return; let r = (V2.pfInfo(me.id).r || []).slice(); if (r.includes(k)) r = r.filter(x => x !== k); else { if (r.length >= 4) return alert('4 rôles au plus. Enlève d’abord un rôle.'); r.push(k); } V2.pfMaj({ r }); };
+/* Mon compte : la personnalisation entre « Mon profil » et le mot de passe */
+(() => { const c0 = V2.pfCarte; V2.pfCarte = () => { const h = c0(); if (!h) return h; setTimeout(() => V2.pfPerso(), 30); const k = h.indexOf('<div id="mdp-carte"'); return k > 0 ? h.slice(0, k) + '<div id="pf-perso" class="sheet pf-perso"></div>' + h.slice(k) : h + '<div id="pf-perso" class="sheet pf-perso"></div>'; }; })();

@@ -1178,7 +1178,7 @@
                                         : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${st.badgeClass}">${E(st.label)}</span>`;
                                 })()}
                             </div>
-                            <h3 class="font-display font-extrabold text-base text-[#13251e]">🎯 Mon jour de chasse</h3>
+                            <h3 class="font-display font-extrabold text-base text-[#13251e]" style="overflow-wrap:anywhere">🎯 Ma battue${zoneLabel && !/non d[ée]finie/i.test(zoneLabel) ? ' · ' + E(zoneLabel) : ''}${/\d/.test(String(myPostLabel || '')) ? ' · poste ' + E(String(myPostLabel).replace(/^poste\s*(n°\s*)?/i, '')) : ''}</h3>
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">
                             ${offlinePillHtml}
@@ -1197,8 +1197,15 @@
                         <button type="button" onclick="setActiveSessionChoice('1')" class="py-1.5 px-2 rounded-xl text-xs font-extrabold cursor-pointer border ${SESS === '1' ? 'bg-[#153b2e] text-white border-[#153b2e] shadow-sm' : 'bg-white text-[#13251e] border-[#d9d1c1]'}">🌄 Séance Matin</button>
                         <button type="button" onclick="setActiveSessionChoice('2')" class="py-1.5 px-2 rounded-xl text-xs font-extrabold cursor-pointer border ${SESS === '2' ? 'bg-[#153b2e] text-white border-[#153b2e] shadow-sm' : 'bg-white text-[#13251e] border-[#d9d1c1]'}">🌅 Séance Après-midi</button>
                     </div>
-                    <div class="text-[11px] text-slate-600 leading-snug">
-                        Retrouvez ici le résumé clair de votre journée : votre affectation, le secteur de battue, votre émargement, les horaires et l’équipe présente.
+                    <!-- v492 : « Ma battue » = l’ancienne fiche terrain + la carte du repérage (plus de doublons) -->
+                    <div class="relative rounded-2xl overflow-hidden border-2 border-[#c8beaa] bg-[#e9e4d8] shadow-inner">
+                        <div id="hunter-zone-preview" class="w-full h-64"></div>
+                        <div class="px-2.5 py-1.5 bg-white/95 border-t border-[#d9d1c1] flex items-center justify-between gap-2 text-[10.5px] font-bold text-[#13251e] flex-wrap">
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#c9661e] inline-block"></span>Mon poste</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#153b2e] inline-block"></span>Occupé</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#475569] inline-block"></span>Libre</span>
+                            <span class="ml-auto inline-flex items-center gap-3"><button type="button" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>focusMyPost(),180)" class="text-[#153b2e] font-extrabold underline cursor-pointer">Mon poste</button><button type="button" onclick="go('territoire')" class="text-[#153b2e] font-extrabold underline cursor-pointer">Plein écran →</button></span>
+                        </div>
                     </div>
                     <div class="grid grid-cols-2 gap-1.5 text-xs">
                         <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
@@ -1222,9 +1229,9 @@
                             <div class="font-extrabold text-[#13251e] mt-0.5">${E(panLabel)}${sigNotesDisplay ? ` — ${E(sigNotesDisplay)}` : ''}</div>
                         </div>
                     </div>
-                    ${horairesParts.length ? `<div class="px-2.5 py-1.5 rounded-xl bg-[#f4f0e6]/80 border border-[#d9d1c1] text-[11px] text-[#13251e]">
-                        <b>⏰ Horaires :</b> ${horairesParts.join(' · ')}
-                    </div>` : ''}
+                    <div class="px-2.5 py-1.5 rounded-xl bg-[#f4f0e6]/80 border border-[#d9d1c1] text-[11px] text-[#13251e]">
+                        <b>⏰ Horaires :</b> ${horairesParts.length ? horairesParts.join(' · ') : 'à confirmer'}
+                    </div>
                     <div class="px-2.5 py-2 rounded-xl bg-amber-50/90 border border-amber-200 text-[11px] text-[#7c2d12]">
                         <b>⚠️ Consignes :</b> ${E(safetyText)}
                     </div>
@@ -1502,26 +1509,7 @@
                             </button>
                         </div>
 
-                        ${homeInteractiveMode === 'overview' ? `
-                            <!-- 2 bandeaux compacts en dessous : Secteur / Zone et Mon poste du jour -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-                                <div class="px-2.5 py-2 rounded-xl bg-white border border-[#d9d1c1] flex items-center justify-between gap-2">
-                                    <div class="min-w-0">
-                                        <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-[#235946]">🗺 Secteur / Zone</div>
-                                        <div class="font-display font-extrabold text-xs sm:text-sm text-[#153b2e] zone-nom">${E(zoneLabel)}</div>
-                                    </div>
-                                    <span class="text-[10px] font-bold text-slate-500 shrink-0">${E(panLabel)}</span>
-                                </div>
-                                <div class="px-2.5 py-2 rounded-xl bg-[#fffaf3] border border-[#e6cfb3] flex items-center justify-between gap-2">
-                                    <div class="min-w-0">
-                                        <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-[#9a470e]">📍 Mon poste du jour</div>
-                                        <div class="font-display font-extrabold text-xs sm:text-sm text-[#b85d19] leading-tight" style="overflow-wrap:anywhere">${E(myPostLabel)}</div>
-                                    </div>
-                                    <span class="text-[10px] font-bold text-slate-600 truncate max-w-[90px]">${E(chiefNameFull)}</span>
-                                </div>
-                            </div>
-
-                        ` : ''}
+                        ${'' /* v492 : secteur et poste sont dans « Ma battue » */}
                     </div>
 
                     <div id="home-rubrique-content"></div>
@@ -1594,9 +1582,9 @@
                                         const rawTel = String(m.telephone || m.tel || '').trim();
                                         const cleanTel = rawTel.replace(/[^+\d]/g, '');
                                         return `<div class="sheet-alt flex items-center justify-between gap-2 py-2.5 px-3">
-                                            <div class="min-w-0">
-                                                <div class="font-extrabold text-xs sm:text-sm text-[#13251e] break-words">${E(fullName)}</div>
-                                                ${m.role ? `<div class="text-[10.5px] font-bold text-slate-500">${E(m.role)}</div>` : ''}
+                                            <div class="min-w-0 flex items-center gap-2" role="button" tabindex="0" style="cursor:pointer" onclick="V2.pfFiche && V2.pfFiche('${E(String(m.id || ''))}')">
+                                                ${(typeof V2 !== 'undefined' && V2.pfAv) ? V2.pfAv(m.id, 36, hn(m)) : ''}<div class="min-w-0"><div class="font-extrabold text-xs sm:text-sm text-[#13251e] break-words">${E(fullName)}</div>
+                                                ${m.role ? `<div class="text-[10.5px] font-bold text-slate-500">${E(m.role)}</div>` : ''}${(typeof V2 !== 'undefined' && V2.pfRolesHtml) ? V2.pfRolesHtml(m.id) : ''}</div>
                                             </div>
                                             ${rawTel
                                                 ? `<a href="tel:${E(cleanTel)}" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-[#153b2e] shrink-0">📞 ${E(rawTel)}</a>`
@@ -1609,41 +1597,7 @@
                         ` : ''}
                     ` : `
                 ${fieldStatusBanner}
-                    <!-- Carte d'aperçu de la zone + infos complémentaires de battue -->
-                    <div class="sheet space-y-2.5" style="border-top:4px solid #0d9488;border-color:#5eead4;background:linear-gradient(180deg,#ffffff 0%,#f0fdfa 100%)">
-                        <div class="rubrique-hdr">
-                            <div class="min-w-0">
-                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Repérage terrain</div>
-                                <div class="font-display font-extrabold text-base text-[#13251e] zone-nom">🗺 Zone : ${E(zoneLabel)}</div>
-                                <div class="text-xs font-extrabold text-[#b85d19] mt-0.5 leading-tight" style="overflow-wrap:anywhere">📍 Mon poste : ${E(myPostLabel)}</div>
-                            </div>
-                            <button type="button" onclick="go('territoire')" class="btn btn-soft text-xs py-1 px-2.5">Plein écran →</button>
-                        </div>
-                        <div class="relative rounded-2xl overflow-hidden border-2 border-[#c8beaa] bg-[#e9e4d8] shadow-inner">
-                            <div id="hunter-zone-preview" class="w-full h-64"></div>
-                            <div class="px-2.5 py-1.5 bg-white/95 border-t border-[#d9d1c1] flex items-center justify-between gap-2 text-[10.5px] font-bold text-[#13251e] flex-wrap">
-                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#c9661e] inline-block"></span>Mon poste</span>
-                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#153b2e] inline-block"></span>Occupé</span>
-                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#475569] inline-block"></span>Libre</span>
-                                <button type="button" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>focusMyPost(),180)" class="text-[#153b2e] font-extrabold underline cursor-pointer ml-auto">Centrer sur mon poste</button>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
-                            <div class="sheet-alt space-y-1">
-                                <div class="font-extrabold text-[#153b2e]">🚦 Infos du jour &amp; Horaires</div>
-                                <div><b>⏱ Horaires :</b> ${horairesParts.length ? E(horairesParts.join(' · ')) : 'À confirmer'}</div>
-                                <div><b>Statut :</b> ${E(panLabel)}${sigNotesDisplay ? ` (${E(sigNotesDisplay)})` : ''}</div>
-                                <div><b>Chef de battue :</b> ${E(chiefNameFull)}</div>
-                                ${secLabelDisplay ? `<div><b>Secrétaire :</b> ${E(secLabelDisplay)}</div>` : ''}
-                            </div>
-                            <div class="sheet-alt space-y-1">
-                                <div class="font-extrabold text-[#9a470e]">⚠️ Rappel sécurité prioritaire</div>
-                                <div class="font-bold text-[#13251e] break-words">${E(safetyText)}</div>
-                            </div>
-                        </div>
-                    </div>
-
+                    <!-- v492 : le repérage terrain est maintenant dans « Ma battue » -->
 
                     <!-- Prélèvements du jour sur l'accueil Chasseur (Modifier / Supprimer) -->
                     ${(() => {

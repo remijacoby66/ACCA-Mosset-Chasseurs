@@ -3168,26 +3168,13 @@
                 const dayKills = (s.kills || []).filter(k => k && k.date == D && (k.session || '1') == SESS);
 
                 const hdrHtml = (cTab === 'carnet') ? `
-                    <div class="rounded-3xl p-4 text-white shadow-lg space-y-3" style="background:linear-gradient(135deg,#7c2d12 0%,#9a470e 55%,#c9661e 100%);border:2px solid #fed7aa">
-                        <div class="flex items-start justify-between gap-2 flex-wrap">
-                            <div class="min-w-0">
-                                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/25 text-amber-100 text-[10px] font-extrabold uppercase tracking-widest">
-                                    <span>📖 FEUILLE DE BATTUE OFFICIELLE · FDC 66 / SDGC</span>
-                                </div>
-                                <h2 class="font-display font-extrabold text-lg sm:text-xl text-white mt-1 leading-tight">📋 CARNET DE BATTUE · ${fd(D)} (${sessLabel(SESS)})</h2>
-                                <div class="text-xs font-bold text-amber-100/95 mt-0.5">${E(s.name || accaDefaut())} · ${E(s.commune || communeDefaut())}</div>
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="ChiefConsole.openGuestModal()" class="px-3 py-1.5 rounded-xl bg-white text-[#9a470e] hover:bg-amber-50 text-xs font-extrabold shadow-sm cursor-pointer">+ Invité</button>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-4 gap-1.5 text-center text-xs">
-                            <div class="p-2 rounded-2xl bg-black/20 border border-white/15"><div class="text-[10px] text-amber-100 font-bold">Présents</div><div class="font-display font-extrabold text-base text-white">${presCount}</div></div>
-                            <div class="p-2 rounded-2xl bg-black/20 border border-white/15"><div class="text-[10px] text-amber-100 font-bold">Émargés</div><div class="font-display font-extrabold text-base text-amber-200">${ackCount}/${partList.length}</div></div>
-                            <div class="p-2 rounded-2xl bg-black/20 border border-white/15"><div class="text-[10px] text-amber-100 font-bold">Postes pris</div><div class="font-display font-extrabold text-base text-white">${occCount}/${ps.length}</div></div>
-                            <div class="p-2 rounded-2xl bg-black/20 border border-white/15"><div class="text-[10px] text-amber-100 font-bold">Sangliers</div><div class="font-display font-extrabold text-base text-yellow-300">${boarCount}</div></div>
-                        </div>
+                    <!-- v492 : bandeau réduit à l'essentiel (le titre et l'en-tête sont déjà dans le carnet en dessous) -->
+                    <div class="rounded-2xl p-2 text-white shadow-lg grid gap-1.5 text-center" style="grid-template-columns:repeat(4,minmax(0,1fr)) auto;background:linear-gradient(135deg,#7c2d12 0%,#9a470e 55%,#c9661e 100%);border:2px solid #fed7aa">
+                        <div class="py-1.5 px-1 rounded-xl bg-black/20 border border-white/15"><div class="text-[10px] text-amber-100 font-bold leading-tight">Présents</div><div class="font-display font-extrabold text-base text-white leading-tight">${presCount}</div></div>
+                        <div class="py-1.5 px-1 rounded-xl bg-black/20 border border-white/15"><div class="text-[10px] text-amber-100 font-bold leading-tight">Émargés</div><div class="font-display font-extrabold text-base text-amber-200 leading-tight">${ackCount}/${partList.length}</div></div>
+                        <div class="py-1.5 px-1 rounded-xl bg-black/20 border border-white/15"><div class="text-[10px] text-amber-100 font-bold leading-tight">Postes</div><div class="font-display font-extrabold text-base text-white leading-tight">${occCount}/${ps.length}</div></div>
+                        <div class="py-1.5 px-1 rounded-xl bg-black/20 border border-white/15"><div class="text-[10px] text-amber-100 font-bold leading-tight">Sangliers</div><div class="font-display font-extrabold text-base text-yellow-300 leading-tight">${boarCount}</div></div>
+                        <button type="button" onclick="ChiefConsole.openGuestModal()" class="px-2.5 rounded-xl bg-white text-[#9a470e] hover:bg-amber-50 text-xs font-extrabold shadow-sm cursor-pointer leading-tight">+ Invité</button>
                     </div>
                     ${bannerMsg ? `<div class="sheet !border-[#153b2e] !bg-emerald-50 text-xs font-extrabold text-[#153b2e]">✓ ${E(bannerMsg)}</div>` : ''}
                 ` : '';
@@ -3812,7 +3799,7 @@
                             <div class="space-y-1.5">
                                 <div role="button" tabindex="0" onclick="ChiefConsole.toggleEditTeamHunter('${E(h.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ChiefConsole.toggleEditTeamHunter('${E(h.id)}')}" class="min-w-0 cursor-pointer select-none">
                                     <div class="flex items-center gap-1.5 flex-wrap">
-                                        ${(typeof V2 !== 'undefined' && V2.pfAv) ? V2.pfAv(h.id, 30, hn(h)) : ''}<span class="font-extrabold ${isGuestCard ? 'text-[#7c2d12]' : (isMissing ? 'text-[#991b1b]' : 'text-[#13251e]')}">${E(hn(h))}</span>${(typeof V2 !== 'undefined' && V2.pfSnHtml) ? V2.pfSnHtml(h.id) : ''}
+                                        ${(typeof V2 !== 'undefined' && V2.pfAv) ? `<span role="button" aria-label="Voir la fiche" onclick="event.stopPropagation();V2.pfFiche && V2.pfFiche('${E(h.id)}')" style="display:inline-flex">${V2.pfAv(h.id, 30, hn(h))}</span>` : ''}<span class="font-extrabold ${isGuestCard ? 'text-[#7c2d12]' : (isMissing ? 'text-[#991b1b]' : 'text-[#13251e]')}">${E(hn(h))}</span>${(typeof V2 !== 'undefined' && V2.pfSnHtml) ? V2.pfSnHtml(h.id) : ''}
                                         ${isGuestCard ? '<span class="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">🎟 Invité</span>' : ''}
                                         <span class="text-slate-500">· ${E(h.role || 'Posté')}</span>
                                         ${isMissing ? `<span class="px-1.5 py-0.5 rounded-full bg-[#dc2626] text-white text-[10px] font-extrabold">${E(missingReasons.join(' · '))}</span>` : ''}

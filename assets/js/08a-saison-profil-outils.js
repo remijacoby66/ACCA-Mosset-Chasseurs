@@ -496,7 +496,7 @@ V2.pfEnregistrer = async ({ photo, sn, sansPhoto, st } = {}) => {
   try {
     if (photo) { const v = Date.now(); await fbRef.child('profilsPhotos').child(k).set(photo); p.v = v; V2.pfGarde(k, { v, d: photo }); }
     if (sansPhoto) { await fbRef.child('profilsPhotos').child(k).remove(); p.v = 0; V2.pfGarde(k, null); }
-    if (!p.sn && !p.v && !p.st) await fbRef.child('profils').child(k).remove(); else await fbRef.child('profils').child(k).set(p);
+    if (!p.sn && !p.v && !p.st && !p.c && !p.f && !(p.r && p.r.length)) await fbRef.child('profils').child(k).remove(); else await fbRef.child('profils').child(k).set(p);
     V2.PF[k] = p; V2.pfRedessine(); V2.toast && V2.toast('✓ Profil enregistré');
   } catch (e) { const m = String((e && (e.code || e.message)) || ''); alert(/permission|denied/i.test(m) ? 'La base de l’équipe refuse l’enregistrement de la photo (droits). Préviens le chef.' : 'Enregistrement impossible pour l’instant (réseau ?). Réessaie avec du réseau.'); try { V2.logErr && V2.logErr('profil: ' + m); } catch (x) {} }
 };
