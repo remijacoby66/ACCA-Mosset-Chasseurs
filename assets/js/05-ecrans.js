@@ -854,7 +854,6 @@
                                 }).join('')}
                             </div>
                             ${typeof V2 !== 'undefined' && V2.pfFondHtml ? V2.pfFondHtml() : ''}
-                            ${typeof V2 !== 'undefined' && V2.vdReglageHtml ? V2.vdReglageHtml() : ''}
                             <div class="mt-2">${typeof V2 !== 'undefined' && V2.grosHtml ? V2.grosHtml() : ''}</div>${isChiefAuthenticated() && typeof V2 !== 'undefined' && V2.prelevCarteHtml ? '<div class="mt-2">' + V2.prelevCarteHtml() + '</div>' : ''}
 
                             <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer !normal-case !tracking-normal text-xs font-bold text-[#13251e]">

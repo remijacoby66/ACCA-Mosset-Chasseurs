@@ -315,31 +315,3 @@ V2.crPlacer = () => { try { const id = document.getElementById('compte-sec-ident
 /* v493 : le paysage de fond se choisit dans Réglages › Affichage & Lisibilité (il ne change que ce téléphone) */
 V2.pfFondHtml = () => { const me = V2.moi(); if (!me) return ''; const f = V2.pfInfo(me.id).f || 'vallee';
   return `<label>Paysage de fond</label><div class="pf-fonds">${V2.PF_FOND.map(x => `<button type="button" class="${f === x[0] ? 'on' : ''}" style="background-image:url('paysages/${x[0]}.webp')" onclick="V2.pfMaj({f:'${x[0] === 'vallee' ? '' : x[0]}'}).then(()=>{try{renderAll()}catch(e){}})"><span>${x[1]}</span></button>`).join('')}</div>`; };
-
-/* ===== v494 : « Vue de mon poste » en 3D (remplace la vue caméra en réalité augmentée) =====
-   Relief, arbres (place, hauteur, essence, densité), maisons, chemins : données IGN lues sur le moment, partout dans le département.
-   Le gros du code (assets/vue-debout.js + three.js) n'est chargé qu'à l'ouverture. Réglage d'Affichage pour revenir à l'ancienne vue caméra. */
-V2.vdActif = () => { try { return localStorage.getItem('cdo-vd') !== '0'; } catch (e) { return true; } };
-V2.vdCharger = () => V2._vdP || (V2._vdP = new Promise((ok, ko) => { if (V2.vdOuvrir) return ok(); const s = document.createElement('script'); s.src = 'assets/vue-debout.js?v=' + (typeof APP_BUILD_VERSION !== 'undefined' ? APP_BUILD_VERSION : Date.now()); s.onload = () => ok(); s.onerror = () => { V2._vdP = null; ko(new Error('chargement')); }; document.head.appendChild(s); }));
-V2.vdVoisins = (lat, lng, saufId) => { const out = []; try { const sd = (() => { try { return getSessionData(D, SESS) || {}; } catch (e) { return {}; } })(), as = sd.as || {}, enB = (() => { try { return V2.chasseEnCours(); } catch (e) { return false; } })();
-    (s.postes || []).forEach(p => { if (!p || !Number.isFinite(+p.lat) || (saufId != null && String(p.id) === String(saufId))) return; const d = V2.geo.dist([+lat, +lng], [+p.lat, +p.lng]); if (d < 3 || d > 320) return;
-      const hid = as[p.id], h = enB && hid ? (s.hunters || []).find(x => String(x.id) === String(hid)) : null; out.push({ nom: 'Poste ' + (p.numero || p.nom || '') + (h ? ' · ' + hn(h) : ''), lat: +p.lat, lng: +p.lng }); }); } catch (e) {} return out; };
-V2.vdOuvrirPoste = async (p, titre) => { if (!p || !Number.isFinite(+p.lat)) { V2.toast ? V2.toast('Ce poste n’a pas encore de position sur la carte.') : alert('Ce poste n’a pas encore de position sur la carte.'); return; }
-  try { await V2.vdCharger(); } catch (e) { (V2.toast || alert)('La vue 3D n’a pas pu se charger (réseau ?).'); return; }
-  V2.vdOuvrir({ lat: +p.lat, lng: +p.lng, nom: 'Poste ' + (p.numero || p.nom || ''), titre: titre || 'Vue du poste', cap: V2.vdCapZone(p), voisins: V2.vdVoisins(+p.lat, +p.lng, p.id) }); };
-V2.vdMonPoste = () => { const p = V2.bsPoste ? V2.bsPoste() : null; if (!p) { (V2.toast || alert)('Aucun poste ne t’est attribué pour le moment. Touche un poste sur la carte pour voir sa vue.'); return; } V2.vdOuvrirPoste(p, 'Vue de mon poste'); };
-/* le bouton « vue caméra » à côté de la boussole ouvre maintenant la vue 3D (sauf si on a choisi l'ancienne vue) */
-(() => { const a0 = V2.arOuvrir; V2.arOuvrir = () => (V2.vdActif() ? V2.vdMonPoste() : a0()); })();
-/* « Ma battue » : gros bouton sur la carte de l'accueil chasseur */
-V2.vdBoutonAccueil = () => { const m = document.getElementById('hunter-zone-preview'); if (!m || !m.parentElement || m.parentElement.querySelector('.vd-go') || !V2.vdActif()) return; const p = V2.bsPoste ? V2.bsPoste() : null; if (!p || !Number.isFinite(+p.lat)) return;
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'vd-go'; b.innerHTML = '<span>👁</span> Voir depuis mon poste'; b.onclick = e => { e.stopPropagation(); V2.vdMonPoste(); }; m.parentElement.appendChild(b); };
-new MutationObserver(() => { if (V2._vdT) return; V2._vdT = setTimeout(() => { V2._vdT = 0; try { V2.vdBoutonAccueil(); } catch (e) {} }, 250); }).observe(document.body, { childList: true, subtree: true });
-/* toucher un poste sur la carte (accueil, grande carte, chef) : sa fiche propose la vue 3D */
-V2.vdDansFiche = pid => { try { if (!V2.vdActif()) return; const p = (s.postes || []).find(x => x && String(x.id) === String(pid)), mc = document.getElementById('mc'); if (!p || !mc || !Number.isFinite(+p.lat) || mc.querySelector('.vd-pop')) return;
-    const mien = V2.bsPoste ? V2.bsPoste() : null, moi = mien && String(mien.id) === String(p.id), b = document.createElement('button'); b.type = 'button'; b.className = 'vd-pop'; b.innerHTML = '<span>👁</span> ' + (moi ? 'Voir depuis mon poste' : 'Voir depuis ce poste'); b.onclick = () => V2.vdOuvrirPoste(p, moi ? 'Vue de mon poste' : 'Vue du poste');
-    const t = mc.firstElementChild; if (t) t.insertAdjacentElement('afterend', b); else mc.appendChild(b); } catch (e) {} };
-(() => { try { const f0 = openPostInfoModal; openPostInfoModal = function (pid) { const r = f0.apply(this, arguments); V2.vdDansFiche(pid); return r; }; } catch (e) {} try { const g0 = chiefEditPostModal; chiefEditPostModal = function (pid) { const r = g0.apply(this, arguments); V2.vdDansFiche(pid); return r; }; } catch (e) {} })();
-/* au départ on regarde vers le milieu de la zone de battue */
-V2.vdCapZone = p => { try { const z = posteZones(p).map(id => (s.zones || []).find(x => String(x.id) === String(id))).find(x => x && Array.isArray(x.pts) && x.pts.length > 2); if (!z) return 0; const n = z.pts.length, la = z.pts.reduce((t, q) => t + +(Array.isArray(q) ? q[0] : q.lat), 0) / n, ln = z.pts.reduce((t, q) => t + +(Array.isArray(q) ? q[1] : q.lng), 0) / n, c = V2.geo.cap([+p.lat, +p.lng], [la, ln]); return Number.isFinite(c) ? Math.round(c) : 0; } catch (e) { return 0; } };
-/* réglage d'Affichage : revenir à l'ancienne vue caméra */
-V2.vdReglageHtml = () => `<label class="vd-rg"><input type="checkbox" ${V2.vdActif() ? 'checked' : ''} onchange="try{localStorage.setItem('cdo-vd',this.checked?'1':'0')}catch(e){};document.querySelectorAll('.vd-go').forEach(x=>x.remove())"><span><b>Vue 3D du poste</b><small>Relief et arbres réels de l’IGN. Décoché : l’ancienne vue caméra (réalité augmentée).</small></span></label>`;
