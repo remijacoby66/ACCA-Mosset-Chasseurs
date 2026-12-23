@@ -150,12 +150,24 @@ function syFusion(base, local, remote) {
   const t = syNb(ref, local[SY_NB], nb); if (t !== undefined) m[SY_NB] = t;
   return { etat: m, base: remote };
 }
+// v510 : le compteur de sangliers ne s'additionne plus à chaque tir, il se RECALCULE : sangliers de la liste (saison en cours) + boarReport (ceux comptés avant ou à la main).
+// Un sanglier de la liste est donc toujours compté, une seule fois, sur tous les téléphones. boarSeasonTotal reste écrit dans la base, pour les téléphones restés sur une ancienne version.
+function boarListe(o) { let l = o && o.kills; if (l && !Array.isArray(l)) l = Object.values(l); const a = (o && o.season) || '1900-01-01', z = (o && o.seasonEnd) || '2999-12-31'; return (l || []).filter(k => k && typeof k === 'object' && stripAccents(k.sp || '').includes('sanglier') && k.date >= a && k.date <= z).length; }
+function boarCalc() { if (typeof s.boarReport !== 'number') return false; s.boarSeasonTotal = Math.max(0, s.boarReport) + boarListe(s); return true; }
+// première fois : boarReport est créé une seule fois pour l'équipe, à partir du total et de la liste lus ENSEMBLE dans la base (le total affiché ne change pas)
+let _bmT = 0;
+function boarMigre(val) {
+  clearTimeout(_bmT); if (!val || typeof val !== 'object') return;
+  if (typeof val.boarReport !== 'number') { if (typeof val.boarSeasonTotal !== 'number' && !boarListe(val)) return; const n = Math.max(0, (Number(val.boarSeasonTotal) || 0) - boarListe(val)); _bmT = setTimeout(() => { fbRef.child('boarReport').transaction(x => typeof x === 'number' ? undefined : n, undefined, false).catch(() => {}); }, 2500 + Math.random() * 1500); return; }
+  // ancien champ remis d'accord (téléphones pas encore à jour), par un chef, quand tout est calme
+  const juste = Math.max(0, val.boarReport) + boarListe(val); if (val.boarSeasonTotal !== juste && isChiefAuthenticated()) _bmT = setTimeout(() => { if (!syReady || syBusy || typeof s.boarReport !== 'number') return; const t = Math.max(0, s.boarReport) + boarListe(s); if (t !== juste) return; fbRef.child(SY_NB).transaction(x => x === t ? undefined : t, undefined, false).catch(() => {}); }, 4000 + Math.random() * 3000);
+}
 // v381 : les photos de documents (permis, assurance, timbre) restent sur le téléphone : jamais envoyées dans la base
 const SY_DOCS = ['permitPhoto', 'permisPhoto', 'photoPermis', 'permitPhotoData', 'assuranceDoc', 'validationDoc', '_docsIci'];
 const syHasDocs = h => Boolean(h && typeof h === 'object' && (SY_DOCS.some(f => f !== '_docsIci' && h[f]) || (h.permis && typeof h.permis === 'object' && h.permis.photo)));
 const syNoDoc1 = h => { if (!h || typeof h !== 'object') return h; const o = { ...h }; SY_DOCS.forEach(f => delete o[f]); if (o.permis && typeof o.permis === 'object' && 'photo' in o.permis) { o.permis = { ...o.permis }; delete o.permis.photo; } return o; };
 const syNoDocs = hs => { if (!hs || typeof hs !== 'object') return hs; if (Array.isArray(hs)) return hs.map(syNoDoc1); const o = {}; for (const k in hs) o[k] = k === '__l' ? hs[k] : syNoDoc1(hs[k]); return o; };
-const syPick = o => { const r = {}; ALL_SHARED_FB_KEYS.forEach(k => { const p = SY.pack(o ? o[k] : undefined); if (p !== undefined) r[k] = p; }); if (r.hunters) r.hunters = syNoDocs(r.hunters); return r; };
+const syPick = o => { const r = {}; ALL_SHARED_FB_KEYS.forEach(k => { const p = SY.pack(o ? o[k] : undefined); if (p !== undefined) r[k] = p; }); if (r.hunters) r.hunters = syNoDocs(r.hunters); if (typeof r.boarReport === 'number' || typeof s.boarReport === 'number') delete r[SY_NB]; return r; };
 const SY_BASE_KEY = IS_MOSSET_ROOT ? 'base' : 'base_' + ROOT_NAME; // v264 : une copie de synchro par commune
 const syKeep = b => { if (b && b.hunters) b = { ...b, hunters: syNoDocs(b.hunters) }; syBase = b; SY_DB.then(d => { if (d) d.transaction('b', 'readwrite').objectStore('b').put(JSON.stringify(b), SY_BASE_KEY); }); };
 function syKeepRefs(old, neu) {
@@ -172,12 +184,14 @@ function syKeepRefs(old, neu) {
   return old;
 }
 function syApply(state) {
+  if (typeof state.boarReport === 'number') delete state[SY_NB];
   const keep = {};
   (s.hunters || []).forEach(h => { if (h && h._docsIci) { const d = { _docsIci: true }; SY_DOCS.forEach(f => { if (h[f] != null) d[f] = h[f]; }); if (h.permis && typeof h.permis === 'object' && h.permis.photo) d._pp = h.permis.photo; keep[String(h.id)] = d; } });
   ALL_SHARED_FB_KEYS.forEach(k => {
     if (state[k] !== undefined) s[k] = syKeepRefs(s[k], SY.unpack(state[k]));
     else if (Array.isArray(s[k])) s[k].length = 0;
   });
+  try { boarCalc(); } catch (e) {}
   try { syDocsApres(keep); } catch (e) {}
 }
 // v381 : photos encore dans la base (envoyées par une ancienne version) : on les récupère sur le téléphone du chasseur concerné
@@ -260,13 +274,14 @@ function syHeal() {
   window._syHealed = true; return n;
 }
 function syncNow() {
+  try { boarCalc(); } catch (e) {}
   try { if (window._syBad || !window._syHealed) { if (syHeal()) persistLocalStateNow(); } } catch (e) {}
   persistLocalStateNow();
   if (!syReady || navigator.onLine === false) { syStatus('Local, en attente réseau'); return Promise.resolve(false); }
   if (syBusy) { syAgain = true; return Promise.resolve(true); }
   const base = syBase, sent = syPick(s);
   /* v504 : on compare le contenu, pas l'ordre des mots : sans vrai changement, plus aucun envoi (avant : 3 ou 4 toutes les 15 s par téléphone) */
-  const changed = ALL_SHARED_FB_KEYS.filter(k => !SY.same(base ? base[k] : undefined, sent[k]));
+  const changed = ALL_SHARED_FB_KEYS.filter(k => !(k === SY_NB && typeof s.boarReport === 'number') && !SY.same(base ? base[k] : undefined, sent[k]));
   if (!changed.length) return Promise.resolve(true);
   syBusy = true;
   // v233 : une transaction PAR rubrique modifiée (et plus une seule sur toute la base). Avant, le moindre changement
@@ -350,6 +365,7 @@ SY_DB.then(d => new Promise(res => { if (!d) return res(); const q = d.transacti
   fbRef.on('value', snap => {
     const val = syKeys(snap.val(), syDec), remote = syPick(val);
     try { syDocsDepuis(val && val.hunters); } catch (e) {}
+    try { boarMigre(val); } catch (e) {}
     // v254 : si le serveur n'a rien changé d'utile (simple horodatage, abonnement push…), on ne redessine pas l'écran
     try { const sg = JSON.stringify(remote); if (syReady && sg === window._sySig) { window._syRecv = Date.now(); return; } window._sySig = sg; } catch (e) {}
     SYN.recu = SYN.etiq(snap.child ? snap.child(SY_NB) : null);

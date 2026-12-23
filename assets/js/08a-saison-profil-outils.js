@@ -66,7 +66,7 @@ V2.nsValider = async () => {
   const ix = s.seasonArchives.findIndex(a => a && a.seasonLabel === curLabel); if (ix >= 0) s.seasonArchives[ix] = arch; else s.seasonArchives.unshift(arch);
   // 2. nouvelle saison
   s.seasonLabel = N.label; s.season = N.deb; s.seasonEnd = N.fin;
-  s.boarSeasonTotal = 0; s.kills = []; s.battues = {};
+  s.boarSeasonTotal = 0; s.boarReport = 0; s.kills = []; s.battues = {};
   // 3. chasseurs : masqués / réactivés
   if (!Array.isArray(s.huntersMasques)) s.huntersMasques = [];
   const partent = (s.hunters || []).filter(h => h && !N.garder[String(h.id)] && !V2.nsChef(h));

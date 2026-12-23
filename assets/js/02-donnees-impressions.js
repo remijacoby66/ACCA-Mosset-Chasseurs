@@ -1310,7 +1310,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 s.season = `${ny[1]}-09-13`;
                 s.seasonEnd = `${ny[2]}-02-28`;
             }
-            s.boarSeasonTotal = 0;
+            s.boarSeasonTotal = 0; s.boarReport = 0;
             s.kills = [];
             s.battues = {};
             window._selectedArchiveSeasonId = '';
@@ -1749,7 +1749,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             'seasonLabel', 'season', 'seasonEnd', 'mossetPts',
             'deletedChiefAccounts', 'deletedPresetChiefs', 'deletedBattues',
             'deletedBattueSessions', 'deletedKillIds', 'deletedHunterIds',
-            'chiefPresetOverrides', 'gibierSources', 'localChasse', 'pois', 'huntersMasques', 'comJour', 'communesSup', 'promeneurs', 'iaSavoir', 'persos'
+            'chiefPresetOverrides', 'gibierSources', 'localChasse', 'pois', 'huntersMasques', 'comJour', 'communesSup', 'promeneurs', 'iaSavoir', 'persos', 'boarReport'
         ];
 
         const HUNTER_SAFE_FB_KEYS = ['hunterNotifications'];
