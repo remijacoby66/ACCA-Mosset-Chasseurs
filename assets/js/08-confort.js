@@ -222,9 +222,9 @@ setTimeout(() => { V2.authBoot().then(() => { try { sessionStorage.removeItem('a
 // le chef tient à jour, sans rien faire, qui a accès à son équipe et les codes rangés à part
 V2.accesSync = async () => {
   try {
-    if (V2._accBusy || !V2.fbUser() || V2.adminOn || !isChiefAuthenticated() || !navigator.onLine) return;
-    const me = getCurrentHunter(), m = V2.mes(); if (!me || !/chef/i.test(String(me.role || '')) || !m || !m.equipes.some(q => q.root === ROOT_NAME && q.chef)) return;
-    const hs = (s.hunters || []).filter(h => h && h.id); if (!hs.some(h => String(h.id) === String(me.id))) return;
+    if (V2._accBusy || !V2.fbUser() || !navigator.onLine || (!V2.adminOn && !isChiefAuthenticated())) return;
+    const me = getCurrentHunter(), m = V2.mes(); if (!V2.adminOn && (!me || !/chef/i.test(String(me.role || '')) || !m || !m.equipes.some(q => q.root === ROOT_NAME && q.chef))) return;
+    const hs = (s.hunters || []).filter(h => h && h.id); if (!V2.adminOn && !hs.some(h => String(h.id) === String(me.id))) return;
     V2._accBusy = true;
     const [acc, cod, ferme] = await Promise.all(['acces/' + ROOT_NAME, 'codes/' + ROOT_NAME, 'securite/ferme'].map(p => db.ref(p).once('value').then(x => x.val(), () => undefined)));
     if (acc === undefined || cod === undefined) return;
@@ -233,7 +233,7 @@ V2.accesSync = async () => {
       const k = V2.encKey(h.id), want = /chef/i.test(String(h.role || '')) ? 'chef' : 'chasseur';
       if (A[k] !== want) up['acces/' + ROOT_NAME + '/' + k] = want;
       const pin = String(h.pin || h.password || '').trim(), pw = String(h.password || h.pin || '').trim();
-      if (pin && pin.length >= 4) { const c = C[k] || {}; if (c.pin !== pin || c.password !== pw) up['codes/' + ROOT_NAME + '/' + k] = { pin, password: pw }; if (ferme) strip.push(String(h.id)); }
+      if (pin && pin.length >= 4) { const c = C[k] || {}; if (c.pin !== pin || c.password !== pw) { up['codes/' + ROOT_NAME + '/' + k + '/pin'] = pin; up['codes/' + ROOT_NAME + '/' + k + '/password'] = pw; } if (ferme) strip.push(String(h.id)); }
     });
     const del = s.deletedHunterIds && typeof s.deletedHunterIds === 'object' ? Object.keys(s.deletedHunterIds) : [];
     del.forEach(id => { const k = V2.encKey(id); if (A[k] && !hs.some(h => String(h.id) === String(id))) { up['acces/' + ROOT_NAME + '/' + k] = null; if (C[k]) up['codes/' + ROOT_NAME + '/' + k] = null; } });
@@ -249,7 +249,7 @@ setTimeout(V2.accesSync, 9000); setInterval(V2.accesSync, 45000);
 V2.selfCode = async code => {
   try {
     const me = getCurrentHunter(); if (!me || !/^\d{4,8}$/.test(String(code)) || !V2.fbUser()) return;
-    await db.ref('codes/' + ROOT_NAME + '/' + V2.encKey(me.id)).set({ pin: String(code), password: String(code) });
+    await db.ref('codes/' + ROOT_NAME + '/' + V2.encKey(me.id)).update({ pin: String(code), password: String(code) });
     const ferme = await db.ref('securite/ferme').once('value').then(x => x.val(), () => null);
     if (ferme) { const h = (s.hunters || []).find(x => x && String(x.id) === String(me.id)); if (h) { delete h.pin; delete h.password; delete h.accessCode; saveState({ immediate: true }); } }
   } catch (e) {}

@@ -4762,7 +4762,7 @@
                     validationSaison: nextValid, renouv: '',
                     role: nextRole
                 };
-                if (nextPin) {
+                if (nextPin && nextPin !== getHunterPin(curH)) {
                     s.hunters[idx].pin = nextPin;
                     s.hunters[idx].password = nextPin;
                 }
@@ -5198,7 +5198,7 @@
                     commune: curH.commune || (s.commune || MOSSET_COMMUNE_LABEL),
                     role: isChef ? 'Chef de battue' : ((stripAccents(curH.role || '').includes('chef')) ? 'Traqueur et posté' : (curH.role || 'Traqueur et posté'))
                 };
-                if (nextPin) {
+                if (nextPin && nextPin !== getHunterPin(curH)) {
                     s.hunters[idx].pin = nextPin;
                     s.hunters[idx].password = nextPin;
                 }

@@ -647,7 +647,7 @@
                 email,
                 role
             };
-            if (secretVal) {
+            if (secretVal && secretVal !== getHunterPin(curH)) {
                 s.hunters[idx].password = secretVal;
                 if (/^\d{4,10}$/.test(secretVal)) {
                     s.hunters[idx].pin = secretVal;
@@ -718,7 +718,7 @@
             if (nextPrenom) s.hunters[idx].prenom = nextPrenom;
             if (nextNom) s.hunters[idx].nom = nextNom;
             if (nextIdentifiant) s.hunters[idx].identifiant = nextIdentifiant;
-            if (nextPinOrPass) {
+            if (nextPinOrPass && nextPinOrPass !== getHunterPin(s.hunters[idx])) {
                 s.hunters[idx].password = nextPinOrPass;
                 if (/^\d{4,10}$/.test(nextPinOrPass)) s.hunters[idx].pin = nextPinOrPass;
             }

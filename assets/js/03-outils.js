@@ -686,6 +686,7 @@
                 return;
             }
             let code = getHunterPin(h);
+            if (!code && V2.codesAbsents && V2.codesAbsents()) { V2.codesLire(true); alert('Le code de ce chasseur n’est pas encore chargé : réessaie dans quelques secondes, avec du réseau.'); return; } /* v517 : ne jamais lui fabriquer un autre code */
             if (!code) {
                 code = String(Math.floor(1000 + Math.random() * 9000));
                 h.pin = code;

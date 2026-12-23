@@ -398,3 +398,23 @@ V2.persoRate = im => { const u = im.getAttribute('src') || ''; if (u === V2.PERS
 V2.persoRedemande = im => { const u = V2._imKo.get(im); V2._imKo.delete(im); if (u && im.isConnected && im.getAttribute('src') === V2.PERSO_VIDE) im.src = u; };
 document.addEventListener('error', ev => { const im = ev.target; if (im && im.tagName === 'IMG') try { V2.persoRate(im); } catch (e) {} }, true);
 window.addEventListener('online', () => [...V2._imKo.keys()].forEach(im => { im.dataset.essai = 0; setTimeout(() => V2.persoRedemande(im), 500); }));
+
+/* ===== v517 : base fermée — les codes ne sont plus dans les fiches. La connexion par identifiant passe par le serveur, et le chef (ou chacun pour soi) lit les codes rangés à part, en mémoire seulement ===== */
+V2._codes = {}; V2._codesT = 0;
+V2.codesQui = () => { try { return ROOT_NAME + '|' + (V2.adminOn ? 'admin' : (isChiefAuthenticated() ? 'chef' : 'moi') + String(loggedHunterId || '')); } catch (e) { return ''; } };
+V2.codesLire = async force => { try {
+  if (!V2.fbUser() || navigator.onLine === false || (!V2.adminOn && !loggedHunterId)) return; const qui = V2.codesQui(); if (!force && V2._codesQui === qui && Date.now() - V2._codesT < 60000) return; V2._codesT = Date.now();
+  const lire = p => db.ref('codes/' + ROOT_NAME + p).once('value').then(x => x.val(), () => undefined); let c;
+  if (V2.adminOn || isChiefAuthenticated()) c = await lire(''); if (c === undefined && loggedHunterId) { const k = V2.encKey(loggedHunterId), v = await lire('/' + k); c = v === undefined ? undefined : { [k]: v }; }
+  if (c === undefined || V2.codesQui() !== qui) return; const n = {}; Object.keys(c || {}).forEach(k => { const v = c[k]; if (v && (v.pin || v.password)) n[k] = String(v.pin || v.password); }); const change = JSON.stringify(n) !== JSON.stringify(V2._codes); V2._codes = n; V2._codesQui = qui;
+  if (change) { const a = document.activeElement; if (!a || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)) { try { renderAll(); } catch (e) {} } } } catch (e) {} };
+V2.codesAbsents = () => V2._codesQui !== V2.codesQui();
+(() => { const g0 = getHunterPin; getHunterPin = h => g0(h) || (h && h.id && !V2.codesAbsents() ? V2._codes[V2.encKey(h.id)] || '' : ''); })();
+(() => { const out = logoutHunter; logoutHunter = function () { V2._codes = {}; V2._codesQui = ''; return out.apply(this, arguments); }; })();
+setTimeout(V2.codesLire, 2500); setInterval(V2.codesLire, 5000);
+(() => { const prev = handleLogin; handleLogin = function (e) {
+  const id = String(($('login-id') && $('login-id').value) || '').trim(), pin = String(($('login-pin') && $('login-pin').value) || '').trim(), err = $('login-err');
+  if (stripAccents(id) === 'admin') return prev.apply(this, arguments);
+  if (!id || !pin) { if (e && e.preventDefault) e.preventDefault(); if (err) err.textContent = id ? 'Tape ton code PIN.' : 'Tape ton identifiant ou ton adresse mail.'; return; }
+  if (/@/.test(id) || V2.denied || getHunterCandidatesForId(id).some(h => h.pin || h.password)) return prev.apply(this, arguments);
+  const d0 = V2.denied; V2.denied = true; try { return prev.apply(this, arguments); } finally { V2.denied = d0; } }; })();
