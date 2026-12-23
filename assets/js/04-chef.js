@@ -3324,7 +3324,7 @@
                                         return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-blue-300 text-blue-900 text-[11px] font-extrabold">
                                             🐕 ${E(trH ? hn(trH) : 'Traqueur')}${subTag} · ${E(tr.radius || 150)} m
                                             <button type="button" onclick="ChiefConsole.renameTrackerInDraft('${E(tr.id)}')" class="text-indigo-700 hover:text-indigo-900 font-extrabold cursor-pointer" title="Renommer le tracker">✏</button>
-                                            <button type="button" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>{if(map)map.setView([${Number(tr.lat)},${Number(tr.lng)}],16);},120)" class="text-sky-700 hover:text-sky-900 font-extrabold cursor-pointer" title="Voir sur la carte">📍</button>
+                                            <button type="button" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>{if(map&&${Number.isFinite(parseFloat(tr.lat))&&Number.isFinite(parseFloat(tr.lng))})map.setView([${parseFloat(tr.lat)||0},${parseFloat(tr.lng)||0}],16);},120)" class="text-sky-700 hover:text-sky-900 font-extrabold cursor-pointer" title="Voir sur la carte">📍</button>
                                             <button type="button" onclick="ChiefConsole.removeTrackerFromSession('${E(tr.id)}')" class="text-red-600 hover:text-red-800 font-extrabold cursor-pointer" title="Retirer">✕</button>
                                         </span>`;
                                     }).join('')}
@@ -3554,7 +3554,7 @@
                                 return `<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-blue-50 border border-blue-200 text-xs">
                                     <div class="font-extrabold text-blue-900 truncate">🐕 ${E(trH ? hn(trH) : 'Traqueur')}${tr.label ? ' · ' + E(tr.label) : ''} <span class="font-semibold text-blue-700">· ${E(tr.radius || 150)} m</span></div>
                                     <div class="flex gap-1.5 shrink-0">
-                                        <button type="button" onclick="ChiefConsole.syncCarnetDraftInputsToSession();subTabs.territoire='map';go('territoire');setTimeout(()=>{if(map)map.setView([${Number(tr.lat)},${Number(tr.lng)}],16);},250)" class="btn btn-soft !py-1 !px-2 text-[11px]" title="Voir et déplacer sur la carte">📍</button>
+                                        <button type="button" onclick="ChiefConsole.syncCarnetDraftInputsToSession();subTabs.territoire='map';go('territoire');setTimeout(()=>{if(map&&${Number.isFinite(parseFloat(tr.lat))&&Number.isFinite(parseFloat(tr.lng))})map.setView([${parseFloat(tr.lat)||0},${parseFloat(tr.lng)||0}],16);},250)" class="btn btn-soft !py-1 !px-2 text-[11px]" title="Voir et déplacer sur la carte">📍</button>
                                         <button type="button" onclick="ChiefConsole.renameTrackerInDraft('${E(tr.id)}')" class="btn btn-soft !py-1 !px-2 text-[11px]">✏</button>
                                         <button type="button" onclick="ChiefConsole.removeTrackerFromSession('${E(tr.id)}')" class="btn btn-danger !py-1 !px-2 text-[11px]">✕</button>
                                     </div></div>`;
