@@ -9,7 +9,7 @@ export const SIEGES = [[.48, -.80, 0], [-.48, -.80, 0], [2.12, .02, -1.12], [-2.
 export const EMPRISE = [TABLE.x - 2.45, TABLE.z - 1.10, TABLE.x + 2.45, TABLE.z + .62];
 
 const { cos, sin, PI, max, min } = Math;
-class Lot {
+export class Lot {
   constructor() { this.p = []; this.c = []; this.u = []; this.i = []; }
   /** point : position, clarté, teinte linéaire */
   pt(p, n, t, uv, o = 1) { const l = o * (.62 + .30 * max(0, n[1]) + .16 * max(0, n[2]) + .08 * n[0]) * (.62 + .38 * min(1, p[1] / .5)); this.p.push(...p); this.c.push(...t.map(v => Math.sqrt(min(1, v * l * 1.25 / 1.8)))); this.u.push(...uv); return this.p.length / 3 - 1; }
@@ -25,7 +25,7 @@ class Lot {
   grossir(n, c, k) { for (let i = n * 3; i < this.p.length; i += 3) for (let a = 0; a < 3; a++) this.p[i + a] = c[a] + (this.p[i + a] - c[a]) * k; }
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('lum', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
 }
-const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
+export const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 
 /** Rend les deux lots : bois (avec veines) et objets unis. */
 export function dresser() {
