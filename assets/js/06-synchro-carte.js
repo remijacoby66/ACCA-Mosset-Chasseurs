@@ -125,7 +125,7 @@ const SY = (() => {
     }
     return local;
   };
-  return { pack, unpack, merge };
+  return { pack, unpack, merge, same };
 })();
 const SY_DB = new Promise(res => { try { const r = indexedDB.open('acca_sync_base', 1); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } });
 let syBase, syReady = false, syBusy = false, syAgain = false;
@@ -256,11 +256,12 @@ function syncNow() {
   if (!syReady || navigator.onLine === false) { syStatus('Local, en attente réseau'); return Promise.resolve(false); }
   if (syBusy) { syAgain = true; return Promise.resolve(true); }
   const base = syBase, sent = syPick(s);
-  if (JSON.stringify(base) === JSON.stringify(sent)) return Promise.resolve(true);
+  /* v504 : on compare le contenu, pas l'ordre des mots : sans vrai changement, plus aucun envoi (avant : 3 ou 4 toutes les 15 s par téléphone) */
+  const changed = ALL_SHARED_FB_KEYS.filter(k => !SY.same(base ? base[k] : undefined, sent[k]));
+  if (!changed.length) return Promise.resolve(true);
   syBusy = true;
   // v233 : une transaction PAR rubrique modifiée (et plus une seule sur toute la base). Avant, le moindre changement
   // d'un autre téléphone pendant le calcul faisait recommencer toute la base jusqu'à « maxretry ».
-  const changed = ALL_SHARED_FB_KEYS.filter(k => JSON.stringify(base ? base[k] : undefined) !== JSON.stringify(sent[k]));
   window._syBad = null;
   SYN.vol = changed.includes(SY_NB); SYN.vu = undefined; if (SYN.vol) { SYN.calc = undefined; SYN.envoye = sent[SY_NB]; }
   const clamp = (v, path) => {

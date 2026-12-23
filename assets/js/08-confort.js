@@ -1289,12 +1289,12 @@ V2.donneesCard = () => {
     return set0(on);
   };
   const pill = () => {
-    let el = document.getElementById('live-pill'); const on = V2.liveOn() && V2._lw != null;
+    let el = document.getElementById('live-pill'); const on = V2.liveOn() && V2._lw != null && tab === 'territoire' && !(V2.LOC && V2.LOC.on); /* v504 : seulement sur la carte (demande de Rémi) ; réglage toujours dans Réglages */
     if (!on) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('button'); el.id = 'live-pill'; el.type = 'button'; el.setAttribute('aria-label', 'Position partagée en direct. Toucher pour arrêter.'); el.onclick = () => { if (confirm('Arrêter le partage de ma position ?')) V2.liveSet(false); setTimeout(pill, 50); }; el.innerHTML = '<span class="lp-dot"></span>Position partagée'; document.body.appendChild(el); }
   };
   V2.livePill = pill;
-  setInterval(pill, 3000); setTimeout(pill, 4000);
+  setInterval(pill, 3000); setTimeout(pill, 4000); document.addEventListener('click', () => { if (V2.liveOn()) setTimeout(pill, 80); });
 })();
 
 // ---------- 9. Accessibilité : un nom lisible pour chaque bouton-symbole, champs et images ----------

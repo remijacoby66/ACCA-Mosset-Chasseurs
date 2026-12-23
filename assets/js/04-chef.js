@@ -1058,6 +1058,8 @@
         }
         function submitKillForm(e, prefix) {
             e.preventDefault();
+            const fForm = e.target;
+            if (fForm && fForm.dataset && fForm.closest && fForm.closest('#mc') && fForm.dataset.envoye) return; /* v504 : double appui = un seul tir */
             reviveDeletedDay(D, SESS);
             const me = getCurrentHunter();
             const sd = getSessionData(D, SESS);
@@ -1083,6 +1085,7 @@
             const p = (s.postes || []).find(x => String(x.id) === String(pid));
 
             if (!Array.isArray(s.kills)) s.kills = [];
+            if (fForm && fForm.dataset) fForm.dataset.envoye = '1';
             s.kills.push({
                 id: 'k' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), /* v503 : deux tirs déclarés à la même milliseconde gardent chacun leur numéro */
                 date: D,
@@ -1130,6 +1133,12 @@
             saveState({ immediate: true });
             renderAll();
             if ($(prefix + 'msg')) $(prefix + 'msg').textContent = `Prélèvement enregistré (${sp}).`;
+            if (fForm && fForm.dataset && !(fForm.closest && fForm.closest('#mc'))) delete fForm.dataset.envoye;
+            /* v504 : la fenêtre se ferme et on confirme ; avant, elle restait ouverte et on pouvait croire que rien n'était parti */
+            if (fForm && fForm.closest && fForm.closest('#mc')) {
+                closeModal();
+                try { V2.toast('✓ ' + sp + (navigator.onLine === false || window._fbConn === false ? ' enregistré : partira dès le retour du réseau' : isChiefAuthenticated() ? ' enregistré' : ' envoyé au chef')); } catch (x) {}
+            }
         }
 
 
