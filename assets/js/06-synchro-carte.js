@@ -150,6 +150,15 @@ function syKeepRefs(old, neu) {
   }
   return old;
 }
+// v501 : total des sangliers changé ici ET ailleurs : on repart des tirs déclarés (déjà réunis) + les sangliers comptés à la main
+const syNbSangl = k => { const v = SY.unpack(k); return (Array.isArray(v) ? v : []).filter(x => x && !x.deleted && stripAccents(x.sp || '').includes('sanglier')).length; };
+function syFusion(base, local, remote) {
+  const o = SY.merge(base, local, remote) || {}, B = (base || {}).boarSeasonTotal, L = (local || {}).boarSeasonTotal, R = (remote || {}).boarSeasonTotal;
+  if (![B, L, R].every(Number.isFinite) || L === B || R === B) return o;
+  const u = (x, n) => Math.max(0, n - syNbSangl(x.kills)), ub = u(base, B), ul = u(local, L), ur = u(remote, R);
+  o.boarSeasonTotal = syNbSangl(o.kills) + (ul !== ub ? ul : ur !== ub ? ur : ub);
+  return o;
+}
 function syApply(state) {
   const keep = {};
   (s.hunters || []).forEach(h => { if (h && h._docsIci) { const d = { _docsIci: true }; SY_DOCS.forEach(f => { if (h[f] != null) d[f] = h[f]; }); if (h.permis && typeof h.permis === 'object' && h.permis.photo) d._pp = h.permis.photo; keep[String(h.id)] = d; } });
@@ -266,7 +275,9 @@ function syncNow() {
       try {
         const res = await fbRef.child(k).transaction(cur => {
           const remoteK = SY.pack(syKeys(cur, syDec));
-          const next = SY.merge(base ? base[k] : undefined, sent[k], remoteK);
+          let next = SY.merge(base ? base[k] : undefined, sent[k], remoteK);
+          /* v501 : deux téléphones ajoutent un sanglier en même temps : les deux comptent */
+          if (k === 'boarSeasonTotal' && base && [base[k], sent[k], remoteK].every(Number.isFinite)) next = Math.max(0, remoteK + sent[k] - base[k]);
           if (next === undefined) return null;
           const out = syKeys(SY.unpack(next), syEnc);
           return (out && typeof out === 'object') ? clamp(out, '/' + k) : out;
@@ -284,7 +295,7 @@ function syncNow() {
     const remote = nb;
     // v287 : si l'envoi d'une rubrique échoue (pas de réseau…), on garde ce qui est sur le téléphone au lieu de revenir à l'ancienne version
     const loc = syPick(s), vue = { ...remote }; ko.forEach(k => { if (loc[k] === undefined) delete vue[k]; else vue[k] = loc[k]; });
-    syApply(SY.merge(sent, loc, vue) || {});
+    syApply(syFusion(sent, loc, vue));
     syKeep(remote); persistLocalStateNow();
     if (fail) { syStatus('Échec d’envoi : ' + String(fail && fail.message || fail).slice(0, 80)); syRender(); return false; }
     try { fbRef.child('updatedAt').set(Date.now()); } catch (e) {}
@@ -306,7 +317,7 @@ SY_DB.then(d => new Promise(res => { if (!d) return res(); const q = d.transacti
     try { const sg = JSON.stringify(remote); if (syReady && sg === window._sySig) { window._syRecv = Date.now(); return; } window._sySig = sg; } catch (e) {}
     // premier lancement : le serveur fait foi ; s'il est vide, on l'alimente
     const base = syBase || (val ? syPick(s) : {});
-    syApply(SY.merge(base, syPick(s), remote) || {});
+    syApply(syFusion(base, syPick(s), remote));
     syReady = true; window._syRecv = Date.now(); syKeep(remote); persistLocalStateNow();
     syRender();
     syncNow();
@@ -902,7 +913,7 @@ V2.fetchRemote = () => new Promise(res => {
       const val = syKeys(raw, syDec), remote = syPick(val);
       if (!val) return done(false);
       const base = syBase || syPick(s);
-      syApply(SY.merge(base, syPick(s), remote) || {});
+      syApply(syFusion(base, syPick(s), remote));
       syReady = true; syKeep(remote); persistLocalStateNow(); done(true);
     }).catch(() => done(false));
   } catch (e) { done(false); }

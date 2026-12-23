@@ -315,3 +315,32 @@ V2.crPlacer = () => { try { const id = document.getElementById('compte-sec-ident
 /* v493 : le paysage de fond se choisit dans Réglages › Affichage & Lisibilité (il ne change que ce téléphone) */
 V2.pfFondHtml = () => { const me = V2.moi(); if (!me) return ''; const f = V2.pfInfo(me.id).f || 'vallee';
   return `<label>Paysage de fond</label><div class="pf-fonds">${V2.PF_FOND.map(x => `<button type="button" class="${f === x[0] ? 'on' : ''}" style="background-image:url('paysages/${x[0]}.webp')" onclick="V2.pfMaj({f:'${x[0] === 'vallee' ? '' : x[0]}'}).then(()=>{try{renderAll()}catch(e){}})"><span>${x[1]}</span></button>`).join('')}</div>`; };
+
+/* ===== v501 : check-up du 22/12/2026 ===== */
+/* 1. Nouveau jour : l'appli restée ouverte la nuit passe d'elle-même à la date du jour (avant, elle restait sur la veille). */
+V2._jour = toIsoLocal(new Date()); V2._cache0 = 0; V2._absent = 0;
+V2.jourSuit = () => { try {
+  const j = toIsoLocal(new Date()); if (j === V2._jour) { if (!window._manualSessionOverride && D === j && SESS === '1' && getTimeBasedSession(new Date()) === '2') { SESS = '2'; syncMapLayers(); renderAll(); } return; }
+  const a = document.activeElement, m = document.getElementById('modal'); if ((a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || (m && !m.classList.contains('hidden'))) return; /* on finit sa saisie d'abord */
+  const veille = V2._jour; V2._jour = j; if (D !== veille && !(D < j && V2._absent > 1800000)) { window._manualSessionOverride = false; if (D === j) SESS = getTimeBasedSession(new Date()); renderAll(); return; } /* date choisie exprès : on n'y touche pas */
+  window._manualSessionOverride = false; D = j; SESS = getTimeBasedSession(new Date()); try { syncSessionForDate(D); } catch (e) {}
+  const i = document.getElementById('dt'); if (i) i.value = j;
+  syncMapLayers(); renderAll(); try { if (V2.LOC && V2.LOC.on) V2.locMaj(true); } catch (e) {}
+  if (V2.toast && (loggedHunterId || isChiefAuthenticated())) V2.toast('Nouveau jour : ' + new Date(j + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
+} catch (e) { console.warn('jour', e); } };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { V2._cache0 = Date.now(); return; } V2._absent = V2._cache0 ? Date.now() - V2._cache0 : 0; V2.jourSuit(); });
+window.addEventListener('focus', () => V2.jourSuit()); window.addEventListener('pageshow', () => V2.jourSuit()); setInterval(() => V2.jourSuit(), 20000);
+/* 2. Postes, traqueurs, présences changés par le chef : partis en 1 à 2 secondes au lieu de 15. */
+V2.syncVite = () => { clearTimeout(V2._sv); V2._sv = setTimeout(() => { try { syncNow(); } catch (e) {} }, 1200); };
+['assignPost', 'delPost', 'setZone', 'addZoneTrackerFromPresent', 'removeTrackerFromSession', 'togglePresence', 'setAllPresence', 'toggleAck', 'draftCarnetField'].forEach(n => { const f = ChiefConsole[n]; if (typeof f === 'function') ChiefConsole[n] = (...a) => { const r = f(...a); V2.syncVite(); return r; }; });
+/* 3. Hors réseau : personnages de l'équipe et local 3D rangés à l'avance sur le téléphone ; anciennes versions du local effacées. */
+V2.LOC_FICHIERS = ['local-chasse', 'decor', 'personnages', 'forme', 'matiere', 'tete', 'coiffure', 'corps', 'modeles', 'modelage', 'zones', 'ambiance', 'cliche', 'atelier', 'vendor/three.module.min'].map(x => x + '.js').concat(['local.bin', 'objets.json', 'bois.webp', 'sol.webp', 'pres.webp', 'carte.webp', 'objets.webp', 'tissus.webp'].map(x => 'decor/' + x), ['apercu.webp']);
+V2.IMG_HORS = () => ['images/carte/chasseur-poste.webp', 'images/carte/local.webp', 'images/carte/mirador.webp', 'images/carte/mirador-occupe.webp', 'images/carte/moi.webp', 'images/carte/poste-chasseur.webp', 'images/carte/poteau.webp', 'images/carte/traqueur.webp', 'images/carte/prelev/biche.webp', 'images/carte/prelev/cerf.webp', 'images/carte/prelev/chevreuil.webp', 'images/carte/prelev/daguet.webp', 'images/carte/prelev/isard.webp', 'images/carte/prelev/mouflon.webp', 'images/carte/prelev/sanglier.webp', 'images/icones/acces.webp', 'images/icones/bagues.webp', 'images/icones/battue.webp', 'images/icones/boussole.webp', 'images/icones/carnet.webp', 'images/icones/cerf.webp', 'images/icones/chiens.webp', 'images/icones/consignes.webp', 'images/icones/equipe.webp', 'images/icones/essentiel.webp', 'images/icones/historique.webp', 'images/icones/jumelles.webp', 'images/icones/local.webp', 'images/icones/meteo.webp', 'images/icones/mirador.webp', 'images/icones/mirador-occupe.webp', 'images/icones/plan.webp', 'images/icones/poste-chasseur.webp', 'images/icones/reglages.webp', 'images/icones/sanglier.webp', 'images/icones/tableau.webp', 'images/icones/traqueur.webp', 'images/icones/zones.webp'].map(x => x + IMG_V).concat(['images/icones/cerf.webp', 'images/icones/sanglier.webp', 'images/animaux/biche.webp', 'images/animaux/cerf.webp', 'images/animaux/chevreuil.webp', 'images/animaux/daguet.webp', 'images/animaux/daim.webp', 'images/animaux/isard.webp', 'images/animaux/mouflon.webp', 'images/animaux/sanglier.webp', 'images/blason-mosset.webp', 'assets/logo-carnet.jpg', 'assets/icone-192.png', 'paysages/vallee-v.webp']); /* images utiles sans réseau (environ 0,8 Mo) */
+V2.persoRanger = async () => { try {
+  if (V2._rg || !window.caches || navigator.onLine === false || document.hidden || !(getCurrentHunter() || isChiefAuthenticated())) return; V2._rg = 1;
+  const c = await caches.open('acca-shell-v1'), abs = x => new URL(x, document.baseURI).href;
+  for (const k of await c.keys()) if (/\/assets\/local3d-/.test(k.url) && !k.url.startsWith(abs(V2.LOC_DIR))) await c.delete(k);
+  const N = [...new Set(Object.values(V2.persoTous()))], n = navigator.connection || {}, L = N.flatMap(x => [V2.persoUrl(x, 'portraits'), V2.persoUrl(x, 'figurines')]).concat(V2.IMG_HORS()).concat(n.saveData || /2g/.test(n.effectiveType || '') ? [] : V2.LOC_FICHIERS.map(x => V2.LOC_DIR + x));
+  for (const u of L) { const a = abs(u); if (await c.match(a)) continue; const r = await fetch(a).catch(() => null); if (!r) break; if (r.ok && !(await c.match(a))) await c.put(a, r); }
+} catch (e) {} V2._rg = 0; };
+setTimeout(() => V2.persoRanger(), 15000); setInterval(() => V2.persoRanger(), 600000);

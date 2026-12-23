@@ -794,6 +794,7 @@
             if (!window._selectedMovableTrackerId) window._selectedMovableTrackerId = '';
             (sd.trackers || []).forEach((tr, trIdx) => {
                 if (!viewingOwnZone && tr.zoneId && String(tr.zoneId) !== String(activeZ)) return;
+                if (!tr || !Number.isFinite(parseFloat(tr.lat)) || !Number.isFinite(parseFloat(tr.lng))) return; /* v501 : un traqueur sans position ne bloque plus la carte */
                 const h = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
                 const rad = Math.max(20, Math.min(2000, +tr.radius || 150));
                 const trId = String(tr.id || '');
@@ -3953,7 +3954,7 @@
                                     <div class="font-display font-extrabold text-sm text-[#13251e]">Équipe (${list.length} / ${regularMembersAll.length})</div>
                                 </div>
                                 <div class="flex gap-1 flex-wrap">
-                                    <button type="button" onclick="eqScope=(eqScope==='missing'?'all':'missing');render()" class="btn ${missingOnly ? 'btn-danger' : 'btn-soft'} text-[11px] py-1 px-2">⚠️ Incomplets (${missingTotal})</button>
+                                    <button type="button" onclick="eqScope=(eqScope==='missing'?'all':'missing');ChiefConsole.render()" class="btn ${missingOnly ? 'btn-danger' : 'btn-soft'} text-[11px] py-1 px-2">⚠️ Incomplets (${missingTotal})</button>
                                     <button type="button" onclick="ChiefConsole.setAllPresence(true)" class="btn btn-soft text-[11px] py-1 px-2">Tous présents</button>
                                     <button type="button" onclick="ChiefConsole.setAllPresence(false)" class="btn btn-soft text-[11px] py-1 px-2">Tous absents</button>
                                 </div>
@@ -4547,16 +4548,16 @@
                                     <div>
                                         <label>Adresse internet de l’application (URL)</label>
                                         <div class="flex gap-1.5">
-                                            <input id="chief-app-url" type="url" class="in text-xs flex-1" value="${E(s.appUrl || '')}" placeholder="https://votre-lien-application.fr" onchange="s.appUrl=this.value.trim();saveState();render()">
-                                            ${(typeof window !== 'undefined' && window.location && /^https?:/i.test(window.location.href)) ? `<button type="button" class="btn btn-soft text-[11px] py-1 px-2.5 shrink-0" onclick="s.appUrl=window.location.href.split('#')[0];saveState();render()">URL actuelle</button>` : ''}
+                                            <input id="chief-app-url" type="url" class="in text-xs flex-1" value="${E(s.appUrl || '')}" placeholder="https://votre-lien-application.fr" onchange="s.appUrl=this.value.trim();saveState();ChiefConsole.render()">
+                                            ${(typeof window !== 'undefined' && window.location && /^https?:/i.test(window.location.href)) ? `<button type="button" class="btn btn-soft text-[11px] py-1 px-2.5 shrink-0" onclick="s.appUrl=window.location.href.split('#')[0];saveState();ChiefConsole.render()">URL actuelle</button>` : ''}
                                         </div>
                                     </div>
                                     <div>
                                         <div class="flex items-center justify-between gap-2">
                                             <label class="!m-0">Message SMS prédéfini (envoi de code)</label>
-                                            <button type="button" class="text-[11px] font-extrabold underline text-[#b85d19] cursor-pointer" onclick="s.smsInviteTemplate='';saveState();render()">Réinitialiser</button>
+                                            <button type="button" class="text-[11px] font-extrabold underline text-[#b85d19] cursor-pointer" onclick="s.smsInviteTemplate='';saveState();ChiefConsole.render()">Réinitialiser</button>
                                         </div>
-                                        <textarea rows="3" class="in text-xs mt-1" onchange="s.smsInviteTemplate=this.value;saveState();render()">${E(s.smsInviteTemplate || getDefaultSmsInviteTemplate())}</textarea>
+                                        <textarea rows="3" class="in text-xs mt-1" onchange="s.smsInviteTemplate=this.value;saveState();ChiefConsole.render()">${E(s.smsInviteTemplate || getDefaultSmsInviteTemplate())}</textarea>
                                         <div class="text-[10px] text-slate-500 mt-1">Variables : <b>{prenom}</b>, <b>{nom}</b>, <b>{identifiant}</b>, <b>{code}</b>, <b>{association}</b>, <b>{url}</b>, <b>{lien_bloc}</b>.</div>
                                     </div>
                                     <div class="sheet-alt text-xs space-y-1">
