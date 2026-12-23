@@ -132,10 +132,6 @@ class Perso {
     this.chx += ((m * (.16 + abs(C) * .12)) - this.chx) * Math.min(1, dt * 6); o.chv.rotation.set(this.chx, 0, -tz * .8 + sin(tt * 1.3) * .015 - tyaw * .05);
     this.cligne -= dt; if (this.cligne < 0) this.cligne = 2 + Math.random() * 4.5; const U = this.u; U.oeil.value = Math.max(U0, this.cligne < .17 ? sin(this.cligne / .17 * PI) : 0); U.parle.value += (bouche * .024 - U.parle.value) * Math.min(1, dt * 22); U.regard.value.x = this.ox; U.regard.value.y = this.oy + this.leve * .75; U.sourcils.value = souci + this.leve * .065;
   }
-  /** Porte son arme à l'épaule, dans le dos, ou la pose. */
-  porterArme(geo, mat) {
-    if (this.arme) { this.arme.removeFromParent(); this.arme = null; } if (!geo) return; const a = this.arme = new THREE.Mesh(geo, mat); a.position.set(.03, .20, -.205); a.rotation.set(0, Math.PI / 2, .42); a.scale.setScalar(.86); this.o.tor.add(a);
-  }
   /** Met une tasse dans sa main, ou la retire. */
   prendreTasse(oui) {
     if (!!this.tasse === oui) return; if (!oui) { this.tasse.removeFromParent(); this.tasse = null; return; }

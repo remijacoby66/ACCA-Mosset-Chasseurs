@@ -1024,15 +1024,10 @@ V2.myPlace = function () {
 };
 // Alerte plein écran (STOP TIR, traque en cours…) : s'affiche, vibre, sonne ; le chef voit qui l'a reçue
 V2.seenKey = hid => 'acca_alert_seen_' + hid;
-/* v508 : le son est préparé au premier toucher (l'iPhone refuse un son lancé sans toucher). v507 (en ligne) : ensuite il est mis en sommeil entre deux sons, pour la batterie ; et un son refusé n'est jamais mis en attente, sinon tous partiraient d'un coup au toucher suivant */
-V2.sonPret = () => { try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return Promise.resolve(false); if (!V2._alSon || V2._alSon.state === 'closed') { V2._alSon = new A(); V2._alOk = false; } const a = V2._alSon; const fin = () => { const ok = a.state === 'running'; if (ok) V2._alOk = true; return ok; }; return a.state === 'running' ? Promise.resolve(fin()) : a.resume().then(fin, () => false); } catch (e) { return Promise.resolve(false); } };
-V2.sonDort = () => { clearTimeout(V2._alT); V2._alT = setTimeout(() => { try { if (V2._alSon && V2._alSon.state === 'running') V2._alSon.suspend().catch(() => {}); } catch (e) {} }, 4500); };
-['pointerup', 'touchend', 'click'].forEach(n => document.addEventListener(n, () => { if (!V2._alOk) V2.sonPret().then(ok => { if (ok) V2.sonDort(); }); }, { capture: true, passive: true }));
-V2.beep = () => { if (V2._alJoue) return; V2._alJoue = 1; const lib = setTimeout(() => { V2._alJoue = 0; }, 1500), dem = Date.now(); V2.sonPret().then(ok => { clearTimeout(lib); V2._alJoue = 0; if (!ok || Date.now() - dem > 1500) return; const a = V2._alSon; [0, .35, .7].forEach(t => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.value = .4; o.connect(g); g.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + .22); }); V2.sonDort(); }).catch(() => { V2._alJoue = 0; }); };
+V2.beep = () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, .35, .7].forEach(t => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.value = .4; o.connect(g); g.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + .22); }); } catch (e) {} };
 V2.showAlert = al => {
   let ov = document.getElementById('v2-alert');
   if (!ov) { ov = document.createElement('div'); ov.id = 'v2-alert'; document.body.appendChild(ov); }
-  ov.dataset.al = String(al.id); ov.dataset.t = Date.now();
   const col = al.level === 'stop' ? '#b91c1c' : al.level === 'fin' ? '#15803d' : '#c2410c';
   ov.style.cssText = 'position:fixed;inset:0;z-index:4000;background:' + col + ';color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:18px;font-family:"Plus Jakarta Sans",sans-serif';
   ov.innerHTML = `<div style="font-size:64px">${al.level === 'fin' ? '✅' : '🚨'}</div><div style="font-size:34px;font-weight:900;line-height:1.1">${V2.esc(al.title || 'ALERTE')}</div><div style="font-size:18px;font-weight:700;white-space:pre-wrap">${V2.esc(al.message || '')}</div><div style="font-size:12px;opacity:.85">Envoyé à ${V2.esc(al.sentAt || '')} par le chef de battue</div><button onclick="V2.ackAlert('${V2.esc(al.id)}')" style="background:#fff;color:#111;font-weight:900;font-size:20px;border-radius:18px;padding:16px 34px">✓ J’ai reçu</button>`;
@@ -1041,25 +1036,16 @@ V2.showAlert = al => {
 V2.ackAlert = async function (id) {
   const me = V2.me(); const ov = document.getElementById('v2-alert'); if (ov) ov.remove();
   if (!me) return;
-  V2.alVu(me.id, [id]);
+  try { localStorage.setItem(V2.seenKey(me.id), id); } catch (e) {}
   const a = (s.hunterAlerts || []).find(x => x && String(x.id) === String(id));
   if (a) { if (!a.acks || typeof a.acks !== 'object') a.acks = {}; a.acks[me.id] = { at: V2.hhmm(), by: hn(me) }; await V2.flush(); }
 };
-/* v508 : aucune alerte perdue. Avant, seule la toute dernière s'affichait : un STOP TIR suivi d'un message pendant une coupure de réseau n'était jamais vu,
-   un STOP TIR attendait derrière une alerte pas encore touchée, et les autres chefs de battue ne recevaient rien.
-   STOP TIR, traque et fin de traque se remplacent (seul le dernier compte) ; STOP TIR passe devant tout le reste ; les messages se suivent. */
-V2.alVus = hid => { try { const l = JSON.parse(localStorage.getItem('acca_alert_vus_' + hid) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
-V2.alVu = (hid, ids) => { try { localStorage.setItem('acca_alert_vus_' + hid, JSON.stringify([...new Set(V2.alVus(hid).concat(ids.map(String)))].slice(-60))); } catch (e) {} };
-V2.alAVoir = (me, chef) => { const id = String(me.id), now = Date.now(), vus = new Set(V2.alVus(id)); let anc = ''; try { anc = localStorage.getItem(V2.seenKey(id)) || ''; } catch (e) {}
-  const T = (s.hunterAlerts || []).filter(a => a && a.urgent && a.id && now - (a.ts || 0) <= 3 * 3600e3).sort((x, y) => (x.ts || 0) - (y.ts || 0)), depuis = Number((T.find(a => String(a.id) === anc) || {}).ts) || 0; /* vues avec une ancienne version */
-  const etat = a => ['stop', 'traque', 'fin'].includes(a.level), der = T.filter(etat).pop();
-  const l = T.filter(a => (a.ts || 0) > depuis && !vus.has(String(a.id)) && !(a.acks && a.acks[id]) && !(a.by && String(a.by) === id) && !(chef && !a.by) && (!etat(a) || a === der));
-  return l.find(a => a.level === 'stop') || l[0] || null; };
 V2.watchAlerts = () => {
   try {
-    const me = V2.me(); if (!me) return; const al = V2.alAVoir(me, isChiefAuthenticated()), ov = document.getElementById('v2-alert');
-    if (!al) return;
-    if (ov && ov.dataset.al === String(al.id)) { if (al.level === 'stop' && Date.now() - Number(ov.dataset.t) < 120000) { V2.beep(); try { navigator.vibrate && navigator.vibrate([400, 150, 400]); } catch (e) {} } return; } /* STOP TIR sonne jusqu'à « J'ai reçu », 2 minutes au plus */
+    if (isChiefAuthenticated()) return; const me = V2.me(); if (!me || document.getElementById('v2-alert')) return;
+    let seen = ''; try { seen = localStorage.getItem(V2.seenKey(me.id)) || ''; } catch (e) {}
+    const al = (s.hunterAlerts || []).filter(a => a && a.urgent && a.id).sort((x, y) => (y.ts || 0) - (x.ts || 0))[0];
+    if (!al || String(al.id) === seen || Date.now() - (al.ts || 0) > 3 * 3600e3) return;
     V2.showAlert(al);
   } catch (e) {}
 };
@@ -1071,7 +1057,7 @@ V2.sendAlert = async function (level) {
   const sd = getSessionData(D, SESS); const z = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));
   if (!Array.isArray(s.hunterAlerts)) s.hunterAlerts = [];
   const now = Date.now();
-  s.hunterAlerts.unshift({ id: 'alert_' + now, ts: now, urgent: true, level, by: String((V2.me() || {}).id || ''), title, date: D, dateFr: fd(D), zone: z ? z.nom : (sd.secteur || ''), message: msg, sentAt: V2.hhmm() });
+  s.hunterAlerts.unshift({ id: 'alert_' + now, ts: now, urgent: true, level, title, date: D, dateFr: fd(D), zone: z ? z.nom : (sd.secteur || ''), message: msg, sentAt: V2.hhmm() });
   s.hunterAlerts = s.hunterAlerts.slice(0, 50);
   try { V2.push({ title: (level === 'stop' ? '🛑 ' : level === 'fin' ? '✅ ' : '🚨 ') + title, body: msg, tag: 'alerte', urgent: level === 'stop' || level === 'traque' || level === 'libre' }); } catch (e) {}
   const ok = await V2.flush(); V2.toast(ok ? '🚨 Alerte envoyée' : 'Alerte gardée sur ce téléphone — envoi dès le réseau'); V2.renderAppel();
