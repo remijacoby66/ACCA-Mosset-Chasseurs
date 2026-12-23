@@ -38,6 +38,8 @@ export function chargerMotifs(base) {
   })());
 }
 const enTexture = d => { const t = new THREE.DataArrayTexture(d, T, T, DESSINS.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
+/** appli : l'image des tissus sert à tous les locaux ; sans ceci, elle garde un lien vers chaque local déjà fermé (10 Mo à chaque ouverture). À appeler avant de fermer un rendu ; elle se renvoie toute seule à la carte graphique si on s'en sert encore. */
+export const lacherMotifs = () => { if (motifs) motifs.dispose(); };
 export function texMotifs() {
   if (motifs) return motifs; const d = new Uint8Array(T * T * 4 * DESSINS.length);
   DESSINS.forEach((f, l) => { const g = f || feuillage(); for (let j = 0, k = l * T * T * 4; j < T; j++) for (let i = 0; i < T; i++, k += 4) { const v = f ? f((i + .5) / T, (j + .5) / T) : g(j * T + i); d[k] = borne(v[0]) * 255; d[k + 1] = borne(v[1]) * 255; d[k + 2] = borne(v[2]) * 255; d[k + 3] = 255; } });

@@ -4,11 +4,12 @@ import { ambiant } from './ambiance.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, acos } = Math, borne = (v, a, b) => min(b, max(a, v)), mel = (a, b, k) => a + (b - a) * k, pal = (a, b, v) => { v = borne((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const [RAC, POI, COU, TET, QU1, QU2, AG, AD, PG, PD, OG, OD] = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 15], PARENT = [-1, 0, 1, 2, 0, 4, 1, 6, 1, 8, 0, 10, 0, 12, 3, 3, 7, 9, 11, 13];
-const MAT = () => { const e = { value: 0 }, m = new THREE.MeshBasicMaterial({ vertexColors: true }); m.onBeforeCompile = s => {
-  ambiant.brancher(s, 0); s.uniforms.eclat = e; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float ombre; varying float vOm; varying vec3 vNm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOm = ombre; vNm = (modelMatrix * vec4(objectNormal, 0.)).xyz;');
+/** fige : sans squelette (gibier) */
+export const MAT = fige => { const e = { value: 0 }, m = new THREE.MeshBasicMaterial({ vertexColors: true }); m.onBeforeCompile = s => {
+  ambiant.brancher(s, 0); s.uniforms.eclat = e; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float ombre; varying float vOm; varying vec3 vNm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOm = ombre; vNm = (modelMatrix * vec4(' + (fige ? 'normal' : 'objectNormal') + ', 0.)).xyz;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOm; varying vec3 vNm; uniform float eclat;').replace('#include <color_fragment>', `vec3 c = vColor * vColor; vec3 n = normalize(vNm); float l = dot(n, normalize(vec3(.38,.72,.72))), k = smoothstep(-.45,.95,l);
     vec3 lu = mix(vec3(.46,.40,.44), vec3(1.15,1.11,1.04), k) * mix(vec3(.92,.89,.87), vec3(1.03), n.y*.5+.5) * mix(vec3(.40,.34,.36), vec3(1.), vOm); vec3 v = normalize(cameraPosition - vMonde); float f = pow(1. - max(dot(n,v),0.), 3.); diffuseColor.rgb = (c * lu + (c*.7 + .04) * f * .35 * smoothstep(-.6,.5,n.y) + pow(max(dot(n, normalize(normalize(vec3(.38,.72,.72)) + v)), 0.), 30.) * .10 * vOm) * (1. + eclat * .14);`); };
-  m.customProgramCacheKey = () => 'chien'; return m; };
+  m.customProgramCacheKey = () => fige ? 'gibier' : 'chien'; return m; };
 
 export async function chargerChiens(lire) {
   const b = await lire('decor/chiens.bin'), n = new DataView(b.buffer, b.byteOffset).getUint32(0, true), T = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), B = b.slice(4 + n);

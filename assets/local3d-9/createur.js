@@ -1,7 +1,7 @@
 // Écran « Mon personnage » : un des 40 comme point de départ, puis quelques réglages. L'aperçu 3D tourne au doigt.
 import * as THREE from './vendor/three.module.min.js';
 import { Personnages } from './personnages.js';
-import { chargerMotifs } from './matiere.js';
+import { chargerMotifs, lacherMotifs } from './matiere.js';
 import { MODELES } from './modeles.js';
 import { LUMIERE } from './ambiance.js';
 import { REGLAGES, TISSUS, COUL_PEAU, COUL_POIL, COUL_YEUX, lire, ecrire, cle, modele } from './recette.js';
@@ -58,7 +58,7 @@ export async function creerCreateur(boite, o) {
     const g = el.querySelector('.pcr-g'); g.textContent = ecrire(n, r) === ini ? 'Garder ce personnage' : 'Enregistrer'; const liste = ONGLETS.find(x => x[0] === onglet)[2].filter(pour), sign = onglet + liste.join() + (onglet === 'modele' ? '' : n); 
     if (sign !== cadre) { cadre = sign; corps.innerHTML = onglet === 'modele' ? `<p>Choisis le plus ressemblant, puis change ce que tu veux dans les autres onglets.</p><div class="pcr-m">${TOUS.map(i => { const q = o.pris?.[i], nom = q ? String(q).replace(/[<>&"]/g, '') : ''; return `<button type="button" data-n="${i}" aria-label="Personnage ${i}${nom ? ', aussi pris par ' + nom : ''}"><img src="${ICI}portraits/${String(i).padStart(2, '0')}.webp" alt="" loading="lazy" draggable="false">${nom ? `<small>${nom}</small>` : ''}</button>`; }).join('')}</div>`
       : liste.map(k => { const R = REGLAGES[k], C = PASTILLES[k]; return `<h4>${R.n}</h4><div class="${C ? 'pcr-p' : k === 'r' || k === 'a' ? 'pcr-t' : 'pcr-i'}">${R.c.map((x, i) => C ? `<button type="button" data-k="${k}" data-i="${i}" style="background:${C[i]}" aria-label="${x}" title="${x}"></button>` : k === 'r' || k === 'a' ? `<button type="button" data-k="${k}" data-i="${i}">${x}</button>` : `<button type="button" data-k="${k}" data-i="${i}"><img alt="" data-q="${BUSTE[k] || 0}" draggable="false"><small>${x}</small></button>`).join('')}</div>`; }).join(''); if (ongletVu !== onglet) corps.scrollTop = 0; ongletVu = onglet; }
-    corps.querySelectorAll('[data-n]').forEach(b => b.classList.toggle('on', +b.dataset.n === n)); const A = {}; corps.querySelectorAll('[data-k]').forEach(b => { const { k, i } = b.dataset; A[k] ??= actuel(n, r, k); const s = A[k] === +i; b.classList.toggle('on', s); b.setAttribute('aria-pressed', s); const im = b.querySelector('img'); if (im) im.dataset.c = essai(k, +i); }); };
+    corps.querySelectorAll('[data-n]').forEach(b => b.classList.toggle('on', +b.dataset.n === n)); const A = {}; corps.querySelectorAll('[data-k]').forEach(b => { const { k, i } = b.dataset; if (A[k] == null) A[k] = actuel(n, r, k); const s = A[k] === +i; b.classList.toggle('on', s); b.setAttribute('aria-pressed', s); const im = b.querySelector('img'); if (im) im.dataset.c = essai(k, +i); }); };
   const poser = (N, R, geste, delai) => { pile.push([n, r]); if (pile.length > 60) pile.shift(); n = N; r = R; dessiner(); voir(geste); vignettes(delai); };
   const regler = (k, i) => { const x = { ...r }; delete x[k]; if (actuel(n, x, k) !== i) x[k] = i; if (k === 'f') delete x.g; if (k === 'h') delete x.t; if (cle(ecrire(n, x)) === ecrire(n, r)) return; pied = k === 'h' || k === 't' || k === 'i' || k === 'j' || k === 's' ? pied : false; poser(n, x, k === 'o' ? 'oui' : '', 450); };
   const hasard = () => { const a = l => l[Math.random() * l.length | 0], N = a(TOUS), x = {}, f = MODELES[N].sexe === 'f'; for (const k of [f ? 'k' : 'c', 'q', 'y', 'o', 'l', 'f', 'h', 'i', 'j'].concat(f ? [] : 'b')) if (Math.random() < .5) x[k] = Math.random() * REGLAGES[k].c.length | 0; if (x.l && Math.random() < .5) delete x.l; if (x.q != null && (MODELES[N].age || x.q > 5)) delete x.q; poser(N, x, 'saut', 300); };
@@ -69,11 +69,11 @@ export async function creerCreateur(boite, o) {
   cv.addEventListener('pointermove', e => { if (!tir) return; angle = tir.a + (e.clientX - tir.x) * .011; const d = max(1, e.timeStamp - tir.t); vit = (e.clientX - tir.d) * .011 / d * 1000; tir.d = e.clientX; tir.t = e.timeStamp; });
   const lache = () => { tir = null; vit = max(-6, min(6, vit)); }; cv.addEventListener('pointerup', lache); cv.addEventListener('pointercancel', lache); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!mort) o.onPerdu?.(); });
   dessiner(); taille(); await chargerMotifs(ICI); await voir('salut'); if (perso) { vue.h = .74; vue.y = H - .255; } raf = requestAnimationFrame(image); vignettes(400);
-  return { fermer() { if (mort) return; mort = true; cancelAnimationFrame(raf); clearTimeout(attente); ro.disconnect(); perso?.liberer(); P.vider(); rendu.dispose(); rendu.forceContextLoss(); el.remove(); }, change: () => ecrire(n, r) !== ini, get choix() { return ecrire(n, r); }, voir };
+  return { fermer() { if (mort) return; mort = true; cancelAnimationFrame(raf); clearTimeout(attente); ro.disconnect(); perso?.liberer(); P.vider(); lacherMotifs(); rendu.dispose(); rendu.forceContextLoss(); el.remove(); }, change: () => ecrire(n, r) !== ini, get choix() { return ecrire(n, r); }, voir };
 }
 
 /** Portrait et figurine d'un personnage personnalisé, pour la carte et les listes : [[portrait, figurine], …] en images prêtes. */
 export async function fabriquer(cles, onFait) {
   await chargerMotifs(ICI); const cv = document.createElement('canvas'), rendu = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: true, powerPreference: 'low-power' }); rendu.toneMapping = THREE.NoToneMapping; LUMIERE.value.set(1, 1, 1); const P = new Personnages(ICI, rendu);
-  try { for (const c of cles) { const k = cle(c); if (!k) continue; const a = await P.portrait(k, 256, false, .9), b = await P.portrait(k, 400, true, .9); if (rendu.getContext().isContextLost()) throw new Error('3D perdue'); if (await onFait(c, a, b) === false) break; await new Promise(ok => setTimeout(ok, 60)); } } finally { P.vider(); rendu.dispose(); rendu.forceContextLoss(); }
+  try { for (const c of cles) { const k = cle(c); if (!k) continue; const a = await P.portrait(k, 256, false, .9), b = await P.portrait(k, 400, true, .9); if (rendu.getContext().isContextLost()) throw new Error('3D perdue'); if (await onFait(c, a, b) === false) break; await new Promise(ok => setTimeout(ok, 60)); } } finally { P.vider(); lacherMotifs(); rendu.dispose(); rendu.forceContextLoss(); }
 }
