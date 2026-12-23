@@ -386,3 +386,15 @@ setInterval(() => V2.matinSuit(), 2000);
 V2.bagueDeja = (br, code, src) => { const n = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(CEM|CEF|CEJ|CEI|CHI)/, '').replace(/^0+(?=\d)/, ''), v = n(br); return !v ? null : (s.kills || []).find(k => k && n(k.br) === v && String(k.code || '') === String(code || '') && String(k.src || 'A') === String(src || 'A') && k.date >= (s.season || '1900-01-01') && k.date <= (s.seasonEnd || '2999-12-31')) || null; };
 (() => { const f0 = submitKillForm; submitKillForm = function (e, p) { try { const S = document.getElementById(p + 'sp'), b = document.getElementById(p + 'br'), q = document.getElementById(p + 'src'); if (S && S.value !== 'Sanglier' && b && b.value.trim() && !(e.target && e.target.dataset && e.target.dataset.envoye)) { const k = V2.bagueDeja(b.value, S.selectedOptions && S.selectedOptions[0] && S.selectedOptions[0].dataset.code, q ? q.value : 'A');
   if (k && !confirm('La bague ' + b.value.trim() + ' est déjà notée : ' + k.sp + ' du ' + fd(k.date) + (k.tireur ? ', ' + k.tireur : '') + '.\n\nEnregistrer quand même ?')) { e.preventDefault(); return; } } } catch (x) {} return f0.apply(this, arguments); }; })();
+
+/* ===== v515 : une image de personnage qui se charge mal (réseau faible, dossier d'une autre version) est redemandée 3 fois, puis au retour du réseau ; en attendant, une silhouette, jamais un « ? » ===== */
+V2.PERSO_VIDE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="#b9c2ae"><circle cx="32" cy="25" r="12"/><path d="M10 64c0-16 10-23 22-23s22 7 22 23z"/></g></svg>');
+V2._imKo = new Map();
+V2.persoRate = im => { const u = im.getAttribute('src') || ''; if (u === V2.PERSO_VIDE) return; const vide = () => { im.src = V2.PERSO_VIDE; };
+  if (u.startsWith('blob:')) { const k = Object.keys(V2._pfb).find(x => V2._pfb[x].portraits === u || V2._pfb[x].figurines === u); if (!k) return; const d = V2._pfb[k].figurines === u ? 'figurines' : 'portraits', n = parseInt(k, 10); im.src = V2.persoUrl(n, d); V2._pfk = V2._pfk || {}; if ((V2._pfk[k] = (V2._pfk[k] || 0) + 1) < 3) { delete V2._pfb[k]; V2.persoFab(k); } return; }
+  if (u.startsWith('data:') && im.closest('#perso-ch')) return vide();
+  if (!/\/local3d-\d+\/(portraits|figurines|apercu)/.test(u)) return;
+  const e = +im.dataset.essai || 0; im.dataset.essai = e + 1; vide(); V2._imKo.set(im, u); if (e < 3) setTimeout(() => V2.persoRedemande(im), [800, 2500, 6000][e]); };
+V2.persoRedemande = im => { const u = V2._imKo.get(im); V2._imKo.delete(im); if (u && im.isConnected && im.getAttribute('src') === V2.PERSO_VIDE) im.src = u; };
+document.addEventListener('error', ev => { const im = ev.target; if (im && im.tagName === 'IMG') try { V2.persoRate(im); } catch (e) {} }, true);
+window.addEventListener('online', () => [...V2._imKo.keys()].forEach(im => { im.dataset.essai = 0; setTimeout(() => V2.persoRedemande(im), 500); }));
