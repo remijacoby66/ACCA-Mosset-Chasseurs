@@ -344,3 +344,20 @@ V2.persoRanger = async () => { try {
   for (const u of L) { const a = abs(u); if (await c.match(a)) continue; const r = await fetch(a).catch(() => null); if (!r) break; if (r.ok && !(await c.match(a))) await c.put(a, r); }
 } catch (e) {} V2._rg = 0; };
 setTimeout(() => V2.persoRanger(), 15000); setInterval(() => V2.persoRanger(), 600000);
+
+/* ===== v505 : prélèvements du jour jamais notifiés (numéro en « k…_xxxx » des V 1.36 et 1.37, ignoré par le serveur) : le téléphone d'un chef prévient, une seule fois pour toute l'équipe, en une notification par demi-journée ===== */
+V2.rattrapeTirs = async () => { try {
+  if (V2._rt || !syReady || navigator.onLine === false || !isChiefAuthenticated() || !V2.pushReady() || V2.pushCfg().kill === false || (V2._rtKo || 0) >= 3 || !(await V2.cronAlive())) return;
+  const j = toIsoLocal(new Date()), l = (s.kills || []).filter(k => k && !k.deleted && k.date === j && /^k\d{13}_[a-z0-9]+$/.test(String(k.id))); if (!l.length) return;
+  l.sort((a, b) => String(a.id) < String(b.id) ? -1 : 1); if (l.every(k => V2._rtVu && V2._rtVu.has(k.id))) return;
+  V2._rt = 1; const ver = fbRef.child('pushState').child('rattrapageVerrou'), v1 = await ver.transaction(v => v && Date.now() - v < 60000 ? undefined : Date.now()); if (!v1 || !v1.committed) { V2._rt = 0; return; }
+  const ref = id => fbRef.child('pushState').child('rattrapage').child(String(id)), pris = [];
+  for (const k of l) { if ((V2._rtVu = V2._rtVu || new Set()).has(k.id)) continue; const r = await ref(k.id).transaction(v => v ? undefined : Date.now()); if (r && r.committed) pris.push(k); V2._rtVu.add(k.id); }
+  for (const ss of ['1', '2']) { const g = pris.filter(k => String(k.session || '1') === ss); if (!g.length) continue;
+    const sd = getSessionData(j, ss) || {}, z = (s.zones || []).find(x => String(x.id) === String(sd.zoneId || '')), un = k => [k.sp + (k.code ? ' (' + k.code + ')' : ''), k.w ? k.w + ' kg' : '', k.tireur || '', k.poste ? 'poste ' + k.poste : ''].filter(Boolean).join(', ');
+    const r = await V2.push({ title: g.length > 1 ? '🎯 ' + g.length + ' prélèvements ' + (ss === '2' ? 'cet après-midi' : 'ce matin') : '🎯 Prélèvement : ' + g[0].sp, body: g.map(un).join(' · ') + (z ? ' · ' + z.nom : ''), tag: 'kills-' + j + '-' + ss + '-' + g[0].id.slice(-4), audience: 'jour', date: j, sess: ss, self: true, plus: g.map(k => k.hunterId) });
+    if (!r || r.err || r.skipped) { V2._rtKo = (V2._rtKo || 0) + 1; for (const k of g) { V2._rtVu.delete(k.id); try { await ref(k.id).remove(); } catch (e) {} } }
+    else V2.toast('🔔 ' + g.length + ' prélèvement' + (g.length > 1 ? 's' : '') + ' du jour : ' + r.sent + ' téléphone(s) prévenu(s)'); }
+  await ver.remove();
+} catch (e) {} V2._rt = 0; };
+setTimeout(() => V2.rattrapeTirs(), 20000); setInterval(() => V2.rattrapeTirs(), 30000);

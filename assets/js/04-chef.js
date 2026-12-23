@@ -1056,6 +1056,12 @@
         function reviveDeletedDay(d, sn) { // v287 : une journée supprimée redevient visible dès qu'on y déclare un tir ou une présence
             try { if (s.deletedBattues && s.deletedBattues[d]) delete s.deletedBattues[d]; if (sn && s.deletedBattueSessions && s.deletedBattueSessions[d + '_' + sn]) delete s.deletedBattueSessions[d + '_' + sn]; } catch (e) {}
         }
+        /* v505 : numéro d'un tir = « k » + 13 chiffres (forme attendue par le serveur de notifications, NE PAS CHANGER), avec jusqu'à 1 s de hasard pour que deux téléphones ne tombent pas sur le même */
+        function killId() {
+            const pris = new Set((s.kills || []).map(k => k && String(k.id)));
+            let id; do { id = 'k' + (Date.now() - Math.floor(Math.random() * 1000)); } while (pris.has(id));
+            return id;
+        }
         function submitKillForm(e, prefix) {
             e.preventDefault();
             const fForm = e.target;
@@ -1087,7 +1093,7 @@
             if (!Array.isArray(s.kills)) s.kills = [];
             if (fForm && fForm.dataset) fForm.dataset.envoye = '1';
             s.kills.push({
-                id: 'k' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), /* v503 : deux tirs déclarés à la même milliseconde gardent chacun leur numéro */
+                id: killId(), /* v505 : « k » + 13 chiffres obligatoire, sinon le serveur n'envoie pas la notification */
                 date: D,
                 session: SESS,
                 src,
