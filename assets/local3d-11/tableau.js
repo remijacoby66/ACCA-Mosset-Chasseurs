@@ -1,10 +1,12 @@
 // Le tableau de chasse : dehors, devant le local, les animaux prélevés du jour sont alignés sur un lit de sapin.
 import * as THREE from './vendor/three.module.min.js';
-import { chargerChiens as charger, MAT } from './chiens.js';
 
 /** Centre du lit, largeur, profondeur et hauteur du sol (m) */
 export const LIT = { x: -3.15, z: 5.52, l: 3.6, p: 1.95, y: -.19 };
-const FORMES = ['sanglier', 'cerf', 'biche', 'daguet', 'brocard', 'chevrette'], LARGE = { sanglier: .78, cerf: 1.06, biche: .86, daguet: .92, brocard: .72, chevrette: .70 }, MAXI = 14;
+const FORMES = ['sanglier', 'cerf', 'biche', 'daguet', 'brocard', 'chevrette'], LARGE = { sanglier: .78, cerf: 1.24, biche: .86, daguet: .92, brocard: .72, chevrette: .70 }, MAXI = 14;
+/** Morceaux de chaque animal dans gibier.bin : [nom, matière du pelage] */
+const CORPS = { sanglier: [['sanglier', 'soies'], ['sanglier2', 'lisse']], cerf: [['cerf', 'poil'], ['cerf2', 'lisse'], ['bois_cerf', 'lisse']], biche: [['biche', 'poil'], ['biche2', 'lisse']], chevrette: [['chev', 'poil'], ['chev2', 'lisse']] };
+CORPS.daguet = [...CORPS.biche, ['bois_daguet', 'lisse']]; CORPS.brocard = [...CORPS.chevrette, ['bois_chev', 'lisse']];
 const nu = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** Espèce de l'appli → [forme, taille] ; null si on ne sait pas la dessiner. */
 export function forme(espece) {
@@ -26,18 +28,18 @@ function branches() {
 }
 
 export class Tableau {
-  /** couche : calque du décor fixe ; peinte : fabrique de matière du décor ; lire : fichier → octets ; ombre : tache d'ombre */
+  /** pelages : les matières du décor (soies, poil, lisse) ; couche : calque du décor fixe ; peinte : fabrique de matière du décor ; lire : fichier → formes ; ombre : tache d'ombre */
   constructor(scene, o) { this.o = o; this.g = new THREE.Group(); this.g.position.set(LIT.x, LIT.y, LIT.z); scene.add(this.g); this.n = 0; this.cle = '[]'; }
   /** liste : [{espece, nombre}]. Rend vrai (plus tard) quand l'image a changé. */
   async maj(liste) {
     const L = []; let total = 0; for (const x of liste || []) { const f = forme(x.espece); total += x.nombre || 0; if (f) for (let i = 0; i < x.nombre; i++) L.push(f); } this.n = total;
     L.sort((a, b) => FORMES.indexOf(a[0]) - FORMES.indexOf(b[0]) || b[1] - a[1]); const V = L.slice(0, MAXI), cle = JSON.stringify(V); if (cle === this.cle) return false; this.cle = cle;
-    if (V.length && !this.M) { if (!this.att) this.att = charger(() => this.o.lire('decor/gibier.bin')).then(M => { this.M = Object.fromEntries(M.map(m => [m.n, m.g])); }); try { await this.att; } catch (e) { this.att = null; this.cle = ''; console.warn('tableau', e); return false; } }
+    if (V.length && !this.M) { if (!this.att) this.att = this.o.lire('decor/gibier.bin').then(M => { this.M = M; }); try { await this.att; } catch (e) { this.att = null; this.cle = ''; console.warn('tableau', e); return false; } }
     if (this.mort || cle !== this.cle) return false; this.g.clear(); if (!V.length) return true;
-    const pose = (m, f) => { m.layers.set(this.o.couche); f(m); this.g.add(m); return m; }; if (!this.lit) { this.lit = new THREE.Mesh(new THREE.PlaneGeometry(LIT.l + 1.0, LIT.p + .95).rotateX(-Math.PI / 2), this.o.peinte({ map: branches(), transparent: true, depthWrite: false })); this.mat = MAT(1); this.mo = new THREE.MeshBasicMaterial({ map: this.o.ombre, transparent: true, depthWrite: false, opacity: .8 }); this.go = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.lit.renderOrder = 1; }
+    const pose = (m, f) => { m.layers.set(this.o.couche); f(m); this.g.add(m); return m; }; if (!this.lit) { this.lit = new THREE.Mesh(new THREE.PlaneGeometry(LIT.l + 1.0, LIT.p + .95).rotateX(-Math.PI / 2), this.o.peinte({ map: branches(), transparent: true, depthWrite: false })); this.mo = new THREE.MeshBasicMaterial({ map: this.o.ombre, transparent: true, depthWrite: false, opacity: .8 }); this.go = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.lit.renderOrder = 1; }
     pose(this.lit, m => m.position.set(0, .035, 0)); const { s, R } = ranger(V);
     R.forEach((r, j) => { const w = r.reduce((a, q) => a + LARGE[q[0]] * q[1] * s, 0), pas = Math.min(1.12, (LIT.l - .2) / w); let x = -w * pas / 2; const z = (j - (R.length - 1) / 2) * 1.30 * s;
-      r.forEach((q, i) => { const l = LARGE[q[0]] * q[1] * s * pas, e = q[1] * s, dx = x + l / 2; x += l; pose(new THREE.Mesh(this.go, this.mo), m => { m.position.set(dx, .045, z); m.scale.set(l * 1.15, 1, 1.45 * e); m.renderOrder = 2; }); pose(new THREE.Mesh(this.M[q[0]], this.mat), m => { m.position.set(dx - .06 * e, .04, z + (q[0] === 'cerf' ? .04 : 0)); m.rotation.y = -Math.PI / 2 + ((i * 7 + j * 3) % 5 - 2) * .025; m.scale.setScalar(e); }); }); });
+      r.forEach((q, i) => { const l = LARGE[q[0]] * q[1] * s * pas, e = q[1] * s, dx = x + l / 2; x += l; pose(new THREE.Mesh(this.go, this.mo), m => { m.position.set(dx, .045, z); m.scale.set(l * 1.15, 1, 1.45 * e); m.renderOrder = 2; }); for (const [n, mt] of CORPS[q[0]]) pose(new THREE.Mesh(this.M[n], this.o.pelages[mt]), m => { m.position.set(dx - .06 * e + (q[0] === 'cerf' ? .15 * e : 0), .04, z + (q[0] === 'cerf' ? .04 : 0)); m.rotation.y = -Math.PI / 2 + ((i * 7 + j * 3) % 5 - 2) * .025; m.scale.setScalar(e); }); }); });
     return true;
   }
   liberer() { this.mort = true; }

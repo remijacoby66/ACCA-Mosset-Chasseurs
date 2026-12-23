@@ -20,7 +20,7 @@ export async function degonfler(u) { // zlib → octets, avec un secours pour le
   if (typeof DecompressionStream === 'function') return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
   return (await import('./degonfler.js')).degonfler(b);
 }
-function lireLots(b) {
+export function lireLots(b) {
   const n = new DataView(b.buffer, b.byteOffset).getUint32(0, true), t = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))).lots, B = b.subarray(4 + n), r = {};
   for (const k in t) {
     const m = t[k], nv = m.nv; let o = m.o; const g = new THREE.BufferGeometry();
@@ -48,13 +48,13 @@ function ecrireEnseigne(t, [x, y, w, h], nom) {
 
 export async function construireLocal(base, enseigne) {
   const scene = new THREE.Group(), img = u => new Promise((ok, ko) => new THREE.TextureLoader().load(base + u, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ok(t); }, undefined, ko));
-  const [tBois, tSol, tPres, tCarte, tObj, jObj, octets] = await Promise.all([img('decor/bois.webp'), img('decor/sol.webp'), img('decor/pres.webp'), img('decor/carte.webp'), img('decor/objets.webp'), fetch(base + 'decor/objets.json').then(r => r.json()), degonfler(base + 'decor/local.bin')]);
+  const [tBois, tSol, tPres, tCarte, tObj, jObj, octets, tSoies, tPoil] = await Promise.all([img('decor/bois.webp'), img('decor/sol.webp'), img('decor/pres.webp'), img('decor/carte.webp'), img('decor/objets.webp'), fetch(base + 'decor/objets.json').then(r => r.json()), degonfler(base + 'decor/local.bin'), img('decor/soies.webp'), img('decor/poil.webp')]); for (const t of [tSoies, tPoil]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   if (enseigne && enseigne !== 'ACCA MOSSET') ecrireEnseigne(tObj, jObj.o.panneau.r, enseigne); tBois.wrapS = tBois.wrapT = THREE.RepeatWrapping; const G = lireLots(octets);
   const pose = (g, m) => { const o = new THREE.Mesh(g, m); o.matrixAutoUpdate = false; o.layers.set(FIXE); scene.add(o); return o; };
   pose(G.bois, matiere({ map: tBois })); pose(G.uni, matiere({})); pose(G.objets, matiere({ map: tObj, alphaTest: .5, side: THREE.DoubleSide, alphaToCoverage: true }));
   { const g = new THREE.PlaneGeometry(SALLE.L, SALLE.P).rotateX(-Math.PI / 2); pose(g, peinte({ map: tSol }, 0, 1)); }
   pose(G.trait, peinte({ color: new THREE.Color(.075, .045, .03), side: THREE.BackSide }));
-  pose(G.pres, peinte({ map: tPres }, 1)); pose(G.loin, matiere({})); pose(G.loinuni, matiere({ side: THREE.DoubleSide })); const brins = pose(G.brins, matiere({ side: THREE.DoubleSide }));
+  pose(G.pres, peinte({ map: tPres }, 1)); pose(G.loin, matiere({})); const lisse = matiere({ side: THREE.DoubleSide }), soies = matiere({ map: tSoies, side: THREE.DoubleSide }), poil = matiere({ map: tPoil, side: THREE.DoubleSide }); pose(G.trophees, lisse); pose(G.soies, soies); pose(G.poil, poil); pose(G.loinuni, matiere({ side: THREE.DoubleSide })); const brins = pose(G.brins, matiere({ side: THREE.DoubleSide }));
   const tOmb = toile(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(38,18,8,.75)'); g.addColorStop(.55, 'rgba(38,18,8,.45)'); g.addColorStop(1, 'rgba(38,18,8,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
   // la grande table, ses bancs et leurs ombres au sol
   { const T = dresser(), ombre = (x, z, l, p, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(l, p).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tRect, transparent: true, opacity: o, depthWrite: false })); m.layers.set(FIXE); m.position.set(x, .004, z); scene.add(m); }, tRect = toile(128, 64, (c, w, h) => { c.filter = 'blur(7px)'; c.fillStyle = 'rgb(38,18,8)'; c.fillRect(14, 14, w - 28, h - 28); });
@@ -91,16 +91,17 @@ export async function construireLocal(base, enseigne) {
 
   const dehors = new Dehors(scene, matiere, tOmb);
 
-  return {
+  return { pelages: { soies, poil, lisse },
     scene, carte: oCarte, dehors, peinte,
     /** 0 : tout le détail ; 1 et 2 : décor allégé ; 3 : allégé et sans brins d'herbe */
-    alleger(n) { for (const k of ['bois', 'uni', 'trait']) if (G[k].userData.leger) G[k].setIndex(n ? G[k].userData.leger : G[k].userData.fin); brins.visible = n < 3; },
+    alleger(n) { for (const k of ['bois', 'uni', 'trait', 'poil', 'soies', 'trophees']) if (G[k].userData.leger) G[k].setIndex(n ? G[k].userData.leger : G[k].userData.fin); brins.visible = n < 3; },
     prelevements, registre, tOmb, tLueur,
     zones: {
       carte: { p: new THREE.Vector3(2.02, 1.72, -Z + .1), t: [1.55, 1.05, .3], pin: new THREE.Vector3(1.7, 2.3, -Z + .1), n: 'Carte', halo: [2.5, 1.9] },
       prelevements: { p: new THREE.Vector3(3.72, 1.78, -Z + .1), t: [1.45, 1.1, .3], pin: new THREE.Vector3(3.72, 2.4, -Z + .1), n: 'Prélèvements', halo: [2.4, 2.0] },
       bureau: { p: new THREE.Vector3(bx, .9, bzz), t: [1.0, .8, 1.85], pin: new THREE.Vector3(bx, 1.32, bzz + .1), n: 'Bureau', halo: [1.9, 1.5] },
       registre: { p: new THREE.Vector3(tx, .72, tz), t: [1.1, .4, .75], pin: new THREE.Vector3(tx - .12, .42, tz + .3), n: 'Signatures', halo: [1.5, 1.0] },
+      tirage: { p: new THREE.Vector3(tx, .95, tz), t: [.7, .6, .7], pin: new THREE.Vector3(tx, 1.30, tz), n: 'Tirage des parts', halo: [1.5, 1.4], cache: true },
       tableau: { p: new THREE.Vector3(LIT.x, LIT.y + .2, LIT.z), t: [LIT.l, .6, LIT.p + .3], pin: new THREE.Vector3(LIT.x - .2, LIT.y + .15, LIT.z - LIT.p / 2 - .28), n: 'Tableau de chasse', halo: [.01, .01], cache: true },
     },
     animer(t) {

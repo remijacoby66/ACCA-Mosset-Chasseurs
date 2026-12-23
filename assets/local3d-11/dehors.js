@@ -82,7 +82,7 @@ const DECORS = {
   printemps(b) { const r = hasard(61), C = ['#f7d94c', '#ffffff', '#e88bb2', '#b58be0', '#f0605a']; for (let i = 0; i < 230; i++) { const g = Math.floor(r() * 9), x = [-6, -4.8, -2.4, -1.9, 1.7, 2.6, -5.6, 3.6, .9][g] + (r() - .5) * 1.5, z = [5.2, 8.7, 5.4, 8.9, 7.2, 6.4, 7.9, 5.6, 8.2][g] + (r() - .5) * 1.0; if (Math.hypot((x - MARE.x) / (MARE.a + .2), (z - MARE.z) / (MARE.b + .2)) < 1) continue; const h = .10 + r() * .12; b.tube([x, h / 2 - .12, z], .009, .008, h, '#5d9440', 3, { sol: 0 }); b.boule([x, h - .11, z, 0, 0, 0, 1, .6, 1], .045, C[g % 5], 0, { sol: 0 }); } b.tube([-3.55, .13, 3.7], .13, .17, .26, '#b5633a', 9); for (let i = 0; i < 14; i++) b.boule([-3.55 + (r() - .5) * .34, .34 + r() * .16, 3.7 + (r() - .5) * .34], .06, C[i % 5], 0, { sol: 0 }); for (let i = 0; i < 10; i++) b.boule([-3.55 + (r() - .5) * .3, .3 + r() * .08, 3.7 + (r() - .5) * .3], .07, '#5d9440', 0, { sol: 0 }); },
   ete(b) { DECORS.printemps(b); }, hiver() {},
 };
-const PORTEX = .62, SANGLIER = [.60, 2.60, -3.66];
+const PORTEX = .62, SANGLIER = [.565, 2.90, -3.70];
 /** Les endroits où l'on ne marche plus quand le décor est posé : [x, z, rayon] */
 export const ENCOMBRE = { noel: [[-3.72, 3.45, .75], [-2.95, 3.75, .5]], automne: [[-3.55, 3.72, .45], [-2.95, 3.72, .45]], printemps: [[-3.55, 3.7, .4]], ete: [[-3.55, 3.7, .4]] };
 

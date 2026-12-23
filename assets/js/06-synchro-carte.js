@@ -159,9 +159,11 @@ let _bmT = 0;
 function boarMigre(val) {
   clearTimeout(_bmT); if (!val || typeof val !== 'object') return;
   if (typeof val.boarReport !== 'number') { if (typeof val.boarSeasonTotal !== 'number' && !boarListe(val)) return; const n = Math.max(0, (Number(val.boarSeasonTotal) || 0) - boarListe(val)); _bmT = setTimeout(() => { fbRef.child('boarReport').transaction(x => typeof x === 'number' ? undefined : n, undefined, false).catch(() => {}); }, 2500 + Math.random() * 1500); return; }
-  // ancien champ remis d'accord (téléphones pas encore à jour), par un chef, quand tout est calme
-  const juste = Math.max(0, val.boarReport) + boarListe(val); if (val.boarSeasonTotal !== juste && isChiefAuthenticated()) _bmT = setTimeout(() => { if (!syReady || syBusy || typeof s.boarReport !== 'number') return; const t = Math.max(0, s.boarReport) + boarListe(s); if (t !== juste) return; fbRef.child(SY_NB).transaction(x => x === t ? undefined : t, undefined, false).catch(() => {}); }, 4000 + Math.random() * 3000);
+  _bmV = { total: val.boarSeasonTotal, juste: Math.max(0, val.boarReport) + boarListe(val) };
 }
+// ancien champ remis d'accord (téléphones pas encore à jour), par un chef, quand tout est calme ; v511 : on réessaie tant que ce n'est pas fait (avant, un seul essai, perdu si le téléphone envoyait autre chose au même moment)
+let _bmV = null;
+setInterval(() => { try { if (!_bmV || _bmV.total === _bmV.juste || !syReady || syBusy || navigator.onLine === false || document.hidden || typeof s.boarReport !== 'number' || !isChiefAuthenticated()) return; const t = Math.max(0, s.boarReport) + boarListe(s); if (t !== _bmV.juste) return; fbRef.child(SY_NB).transaction(x => x === t ? undefined : t, undefined, false).catch(() => {}); } catch (e) {} }, 5000 + Math.random() * 2000);
 // v381 : les photos de documents (permis, assurance, timbre) restent sur le téléphone : jamais envoyées dans la base
 const SY_DOCS = ['permitPhoto', 'permisPhoto', 'photoPermis', 'permitPhotoData', 'assuranceDoc', 'validationDoc', '_docsIci'];
 const syHasDocs = h => Boolean(h && typeof h === 'object' && (SY_DOCS.some(f => f !== '_docsIci' && h[f]) || (h.permis && typeof h.permis === 'object' && h.permis.photo)));
