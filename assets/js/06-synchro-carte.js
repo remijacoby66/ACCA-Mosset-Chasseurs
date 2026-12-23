@@ -132,12 +132,21 @@ let syBase, syReady = false, syBusy = false, syAgain = false;
 // Total des sangliers : un nombre ne se fusionne pas comme une liste. Si deux téléphones ajoutent un sanglier chacun, on additionne les deux
 // changements au lieu de garder un seul des deux nombres. Pendant l'envoi, ce que le serveur annonce est mis de côté (il peut déjà contenir le nôtre).
 const SY_NB = 'boarSeasonTotal', SYN = { vol: false, vu: undefined, calc: undefined, envoye: undefined };
+// v506 : chaque envoi du total porte une étiquette unique (priorité Firebase, écrite avec le nombre en une seule fois, invisible pour les anciennes versions).
+// Si le réseau coupe avant l'accusé de réception, on retrouve son étiquette sur le serveur : l'envoi est déjà compté, on ne le renvoie pas.
+SYN.OPS = 'acca_syn_ops_' + ROOT_NAME; try { SYN.ops = JSON.parse(localStorage.getItem(SYN.OPS) || '{}') || {}; } catch (e) { SYN.ops = {}; }
+SYN.garde = () => { try { localStorage.setItem(SYN.OPS, JSON.stringify(SYN.ops)); } catch (e) {} };
+SYN.fini = () => { if (Object.keys(SYN.ops).length) { SYN.ops = {}; SYN.garde(); } };
+SYN.etiq = snap => { if (!snap || typeof snap.getPriority !== 'function') return null; const p = snap.getPriority(); return typeof p === 'string' ? p.split(',') : []; };
+/* part de nos changements déjà comptée par le serveur ; undefined = rien d'arrivé */
+SYN.deja = l => { const m = (l || []).filter(x => x in SYN.ops); return m.length ? SYN.ops[m[m.length - 1]] : undefined; };
 const syNb = (base, local, remote) => [base, local, remote].every(x => typeof x === 'number' && Number.isFinite(x)) ? Math.max(0, remote + local - base) : undefined;
 // fusion complète avec le total ; rend aussi la nouvelle base
 function syFusion(base, local, remote) {
   const m = SY.merge(base, local, remote) || {}, b = base || {}; let nb = remote[SY_NB], ref = b[SY_NB];
-  if (SYN.vol) { SYN.vu = nb; if (local[SY_NB] === undefined) delete m[SY_NB]; else m[SY_NB] = local[SY_NB]; const g = { ...remote }; if (ref === undefined) delete g[SY_NB]; else g[SY_NB] = ref; return { etat: m, base: g }; }
-  if (SYN.calc !== undefined && nb !== undefined) { if (nb === SYN.calc) ref = SYN.envoye; SYN.calc = undefined; } // envoi coupé par le réseau, mais bien arrivé : ne pas le compter deux fois
+  if (SYN.vol) { SYN.vu = nb; SYN.vuE = SYN.recu; if (local[SY_NB] === undefined) delete m[SY_NB]; else m[SY_NB] = local[SY_NB]; const g = { ...remote }; if (ref === undefined) delete g[SY_NB]; else g[SY_NB] = ref; return { etat: m, base: g }; }
+  if (SYN.recu) { const d = SYN.deja(SYN.recu); if (d !== undefined) { if (typeof ref === 'number') ref += d; SYN.fini(); } }
+  else if (SYN.calc !== undefined && nb !== undefined) { if (nb === SYN.calc) ref = SYN.envoye; SYN.calc = undefined; } // envoi coupé par le réseau, mais bien arrivé : ne pas le compter deux fois
   const t = syNb(ref, local[SY_NB], nb); if (t !== undefined) m[SY_NB] = t;
   return { etat: m, base: remote };
 }
@@ -263,7 +272,7 @@ function syncNow() {
   // v233 : une transaction PAR rubrique modifiée (et plus une seule sur toute la base). Avant, le moindre changement
   // d'un autre téléphone pendant le calcul faisait recommencer toute la base jusqu'à « maxretry ».
   window._syBad = null;
-  SYN.vol = changed.includes(SY_NB); SYN.vu = undefined; if (SYN.vol) { SYN.calc = undefined; SYN.envoye = sent[SY_NB]; }
+  SYN.vol = changed.includes(SY_NB); SYN.vu = SYN.vuE = undefined; if (SYN.vol) { SYN.calc = undefined; SYN.envoye = sent[SY_NB]; }
   const clamp = (v, path) => {
     if (!v || typeof v !== 'object') return v;
     for (const key of Object.keys(v)) {
@@ -274,7 +283,23 @@ function syncNow() {
     return v;
   };
   const pause = ms => new Promise(r => setTimeout(r, ms));
+  // v506 : envoi du total avec son étiquette ; la décision se prend sur la valeur ET l'étiquette lues ensemble, et Firebase refuse l'envoi si l'une des deux a changé entre-temps
+  const envoiTotal = async () => {
+    const R = fbRef.child(SY_NB), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    for (let i = 0; i < 12; i++) {
+      const vu = await R.once('value'), l = SYN.etiq(vu), cur = vu.val(); if (!l) return null;
+      const d = SYN.deja(l), b0 = base ? base[SY_NB] : undefined, total = syNb(typeof b0 === 'number' && d !== undefined ? b0 + d : b0, sent[SY_NB], cur), val = total !== undefined ? total : sent[SY_NB];
+      if (val === undefined) return null;
+      if (d !== undefined && val === cur) return { k: SY_NB, remote: cur };
+      const op = id + i; SYN.ops[op] = typeof b0 === 'number' && typeof sent[SY_NB] === 'number' ? sent[SY_NB] - b0 : 0; SYN.garde();
+      let n = 0; const res = await R.transaction(x => n++ || x !== cur ? undefined : { '.value': val, '.priority': l.slice(-7).concat(op).join(',') }, undefined, false);
+      if (res.committed) return { k: SY_NB, remote: res.snapshot.val() };
+      await pause(120 + Math.random() * 300);
+    }
+    throw new Error('maxretry');
+  };
   const sendKey = async k => {
+    if (k === SY_NB) { const r = await envoiTotal(); if (r) return r; }
     let last;
     for (let i = 0; i < 4; i++) {
       try {
@@ -302,8 +327,8 @@ function syncNow() {
     const etat = SY.merge(sent, loc, vue) || {}, mettre = (o, v) => { if (v === undefined) delete o[SY_NB]; else o[SY_NB] = v; };
     if (!SYN.vol) { mettre(etat, loc[SY_NB]); mettre(remote, (syBase || {})[SY_NB]); }
     else {
-      const parti = !ko.includes(SY_NB), vu = SYN.vu, arrive = parti || (vu !== undefined && vu === SYN.calc), srv = vu !== undefined ? vu : parti ? remote[SY_NB] : undefined;
-      if (srv !== undefined) { const t = syNb(arrive ? sent[SY_NB] : (base || {})[SY_NB], loc[SY_NB], srv); mettre(etat, t !== undefined ? t : srv); mettre(remote, srv); SYN.calc = undefined; }
+      const parti = !ko.includes(SY_NB), vu = SYN.vu, deja = parti ? undefined : SYN.deja(SYN.vuE), b0 = (base || {})[SY_NB], arrive = parti || (!SYN.vuE && vu !== undefined && vu === SYN.calc), srv = vu !== undefined ? vu : parti ? remote[SY_NB] : undefined;
+      if (srv !== undefined) { const t = syNb(arrive ? sent[SY_NB] : deja !== undefined && typeof b0 === 'number' ? b0 + deja : b0, loc[SY_NB], srv); mettre(etat, t !== undefined ? t : srv); mettre(remote, srv); SYN.calc = undefined; if (parti || deja !== undefined) SYN.fini(); }
       else { mettre(etat, loc[SY_NB]); if (parti) SYN.calc = undefined; }
       SYN.vol = false;
     }
@@ -327,6 +352,7 @@ SY_DB.then(d => new Promise(res => { if (!d) return res(); const q = d.transacti
     try { syDocsDepuis(val && val.hunters); } catch (e) {}
     // v254 : si le serveur n'a rien changé d'utile (simple horodatage, abonnement push…), on ne redessine pas l'écran
     try { const sg = JSON.stringify(remote); if (syReady && sg === window._sySig) { window._syRecv = Date.now(); return; } window._sySig = sg; } catch (e) {}
+    SYN.recu = SYN.etiq(snap.child ? snap.child(SY_NB) : null);
     // premier lancement : le serveur fait foi ; s'il est vide, on l'alimente
     const base = syBase || (val ? syPick(s) : {});
     const fu = syFusion(base, syPick(s), remote); syApply(fu.etat);
@@ -758,7 +784,7 @@ V2.e3dom = () => {
 };
 // v312 : carte lisible — quand des repères se chevauchent, les moins importants perdent d'abord leurs noms (icône seule), puis sont masqués ; on les retrouve en zoomant
 V2.declut = (all, setZ) => {
-  const rank = h => /gps-moi|zsp-lbl/.test(h) ? 0 : /mirador-occupe|chasseur-poste/.test(h) ? 1 : /traqueur/.test(h) ? 2 : /pkx/.test(h) ? 3 : /local/.test(h) ? 4 : /pmx/.test(h) ? 5 : /lg-lbl/.test(h) ? 5.5 : 6;
+  const rank = h => /gps-moi|zsp-lbl/.test(h) ? 0 : /mirador-occupe|chasseur-poste|pmx-fig/.test(h) ? 1 : /traqueur/.test(h) ? 2 : /pkx/.test(h) ? 3 : /local/.test(h) ? 4 : /pmx/.test(h) ? 5 : /lg-lbl/.test(h) ? 5.5 : 6;
   const box = (el, sel) => { let r = null; el.querySelectorAll(sel).forEach(n => { if (getComputedStyle(n).display === 'none') return; const b = n.getBoundingClientRect(); if (b.width < 2 || b.height < 2) return; r = r ? { l: Math.min(r.l, b.left), t: Math.min(r.t, b.top), r: Math.max(r.r, b.right), b: Math.max(r.b, b.bottom) } : { l: b.left, t: b.top, r: b.right, b: b.bottom }; }); return r; };
   const hit = (a, L) => L.some(b => a.l + 3 < b.r && a.r - 3 > b.l && a.t + 3 < b.b && a.b - 3 > b.t);
   all.forEach(o => { o.el.classList.remove('e3min', 'e3off'); o.rk = o.drag ? 0 : rank(o.html || ''); if (o.rk === 0) o.drag = true; }); // v329 : mon point GPS n'est jamais masqué
