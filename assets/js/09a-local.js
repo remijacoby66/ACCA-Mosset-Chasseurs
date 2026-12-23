@@ -1,8 +1,8 @@
 /* ===== v496 : personnages et local de chasse en 3D =====
-   Le dossier assets/local3d-15 (décor, 40 personnages, three.js) est un module à part, chargé seulement quand on ouvre le local.
+   Le dossier assets/local3d-11 (décor, 40 personnages, three.js) est un module à part, chargé seulement quand on ouvre le local.
    Il ne lit ni n'écrit aucune donnée : c'est ce fichier-ci qui lui donne la liste des présents et qui remplit le carnet avec les fonctions habituelles du chef.
-   Si on modifie un fichier du dossier, renommer le dossier (local3d-16…) et V2.LOC_DIR : les téléphones gardent les fichiers en mémoire. */
-V2.LOC_DIR = 'assets/local3d-15/';
+   Si on modifie un fichier du dossier, renommer le dossier (local3d-12…) et V2.LOC_DIR : les téléphones gardent les fichiers en mémoire. */
+V2.LOC_DIR = 'assets/local3d-11/';
 V2.PERSO_F = [3, 13, 19, 21, 24, 26, 31, 37];
 V2.PERSO_MUE = new Set([5, 9, 11, 15, 29, 35, 39, 40]); /* v502 : femmes devenues des hommes */
 V2.PERSO_H = Array.from({ length: 40 }, (_, i) => i + 1).filter(n => !V2.PERSO_F.includes(n));
@@ -30,7 +30,7 @@ V2.persoFig = id => V2.persoVue(id, 'figurines');
 /* Portrait et figurine d'un personnage personnalisé : chaque téléphone les dessine une seule fois, puis les garde. En attendant, on voit le personnage de départ. Rien n'est envoyé. */
 V2._pfb = {}; V2._pfa = new Set();
 V2.persoFab = k => { const i = V2._pfb[k]; if (i) return i.portraits ? i : null; if (!V2._pfa.has(k)) { V2._pfa.add(k); clearTimeout(V2._pft); V2._pft = setTimeout(V2.persoFabriquer, 900); } return null; };
-V2.PERSO_CACHE = 'acca-persos-7'; /* nouveau modelage des personnages (V 1.45) : les images déjà dessinées sont refaites */
+V2.PERSO_CACHE = 'acca-persos-6';
 V2.persoAdr = (k, d) => new URL('assets/_perso/' + k + '-' + d, document.baseURI).href;
 V2.persoPose = (k, a, b) => { V2._pfb[k] = { portraits: URL.createObjectURL(a) + '#portraits', figurines: URL.createObjectURL(b) + '#figurines' }; V2._pfa.delete(k); clearTimeout(V2._pfr); V2._pfr = setTimeout(() => { V2._persoM = null; try { renderAll(); } catch (e) {} try { syncMapLayers(); } catch (e) {} if (V2.LOC && V2.LOC.on) V2.locMaj(true); }, 250); };
 V2.persoFabriquer = async () => { if (V2._pfz) return; V2._pfz = 1; try {
