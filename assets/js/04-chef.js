@@ -888,6 +888,8 @@
             const _rs = (((s.battues || {})[D] || {}).sessions || {})[SESS] || {};
             const _pub = Boolean(_rs.published || _rs.savedAt || _rs._carnetSavedAt), _outil = typeof activeMapToolMode !== 'undefined' && activeMapToolMode;
             const _cacheLibres = _pub && !_outil && Object.values(sd.as || {}).some(Boolean);
+            /* v503 : pas de postes sur la carte tant que la zone n'est pas choisie (sauf avec un outil de la carte) */
+            if (!activeZ && !_outil) postsToShow = postsToShow.filter(p => p && String(window._selectedMovablePostId) === String(p.id));
             const _drawnP = new Set();
             postsToShow.forEach(p => {
                 const hid = (sd.as || {})[p.id];
@@ -1082,7 +1084,7 @@
 
             if (!Array.isArray(s.kills)) s.kills = [];
             s.kills.push({
-                id: 'k' + Date.now(),
+                id: 'k' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), /* v503 : deux tirs déclarés à la même milliseconde gardent chacun leur numéro */
                 date: D,
                 session: SESS,
                 src,

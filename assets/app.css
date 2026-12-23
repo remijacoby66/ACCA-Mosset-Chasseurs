@@ -2033,3 +2033,9 @@ body.loc-ouvert{overflow:hidden}
 @media not all and (min-width:900px) and (orientation:landscape){#loc .loc-p{position:absolute;left:0;right:0;bottom:0;height:var(--h,54%);margin:0;transition:height .25s cubic-bezier(.2,.8,.2,1)}#loc .loc-p.tire{transition:none}#loc .loc-v{flex:none;height:var(--hv,48%)}}
 @media (min-width:900px) and (orientation:landscape){.loc-g{display:none}#loc .loc-o{padding-top:12px}}
 @media (prefers-reduced-motion:reduce){#loc .loc-p{transition:none!important}}
+/* v502 : la vraie carte ouverte depuis le local ; le volet et ses onglets restent en bas */
+#loc.sur-carte{background:none;pointer-events:none}#loc.sur-carte .loc-v{display:none}#loc.sur-carte .loc-p{pointer-events:auto}
+body.loc-carte #nav,body.loc-carte #btn-map-full,body.loc-carte #zp-fab{display:none!important}body.loc-carte.loc-ouvert main>section#v-territoire[id]:not(#hdr-x):not(#hdr-y){padding-bottom:var(--loc-bas,104px)!important}
+#loc-ret{order:-1;border:2px solid #fff;border-radius:99px;background:#9a470e;color:#fff;font:800 12.5px 'Plus Jakarta Sans',sans-serif;padding:8px 13px;min-height:44px;white-space:nowrap;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#loc h4.loc-inv{color:#9a470e}
+@media (min-width:900px) and (orientation:landscape){#loc.sur-carte{justify-content:flex-end}body.loc-carte.loc-ouvert main>section#v-territoire[id]:not(#hdr-x):not(#hdr-y){padding-bottom:0!important;padding-right:400px!important}}
