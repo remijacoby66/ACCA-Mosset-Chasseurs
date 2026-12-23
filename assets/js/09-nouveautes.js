@@ -418,3 +418,12 @@ setTimeout(V2.codesLire, 2500); setInterval(V2.codesLire, 5000);
   if (!id || !pin) { if (e && e.preventDefault) e.preventDefault(); if (err) err.textContent = id ? 'Tape ton code PIN.' : 'Tape ton identifiant ou ton adresse mail.'; return; }
   if (/@/.test(id) || V2.denied || getHunterCandidatesForId(id).some(h => h.pin || h.password)) return prev.apply(this, arguments);
   const d0 = V2.denied; V2.denied = true; try { return prev.apply(this, arguments); } finally { V2.denied = d0; } }; })();
+
+/* ===== v518 : « Chef de battue » ou « Chasseur » — l'espace ouvert est toujours celui du bouton allumé, et le téléphone retient le dernier choix ===== */
+V2.roleVu = () => { const b = document.getElementById('role-btn-chief'); return b ? (b.classList.contains('active') ? 'chief' : 'hunter') : activeRoleMode; };
+(() => { const prev = handleLogin; handleLogin = function () { if (forceWelcomeGate || !loggedHunterId) { activeRoleMode = V2.roleVu(); V2._choixRole = activeRoleMode; V2._tape = { login: String(($('login-id') && $('login-id').value) || '').trim(), pin: String(($('login-pin') && $('login-pin').value) || '').trim() }; } return prev.apply(this, arguments); }; })();
+(() => { const prev = V2.teamEnter; V2.teamEnter = eq => { if (!eq) return prev(eq); const choix = forceWelcomeGate ? V2._choixRole : ''; if (choix === 'hunter' && eq.chef) eq = { ...eq, chef: false };
+  if (choix) try { const k = 'acca_mosset_remembered_id_v1', old = JSON.parse(localStorage.getItem(k) || 'null') || {}, T = V2._tape || {}, meme = String(old.hunterId || '') === String(eq.id); localStorage.setItem(k, JSON.stringify({ ...old, hunterId: String(eq.id), login: T.login || (meme ? old.login : '') || '', fullName: ((eq.prenom || '') + ' ' + (eq.nomFam || '')).trim(), pin: T.pin || (meme ? old.pin : '') || '', roleMode: eq.chef ? 'chief' : 'hunter', autoEnter: true })); } catch (e) {}
+  return prev(eq); }; })();
+/* après une déconnexion, le bouton allumé et l'espace choisi restent d'accord (le dernier utilisé) */
+(() => { const out = logoutHunter; logoutHunter = function () { const r = activeRoleMode, adm = V2.adminOn, v = out.apply(this, arguments); if (!adm) try { const i = $('login-id'), id = i ? i.value : ''; setLoginRole(r === 'chief' ? 'chief' : 'hunter'); if (i && id) i.value = id; } catch (e) {} return v; }; })();

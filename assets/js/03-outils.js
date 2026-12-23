@@ -330,7 +330,7 @@
                     if (!window._rememberedRoleApplied) {
                         window._rememberedRoleApplied = true;
                         if (remRaw.roleMode === 'chief' || remRaw.roleMode === 'hunter') {
-                            setTimeout(() => { try { setLoginRole(remRaw.roleMode); if (idInput && shownId) idInput.value = shownId; } catch (e) {} }, 0);
+                            setTimeout(() => { try { if (!forceWelcomeGate) return; /* v518 : déjà connecté, on ne touche pas à l'espace choisi */ setLoginRole(remRaw.roleMode); if (idInput && shownId) idInput.value = shownId; } catch (e) {} }, 0);
                         }
                     }
                 } else if (badgeEl) {

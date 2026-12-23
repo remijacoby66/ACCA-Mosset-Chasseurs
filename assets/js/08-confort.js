@@ -59,13 +59,13 @@ V2.codePartout = async code => {
     const id = String(($('login-id') && $('login-id').value) || '').trim(), pin = String(($('login-pin') && $('login-pin').value) || '').trim(), self = this, args = arguments;
     if (!/@/.test(id) || !pin) { const r = prev.apply(self, args); V2.silentLogin(id, pin); return r; }
     if (e && e.preventDefault) e.preventDefault();
-    const err = $('login-err'); if (err) err.textContent = '⏳ Recherche de vos équipes…';
+    const err = $('login-err'), chef = activeRoleMode === 'chief'; if (err) err.textContent = '⏳ Recherche de vos équipes…';
     const local = () => { if (err) err.textContent = ''; prev.apply(self, args); V2.silentLogin(id, pin); };
     V2.wcall('/login', { login: id, code: pin }).then(async x => {
       if (x.ok && Array.isArray(x.equipes) && x.equipes.length) {
         if (err) err.textContent = ''; V2.mesSave(x); if (V2.fbAuth) await V2.fbAuth(x.token); try { localStorage.setItem('acca_mes_equipes_maj', String(Date.now())); } catch (z) {}
         const ici = x.equipes.find(q => q.root === ROOT_NAME);
-        if (x.equipes.length === 1) return V2.teamEnter(x.equipes[0]);
+        if (x.equipes.length === 1) { if (chef && !x.equipes[0].chef) { if (err) err.textContent = 'Ce compte est un compte chasseur : choisissez « Chasseur ».'; return; } return V2.teamEnter(x.equipes[0]); }
         if ($('login-pin')) $('login-pin').value = '';
         return V2.teamsOpen(true);
       }
@@ -211,11 +211,11 @@ setTimeout(() => { V2.authBoot().then(() => { try { sessionStorage.removeItem('a
     const id = String(($('login-id') && $('login-id').value) || '').trim(), pin = String(($('login-pin') && $('login-pin').value) || '').trim();
     if (!V2.denied || /@/.test(id) || !id || !pin || stripAccents(id) === 'admin') return prev.apply(this, arguments);
     if (e && e.preventDefault) e.preventDefault();
-    const err = $('login-err'); if (err) err.textContent = '⏳ Vérification…';
-    V2.wcall('/login', { root: ROOT_NAME, login: id, code: pin, mode: activeRoleMode === 'chief' ? 'chef' : '' }).then(async x => {
+    const err = $('login-err'), chef = activeRoleMode === 'chief'; if (err) err.textContent = '⏳ Vérification…'; /* v518 : l'espace choisi au moment où l'on valide */
+    V2.wcall('/login', { root: ROOT_NAME, login: id, code: pin, mode: chef ? 'chef' : '' }).then(async x => {
       if (!x.ok) { if (err) err.textContent = x.status === 429 ? 'Trop d’essais : attendez 15 minutes.' : x.status === 403 ? (/chasseur/.test(x.error || '') ? 'Ce compte est un compte chasseur : choisissez « Chasseur ».' : 'Identifiant, code PIN ou mot de passe incorrect.') : 'Serveur injoignable : vérifiez votre connexion.'; return; }
       V2.mesSave(x, true); await V2.fbAuth(x.token); if (err) err.textContent = '';
-      const eq = x.equipes && x.equipes[0]; if (eq) V2.teamEnter({ ...eq, chef: eq.chef && activeRoleMode === 'chief' });
+      const eq = x.equipes && x.equipes[0]; if (eq) V2.teamEnter({ ...eq, chef: eq.chef && chef });
     }, () => { if (err) err.textContent = 'Serveur injoignable : vérifiez votre connexion.'; });
   };
 })();
