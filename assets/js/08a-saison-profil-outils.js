@@ -122,7 +122,7 @@ V2.RG = [
   ['equipe', '👥', 'Mon équipe & saison', /^(Mon équipe|Ce que Flair IA|Association & Saison|Consigne de sécurité)/],
   ['tel', '📱', 'Mon téléphone', /^(Affichage|Réglages de la carte|Carte hors réseau|Navigation|Mise à jour)/],
   ['donnees', '🛡️', 'Données & sécurité', /^(Sécurité des données|Mes données|Données de l’équipe|Sauvegardes|Données, Exports|Avancé)/],
-  ['aide', '❓', 'Aide', /Aide/]
+  ['aide', '❓', 'Aide', /Aide|^Visite guidée/]
 ];
 V2._rgOpen = V2._rgOpen || {};
 V2.rgTitre = e => { const t = e.querySelector('.font-display, summary, h3, h2'); return (t ? t.textContent : e.textContent).replace(/[❓🛡️🗄️]/g, '').replace(/\s+/g, ' ').trim(); };
@@ -141,7 +141,7 @@ V2.rgFaire = root => {
       if (!g) { const op = Boolean(V2._rgOpen[k]); g = document.createElement('div'); g.className = 'rg-grp' + (op ? ' op' : ''); g.dataset.g = k; g.innerHTML = `<button type="button" class="rg-h" aria-expanded="${op}" onclick="V2._rgOpen['${k}']=!V2._rgOpen['${k}'];this.parentNode.classList.toggle('op');this.setAttribute('aria-expanded',this.parentNode.classList.contains('op'))"><span class="rg-ic">${ic}</span><span class="rg-t"><b>${nom}</b><small></small></span><span class="rg-ch">›</span></button><div class="rg-c space-y-3"></div>`; const ordre = V2.RG.map(x => x[0]); const apres = [...ancre.children].find(x => ordre.indexOf(x.dataset.g) > ordre.indexOf(k)); ancre.insertBefore(g, apres || null); }
       const c = g.querySelector('.rg-c'); l.forEach(e => c.appendChild(e));
       if (k === 'equipe') g.querySelector('.rg-t b').textContent = c.children.length > 1 ? 'Mon équipe & saison' : 'Mon équipe';
-      g.querySelector('small').textContent = k === 'aide' ? 'Questions fréquentes, revoir le guide' : [...c.children].map(V2.rgTitre).map(t => t.split(' · ')[0].replace(/ ACCA.*$/, '')).join(' · ');
+      g.querySelector('small').textContent = k === 'aide' ? 'Visite guidée, questions fréquentes' : [...c.children].map(V2.rgTitre).map(t => t.split(' · ')[0].replace(/ ACCA.*$/, '')).join(' · ');
     });
   } catch (e) {}
 };
