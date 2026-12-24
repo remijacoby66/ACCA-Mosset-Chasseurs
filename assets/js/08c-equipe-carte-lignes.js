@@ -375,7 +375,7 @@ V2.zlimPostes = (g, deja, gz) => { const lims = (s.zones || []).filter(z => z &&
   (s.postes || []).forEach(p => { if (!p || deja.has(String(p.id)) || !isFinite(+p.lat) || !isFinite(+p.lng) || !V2.zlimLie(p)) return;
     const hid = (sd.as || {})[p.id], h = hid ? (s.hunters || []).find(x => String(x.id) === String(hid)) : null, moi = hid && typeof loggedHunterId !== 'undefined' && String(hid) === String(loggedHunterId);
     const col = moi ? _pm : (h ? _pb : (V2.lgCol(p) || _pf));
-    const mk = L.marker([+p.lat, +p.lng], { icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: pmxHtml({ col, small: true, style: V2.lgSelStyle ? V2.lgSelStyle(p) : '', label: E(posteCourt(p.numero || p.nom || '')) + (moi ? ' · MOI' : ''), img: h ? ((V2.persoFig && V2.persoFig(h.id)) || MAP_IMG.poste) : MAP_IMG.mirador, sub: h ? E(hnCourt(h)) : '' }) }) });
+    const mk = L.marker([+p.lat, +p.lng], { icon: L.divIcon({ className: 'lf', iconSize: [0, 0], html: pmxHtml({ col, cls: moi ? '' : V2.npCls(p, sd), small: true, style: V2.lgSelStyle ? V2.lgSelStyle(p) : '', label: E(posteCourt(p.numero || p.nom || '')) + (moi ? ' · MOI' : ''), img: h ? ((V2.persoFig && V2.persoFig(h.id)) || MAP_IMG.poste) : MAP_IMG.mirador, sub: h ? E(hnCourt(h)) : '' }) }) });
     mk.on('click', () => { if (window._lgRelier) { V2.lgPick(p.id); return; } try { if (isChiefAuthenticated()) chiefEditPostModal(p.id); else openPostInfoModal(p.id); } catch (e) {} }); mk.addTo(g); deja.add(String(p.id)); }); };
 
 // ===== v451 : une ligne se crée en reliant des postes existants (sur la carte, ou en les cochant) =====

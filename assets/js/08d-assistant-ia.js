@@ -459,7 +459,7 @@ V2.kvPaint = () => { let chief = false; try { chief = isChiefAuthenticated(); } 
 document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('[data-kv-see],[data-kv-hide]'); if (!t) return;
   if (t.hasAttribute('data-kv-hide')) { V2._kvHide = (s.kills || []).filter(k => k && k.date == D && (k.session || '1') == SESS && !k.validated).map(k => k.id).join(); V2.kvPaint(); return; }
   const bb = document.getElementById('kv-banner'); if (bb) bb.remove(); go('chef'); ChiefConsole.setTab('carnet');
-  setTimeout(() => { const d = document.getElementById('cv-prelev'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350); });
+  setTimeout(() => { V2.npRub('cv-prelev'); }, 350); });
 setInterval(() => { try { V2.kvPaint(); } catch (e) {} }, 3000);
 
 // ===== v465 : l'assistant résume toute la dernière journée (matin + après-midi), discussion suivie, meilleur micro =====

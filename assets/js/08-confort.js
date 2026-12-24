@@ -1,10 +1,6 @@
 // Carnet d’Or — partie 8/8 (08-confort). Découpé de index.html sans changement de code.
 
-V2.teamChip = () => {
-  const b = $('hdr-team'); if (!b) return; const m = V2.mes(), n = m ? m.equipes.length : 0, nom = V2.teamName(), logged = Boolean(loggedHunterId) && !forceWelcomeGate;
-  const txt = nom ? (n > 1 ? nom + ' ▾' : nom) : (n > 1 ? 'Mes équipes ▾' : '');
-  b.textContent = txt; b.classList.toggle('hidden', !(logged && txt));
-};
+V2.teamChip = () => { const b = document.getElementById('hdr-team'); if (!b) return; const m = V2.mes(), n = m ? m.equipes.length : 0, log = Boolean(loggedHunterId) && !forceWelcomeGate, com = V2.communeName(ACTIVE_INSEE) || s.commune || '', nom = V2.teamName(), h = `<span>${V2.esc(com)}${nom ? ' · <b>' + V2.esc(nom) + '</b>' : ''}</span>${n > 1 ? `<em>${n} équipes ▾</em>` : ''}`; if (b._h !== h) { b.innerHTML = h; b._h = h; } b.classList.toggle('hidden', !log); };
 V2.teamCard = () => {
   try {
     const me = getCurrentHunter(); if (!me) return '';
@@ -472,7 +468,7 @@ V2.icoDecor = () => { try {
 } catch (e) {} };
 (() => { let busy = false; new MutationObserver(() => { if (busy) return; busy = true; try { V2.icoDecor(); } finally { busy = false; } }).observe(document.body, { childList: true, subtree: true }); setTimeout(V2.icoDecor, 500); })(); // v341 : icônes posées avant l'affichage (plus de saut)
 V2.mapFull = on => { const b = document.body; on = on === undefined ? !b.classList.contains('map-full') : Boolean(on); b.classList.toggle('map-full', on);
-  const bt = document.getElementById('btn-map-full'); if (bt) bt.innerHTML = on ? '✕ Réduire la carte' : '⛶ Agrandir';
+  const bt = document.getElementById('btn-map-full'); if (bt) bt.innerHTML = on ? '✕ Réduire' : '⛶ Agrandir';
   [60, 350].forEach(t => setTimeout(() => { try { if (typeof map !== 'undefined' && map) map.invalidateSize(); } catch (e) {} try { if (V2.e3 && V2.e3.m) V2.e3.m.resize(); } catch (e) {} }, t)); };
 V2._mfVu = false;
 setInterval(() => { const v = document.getElementById('v-territoire'), pm = document.getElementById('ter-panel-map'), vis = Boolean(v && !v.classList.contains('hidden') && pm && !pm.classList.contains('hidden'));

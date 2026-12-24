@@ -71,7 +71,7 @@
             container.style.pointerEvents = 'auto';
             // v382 : rien n'a changé (même zone, mêmes postes, mêmes prélèvements) → on ne redessine pas la mini-carte
             try {
-                const _k = s.kills || [], _sig = JSON.stringify([zObj && zObj.id, zObj && zObj.pts, sd && sd.secteur, sd && sd.as, myPost && myPost.id, _k.length, _k.length && _k[_k.length - 1].id, (s.postes || []).length, (s.zones || []).length, s.localChasse, hunterPrefs.mapPostFreeColor, hunterPrefs.mapPostBusyColor, hunterPrefs.mapPostMineColor, typeof V2 !== 'undefined' ? V2.rev : 0]);
+                const _k = s.kills || [], _sig = JSON.stringify([zObj && zObj.id, zObj && zObj.pts, sd && sd.secteur, sd && sd.as, (V2.npSess().inPlace || 0), myPost && myPost.id, _k.length, _k.length && _k[_k.length - 1].id, (s.postes || []).length, (s.zones || []).length, s.localChasse, hunterPrefs.mapPostFreeColor, hunterPrefs.mapPostBusyColor, hunterPrefs.mapPostMineColor, typeof V2 !== 'undefined' ? V2.rev : 0]);
                 if (hunterPreviewMap && hunterPreviewMap.getContainer() === container && window._hzpSig === _sig) return;
                 window._hzpSig = _sig;
             } catch (e) {}
@@ -151,7 +151,7 @@
                         icon: L.divIcon({
                             className: 'lf',
                             iconSize: [0, 0],
-                            html: pmxHtml({ col, small: true, label: E(posteCourt(pNum)) + (isMine ? ' · MOI' : ''), img: occH ? ((V2.persoFig && V2.persoFig(occH.id)) || MAP_IMG.poste) : MAP_IMG.mirador, sub: occH ? E(hnCourt(occH)) : '' })
+                            html: pmxHtml({ col, cls: isMine ? '' : V2.npCls(p, sd), small: true, label: E(posteCourt(pNum)) + (isMine ? ' · MOI' : ''), img: occH ? ((V2.persoFig && V2.persoFig(occH.id)) || MAP_IMG.poste) : MAP_IMG.mirador, sub: occH ? E(hnCourt(occH)) : '' })
                         })
                     }).addTo(hunterPreviewLayer);
                     bounds.push([Number(p.lat), Number(p.lng)]);
@@ -1168,29 +1168,8 @@
                 `;
             })();
 
-            const mbSeances = `<span class="mb-s"><button type="button" onclick="setActiveSessionChoice('1')" aria-pressed="${SESS === '1'}">Matin</button><button type="button" onclick="setActiveSessionChoice('2')" aria-pressed="${SESS === '2'}">Après-midi</button></span>`;
-            const mbTout = Boolean(window._mbTout);
-            const fieldStatusBanner = isChefNow ? '' : `
-                <div class="sheet space-y-2.5 mb-c">
-                    <div class="mb-h"><div class="min-w-0"><h3 class="font-display font-extrabold text-base text-[#13251e]" style="overflow-wrap:anywhere">🎯 Ma battue${zoneLabel && !/non d[ée]finie/i.test(zoneLabel) ? ' · ' + E(zoneLabel) : ''}</h3>${D === new Date().toLocaleDateString('sv-SE') ? '' : `<div class="mb-j">${fd(D)}</div>`}</div>${mbSeances}</div>
-                    ${offlinePillHtml ? `<div class="flex">${offlinePillHtml}</div>` : ''}
-                    ${(() => { const st = getTraqueLiveStatus(sd, D, new Date()); return st.isLive ? `<div class="px-3 py-2 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs font-extrabold">🔴 Chasse en cours — ${E(st.detail)}</div>` : ''; })()}
-                    <div class="mb-3">
-                        <button type="button" class="mb-p" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>focusMyPost(),180)"><small>Mon poste</small><b>${E(myPost ? (/^\d/.test(String(myPost.numero)) ? 'Poste ' : '') + myPost.numero : myPostLabel)}</b></button>
-                        <div><small>Traque</small><b>${sd.heureDebutTraque ? E(String(sd.heureDebutTraque).replace(/^0/, '').replace(':', ' h ')) : 'À confirmer'}</b></div>
-                        <div><small>Chef</small><b>${E(chefNameFull)}</b></div>
-                    </div>
-                    <div class="relative rounded-2xl overflow-hidden border-2 border-[#c8beaa] bg-[#e9e4d8] shadow-inner">
-                        <div id="hunter-zone-preview" class="w-full" style="height:210px"></div>
-                        <div class="px-2.5 py-1.5 bg-white/95 border-t border-[#d9d1c1] flex items-center justify-between gap-2 text-[10.5px] font-bold text-[#13251e] flex-wrap">
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#c9661e] inline-block"></span>Mon poste</span>
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#153b2e] inline-block"></span>Occupé</span>
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#475569] inline-block"></span>Libre</span>
-                            <span class="ml-auto inline-flex items-center gap-3"><button type="button" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>focusMyPost(),180)" class="text-[#153b2e] font-extrabold underline cursor-pointer">Mon poste</button><button type="button" onclick="go('territoire')" class="text-[#153b2e] font-extrabold underline cursor-pointer">Plein écran →</button></span>
-                        </div>
-                    </div>
-                                        <div class="mb-co">⚠️ ${E(safetyText)}</div>
-                    ${mbTout ? `
+            /* v525 : nouvelle présentation. L'accueil est dessiné par V2.npAccueil (09g) ; ici on prépare ce qu'il affiche. */
+            const mbDetail = () => `
                     <div class="grid grid-cols-2 gap-1.5 text-xs">
                         <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
                             <div class="text-[10px] font-bold text-slate-500 uppercase">📍 Mon poste</div>
@@ -1220,234 +1199,11 @@
                         ${dayParticipantsHtml}
                     </div>
                     ${'' /* v407 : l'ancien mini-aperçu « traqueur » (vide, en doublon avec Repérage terrain) est retiré */}
-                    ` : ''}
-                    <button type="button" class="mb-v" onclick="window._mbTout=!window._mbTout;renderAll()">${mbTout ? 'Réduire' : 'Voir toute la battue ›'}</button>
-                    ${myTodayKills.length ? `<div class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-[#153b2e]">
-                        <b>🎯 Mes déclarations du jour (${myTodayKills.length}) :</b> ${myTodayKills.map(k => `${E(k.sp)}${k.validated ? ' ✓' : ' (en attente)'}`).join(', ')}
-                    </div>` : ''}
-                </div>
             `;
-            rPut($('v-accueil'), ((typeof V2 !== 'undefined' && V2.hero) ? V2.hero(me) : '') + (isChefNow ? `
-                ${fieldStatusBanner}
-                <div class="ac-wrap"><div class="ac-actions"><button type="button" onclick="openKillModal('', '', false, false)" class="ac-tir2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Déclarer un prélèvement</button></div></div>
-                ${(me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : ''}
-                <div class="sheet space-y-3" style="border-top:4px solid #153b2e">
-                    <div class="rubrique-hdr">
-                        <div class="min-w-0">
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">${E(s.commune || communeDefaut())}</div>
-                            <h2 class="font-display font-extrabold text-base sm:text-lg text-[#13251e] break-words">${D === new Date().toLocaleDateString('sv-SE') ? 'Aujourd’hui' : fd(D)} · ${sessLabel(SESS)}</h2>
-                        </div>
-                        ${typeof V2 !== 'undefined' && V2.bsIco ? V2.bsIco() : ''}
-                    </div>
-
-                    <div class="home-mega-grid">
-                        ${typeof V2 !== 'undefined' && V2.locTuile ? V2.locTuile() : ''}
-                        <button type="button" onclick="selectHomeRubrique('overview')" class="home-mega-tab hmt-emerald ${homeInteractiveMode==='overview' ? 'is-active' : ''}">
-                            <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
-                            <span>Essentiel</span>
-                            <span class="mega-sub">Jour &amp; postes</span>
-                        </button>
-                        <button type="button" onclick="selectHomeRubrique('meteo')" class="home-mega-tab hmt-sky ${homeInteractiveMode==='meteo' ? 'is-active' : ''}">
-                            <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M9 2.5v1.5M2.5 9H4M4.4 4.4l1 1M13.6 4.4l-1 1"/><path d="M8 20h9a4 4 0 0 0 .4-8 5 5 0 0 0-9.6 1.6A3.3 3.3 0 0 0 8 20z"/></svg></span>
-                            <span>Météo</span>
-                            <span class="mega-sub">Vent &amp; prévisions</span>
-                        </button>
-                        <button type="button" onclick="go('territoire')" class="home-mega-tab hmt-emerald">
-                            <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg></span>
-                            <span>Carte</span>
-                            <span class="mega-sub">Zones, postes &amp; GPS</span>
-                        </button>
-                        <button type="button" onclick="ChiefConsole.setTab('gibier')" class="home-mega-tab hmt-amber">
-                            <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
-                            <span>Plan de chasse</span>
-                            ${gResteTuile() || `<span class="mega-sub">${gSources().length ? E(gSrcList(' & ')) : 'Statuts à créer'}</span>`}
-                        </button>
-                        <button type="button" onclick="selectHomeRubrique('historique')" class="home-mega-tab hmt-violet ${homeInteractiveMode==='historique' ? 'is-active' : ''}">
-                            <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h6"/></svg></span>
-                            <span>Historique</span>
-                            <span class="mega-sub">Toutes les battues</span>
-                        </button>
-                        <button type="button" onclick="selectHomeRubrique('tableau')" class="home-mega-tab hmt-rose ${homeInteractiveMode==='tableau' ? 'is-active' : ''}">
-                            <span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 21h8M10 17h4"/></svg></span>
-                            <span>Tableau de chasse</span>
-                            <span class="mega-sub">Classement &amp; sangliers</span>
-                        </button>
-                    </div>
-
-                    <div id="home-rubrique-content"></div>
-                    ${homeInteractiveMode === 'overview' ? `
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                            <button type="button" onclick="goToHomeTeam()" class="sheet-alt text-left hover:border-[#153b2e] transition-all cursor-pointer">
-                                <div class="text-[10px] font-bold text-slate-500">👥 Équipe</div>
-                                <div class="font-extrabold text-[#13251e] mt-0.5">${presentCount} présent(s)</div>
-                                <div class="text-[11px] text-slate-600">Voir listing équipe →</div>
-                            </button>
-                            <button type="button" onclick="goToHomeBoars()" class="sheet-alt text-left hover:border-[#153b2e] transition-all cursor-pointer">
-                                <div class="text-[10px] font-bold text-slate-500">🐗 Sangliers saison</div>
-                                <div class="font-extrabold text-[#13251e] mt-0.5">${boarCount} sanglier(s)</div>
-                                <div class="text-[11px] text-slate-600">Voir onglet gibier →</div>
-                            </button>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                            <div class="sheet-alt">
-                                <div><b>Zone / Secteur :</b> <span class="font-extrabold text-[#153b2e]">${E(zoneLabel)}</span></div>
-                                <div class="mt-0.5"><b>Chef de battue :</b> ${E(chiefDisplay)}</div>
-                                <div class="mt-0.5 text-[11px] text-slate-600">${E(panLabel)} · ${trackersList.length} traqueur(s)</div>
-                            </div>
-                        </div>
-
-
-                        <div class="pt-0.5">
-                            <div class="text-[11px] font-extrabold text-[#153b2e] mb-1">Prochains jours de chasse :</div>
-                            <div class="flex gap-1.5 overflow-x-auto pb-0.5">
-                                ${upcomingDays.map(item => {
-                                    const active = item.iso === D;
-                                    return `<button type="button" onclick="D='${E(item.iso)}';syncSessionForDate(D);renderAll()" class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer ${active ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e] border border-[#d9d1c1]'}">${E(item.info.dayName.slice(0, 3))} ${fd(item.iso).slice(0, 5)}</button>`;
-            if ($('tracker-home-minimap') && typeof L !== 'undefined') {
-                const sdTr = getSessionData(D, SESS);
-                const zTr = (s.zones || []).find(z => String(z.id) === String(sdTr.zoneId || ''));
-                const myTr = me ? (Array.isArray(sdTr.trackers) ? sdTr.trackers.find(t => String(t.hunterId) === String(me.id)) : null) : null;
-                const zPts = (zTr && Array.isArray(zTr.pts) && zTr.pts.length >= 3) ? zTr.pts : null;
-                const ctr = myTr && Number.isFinite(Number(myTr.lat)) && Number.isFinite(Number(myTr.lng))
-                    ? [Number(myTr.lat), Number(myTr.lng)]
-                    : (zPts && typeof getPolygonCenter === 'function' ? getPolygonCenter(zPts) : [42.675, 2.31]);
-                const rad = Math.max(20, Math.min(2000, Number(myTr && myTr.radius) || 150));
-                if (window._trackerHomeMap && typeof window._trackerHomeMap.remove === 'function') {
-                    window._trackerHomeMap.remove();
-                    window._trackerHomeMap = null;
-                }
-                const tm = L.map('tracker-home-minimap', { zoomControl: false, attributionControl: false }).setView(ctr, 14);
-                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(tm);
-                const fitPts = [ctr];
-                if (zPts) {
-                    L.polygon(zPts, { color: zTr.col || '#2563eb', weight: 2.5, fillColor: zTr.col || '#2563eb', fillOpacity: 0.14 }).addTo(tm);
-                    zPts.forEach(pt => fitPts.push(pt));
-                }
-                if (myTr) { drawTrackerArrow(tm, myTr, '#2563eb'); if (trHasDir(myTr)) fitPts.push(trDest(ctr[0], ctr[1], Number(myTr.dir), Math.max(150, (+myTr.radius || 150) * 2))); }
-                L.marker(ctr, {
-                    icon: L.divIcon({
-                        className: 'lf',
-                        iconSize: [0, 0],
-                        html: `<div class="pm-mini"><b style="background:#2563eb">🐕 ${E(me ? (me.prenom || hn(me)) : 'Traqueur')} (${rad}m)</b></div>`
-                    })
-                }).addTo(tm);
-                const zonePostsList = (s.postes || []).filter(p => p && zTr && doesPostBelongToZone(p, zTr));
-                const postLines = [];
-                zonePostsList.forEach(p => {
-                    if (!Number.isFinite(Number(p.lat)) || !Number.isFinite(Number(p.lng))) return;
-                    const hid = (sdTr.as || {})[p.id];
-                    const hObj = hid ? (s.hunters || []).find(x => String(x.id) === String(hid)) : null;
-                    const occ = Boolean(hObj);
-                    L.marker([Number(p.lat), Number(p.lng)], {
-                        icon: L.divIcon({
-                            className: 'lf',
-                            iconSize: [0, 0],
-                            html: `<div class="pm-mini"><b style="background:${occ ? '#ea580c' : '#16a34a'}">${E(p.numero || 'Poste')}</b></div>`
-                        })
-                    }).addTo(tm);
-                    fitPts.push([Number(p.lat), Number(p.lng)]);
-                    postLines.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-blue-200 text-[10.5px] font-bold"><b>${E(p.numero || 'Poste')}</b>${hObj ? ` · ${E(hn(hObj))}` : ' · Libre'}</span>`);
-                });
-                if (fitPts.length > 1) {
-                    tm.fitBounds(L.latLngBounds(fitPts).pad(0.18));
-                }
-                window._trackerHomeMap = tm;
-                if ($('tracker-home-posts-summary')) {
-                    $('tracker-home-posts-summary').innerHTML = postLines.length
-                        ? `<div class="font-bold text-blue-900">Postés autour (${postLines.length}) :</div><div class="flex flex-wrap gap-1">${postLines.join('')}</div>`
-                        : '<div>Aucun poste rattaché à cette zone.</div>';
-                }
-            }
-                                }).join('')}
-                            </div>
-                        </div>
-                    ` : ''}
-
-                    ${homeInteractiveMode === 'meteo' ? `
-                        <div class="space-y-2 pt-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="text-xs font-extrabold text-[#b85d19]">🌤️ Météo · ${E(s.weatherCityLabel || communeDefaut())}</div>
-                                <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-[11px] py-1 px-2.5">Retour essentiel</button>
-                            </div>
-                            <div id="home-weather-box" class="text-xs text-slate-600">Chargement de la météo...</div>
-                        </div>
-                    ` : ''}
-
-                    ${homeInteractiveMode === 'battue' ? (() => {
-                        const homeSrcList = gSources();
-                        if (!homeSrcList.length) return `<div class="sheet space-y-2"><div class="font-display font-extrabold text-base text-[#13251e]">Plan de chasse</div><div class="text-sm text-slate-600">Aucun statut de plan de chasse pour l’instant. ${isChiefAuthenticated() ? 'Crée-les (par exemple ACCA, ONF, Domaine privé…) dans <b>Plan de chasse › Statuts du plan de chasse</b>.' : 'Le chef de battue doit d’abord les créer.'}</div>${isChiefAuthenticated() ? '<button type="button" class="btn w-full text-sm py-2" onclick="window._gSrcOpen=true;ChiefConsole.setTab(\'gibier\')">⚙ Créer les statuts</button>' : ''}</div>`;
-                        let homeBattueSrc = gSrcId(window._homeBattueSourceView); if (!homeSrcList.some(x => x.id === homeBattueSrc)) homeBattueSrc = homeSrcList[0].id;
-                        const HP = gSrcPal(homeBattueSrc), homeNom = gSrcName(homeBattueSrc);
-                        const homeTagsList = Array.isArray(s.tags) ? s.tags.filter(Boolean) : [];
-                        const homeTagRows = homeTagsList.map(t => {
-                            const attrVal = gAttr(t, homeBattueSrc), usedVal = gUsed(t, homeBattueSrc, seasonKillsAll), remVal = Math.max(0, attrVal - usedVal);
-                            return `<div class="p-2.5 rounded-xl bg-white flex items-center justify-between gap-2 text-xs" style="border:1px solid ${HP.bd}">
-                                <div class="min-w-0">
-                                    <div class="font-extrabold text-[#13251e]">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco((t.l || '') + ' ' + (t.c || '')) : ''}${E(t.c)} ${t.l ? `<span class="font-semibold text-slate-600">· ${E(t.l)}</span>` : ''}</div>
-                                    <div class="text-[11px] text-slate-500 mt-0.5">Tirs ${E(homeNom)} : <b>${usedVal}</b> · Attribués : <b>${attrVal}</b></div>
-                                </div>
-                                <span class="px-3 py-1.5 rounded-xl font-extrabold text-sm shrink-0" style="${remVal > 0 ? `background:${HP.ch};color:${HP.ct}` : 'background:#fee2e2;color:#b91c1c'}">Reste : ${remVal}</span>
-                            </div>`;
-                        }).join('');
-                        const homeSourcePanel = `<div class="sheet-alt space-y-2" style="border-top:4px solid ${HP.fg};background:${HP.bg}">
-                                <div class="flex items-center justify-between gap-2">
-                                    <div>
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider" style="color:${HP.fg}">Fichier ${E(homeNom)} · ${E(gSrcSous(homeBattueSrc))}</div>
-                                        <div class="font-display font-extrabold text-sm text-[#13251e]">${HP.ic} Bagues ${E(homeNom)}</div>
-                                    </div>
-                                    <button type="button" onclick="goToGibierSource('${E(homeBattueSrc)}')" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold cursor-pointer" style="background:${HP.ch};color:${HP.ct}">Ouvrir Gibier ${E(homeNom)} →</button>
-                                </div>
-                                <div class="space-y-1.5">${homeTagRows || `<div class="text-xs text-slate-400">Aucune bague ${E(homeNom)} configurée.</div>`}</div>
-                            </div>`;
-
-                        return `${gResteHtml()}
-                        `;
-                    })() : ''}
-
-                    ${homeInteractiveMode === 'historique' ? (() => { if (!hunterHistDate && getHunterBattueHistoryRows().some(r => r.dateIso === D)) { hunterHistDate = D; hunterHistSess = SESS; } return gHistStatsHtml() + renderInteractiveBattueHistoryCard('overview'); })() : ''}
-
-                    ${homeInteractiveMode === 'tableau' ? renderTableauDeChasseHtml() : ''}
-                </div>
-            ` : `
-                <div class="space-y-3">
-                    <!-- Avant la battue : étape à faire en grand (v227) -->
-                    ${(() => {
-                        const pl = (typeof V2 !== 'undefined' && V2.myPlace) ? V2.myPlace() : null;
-                        const on = Boolean(pl && pl.on);
-                        const okArr = [Boolean(isMePresent), Boolean(ack)];
-                        const done = okArr.filter(Boolean).length;
-                        const nextI = okArr.findIndex(x => !x);
-                        const chk = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
-                        const T = [
-                            { t: 'Je suis présent', big: 'Dis au chef que tu es là pour cette séance.', cta: 'Je suis présent', on: 'declarePresenceFromHunterApp(true)', sub: 'Le chef te voit présent', undo: 'Absent', undoOn: 'declarePresenceFromHunterApp(false)' },
-                            { t: 'J’émarge les consignes', big: 'Lis les consignes de sécurité puis signe.', cta: 'Lire et signer', on: 'signSafetyFromHunterApp()', sub: ack ? 'Signé' + (ack.at ? ' à ' + E(ack.at) : '') : '', undo: 'Revoir', undoOn: 'signSafetyFromHunterApp()' }
-                        ];
-                        const nextRow = '';
-                        const signer = !me ? '' : ack && !ackVieux ? `<button type="button" class="l1-s ok" onclick="signSafetyFromHunterApp()">${chk}Consignes signées</button>` : `<button type="button" class="l1-s" onclick="signSafetyFromHunterApp()">${ackVieux ? 'Consignes changées : resigner' : 'Signer les consignes'}</button>`;
-                        const mb = (typeof V2 !== 'undefined' && V2.bcBouton) ? V2.bcBouton() : '';
-                        const chips = me ? `<div class="ac-seg"><button type="button" class="${isMePresent ? 'on' : ''}" onclick="declarePresenceFromHunterApp(true)">Présent</button><button type="button" class="${!isMePresent ? 'off' : ''}" onclick="declarePresenceFromHunterApp(false)">Absent</button></div>` : '';
-                        return `<div class="ac-wrap">
-                            <div class="ac-chips">${chips}</div>
-                            <div class="ac-l1${mb ? ' mb' : ''}">${mb ? '<div id="bc-entree-w">' + mb + '</div>' : ''}<button type="button" onclick="openHunterKillDeclaration()" class="ac-tir2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Déclarer un tir</button>${signer}</div>
-                        </div>`;
-                    })()}
-                    ${batPrete ? fieldStatusBanner : (me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : ''}
-                    ${typeof V2 !== 'undefined' && V2.locTuile ? V2.locTuile() : ''}
-                    <!-- v520 : les rubriques en petit ; toucher la rubrique ouverte la referme -->
-                    <div class="sheet ru-c"><div class="ru-g">
-                        <button type="button" onclick="selectHomeRubrique('${homeInteractiveMode==='meteo'?'overview':'meteo'}')" class="home-mega-tab ru ${homeInteractiveMode==='meteo' ? 'is-active' : ''}"><span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M9 2.5v1.5M2.5 9H4M4.4 4.4l1 1M13.6 4.4l-1 1"/><path d="M8 20h9a4 4 0 0 0 .4-8 5 5 0 0 0-9.6 1.6A3.3 3.3 0 0 0 8 20z"/></svg></span><span class="text-sm">Météo</span></button>
-                        <button type="button" onclick="window._hunterBaguesTab=window._hunterBaguesTab||'ACCA';selectHomeRubrique('${/^bagues/.test(homeInteractiveMode)?'overview':'bagues'}')" class="home-mega-tab ru ${/^bagues/.test(homeInteractiveMode) ? 'is-active' : ''}"><span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg></span><span class="text-sm">Plan de chasse</span></button>
-                        <button type="button" onclick="selectHomeRubrique('${homeInteractiveMode==='historique'?'overview':'historique'}')" class="home-mega-tab ru ${homeInteractiveMode==='historique' ? 'is-active' : ''}"><span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h6"/></svg></span><span class="text-sm">Historique</span></button>
-                        <button type="button" onclick="selectHomeRubrique('${homeInteractiveMode==='tableau'?'overview':'tableau'}')" class="home-mega-tab ru ${homeInteractiveMode==='tableau' ? 'is-active' : ''}"><span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 21h8M10 17h4"/></svg></span><span class="text-sm">Classement</span></button>
-                        <button type="button" onclick="selectHomeRubrique('${homeInteractiveMode==='securite'?'overview':'securite'}')" class="home-mega-tab ru ${homeInteractiveMode==='securite' ? 'is-active' : ''}"><span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.4 3.2 7.6 8 9 4.8-1.4 8-4.6 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="text-sm">Consignes</span></button>
-                        <button type="button" onclick="selectHomeRubrique('${homeInteractiveMode==='equipe'?'overview':'equipe'}')" class="home-mega-tab ru ${homeInteractiveMode==='equipe' ? 'is-active' : ''}"><span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.4 0 4 1.8 4 4.5"/></svg></span><span class="text-sm">Équipe</span></button>
-                    </div>${typeof V2 !== 'undefined' && V2.bsIco ? `<div class="ru-o">${V2.bsIco()}</div>` : ''}</div>
-
-                    <div id="home-rubrique-content"></div>
-                    ${homeInteractiveMode !== 'overview' ? `
-                        ${(homeInteractiveMode === 'bagues' || homeInteractiveMode === 'bagues_acca' || homeInteractiveMode === 'bagues_onf') ? (() => {
+            const rubriqueHtml = homeInteractiveMode === 'overview' ? '' : `
+                        ${(homeInteractiveMode === 'battue' || homeInteractiveMode === 'bagues' || homeInteractiveMode === 'bagues_acca' || homeInteractiveMode === 'bagues_onf') ? (() => {
                             const hSrcList = gSources();
+                            if (!hSrcList.length) return `<div class="sheet space-y-2"><div class="font-display font-extrabold text-base text-[#13251e]">Plan de chasse</div><div class="text-sm text-slate-600">Aucun plan de chasse pour l’instant.${isChefNow ? ' Crée d’abord tes statuts (ACCA, ONF, domaine privé…).' : ''}</div>${isChefNow ? '<button type="button" onclick="ChiefConsole.setTab(\'gibier\')" class="btn w-full py-2.5">Créer le plan de chasse</button>' : ''}</div>`;
                             let activeTab = homeInteractiveMode === 'bagues_onf' ? 'O' : homeInteractiveMode === 'bagues_acca' ? 'A' : gSrcId(window._hunterBaguesTab);
                             if (!hSrcList.some(x => x.id === activeTab)) activeTab = hSrcList[0].id;
                             const AP = gSrcPal(activeTab), activeNom = gSrcName(activeTab);
@@ -1473,6 +1229,7 @@
                         ` : ''}
 
                         ${homeInteractiveMode === 'securite' ? `
+                            <button type="button" class="np-gros stop" onclick="V2.np112()">Urgence : 112, avec ma position</button>
                             <div class="sheet space-y-2.5" style="border-top:4px solid #e11d48;border-color:#fda4af;background:linear-gradient(180deg,#ffffff 0%,#fff1f2 100%)">
                                 <div class="rubrique-hdr">
                                     <div class="font-display font-extrabold text-base text-[#13251e]">🛡 Sécurité &amp; Consignes de battue</div>
@@ -1527,11 +1284,8 @@
                                 </div>
                             </div>
                         ` : ''}
-                    ` : ''}
-                    ${batPrete ? ((me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : '') : `<div class="sheet mb-n"><div><b>Pas de battue prête ${D === new Date().toLocaleDateString('sv-SE') ? 'pour ' + (SESS === '2' ? 'cet après-midi' : 'ce matin') : 'le ' + fd(D)}</b><span>Elle s’affichera en haut dès que le chef aura donné les postes.</span></div>${mbSeances}</div>`}
-
-                    <!-- Prélèvements du jour sur l'accueil Chasseur (Modifier / Supprimer) -->
-                    ${(() => {
+            `;
+            const tirsJourHtml = () => {
                         const homeTodayKills = (s.kills || []).filter(k => k && k.date === D).slice().reverse();
                         if (!homeTodayKills.length) return `<div class="sheet mb-k"><b>Prélèvements du ${D === new Date().toLocaleDateString('sv-SE') ? 'jour' : fd(D)}</b><span>Aucun pour l’instant</span></div>`;
                         return `<div class="sheet space-y-2" style="border-top:4px solid #b85d19">
@@ -1553,9 +1307,8 @@
                                 </div>` : (k.validated ? `<span class="kv-ok shrink-0">✓ Validé</span>` : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0">🔒</span>`)}
                             </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement déclaré aujourd’hui.</div>'}
                         </div>`;
-                    })()}
-                </div>
-            `));
+            };
+            rPut($('v-accueil'), typeof V2 !== 'undefined' && V2.npAccueil ? V2.npAccueil({ me, chef: isChefNow, sd, zObj, zone: zObj ? zObj.nom : String(sd.secteur || '').trim(), consigne: safetyText, poste: myPost, posteTxt: myPostLabel, traqueur: isTrackerToday, ack, ackVieux, present: isMePresent, prete: batPrete, chefNom: sd.chefBattue || '', chefTel: chiefPhone, panneaux: panLabel, traqueurs: trackersList, kills: seasonKillsAll, horsReseau: offlinePillHtml, rubrique: rubriqueHtml, detail: mbDetail, tirs: tirsJourHtml }) : '');
 
 // 2. TERRITOIRE : SUB-TABS
             // v370 : chez le chef, la liste « Postes & Zones » est dans l'onglet Zones ; la Carte ne garde que la carte
@@ -1958,7 +1711,7 @@
             rPut($('v-reglages'), isChiefAuthenticated() ? '' : buildReglShared());
 
             if (tab === 'accueil') {
-                if (!isChefNow && typeof renderHunterZonePreview === 'function') {
+                if (typeof renderHunterZonePreview === 'function') {
                     renderHunterZonePreview(sd, zObj, myPost);
                 }
                 if (homeInteractiveMode === 'meteo') {
@@ -1968,7 +1721,7 @@
             const mapTopLeftSlot = $('map-top-left-slot');
             if (mapTopLeftSlot) {
                 const _slotHtml = isChiefAuthenticated()
-                    ? `<button type="button" id="btn-map-tools-toggle" onclick="toggleMapToolsBar()" class="btn !py-2 !px-3 !text-xs shadow-md">🛠 Outils carte</button><button type="button" id="btn-gps-top" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap" onclick="locateMe()">📡 GPS</button><button type="button" id="btn-3d" onclick="V2.e3toggle()" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap">${(typeof V2 !== 'undefined' && V2.e3 && V2.e3.on) ? '🗺 2D' : '🏔 3D'}</button>`
+                    ? `<button type="button" id="btn-map-tools-toggle" onclick="toggleMapToolsBar()" class="btn !py-2 !px-3 !text-xs shadow-md">🛠 Outils</button><button type="button" id="btn-gps-top" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap" onclick="locateMe()">📡 GPS</button><button type="button" id="btn-3d" onclick="V2.e3toggle()" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap">${(typeof V2 !== 'undefined' && V2.e3 && V2.e3.on) ? '🗺 2D' : '🏔 3D'}</button>`
                     : `<span class="px-3 py-1.5 rounded-xl bg-[#0f2e24]/90 text-white text-xs font-extrabold shadow-md">🗺 Carte</span><button type="button" id="btn-gps-top" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap" onclick="locateMe()">📡 GPS</button><button type="button" id="btn-3d" onclick="V2.e3toggle()" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap">${(typeof V2 !== 'undefined' && V2.e3 && V2.e3.on) ? '🗺 2D' : '🏔 3D'}</button>`;
                 if (mapTopLeftSlot.__h !== _slotHtml) { mapTopLeftSlot.innerHTML = _slotHtml; mapTopLeftSlot.__h = _slotHtml; }
                 const _mtl = $('mt-live'); if (_mtl) { if (isChiefAuthenticated() && typeof V2 !== 'undefined' && V2.liveChiefBtn) { if (!_mtl.querySelector('#btn-live-chief')) _mtl.innerHTML = V2.liveChiefBtn(); } else _mtl.innerHTML = ''; }

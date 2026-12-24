@@ -1135,7 +1135,8 @@
             if (rec.sessions && rec.sessions[sn]) {
                 const obj = rec.sessions[sn];
                 const isChiefViewer = (typeof isChiefAuthenticated === 'function') ? isChiefAuthenticated() : false;
-                const isPub = Boolean(obj.published || obj.savedAt || obj._carnetSavedAt || obj.heureDebutTraque || obj.heureFinTraque || obj.heureCloture);
+                /* v525 : aujourd'hui et plus tard, noter une heure ne publie plus la battue (les chasseurs voyaient le brouillon). Les anciennes journées sans marque « publié » restent lisibles. */
+                const isPub = Boolean(obj.published || obj.savedAt || obj._carnetSavedAt || obj.heureCloture || (d < toIsoLocal(new Date()) && (obj.heureDebutTraque || obj.heureFinTraque)));
                 if (!isChiefViewer && !isPub) {
                     return {
                         zoneId: '',

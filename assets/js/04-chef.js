@@ -788,7 +788,7 @@
                 }
                 if (badge) {
                     const zShown = (s.zones || []).find(x => String(x.id) === String(activeZ || sd.zoneId));
-                    badge.innerHTML = `📅 ${E(fd(D))} · ${SESS === '2' ? 'Après-midi' : 'Matin'}${zShown ? ' · ' + E(zShown.nom) : ''}<br><span style="font-weight:700;font-size:10.5px;opacity:.9">🟢 libre · 🟠 occupé · 🔵 traqueur · zoomez pour les noms</span>`;
+                    badge.innerHTML = `📅 ${E(fd(D))} · ${SESS === '2' ? 'Après-midi' : 'Matin'}${zShown ? ' · ' + E(zShown.nom) : ''}<br><span style="font-weight:700;font-size:10.5px;opacity:.9">🟢 libre · ⭕ attendu · 🟠 en place · 🔵 traqueur · zoomez pour les noms</span>`;
                 }
             } catch (e) {}
             if (!window._selectedMovableTrackerId) window._selectedMovableTrackerId = '';
@@ -903,7 +903,7 @@
                     icon: L.divIcon({
                         className: 'lf',
                         iconSize: [0, 0],
-                        html: pmxHtml({ col: bg, small: !showNames, style: isSelectedToMove ? 'outline:3px solid #facc15;border-radius:14px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : ((typeof V2 !== 'undefined' && V2.lgSelStyle) ? V2.lgSelStyle(p) : ''), label: E(showNames ? posteCourt(p.numero) : (String(p.numero).replace(/^\s*poste\s*(n\s*[°o]?\s*)?/i, '').trim() || p.numero)) + (isMe ? ' · MOI' : '') + (isSelectedToMove ? ' · DÉPLACER' : ''), img: h ? ((typeof V2 !== 'undefined' && V2.persoFig && V2.persoFig(h.id)) || MAP_IMG.poste) : MAP_IMG.mirador, sub: (h && showNames) ? E(hnCourt(h)) : '' })
+                        html: pmxHtml({ col: bg, cls: isMe ? '' : V2.npCls(p, sd), small: !showNames, style: isSelectedToMove ? 'outline:3px solid #facc15;border-radius:14px;box-shadow:0 0 0 4px rgba(250,204,21,0.35)' : ((typeof V2 !== 'undefined' && V2.lgSelStyle) ? V2.lgSelStyle(p) : ''), label: E(showNames ? posteCourt(p.numero) : (String(p.numero).replace(/^\s*poste\s*(n\s*[°o]?\s*)?/i, '').trim() || p.numero)) + (isMe ? ' · MOI' : '') + (isSelectedToMove ? ' · DÉPLACER' : ''), img: h ? ((typeof V2 !== 'undefined' && V2.persoFig && V2.persoFig(h.id)) || MAP_IMG.poste) : MAP_IMG.mirador, sub: (h && showNames) ? E(hnCourt(h)) : '' })
 
                     })
                 });
@@ -992,7 +992,7 @@
                     ${ANI.map(([n, c]) => `<option value="${E(n)}" data-code="${E(c)}">${E(n)}${c ? ' (' + E(c) + ')' : ' (sans bague · hors plan de chasse)'}</option>`).join('')}
                 </select>
                 <div class="kf-sp" id="${prefix}spb">
-                    ${ANI.map(([n, c], i) => `<button type="button" data-v="${E(n)}" class="${i === 0 ? 'on' : ''}" onclick="kfPick('${prefix}',this)">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(n) : ''}${E(n)}<small>${c ? 'bague ' + E(c) : 'sans bague'}</small></button>`).join('')}
+                    ${ANI.map(([n, c], i) => `<button type="button" data-v="${E(n)}" class="${i === 0 ? 'on' : ''}" onclick="kfPick('${prefix}',this)">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(n) : ''}${E(n)}<small>${c ? V2.npReste(c) : 'sans bague'}</small></button>`).join('')}
                 </div>
                 <div id="${prefix}ring" class="hidden kf-ring">
                     <div class="kf-lab">Bague · plan de chasse</div>
@@ -3198,14 +3198,7 @@
                 const dayKills = (s.kills || []).filter(k => k && k.date == D && (k.session || '1') == SESS);
 
                 const hdrHtml = (cTab === 'carnet') ? `
-                    <!-- v492 : bandeau réduit à l'essentiel (le titre et l'en-tête sont déjà dans le carnet en dessous) -->
-                    <div class="rounded-2xl p-2 text-white shadow-lg grid gap-1.5 text-center" style="grid-template-columns:repeat(4,minmax(0,1fr)) auto;background:linear-gradient(135deg,#7c2d12 0%,#9a470e 55%,#c9661e 100%);border:2px solid #fed7aa">
-                        <div class="py-1.5 px-1 rounded-xl bg-black/20 border border-white/15"><div class="text-[10px] text-amber-100 font-bold leading-tight">Présents</div><div class="font-display font-extrabold text-base text-white leading-tight">${presCount}</div></div>
-                        <div class="py-1.5 px-1 rounded-xl bg-black/20 border border-white/15"><div class="text-[10px] text-amber-100 font-bold leading-tight">Émargés</div><div class="font-display font-extrabold text-base text-amber-200 leading-tight">${ackCount}/${partList.length}</div></div>
-                        <div class="py-1.5 px-1 rounded-xl bg-black/20 border border-white/15"><div class="text-[10px] text-amber-100 font-bold leading-tight">Postes</div><div class="font-display font-extrabold text-base text-white leading-tight">${occCount}/${ps.length}</div></div>
-                        <div class="py-1.5 px-1 rounded-xl bg-black/20 border border-white/15"><div class="text-[10px] text-amber-100 font-bold leading-tight">Sangliers</div><div class="font-display font-extrabold text-base text-yellow-300 leading-tight">${boarCount}</div></div>
-                        <button type="button" onclick="ChiefConsole.openGuestModal()" class="px-2.5 rounded-xl bg-white text-[#9a470e] hover:bg-amber-50 text-xs font-extrabold shadow-sm cursor-pointer leading-tight">+ Invité</button>
-                    </div>
+                    <section class="np-c np-cmpt ${window._npRub ? 'hidden' : ''}"><div class="np-cpt q4">${[['Présents', presCount, 'V2.npGens(\'pres\')'], ['Signés', ackCount + '/' + partList.length, 'V2.npRub(\'cv-secu\')'], ['Postes', occCount + '/' + ps.length, 'V2.npRub(\'cv-postes\')'], ['Sangliers', boarCount, 'ChiefConsole.setTab(\'gibier\')']].map(([n, v, on]) => `<button type="button" onclick="${on}"><b>${v}</b>${n}</button>`).join('')}</div><button type="button" class="np-inv" onclick="ChiefConsole.openGuestModal()">+ Ajouter un invité</button></section>
                     ${bannerMsg ? `<div class="sheet !border-[#153b2e] !bg-emerald-50 text-xs font-extrabold text-[#153b2e]">✓ ${E(bannerMsg)}</div>` : ''}
                 ` : '';
 
@@ -3482,9 +3475,9 @@
                         const speciesCount = {};
                         dayKills.forEach(k => { const key = k.sp || 'Sanglier'; speciesCount[key] = (speciesCount[key] || 0) + 1; });
                         const speciesTxt = Object.entries(speciesCount).map(([sp, n]) => `${n} ${E(sp)}`).join(' · ');
-                        const jump = id => `onclick="document.getElementById('${id}').scrollIntoView({behavior:'smooth',block:'start'})"`;
+                        const jump = id => `onclick="V2.npRub('${id}')"`;
                         const head = `
-                            <div class="sheet space-y-2.5" style="border-top:4px solid #153b2e;background:linear-gradient(180deg,#ffffff 0%,#f1f7f2 100%)">
+                            <div class="sheet space-y-2.5 np-cvh" style="border-top:4px solid #153b2e;background:linear-gradient(180deg,#ffffff 0%,#f1f7f2 100%)">
                                 <!-- v496 : état du carnet en petit à côté de la date, « Remettre à zéro » sous Matin / Après-midi -->
                                 <div>
                                         <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Carnet de battue</div>
@@ -3553,7 +3546,7 @@
                                                <option value="">— Libre — (${nbChasseursAPlacer()} à placer)</option>
                                                ${opts.map(h => `<option value="${E(h.id)}" ${String(h.id) === String(curHid) ? 'selected' : ''}>${E(hn(h))}</option>`).join('')}
                                            </select></div>`;
-                                   }, 'max-h-[26rem] overflow-y-auto pr-0.5', 'chef') : '<div class="text-xs text-slate-500 py-2">Aucun poste à afficher.</div>'}
+                                   }, '', 'chef') : '<div class="text-xs text-slate-500 py-2">Aucun poste à afficher.</div>'}
                                <div class="flex gap-1.5 flex-wrap"><button type="button" onclick="ChiefConsole.syncCarnetDraftInputsToSession();subTabs.territoire='map';go('territoire');setTimeout(()=>{if(typeof focusActiveBattueOnMap==='function')focusActiveBattueOnMap();},250)" class="btn text-[11px] py-1 px-2.5">🗺 Voir les postes sur la carte</button>
                                <button type="button" onclick="ChiefConsole.openGuestModal()" class="btn btn-soft text-[11px] py-1 px-2.5">+ Ajouter un invité</button></div>`;
                         const postes = sectionCard('cv-postes', 4, 'Postes', 'Qui est à quel poste', postesInner, '#9a470e');
@@ -3647,12 +3640,16 @@
                                 <button type="button" onclick="ChiefConsole.saveCarnet()" class="btn flex-1 text-sm py-2.5">💾 Enregistrer &amp; publier</button>
                             </div>
                             <div class="flex gap-1.5 justify-center pt-1">
-                                <button type="button" onclick="ChiefConsole.closeBattueSessionNow()" class="btn btn-soft text-xs py-2 px-3">🔒 Clôturer la battue</button>
+                                <button type="button" onclick="V2.npClore()" class="btn btn-soft text-xs py-2 px-3">🔒 Clôturer la battue</button>
                                 <button type="button" onclick="ChiefConsole.startNewFreshBattueSession()" class="btn btn-soft text-xs py-2 px-3">🆕 Nouvelle chasse</button>
                             </div>`;
-                        const cbStep = (ok, lbl, id) => `<a href="#" onclick="event.preventDefault();var e=document.getElementById('${id}');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})" class="${ok ? 'ok' : 'todo'}"><i></i><span>${lbl}</span></a>`;
-                        const cbProg = `<div class="cb-prog">${cbStep(Boolean(obj.zoneId), 'Zone', 'cv-lieu')}${cbStep(Boolean(obj.chefBattue || loggedHunterName), 'Chef', 'cv-qui')}${cbStep(Boolean(obj.heureDebutTraque && obj.heureFinTraque), 'Horaires', 'cv-heures')}${cbStep(nbPostes > 0, 'Postes', 'cv-postes')}</div>`;
-                        return `<div class="space-y-3 pb-2">${head}${cbProg}${iaBtn}${lieu}${qui}${heures}${postes}${traqueurs}${secu}${prelev}${incidents}${recap}${bar}</div>`;
+                        /* v525 : 8 rubriques ; on en ouvre une à la fois. Toutes restent dans la page : « Enregistrer » lit donc toujours tous les champs. */
+                        const RUBS = [['cv-lieu', 'Lieu', obj.zoneId || obj.secteur ? zoneLabel : 'À choisir', Boolean(obj.zoneId || obj.secteur)], ['cv-qui', 'Responsables', obj.chefBattue || loggedHunterName || 'À choisir', Boolean(obj.chefBattue || loggedHunterName)], ['cv-heures', 'Horaires', obj.heureDebutTraque ? V2.npH(obj.heureDebutTraque) + (obj.heureFinTraque ? ' à ' + V2.npH(obj.heureFinTraque) : '') : 'À remplir', Boolean(obj.heureDebutTraque && obj.heureFinTraque)], ['cv-postes', 'Postes', obj.zoneId ? nbPostes + ' sur ' + zonePostsAll.length : 'Choisis la zone', nbPostes > 0], ['cv-trac', 'Traqueurs et chiens', nbTr ? nbTr + ' traqueur' + (nbTr > 1 ? 's' : '') : 'Aucun', nbTr > 0], ['cv-secu', 'Sécurité et signatures', ackCount + ' sur ' + partList.length, partList.length > 0 && ackCount === partList.length], ['cv-prelev', 'Prélèvements', dayKills.length ? speciesTxt + (aValider ? ' · ' + aValider + ' à valider' : '') : 'Aucun', dayKills.length > 0 && !aValider], ['cv-inc', 'Incidents', incs.length ? incs.length + ' noté' + (incs.length > 1 ? 's' : '') : 'Aucun', false]];
+                        const rubI = RUBS.findIndex(r => r[0] === window._npRub), nbOk = RUBS.slice(0, 4).filter(r => r[3]).length;
+                        const rubListe = `<section class="sheet np-rubl"><div class="np-prep"><span>Préparation</span><i><b style="width:${nbOk * 25}%"></b></i><em>${nbOk}/4</em></div>${RUBS.map((r, i) => `<button type="button" data-rub="${r[0]}" onclick="V2.npRub('${r[0]}')"><i class="${r[3] ? 'o' : ''}">${r[3] ? '✓' : i + 1}</i><b>${r[1]}</b><span>${E(r[2])}</span></button>`).join('')}</section>`;
+                        const rubFil = rubI < 0 ? '' : `<div class="np-fil">${RUBS.map((r, i) => `<button type="button" class="${i === rubI ? 'c' : r[3] ? 'f' : ''}" onclick="V2.npRub('${r[0]}')" aria-label="${r[1]}" ${i === rubI ? 'aria-current="step"' : ''}>${i + 1}</button>`).join('')}</div><div class="np-ctx">${E(fd(D))} · ${SESS === '2' ? 'Après-midi' : 'Matin'}${obj.zoneId || obj.secteur ? ' · ' + E(zoneLabel) : ''}</div>`;
+                        const rubNav = rubI < 0 ? '' : `<div class="np-rnav"><button type="button" class="btn btn-soft" onclick="V2.npRub('')">Le carnet</button><button type="button" class="btn btn-soft" onclick="V2.npRub('${rubI < 7 ? RUBS[rubI + 1][0] : ''}')">${rubI < 7 ? 'Suite : ' + RUBS[rubI + 1][1] : 'Récapitulatif'} ›</button></div>`;
+                        return `<div class="space-y-3 pb-2 np-cv${rubI < 0 ? '' : ' np-un'}" data-r="${rubI < 0 ? '' : RUBS[rubI][0]}">${rubFil}${head}${rubListe}${iaBtn}${lieu}${qui}${heures}${postes}${traqueurs}${secu}${prelev}${incidents}${rubNav}${recap}${bar}</div>`;
                     };
 
                     const activeCarnetStepHtml = carnetSection === 'terrain'
@@ -3824,30 +3821,22 @@
                             ? '!border-2 !border-amber-400 !bg-amber-50/90'
                             : (isMissing ? '!border-2 !border-[#dc2626] !bg-[#fff5f5]' : '');
 
-                        return `<div class="sheet-alt space-y-2 text-xs ${cardToneClass}">
-                            <div class="space-y-1.5">
-                                <div role="button" tabindex="0" onclick="ChiefConsole.toggleEditTeamHunter('${E(h.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ChiefConsole.toggleEditTeamHunter('${E(h.id)}')}" class="min-w-0 cursor-pointer select-none">
-                                    <div class="flex items-center gap-1.5 flex-wrap">
-                                        ${(typeof V2 !== 'undefined' && V2.pfAv) ? `<span role="button" aria-label="Voir la fiche" onclick="event.stopPropagation();V2.pfFiche && V2.pfFiche('${E(h.id)}')" style="display:inline-flex">${V2.pfAv(h.id, 30, hn(h))}</span>` : ''}<span class="font-extrabold ${isGuestCard ? 'text-[#7c2d12]' : (isMissing ? 'text-[#991b1b]' : 'text-[#13251e]')}">${E(hn(h))}</span>${(typeof V2 !== 'undefined' && V2.pfSnHtml) ? V2.pfSnHtml(h.id) : ''}
-                                        ${isGuestCard ? '<span class="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">🎟 Invité</span>' : ''}
-                                        <span class="text-slate-500">· ${E(h.role || 'Posté')}</span>
-                                        ${isMissing ? `<span class="px-1.5 py-0.5 rounded-full bg-[#dc2626] text-white text-[10px] font-extrabold">${E(missingReasons.join(' · '))}</span>` : ''}
-                                        <span class="text-[10px] font-extrabold text-[#235946]">${isEd ? '▲ Fermer' : 'Modifier'}</span>
-                                    </div>
-                                    <div class="text-[11px] ${isGuestCard ? 'text-[#9a3412] font-semibold' : (isMissing ? 'text-[#b91c1c] font-bold' : 'text-slate-600')} truncate mt-0.5">
-                                        ID : <b>${E(getHunterLoginId(h) || '—')}</b> · Permis : <b>${E(pInfo.numero || (pInfo.photoJointe ? 'Photo jointe' : 'Manquant'))}</b> · Tél : <b>${E(h.telephone || 'Manquant')}</b>${ack ? ` · <b class="text-[#153b2e]">Émargé ${E(ack.at)}</b>` : ''}
-                                    </div>
+                        const ouv = window._npEq === String(h.id) || isEd || isExp, telH = String(h.telephone || '').replace(/[^+\d]/g, '');
+                        return `<div class="sheet-alt np-m text-xs ${ouv ? 'ouv' : ''} ${cardToneClass}">
+                            <div class="np-ml"><button type="button" class="np-mn" aria-expanded="${ouv}" onclick="V2.npFiche('${E(h.id)}')">${V2.pfAv ? V2.pfAv(h.id, 42, hn(h)) : ''}<span><b>${E(hn(h))}</b><small class="${isMissing ? 'ko' : ''}">${isGuestCard ? 'Invité' : isMissing ? E(missingReasons.join(' · ')) : E(h.role || 'Posté')}${postObj ? ' · poste ' + E(V2.npNum(postObj)) : ''}${ack ? ' · signé' : ''}</small></span></button><button type="button" data-pres-btn="${E(h.id)}" onclick="ChiefConsole.togglePresence('${E(h.id)}')" class="np-mp ${pres ? 'on' : ''}" aria-pressed="${pres}">${pres ? '✓ Présent' : 'Absent'}</button></div>
+                            ${ouv ? `<div class="space-y-1.5">
+                                    <div class="text-[11px] text-slate-600">ID : <b>${E(getHunterLoginId(h) || '—')}</b> · Permis : <b>${E(pInfo.numero || (pInfo.photoJointe ? 'Photo jointe' : 'Manquant'))}</b> · Tél : <b>${E(h.telephone || 'Manquant')}</b>${ack ? ` · <b class="text-[#153b2e]">Émargé ${E(ack.at)}</b>` : ''}</div>
                                     ${(typeof V2 !== 'undefined' && V2 && V2.seenHtml) ? V2.seenHtml(h.id) : ''}
                                     ${(typeof V2 !== 'undefined' && V2 && V2.notifHtml) ? V2.notifHtml(h.id) : ''}
+                                <div class="np-mb">
+                                    ${telH ? `<a href="tel:${E(telH)}" class="btn">Appeler</a>` : ''}
+                                    <button type="button" onclick="sendHunterCodeBySms('${E(h.id)}')" class="btn btn-accent">SMS</button>
+                                    <button type="button" onclick="V2.pfFiche && V2.pfFiche('${E(h.id)}')" class="btn btn-soft">Profil</button>
+                                    <button type="button" onclick="ChiefConsole.toggleEditTeamHunter('${E(h.id)}')" class="btn btn-soft">${isEd ? 'Fermer' : 'Modifier'}</button>
+                                    ${(typeof V2 !== 'undefined' && V2.nsMasquer && !V2.nsChef(h)) ? `<button type="button" onclick="V2.nsMasquer('${E(h.id)}')" class="btn btn-soft" title="Masquer ce chasseur (il ne pourra plus se connecter, son historique est gardé)">Masquer</button>` : ''}
+                                    <button type="button" onclick="ChiefConsole.delHunter('${E(h.id)}')" class="btn btn-danger" aria-label="Supprimer ${E(hn(h))}">Supprimer</button>
                                 </div>
-                                <div class="flex gap-1.5">
-                                    
-                                    <button type="button" data-pres-btn="${E(h.id)}" onclick="ChiefConsole.togglePresence('${E(h.id)}')" class="btn ${pres ? '' : 'btn-soft'} text-[11px] py-1.5 px-2 flex-1">${pres ? '✓ Présent' : 'Absent'}</button>
-                                    <button type="button" onclick="sendHunterCodeBySms('${E(h.id)}')" class="btn btn-accent text-[11px] py-1.5 px-2 flex-1">SMS</button>
-                                    ${(typeof V2 !== 'undefined' && V2.nsMasquer && !V2.nsChef(h)) ? `<button type="button" onclick="V2.nsMasquer('${E(h.id)}')" class="btn btn-soft text-[11px] py-1.5 px-2" title="Masquer ce chasseur (il ne pourra plus se connecter, son historique est gardé)">Masquer</button>` : ''}
-                                    <button type="button" onclick="ChiefConsole.delHunter('${E(h.id)}')" class="btn btn-danger text-[11px] py-1.5 px-3" aria-label="Supprimer ${E(hn(h))}">✕</button>
-                                </div>
-                            </div>
+                            </div>` : ''}
 
                             ${isExp ? `
                                 <div class="p-2.5 rounded-xl bg-white/95 border ${isGuestCard ? 'border-amber-300' : (isMissing ? 'border-[#dc2626]' : 'border-[#d9d1c1]')} space-y-1 text-[11px] text-[#13251e]">

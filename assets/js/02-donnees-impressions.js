@@ -656,7 +656,7 @@
             const dismissed = readHunterScopedSet(DISMISSED_ALERTS_KEY, hid);
             const alerts = Array.isArray(s.hunterAlerts) ? s.hunterAlerts.filter(Boolean) : [];
             const alertIsFresh = a => (a.date && a.date === D) || (a.dateFr && a.dateFr === fd(D)) || (a.ts && Date.now() - a.ts < 18 * 3600e3);
-            const activeAlert = alerts.find(a => a && a.id && a.message && !dismissed.has(String(a.id)) && alertIsFresh(a)) || null;
+            const activeAlert = alerts.find(a => a && a.id && a.message && !dismissed.has(String(a.id)) && alertIsFresh(a) && !(a.by && String(a.by) === hid) && !['traque', 'fin'].includes(a.level) && !(a.level === 'stop' && V2.npAl && (V2.npAl() || {}).id !== a.id)) || null; /* v525 : traque et fin de traque sont écrites en haut de l'accueil ; un STOP TIR dépassé ne reste pas affiché */
 
             if (hero) {
                 if (activeAlert) {
@@ -666,7 +666,7 @@
                         activeAlert.sentAt ? `Envoyé à ${activeAlert.sentAt}` : ''
                     ].filter(Boolean);
                     $('collective-hero-meta').textContent = metaParts.join(' · ');
-                    $('collective-hero-msg').textContent = activeAlert.message;
+                    $('collective-hero-msg').textContent = activeAlert.message; const _ht = document.getElementById('collective-hero-tt'); if (_ht) _ht.textContent = activeAlert.level === 'stop' ? 'STOP TIR' : 'Message du chef de battue';
                     hero.dataset.alertId = String(activeAlert.id);
                     hero.classList.remove('hidden');
                 } else {

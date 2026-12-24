@@ -184,6 +184,7 @@ V2.bcDessin = () => { const o = document.getElementById('bc'); if (!o) return; c
     <div class="bc-poste">${I.p ? `<div class="bc-k">Ton poste</div><div class="bc-num">${e(I.p.numero)}</div><div class="bc-det">${[I.p.nom ? e(I.p.nom) : '', V2.altTxt(I.p).replace(/^ · /, '') ? '⛰ ' + e(V2.altTxt(I.p).replace(/^ · /, '')) : '', I.ligne ? e(I.ligne) + (I.chefLigne ? ' · chef de ligne : ' + e(I.chefLigne) : '') : ''].filter(Boolean).join('<br>')}</div>` : I.trq ? `<div class="bc-k">Aujourd’hui</div><div class="bc-num bc-num-t">Traqueur</div>` : `<div class="bc-k">Ton poste</div><div class="bc-num bc-num-t">Pas encore attribué</div>`}
       ${I.p ? `<button type="button" class="bc-place ${I.place && I.place.on ? 'on' : ''}" onclick="V2.vibre();V2.setPlace(${I.place && I.place.on ? 'false' : 'true'}).then(()=>V2.bcDessin())">${I.place && I.place.on ? '✓ En place depuis ' + e(I.place.at || '') : '📍 Je suis en place'}</button>` : ''}</div>
     <div class="bc-vent">${w ? `${fl}<div><b>${Math.round(w.wind_speed_10m)} km/h</b> · vent de ${e(windDegToDir(w.wind_direction_10m))}${w.wind_gusts_10m != null ? '<br><small>rafales ' + Math.round(w.wind_gusts_10m) + ' km/h · ton odeur part dans le sens de la flèche</small>' : ''}</div>` : '<div><small>Vent : ouvre la météo une fois avec du réseau</small></div>'}</div>
+    ${V2.npLigneB ? V2.npLigneB() : ''}
     <div class="bc-gr">
       <button type="button" class="bc-b bc-tir" onclick="V2.vibre();openHunterKillDeclaration()">🎯<span>Déclarer un tir</span></button>
       <button type="button" class="bc-b" onclick="V2.vibre();V2.bsOpen&&V2.bsOpen()">🧭<span>Boussole</span></button>
@@ -191,6 +192,7 @@ V2.bcDessin = () => { const o = document.getElementById('bc'); if (!o) return; c
       <button type="button" class="bc-b ${I.ack ? '' : 'bc-warn'}" onclick="V2.vibre();signSafetyFromHunterApp()">📋<span>${I.ack ? 'Consignes ✓' : 'Signer les consignes'}</span></button>
       ${I.chefTel ? `<a class="bc-b bc-tel" href="tel:${e(I.chefTel)}" onclick="V2.vibre()">📞<span>Appeler le chef${I.chefNom ? '<small>' + e(I.chefNom) + '</small>' : ''}</span></a>` : ''}
       <button type="button" class="bc-b${I.chefTel ? ' bc-l2' : ''}" onclick="V2.vibre();V2.iaOuvrir(true)">✨<span>Parler à Flair IA</span></button>
+      <button type="button" class="bc-b bc-l2 bc-112" onclick="V2.np112()"><b>112</b><span>Urgence<small>Appeler, avec ta position</small></span></button>
     </div>
     <button type="button" class="bc-ret" onclick="V2.vibre();V2.bcFermer()">← Revenir à l’application</button></div>`;
   if (o._h !== h) { o.innerHTML = h; o._h = h; } };

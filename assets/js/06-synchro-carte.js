@@ -1082,14 +1082,14 @@ V2.watchAlerts = () => {
   } catch (e) {}
 };
 setInterval(cdoBg(() => V2.watchAlerts()), 3000);
-V2.sendAlert = async function (level) {
+V2.sendAlert = async function (level, sur) {
   const T = { stop: ['STOP TIR', 'Arrêtez tout tir immédiatement. Armes déchargées.'], traque: ['TRAQUE EN COURS', 'La traque commence. Restez à votre poste, tirs fichants uniquement.'], fin: ['FIN DE TRAQUE', 'La traque est terminée. Déchargez vos armes avant de quitter le poste.'] };
   let title, msg;
-  if (level === 'libre') { msg = prompt('Message à envoyer en plein écran à tous les chasseurs :', ''); if (!msg) return; title = 'MESSAGE DU CHEF'; } else { [title, msg] = T[level]; if (!confirm('Envoyer « ' + title + ' » en plein écran à tous les chasseurs ?')) return; }
+  if (level === 'libre') { msg = prompt('Message à envoyer en plein écran à tous les chasseurs :', ''); if (!msg) return; title = 'MESSAGE DU CHEF'; } else { [title, msg] = T[level]; if (!sur && !confirm('Envoyer « ' + title + ' » en plein écran à tous les chasseurs ?')) return; }
   const sd = getSessionData(D, SESS); const z = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));
   if (!Array.isArray(s.hunterAlerts)) s.hunterAlerts = [];
   const now = Date.now();
-  s.hunterAlerts.unshift({ id: 'alert_' + now, ts: now, urgent: true, level, by: String((V2.me() || {}).id || ''), title, date: D, dateFr: fd(D), zone: z ? z.nom : (sd.secteur || ''), message: msg, sentAt: V2.hhmm() });
+  s.hunterAlerts.unshift({ id: 'alert_' + now, ts: now, urgent: true, level, sess: String(SESS), by: String((V2.me() || {}).id || ''), title, date: D, dateFr: fd(D), zone: z ? z.nom : (sd.secteur || ''), message: msg, sentAt: V2.hhmm() });
   s.hunterAlerts = s.hunterAlerts.slice(0, 50);
   try { V2.push({ title: (level === 'stop' ? '🛑 ' : level === 'fin' ? '✅ ' : '🚨 ') + title, body: msg, tag: 'alerte', urgent: level === 'stop' || level === 'traque' || level === 'libre' }); } catch (e) {}
   const ok = await V2.flush(); V2.toast(ok ? '🚨 Alerte envoyée' : 'Alerte gardée sur ce téléphone — envoi dès le réseau'); V2.renderAppel();
@@ -1098,7 +1098,7 @@ V2.sendAlert = async function (level) {
 // ---------- 3. CHEF : appel des présents + bilan ----------
 V2.renderAppel = function () {
   const mc = document.getElementById('mc'); if (!mc || document.getElementById('modal').classList.contains('hidden') || mc.dataset.v2 !== 'appel') return;
-  if (mc.querySelector('input:focus,textarea:focus')) return;
+  if (mc.querySelector('input:focus,textarea:focus,[data-np-stop].va')) return;
   const sd = getSessionData(D, SESS); const ss = ((s.battues || {})[D] || {}).sessions; const so = (ss && ss[SESS]) || {};
   const hs = (s.hunters || []).filter(h => h && !h.deleted);
   const rows = hs.map(h => { const pres = isHunterPresentForDate(h, D, SESS); const ack = so.consignesAck && so.consignesAck[h.id]; const ip = so.inPlace && so.inPlace[h.id]; return { h, pres, ack, on: ip && ip.on, at: ip && ip.at }; });
@@ -1126,11 +1126,11 @@ V2.renderAppel = function () {
   mc.innerHTML = `<div class="font-display font-extrabold text-lg text-[#153b2e]">🎖 Poste de commandement</div>
   <div style="font-size:12px;font-weight:700;color:#64748b;margin-top:-4px">${V2.esc(fd(D))} · ${V2.esc(sessLabel(SESS))}${z ? ' · ' + V2.esc(z.nom) : ''}</div>
   ${lab('Alertes plein écran')}
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-    <button onclick="V2.sendAlert('stop')" class="btn py-3.5 text-sm" style="background:#b91c1c">🛑 STOP TIR</button>
-    <button onclick="V2.sendAlert('traque')" class="btn py-3.5 text-sm" style="background:#c2410c">🐕 Traque en cours</button>
-    <button onclick="V2.sendAlert('fin')" class="btn py-3.5 text-sm" style="background:#15803d">✅ Fin de traque</button>
-    <button onclick="V2.sendAlert('libre')" class="btn btn-soft py-3.5 text-sm">✉ Message libre</button></div>
+  <div class="np-cmdg">
+    ${V2.npStopBtn()}
+    ${V2.npGros('Traque en cours', 'V2.npLancer()', 'cu')}
+    ${V2.npGros('Fin de traque', 'V2.npFin()')}
+    ${V2.npGros('Message libre', "V2.sendAlert('libre')", 'clair')}</div>
   ${lastAl ? `<div style="font-size:11px;font-weight:700;color:#64748b">Dernière : ${V2.esc(lastAl.title || '')} à ${V2.esc(lastAl.sentAt || '')} · reçue par ${nAck} chasseur(s)</div>` : ''}
   ${lab('Avant de démarrer')}
   ${card(ready ? '#dcfce7' : '#fff7ed', `<div style="display:flex;gap:6px;text-align:center;margin-bottom:6px"><div style="flex:1"><b style="font-size:20px">${nP}</b><div style="font-size:10px;font-weight:800">PRÉSENTS</div></div><div style="flex:1"><b style="font-size:20px">${nA}/${nP}</b><div style="font-size:10px;font-weight:800">ÉMARGÉS</div></div><div style="flex:1"><b style="font-size:20px">${nI}/${nP}</b><div style="font-size:10px;font-weight:800">EN PLACE</div></div></div>

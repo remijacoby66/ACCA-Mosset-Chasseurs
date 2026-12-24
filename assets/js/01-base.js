@@ -108,10 +108,9 @@
             homeInteractiveMode = mode;
             renderAll();
             requestAnimationFrame(() => {
-                const target = document.getElementById('home-rubrique-content');
-                if (target) {
-                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
+                const acc = document.getElementById('v-accueil'); /* v525 : une rubrique est une page à part, on l'ouvre toujours par le haut */
+                if (acc) acc.scrollTop = 0;
+                try { V2.hdrMontre(); } catch (e) {}
             });
         }
         function toggleHunterRegSection(key) {
@@ -322,7 +321,7 @@
             posteMirador: 'images/carte/mirador-occupe.webp' + IMG_V, traqueur: 'images/carte/traqueur.webp' + IMG_V, local: 'images/carte/local.webp' + IMG_V };
         function hnCourt(h) { const n = String(hn(h) || '').trim().split(/\s+/); return n.length > 1 ? n[0].charAt(0).toUpperCase() + '. ' + n.slice(1).join(' ') : n.join(''); }
         function posteCourt(t) { const v = String(t || ''); return /^\s*poste\s*n\s*[°o]/i.test(v) ? v.replace(/^\s*poste\s*/i, '').trim() : v; }
-        function pmxHtml(o) { return `<div class="pmx${o.small ? ' pmx-s' : ''}" style="${o.style || ''}"${o.title ? ` title="${o.title}"` : ''}><span class="pmx-lbl" style="background:${o.col || '#153b2e'}">${o.label}</span>${o.img ? `<img src="${o.img}" alt="" class="pmx-img${o.img.includes('mirador') ? ' pmx-mir' : o.img.includes('figurines') ? ' pmx-chs pmx-fig' : o.img.includes('chasseur-poste') ? ' pmx-chs' : ''}" draggable="false">` : '<span class="pmx-stake"></span>'}${o.sub ? `<span class="pmx-sub">${o.sub}</span>` : ''}</div>`; }
+        function pmxHtml(o) { return `<div class="pmx${o.small ? ' pmx-s' : ''}${o.cls || ''}" style="${o.style || ''}"${o.title ? ` title="${o.title}"` : ''}><span class="pmx-lbl" style="background:${o.col || '#153b2e'}">${o.label}</span>${o.img ? `<img src="${o.img}" alt="" class="pmx-img${o.img.includes('mirador') ? ' pmx-mir' : o.img.includes('figurines') ? ' pmx-chs pmx-fig' : o.img.includes('chasseur-poste') ? ' pmx-chs' : ''}" draggable="false">` : '<span class="pmx-stake"></span>'}${o.sub ? `<span class="pmx-sub">${o.sub}</span>` : ''}</div>`; }
         function localMarkerHtml(small) { const a = s.localChasse && s.localChasse.adresse ? String(s.localChasse.adresse) : ''; return pmxHtml({ label: small ? '🏠' : '🏠 Local de chasse', img: MAP_IMG.local, col: '#7c4a1e', small, sub: small ? '' : E(a.slice(0, 40)) }); }
         function hasLocal() { const l = s.localChasse; return Boolean(l && Number.isFinite(Number(l.lat)) && Number.isFinite(Number(l.lng))); }
         function pmxZoomSize() { clearTimeout(window._dcT); window._dcT = setTimeout(() => { try { V2.declut2d(); } catch (e) {} }, 90); try { const zz = map.getZoom ? map.getZoom() : 15, w = Math.round(Math.max(26, Math.min(86, 70 * Math.pow(1.32, zz - 15.5)))), ct = map.getContainer(); ct.style.setProperty('--pmx-w', w + 'px'); ct.style.setProperty('--pmx-ws', Math.max(24, Math.round(w * 0.8)) + 'px'); } catch (e) {} }
