@@ -196,9 +196,9 @@ V2.bcDessin = () => { const o = document.getElementById('bc'); if (!o) return; c
   if (o._h !== h) { o.innerHTML = h; o._h = h; } };
 setInterval(() => { try { if (V2._bcOn && document.getElementById('bc')) V2.bcDessin(); } catch (e) {} }, 5000);
 /* sur l'accueil du chasseur, pendant une battue : le gros bouton pour passer en mode battue */
-V2.bcBouton = () => { try { if (isChiefAuthenticated() || !getCurrentHunter() || !V2.chasseEnCours()) return ''; return `<button type="button" class="bc-entree" onclick="V2.bcOuvrir()"><span class="bc-pt"></span><b>Mode battue</b><small>Ton poste, le vent, déclarer un tir — en gros</small><i>›</i></button>`; } catch (e) { return ''; } };
-setInterval(() => { try { const acc = document.getElementById('v-accueil'); if (!acc || acc.classList.contains('hidden')) return; const h = V2.bcBouton(), cur = document.getElementById('bc-entree-w'); if (!h) { if (cur) cur.remove(); return; }
-  if (!cur) { const ref = acc.querySelector('.ac-wrap'); if (!ref) return; const d = document.createElement('div'); d.id = 'bc-entree-w'; d.innerHTML = h; ref.parentNode.insertBefore(d, ref); } } catch (e) {} }, 1500);
+V2.bcBouton = () => { try { if (isChiefAuthenticated() || !getCurrentHunter() || !V2.chasseEnCours()) return ''; return `<button type="button" class="bc-entree" onclick="V2.bcOuvrir()"><span class="bc-pt"></span><b>Mode battue</b></button>`; } catch (e) { return ''; } };
+setInterval(() => { try { const acc = document.getElementById('v-accueil'); if (!acc || acc.classList.contains('hidden')) return; const h = V2.bcBouton(), cur = document.getElementById('bc-entree-w'); const l1 = acc.querySelector('.ac-l1'); if (l1) l1.classList.toggle('mb', Boolean(h)); if (!h) { if (cur) cur.remove(); return; }
+  if (!cur) { if (!l1) return; const d = document.createElement('div'); d.id = 'bc-entree-w'; d.innerHTML = h; l1.insertBefore(d, l1.firstChild); } } catch (e) {} }, 1500);
 
 // ===== v473 : écrans vides plus parlants (une icône, le texte, et le bouton pour commencer quand c'est utile) =====
 V2.VIDE_RE = /^(Aucun|Aucune|Pas encore de |Rien (ici|pour))/;

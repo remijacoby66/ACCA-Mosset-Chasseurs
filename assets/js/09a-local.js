@@ -30,7 +30,7 @@ V2.persoFig = id => V2.persoVue(id, 'figurines');
 /* Portrait et figurine d'un personnage personnalisé : chaque téléphone les dessine une seule fois, puis les garde. En attendant, on voit le personnage de départ. Rien n'est envoyé. */
 V2._pfb = {}; V2._pfa = new Set();
 V2.persoFab = k => { const i = V2._pfb[k]; if (i) return i.portraits ? i : null; if (!V2._pfa.has(k)) { V2._pfa.add(k); clearTimeout(V2._pft); V2._pft = setTimeout(V2.persoFabriquer, 900); } return null; };
-V2.PERSO_CACHE = 'acca-persos-8'; /* v520 : la carabine se voit sur la figurine ; nouveau modelage des personnages (V 1.45) : les images déjà dessinées sont refaites */
+V2.PERSO_CACHE = 'acca-persos-8'; /* v521 : la carabine se voit sur la figurine ; nouveau modelage des personnages (V 1.45) : les images déjà dessinées sont refaites */
 V2.persoAdr = (k, d) => new URL('assets/_perso/' + k + '-' + d, document.baseURI).href;
 V2.persoPose = (k, a, b) => { V2._pfb[k] = { portraits: URL.createObjectURL(a) + '#portraits', figurines: URL.createObjectURL(b) + '#figurines' }; V2._pfa.delete(k); clearTimeout(V2._pfr); V2._pfr = setTimeout(() => { V2._persoM = null; try { renderAll(); } catch (e) {} try { syncMapLayers(); } catch (e) {} if (V2.LOC && V2.LOC.on) V2.locMaj(true); }, 250); };
 V2.persoFabriquer = async () => { if (V2._pfz) return; V2._pfz = 1; try {
