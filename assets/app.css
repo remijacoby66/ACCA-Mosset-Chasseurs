@@ -2353,3 +2353,7 @@ body.np .zp-fab~#x,body.np #map-ctx-badge{z-index:900}body.np #ter-panel-map:has
 .cab-voc>span[style]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cab.acc .cab-fab{bottom:calc(env(safe-area-inset-bottom,0px) + 94px);margin-bottom:calc(env(safe-area-inset-bottom,0px) + 94px)}
 .cab.acc .cab-liste{padding-bottom:14px}
+.np-lig{display:flex;align-items:center;gap:10px;margin:2px 12px 12px;padding:9px 12px;border-radius:14px;background:rgba(35,89,70,.09);font-size:14px;line-height:1.35}
+.np-lig i{width:10px;height:26px;border-radius:9px;flex:0 0 auto}
+.np-lig b{display:block}
+.np-lig.moi{background:rgba(196,148,47,.2);font-weight:800}
