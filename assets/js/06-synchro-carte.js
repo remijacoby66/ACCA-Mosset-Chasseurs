@@ -433,7 +433,7 @@ V2.storage = () => { let n = 0; try { for (let i = 0; i < localStorage.length; i
 V2.storageBanner = () => {
   let b = document.getElementById('v2-store'); const pct = V2.storage() / 5e6 * 100;
   if (pct < 80) { if (b) b.remove(); return; }
-  if (!b) { b = document.createElement('div'); b.id = 'v2-store'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:78px;z-index:2900;background:#fff7ed;border:2px solid #b85d19;border-radius:14px;padding:10px 12px;font:700 12px "Plus Jakarta Sans",sans-serif;color:#7c3a0b;box-shadow:0 6px 20px rgba(0,0,0,.25)'; document.body.appendChild(b); }
+  if (!b) { b = document.createElement('div'); b.id = 'v2-store'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:78px;z-index:2900;background:#fff7ed;border:2px solid #b85d19;border-radius:14px;padding:10px 12px;font:700 12px "Signes","DM Sans",system-ui,sans-serif;color:#7c3a0b;box-shadow:0 6px 20px rgba(0,0,0,.25)'; document.body.appendChild(b); }
   b.innerHTML = '⚠️ Mémoire du téléphone pleine à ' + Math.round(pct) + ' %. Risque de ne plus pouvoir enregistrer.';
 };
 setInterval(V2.storageBanner, 30000); setTimeout(V2.storageBanner, 4000);
@@ -844,7 +844,7 @@ V2.e3on = async () => {
     if (!V2.e3visible()) return;
     const host = document.getElementById('ter-panel-map'), mapEl = document.getElementById('map');
     const el = document.createElement('div'); el.id = 'map3d'; el.style.cssText = 'position:absolute;inset:0;z-index:5;display:none'; mapEl.after(el); E3.el = el;
-    const bd = document.createElement('div'); bd.style.cssText = 'position:absolute;left:8px;bottom:24px;z-index:6;background:rgba(15,46,36,.92);color:#f3ead8;font:800 11px "Plus Jakarta Sans",sans-serif;padding:5px 9px;border-radius:10px;pointer-events:none;max-width:70%'; el.appendChild(bd); E3.badge = bd;
+    const bd = document.createElement('div'); bd.style.cssText = 'position:absolute;left:8px;bottom:24px;z-index:6;background:rgba(15,46,36,.92);color:#f3ead8;font:800 11px "Signes","DM Sans",system-ui,sans-serif;padding:5px 9px;border-radius:10px;pointer-events:none;max-width:70%'; el.appendChild(bd); E3.badge = bd;
     const c = map.getCenter();
     try {
       E3.m = new maplibregl.Map({ container: el, style: V2.e3style(), center: [c.lng, c.lat], zoom: Math.max(1, map.getZoom() - 1), pitch: 60, bearing: 0, maxPitch: 80, attributionControl: { compact: true }, pixelRatio: Math.min(window.devicePixelRatio || 1, 2), fadeDuration: 0, maxTileCacheSize: 150, refreshExpiredTiles: false });
@@ -948,7 +948,7 @@ setInterval(() => {
     if (P.lmap && P.lmap !== lm) V2.pvdestroy();
     // bouton 2D/3D dans le cadre (suit le cadre quand l'écran est redessiné)
     if (!host.querySelector('#pv3d-btn')) {
-      const b = document.createElement('button'); b.id = 'pv3d-btn'; b.type = 'button'; b.style.cssText = 'position:absolute;top:8px;right:8px;z-index:1100;background:rgba(15,46,36,.92);color:#fff;border-radius:12px;padding:6px 11px;font:800 12px "Plus Jakarta Sans",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+      const b = document.createElement('button'); b.id = 'pv3d-btn'; b.type = 'button'; b.style.cssText = 'position:absolute;top:8px;right:8px;z-index:1100;background:rgba(15,46,36,.92);color:#fff;border-radius:12px;padding:6px 11px;font:800 12px "Signes","DM Sans",system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35)';
       b.onclick = ev => { ev.stopPropagation(); V2.pvtoggle(); }; host.appendChild(b); V2.pv.btn = b;
     } else V2.pv.btn = host.querySelector('#pv3d-btn');
     if (P.el && !host.contains(P.el)) { P.el = null; try { P.m && P.m.remove(); } catch (e) {} P.m = null; P.on = false; }
@@ -1025,7 +1025,7 @@ V2.doSign = async function () {
   const ok = await V2.flush();
   V2.toast(ok ? '✓ Émargement envoyé au chef de battue' : '✓ Signé sur ce téléphone — sera envoyé dès le réseau');
 };
-V2.toast = t => { let d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:#153b2e;color:#fff;padding:10px 16px;border-radius:14px;font:800 13px "Plus Jakarta Sans",sans-serif;z-index:3500;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:90vw;text-align:center'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); };
+V2.toast = t => { let d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:#153b2e;color:#fff;padding:10px 16px;border-radius:14px;font:800 13px "Signes","DM Sans",system-ui,sans-serif;z-index:3500;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:90vw;text-align:center'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); };
 // « Je suis en place / je quitte mon poste »
 V2.setPlace = async function (on) {
   const me = V2.me(); if (!me) return alert('Connectez-vous d’abord.');
@@ -1052,7 +1052,7 @@ V2.showAlert = al => {
   if (!ov) { ov = document.createElement('div'); ov.id = 'v2-alert'; document.body.appendChild(ov); }
   ov.dataset.al = String(al.id); ov.dataset.t = Date.now();
   const col = al.level === 'stop' ? '#b91c1c' : al.level === 'fin' ? '#15803d' : '#c2410c';
-  ov.style.cssText = 'position:fixed;inset:0;z-index:4000;background:' + col + ';color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:18px;font-family:"Plus Jakarta Sans",sans-serif';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:4000;background:' + col + ';color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:18px;font-family:"Signes","DM Sans",system-ui,sans-serif';
   ov.innerHTML = `<div style="font-size:64px">${al.level === 'fin' ? '✅' : '🚨'}</div><div style="font-size:34px;font-weight:900;line-height:1.1">${V2.esc(al.title || 'ALERTE')}</div><div style="font-size:18px;font-weight:700;white-space:pre-wrap">${V2.esc(al.message || '')}</div><div style="font-size:12px;opacity:.85">Envoyé à ${V2.esc(al.sentAt || '')} par le chef de battue</div><button onclick="V2.ackAlert('${V2.esc(al.id)}')" style="background:#fff;color:#111;font-weight:900;font-size:20px;border-radius:18px;padding:16px 34px">✓ J’ai reçu</button>`;
   try { navigator.vibrate && navigator.vibrate([400, 150, 400, 150, 600]); } catch (e) {} V2.beep();
 };
@@ -1133,14 +1133,14 @@ V2.renderAppel = function () {
     <button onclick="V2.sendAlert('libre')" class="btn btn-soft pc-lib py-3.5 text-sm">✉ Message libre</button></div>
   ${lastAl ? `<div style="font-size:11px;font-weight:700;color:#64748b">Dernière : ${V2.esc(lastAl.title || '')} à ${V2.esc(lastAl.sentAt || '')} · reçue par ${nAck} chasseur(s)</div>` : ''}
   ${lab('Avant de démarrer')}
-  ${card(ready ? '#dcfce7' : '#fff7ed', `<div style="display:flex;gap:6px;text-align:center;margin-bottom:6px"><div style="flex:1"><b style="font-size:20px">${nP}</b><div style="font-size:10px;font-weight:800">PRÉSENTS</div></div><div style="flex:1"><b style="font-size:20px">${nA}/${nP}</b><div style="font-size:10px;font-weight:800">ÉMARGÉS</div></div><div style="flex:1"><b style="font-size:20px">${nI}/${nP}</b><div style="font-size:10px;font-weight:800">EN PLACE</div></div></div>
+  ${card(ready ? '#e4eddf' : '#fff6e8', `<div style="display:flex;gap:6px;text-align:center;margin-bottom:6px"><div style="flex:1"><b style="font-size:20px">${nP}</b><div style="font-size:10px;font-weight:800">PRÉSENTS</div></div><div style="flex:1"><b style="font-size:20px">${nA}/${nP}</b><div style="font-size:10px;font-weight:800">ÉMARGÉS</div></div><div style="flex:1"><b style="font-size:20px">${nI}/${nP}</b><div style="font-size:10px;font-weight:800">EN PLACE</div></div></div>
     <div style="font-size:12px;font-weight:800;color:${ready ? '#166534' : '#9a470e'}">${ready ? '✅ Tout le monde est émargé et en place : la traque peut démarrer.' : nP === 0 ? 'Aucun chasseur présent pour l’instant.' : '⏳ ' + (noAck.length ? noAck.length + ' sans émargement' : '') + (noAck.length && noPl.length ? ' · ' : '') + (noPl.length ? noPl.length + ' pas encore en place' : '')}</div>
     ${!ready && nP ? `<details style="font-size:11px;margin-top:4px"><summary style="font-weight:800;cursor:pointer">Voir qui</summary>${noAck.length ? '<div><b>Sans émargement :</b> ' + names(noAck) + '</div>' : ''}${noPl.length ? '<div><b>Pas en place :</b> ' + names(noPl) + '</div>' : ''}</details>` : ''}`)}
   ${lab('Postes')}
-  ${card('#f1f5f9', posts.length ? `<div style="font-size:13px;font-weight:800">${taken.length}/${posts.length} postes pris${free.length ? ' · <span style="color:#9a470e">libres : ' + free.slice(0, 12).map(pp => V2.esc(String(pp.numero || pp.nom || '').replace(/^Poste\s*N°\s*/i, ''))).join(', ') + (free.length > 12 ? '…' : '') + '</span>' : ' ✅'}</div>` : '<div style="font-size:12px;color:#64748b">Aucun poste dans cette zone.</div>')}
+  ${card('#fff', posts.length ? `<div style="font-size:13px;font-weight:800">${taken.length}/${posts.length} postes pris${free.length ? ' · <span style="color:#9a470e">libres : ' + free.slice(0, 12).map(pp => V2.esc(String(pp.numero || pp.nom || '').replace(/^Poste\s*N°\s*/i, ''))).join(', ') + (free.length > 12 ? '…' : '') + '</span>' : ' ✅'}</div>` : '<div style="font-size:12px;color:#64748b">Aucun poste dans cette zone.</div>')}
   ${lab('Tirs du jour')}
-  ${card('#fef3c7', `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:20px">${ks.length}</b><span style="font-size:12px;font-weight:700;flex:1">${Object.keys(by).map(sp => V2.esc(sp) + ' ' + by[sp]).join(' · ') || 'aucun tir'}</span><button onclick="closeModal();openKillModal('', '', false, false)" class="btn btn-accent py-1.5 px-3 text-xs">➕ Ajouter</button></div>${lastK.map(k => `<div style="font-size:11px;font-weight:700;color:#7c4a03;padding-top:3px">• ${V2.esc(k.tireur || '?')} · ${V2.esc(k.sp)}${k.w ? ' ' + V2.esc(k.w) + ' kg' : ''}${k.poste ? ' · ' + V2.esc(k.poste) : ''}</div>`).join('')}`)}
-  ${wc ? lab('Météo (mix de modèles)') + card('#e0f2fe', `<div style="font-size:13px;font-weight:800">🌡 ${Math.round(wc.temperature_2m)}° · 💨 ${Math.round(wc.wind_speed_10m)} km/h${wc.wind_gusts_10m != null ? ' (rafales ' + Math.round(wc.wind_gusts_10m) + ')' : ''}${wc.wind_direction_10m != null ? ' · ' + ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(wc.wind_direction_10m / 45) % 8] : ''}</div>`) : ''}
+  ${card('#fff', `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:20px">${ks.length}</b><span style="font-size:12px;font-weight:700;flex:1">${Object.keys(by).map(sp => V2.esc(sp) + ' ' + by[sp]).join(' · ') || 'aucun tir'}</span><button onclick="closeModal();openKillModal('', '', false, false)" class="btn btn-accent py-1.5 px-3 text-xs">➕ Ajouter</button></div>${lastK.map(k => `<div style="font-size:11px;font-weight:700;color:#7c4a03;padding-top:3px">• ${V2.esc(k.tireur || '?')} · ${V2.esc(k.sp)}${k.w ? ' ' + V2.esc(k.w) + ' kg' : ''}${k.poste ? ' · ' + V2.esc(k.poste) : ''}</div>`).join('')}`)}
+  ${wc ? lab('Météo (mix de modèles)') + card('#fff', `<div style="font-size:13px;font-weight:800">🌡 ${Math.round(wc.temperature_2m)}° · 💨 ${Math.round(wc.wind_speed_10m)} km/h${wc.wind_gusts_10m != null ? ' (rafales ' + Math.round(wc.wind_gusts_10m) + ')' : ''}${wc.wind_direction_10m != null ? ' · ' + ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(wc.wind_direction_10m / 45) % 8] : ''}</div>`) : ''}
   <details style="font-size:12px"><summary style="font-weight:800;cursor:pointer;padding:8px 0">👥 Détail par chasseur (${nP} présents)</summary>${P.map(line).join('')}<div style="font-weight:800;padding-top:6px;color:#64748b">Non pointés (${rows.length - nP})</div>${rows.filter(r => !r.pres).map(line).join('')}</details>
   <button onclick="V2.shareBilan()" class="btn btn-accent w-full py-3 text-sm">📤 Partager le bilan de la battue</button>
   <button onclick="V2.pushBilan()" class="btn w-full py-3 text-sm">🔔 Envoyer le bilan aux chasseurs (notification)</button>
@@ -1510,7 +1510,7 @@ V2.lockUnlock = async () => {
 V2.lockShow = () => {
   if (!V2.lockId() || document.getElementById('v2-lock')) return;
   const d = document.createElement('div'); d.id = 'v2-lock';
-  d.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#153B2E;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-family:"Plus Jakarta Sans",system-ui,sans-serif';
+  d.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#153B2E;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-family:"Signes","DM Sans",system-ui,sans-serif';
   d.innerHTML = '<div style="font-size:44px">🔒</div><div style="font-size:22px;font-weight:800">Carnet d’Or · ' + V2.esc(V2.club()) + '</div><div style="font-size:15px;opacity:.85">Verrouillé</div>'
     + '<button type="button" onclick="V2.lockUnlock()" style="min-height:58px;padding:0 28px;border-radius:16px;border:0;background:#C2410C;color:#fff;font-weight:800;font-size:17px">Déverrouiller avec Face ID</button>'
     + '<div id="v2-lock-msg" style="font-size:14px;color:#fecaca;min-height:20px"></div>'

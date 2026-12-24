@@ -783,7 +783,7 @@
                 if (!badge && cont) {
                     badge = document.createElement('div');
                     badge.id = 'map-ctx-badge';
-                    badge.style.cssText = 'position:absolute;left:8px;bottom:24px;z-index:900;background:rgba(15,46,36,.92);color:#f3ead8;font:800 11px "Plus Jakarta Sans",sans-serif;padding:5px 9px;border-radius:10px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+                    badge.style.cssText = 'position:absolute;left:8px;bottom:24px;z-index:900;background:rgba(15,46,36,.92);color:#f3ead8;font:800 11px "Signes","DM Sans",system-ui,sans-serif;padding:5px 9px;border-radius:10px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.35)';
                     cont.appendChild(badge);
                 }
                 if (badge) {
@@ -3331,7 +3331,7 @@
                                         ${[...presentList, ...(s.hunters || []).filter(x => !presentList.some(y => String(y.id) === String(x.id)))].map(h => `<option value="${E(h.id)}">${E(hn(h))}${h.role ? ' (' + E(h.role) + ')' : ''}${presentList.some(y => String(y.id) === String(h.id)) ? '' : ' · non pointé'}</option>`).join('')}
                                     </select>
                                     <input id="c-zone-tracker-lbl" class="in !py-1.5 !px-2 text-xs font-bold bg-white" placeholder="Nom du traqueur (ex. Chien 2 / Nord)">
-                                    <input id="c-zone-tracker-rad" type="number" min="20" max="2000" step="10" class="in !py-1.5 !px-2 text-xs font-bold bg-white" value="150" placeholder="Rayon (m)">
+                                    <label class="rf-rayon !m-0"><span>Rayon autour du traqueur (m)</span><input id="c-zone-tracker-rad" type="number" min="20" max="2000" step="10" class="in !py-1.5 !px-2 text-xs font-bold bg-white" value="150" placeholder="Rayon (m)"></label>
                                 </div>
                                 <div class="flex flex-wrap gap-1.5">
                                     <button type="button" onclick="ChiefConsole.addZoneTrackerFromPresent()" class="btn text-xs py-1.5 px-3">+ Ajouter au brouillon</button>
@@ -3547,7 +3547,7 @@
                                ${shownZonePosts.length ? V2.lgGroup(shownZonePosts, 'grid grid-cols-1 sm:grid-cols-2 gap-2', p => {
                                        const curHid = (obj.as || {})[p.id] || '';
                                        const opts = getPresentHuntersForAssign(curHid);
-                                       return `<div class="p-2 rounded-xl bg-white border-2 ${curHid ? 'border-amber-300' : 'border-emerald-200'} space-y-1">
+                                       return `<div class="rf-li p-2 rounded-xl border${curHid ? '' : ' libre'} space-y-1">
                                            <div class="text-xs font-extrabold text-[#13251e] truncate">${E(p.numero)}${p.nom ? ' · ' + E(p.nom) : ''}</div>
                                            <select class="in !py-1.5 !px-2 text-xs font-bold" onchange="ChiefConsole.assignPost('${E(p.id)}',this.value)">
                                                <option value="">— Libre — (${nbChasseursAPlacer()} à placer)</option>
@@ -3566,14 +3566,14 @@
                                     ${allHunters.map(h => `<option value="${E(h.id)}">${E(hn(h))}${presentList.some(y => String(y.id) === String(h.id)) ? '' : ' · non pointé'}</option>`).join('')}
                                 </select>
                                 <input id="c-zone-tracker-lbl" class="in !py-1.5 !px-2 text-xs font-bold bg-white" placeholder="Nom du chien / secteur">
-                                <input id="c-zone-tracker-rad" type="number" min="20" max="2000" step="10" class="in !py-1.5 !px-2 text-xs font-bold bg-white" value="150" placeholder="Rayon (m)">
+                                <label class="rf-rayon !m-0"><span>Rayon autour du traqueur (m)</span><input id="c-zone-tracker-rad" type="number" min="20" max="2000" step="10" class="in !py-1.5 !px-2 text-xs font-bold bg-white" value="150" placeholder="Rayon (m)"></label>
                             </div>
                             <button type="button" onclick="ChiefConsole.addZoneTrackerFromPresent()" class="btn w-full text-xs py-2">+ Ajouter un traqueur</button>
                             <button type="button" onclick="ChiefConsole.syncCarnetDraftInputsToSession();subTabs.territoire='map';go('territoire');setTimeout(()=>{if(typeof toggleMapToolsBar==='function')toggleMapToolsBar(true);},250)" class="btn btn-soft w-full text-[11px] py-1.5">🗺 Placer / déplacer les traqueurs sur la carte</button>
                             ${activeTrackers.length ? `<div class="space-y-1.5">${activeTrackers.map(tr => {
                                 const trH = (s.hunters || []).find(x => String(x.id) === String(tr.hunterId));
-                                return `<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-blue-50 border border-blue-200 text-xs">
-                                    <div class="font-extrabold text-blue-900 truncate">🐕 ${E(trH ? hn(trH) : 'Traqueur')}${tr.label ? ' · ' + E(tr.label) : ''} <span class="font-semibold text-blue-700">· ${E(tr.radius || 150)} m</span></div>
+                                return `<div class="flex items-center justify-between gap-2 rf-li p-2 rounded-xl border text-xs">
+                                    <div class="font-extrabold truncate">🐕 ${E(trH ? hn(trH) : 'Traqueur')}${tr.label ? ' · ' + E(tr.label) : ''} <span class="font-semibold text-slate-600">· ${E(tr.radius || 150)} m</span></div>
                                     <div class="flex gap-1.5 shrink-0">
                                         <button type="button" onclick="ChiefConsole.syncCarnetDraftInputsToSession();subTabs.territoire='map';go('territoire');setTimeout(()=>{if(map&&${Number.isFinite(parseFloat(tr.lat))&&Number.isFinite(parseFloat(tr.lng))})map.setView([${parseFloat(tr.lat)||0},${parseFloat(tr.lng)||0}],16);},250)" class="btn btn-soft !py-1 !px-2 text-[11px]" title="Voir et déplacer sur la carte">📍</button>
                                         <button type="button" onclick="ChiefConsole.renameTrackerInDraft('${E(tr.id)}')" class="btn btn-soft !py-1 !px-2 text-[11px]">✏</button>
@@ -3600,7 +3600,7 @@
                                     const ack = obj.consignesAck[h.id];
                                     const postObj = getMyTodayPost(h.id, obj);
                                     const isTr = activeTrackers.some(t => String(t.hunterId) === String(h.id));
-                                    return `<div class="p-2 rounded-xl bg-white border ${ack ? 'border-emerald-300' : 'border-rose-200'} flex items-center justify-between gap-2">
+                                    return `<div class="rf-li p-2 rounded-xl border${ack ? '' : ' manque'} flex items-center justify-between gap-2">
                                         <div class="min-w-0"><div class="font-extrabold text-xs text-[#13251e] truncate">${E(hn(h))} <span class="font-semibold text-slate-500">${isTr ? '🐕 traqueur' : (postObj ? '🎯 ' + E(postObj.numero) : '')}</span></div>
                                         <div class="text-[11px] font-semibold ${ack ? 'text-[#153b2e]' : 'text-slate-500'}">${ack ? `✓ Émargé à ${E(ack.at)}` : 'En attente'}</div></div>
                                         <button type="button" onclick="ChiefConsole.toggleAck('${E(h.id)}')" class="btn text-xs py-1.5 px-3 shrink-0 ${ack ? 'btn-soft' : 'btn-accent'}">${ack ? 'Annuler' : 'Émarger'}</button></div>`;
