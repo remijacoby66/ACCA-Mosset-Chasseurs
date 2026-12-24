@@ -1,7 +1,7 @@
 // Carnet d’Or — partie 8/8 (08-confort). Découpé de index.html sans changement de code.
 
 V2.teamChip = () => {
-  const b = $('hdr-team'); if (!b) return; const m = V2.mes(), n = m ? m.equipes.length : 0, nom = V2.teamName(), logged = Boolean(loggedHunterId) && !forceWelcomeGate;
+  const b = $('hdr-team'); if (!b) return; if ($('hdr-eq')) return V2.ahEqPeint(b); const m = V2.mes(), n = m ? m.equipes.length : 0, nom = V2.teamName(), logged = Boolean(loggedHunterId) && !forceWelcomeGate;
   const txt = nom ? (n > 1 ? nom + ' ▾' : nom) : (n > 1 ? 'Mes équipes ▾' : '');
   b.textContent = txt; b.classList.toggle('hidden', !(logged && txt));
 };

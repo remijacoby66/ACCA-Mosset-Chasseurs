@@ -2513,3 +2513,11 @@ body.theme-forest .co-c:not(.co-rap):not(.co-okc):not(.co-sv),body.theme-forest 
 .co-hero{border:1px solid var(--rf-or)}.co-hero>strong{font-family:var(--rf-t);font-weight:600;font-size:29px}
 .co-bt:not(.b):not(.v):not(:disabled){background:linear-gradient(#b9541a,#8f3b08);border:1px solid var(--rf-or);border-radius:26px}.co-bt.v:not(:disabled){background:linear-gradient(#2b6b53,#17442f);border:1px solid var(--rf-or);border-radius:26px}.co-bt.b{border-color:#d3c08a;border-radius:26px}
 .co-nav{background:var(--rf-creme);border-color:var(--rf-bord)}
+/* l'équipe du chasseur, en entier, sous l'en-tête ; et les informations remises sur l'accueil */
+body.hdr-ch #main-hdr{flex-wrap:wrap!important;row-gap:5px!important}body.hdr-ch #main-hdr>div:first-child{flex:1 1 0!important}#hdr-eq{order:3;flex:0 0 100%;min-width:0}
+body:not(#r).hdr-ch #main-hdr #hdr-team{display:flex!important;align-items:center;gap:7px;width:100%;max-width:none;min-height:30px;margin:0!important;padding:3px 11px!important;font-size:13px!important;line-height:1.2;text-align:left;white-space:normal;background:rgba(11,31,24,.55)!important}
+#hdr-eq svg{width:17px;height:17px;flex:none}#hdr-eq span{flex:1;min-width:0;overflow-wrap:anywhere}#hdr-eq em{flex:none;font-style:normal;color:#fdf9ee}
+.ah-leg{display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 16px 0;font-size:13px;font-weight:600;color:var(--ah-gris)}.ah-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.ah-co{margin:0 12px 10px}.ah-co b{display:block}.ah-cl{display:block;font-size:12.5px;color:var(--ah-gris)}.ah-sst{color:var(--ah-gris);font-size:14px;margin:-4px 0 8px}.ah-pe small{display:block;font-size:13px}
+.ah-ia{position:relative}.ah-mic{margin-left:auto;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#1d5540;color:#fff}.ah .ah-mini .ah-mic svg{padding:0;width:20px!important;height:20px!important;color:#fff!important;flex:none}.ah .ah-vent .ah-cl{font-family:inherit;font-size:12.5px;font-weight:600}
+.ah-psl{display:flex;flex-wrap:wrap;gap:0 20px}

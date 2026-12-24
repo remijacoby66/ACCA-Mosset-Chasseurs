@@ -1163,7 +1163,6 @@
 
             /* v524 : l'accueil du chasseur est dessiné par V2.accueilChasseur (09e-accueil-chasseur.js). Ici : les morceaux qui dépendent des données déjà calculées */
             const accDetails = isChefNow || !window._mbTout ? '' : `
-                    <div class="mb-co">⚠️ ${E(safetyText)}</div>
                     <div class="grid grid-cols-2 gap-1.5 text-xs">
                         <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
                             <div class="text-[10px] font-bold text-slate-500 uppercase">📍 Mon poste</div>
@@ -1276,7 +1275,7 @@
                         ` : ''}`;
             const accPrelev = isChefNow ? '' : (() => {
                         const homeTodayKills = (s.kills || []).filter(k => k && k.date === D).slice().reverse();
-                        if (!homeTodayKills.length) return '';
+                        if (!homeTodayKills.length) return `<div class="sheet mb-k"><b>Prélèvements du ${D === new Date().toLocaleDateString('sv-SE') ? 'jour' : fd(D)}</b><span>Aucun pour l’instant</span></div>`;
                         return `<div class="sheet space-y-2" style="border-top:4px solid #b85d19">
                             <div class="flex items-center justify-between gap-2">
                                 <div class="font-display font-extrabold text-sm text-[#13251e]">🎯 Prélèvements du ${fd(D)} (${homeTodayKills.length})</div>
@@ -1478,7 +1477,7 @@
 
                     ${homeInteractiveMode === 'tableau' ? renderTableauDeChasseHtml() : ''}
                 </div>
-            ` : ((typeof V2 !== 'undefined' && V2.accueilChasseur) ? V2.accueilChasseur({ me, sd, zObj, zoneLabel, myPost, isTrackerToday, ack, ackVieux, isMePresent, batPrete, chefNameFull, commTeamList, offlinePillHtml, seasonKillsAll, details: accDetails, panneau: accPanneau, prelev: accPrelev }) : ''));
+            ` : ((typeof V2 !== 'undefined' && V2.accueilChasseur) ? V2.accueilChasseur({ me, sd, zObj, zoneLabel, myPost, isTrackerToday, ack, ackVieux, isMePresent, batPrete, chefNameFull, commTeamList, offlinePillHtml, seasonKillsAll, details: accDetails, consignes: safetyText, panneau: accPanneau, prelev: accPrelev }) : ''));
             if (typeof V2 !== 'undefined' && V2.ahApres) V2.ahApres();
 
 // 2. TERRITOIRE : SUB-TABS
