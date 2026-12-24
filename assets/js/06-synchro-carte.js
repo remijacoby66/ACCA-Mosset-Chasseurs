@@ -1592,7 +1592,7 @@ V2.signupDirect = handleUserSignup; // création immédiate : seulement pour le 
 handleUserSignup = async function (e) {
   e.preventDefault();
   const v = i => (($(i) && $(i).value) || '').trim(), err = $('reg-err'), say = x => { if (err) err.textContent = x; };
-  const role = v('reg-role') === 'Chef de battue' ? 'Chef de battue' : 'Chasseur';
+  const role = 'Chasseur'; /* v521 : on entre toujours comme chasseur dans une équipe ; un chef peut ensuite nommer un chef */
   const q = { prenom: v('reg-pre').slice(0, 60), nom: v('reg-nom').toUpperCase().slice(0, 60), email: v('reg-email').toLowerCase().slice(0, 120), password: v('reg-pass').slice(0, 64), telephone: v('reg-tel').slice(0, 25), role };
   if (!q.prenom || !q.nom || !q.email || !/^\d{4,8}$/.test(q.password)) return say('Renseignez prénom, nom, adresse mail et un code PIN de 4 à 8 chiffres.');
   const btn = e.target && e.target.querySelector && e.target.querySelector('button[type="submit"]'); if (btn && btn.disabled) return; if (btn) btn.disabled = true;

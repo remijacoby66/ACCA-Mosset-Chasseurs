@@ -89,7 +89,8 @@ V2.silentLogin = (id, pin) => {
   handleUserSignup = async function (e) {
     const v = i => String(($(i) && $(i).value) || '').trim(), say = x => { const el = $('reg-err'); if (el) el.textContent = x; }, self = this, args = arguments;
     const sel = $('reg-team-sel'), l = V2.eqCache()[ACTIVE_INSEE];
-    const vierge = ACTIVE_INSEE !== MOSSET_INSEE && Array.isArray(l) && !l.length && v('reg-role') === 'Chef de battue'; // commune sans aucune équipe : le serveur crée la première
+    const vierge = false; /* v521 : créer une équipe se choisit dans la liste, et l'administrateur valide toujours */
+    if ((!sel || sel.value !== '__new__') && ACTIVE_INSEE !== MOSSET_INSEE && Array.isArray(l) && !l.length) { if (e && e.preventDefault) e.preventDefault(); return say('Il n’y a pas encore d’équipe dans cette commune. Le chef de battue doit d’abord la créer : « ＋ Créer une nouvelle équipe » dans la liste.'); }
     if ((!sel || sel.value !== '__new__') && !vierge) return prev.apply(this, arguments);
     if (e && e.preventDefault) e.preventDefault();
     const cc = COMMUNES_66.find(c => c[0] === ACTIVE_INSEE);
@@ -226,19 +227,20 @@ V2.accesSync = async () => {
     if (V2._accBusy || !V2.fbUser() || !navigator.onLine || (!V2.adminOn && !isChiefAuthenticated())) return;
     const me = getCurrentHunter(), m = V2.mes(); if (!V2.adminOn && (!me || !/chef/i.test(String(me.role || '')) || !m || !m.equipes.some(q => q.root === ROOT_NAME && q.chef))) return;
     const hs = (s.hunters || []).filter(h => h && h.id); if (!V2.adminOn && !hs.some(h => String(h.id) === String(me.id))) return;
-    V2._accBusy = true;
+    V2._accBusy = true; await V2.chEnvoyer();
     const [acc, cod, ferme] = await Promise.all(['acces/' + ROOT_NAME, 'codes/' + ROOT_NAME, 'securite/ferme'].map(p => db.ref(p).once('value').then(x => x.val(), () => undefined)));
     if (acc === undefined || cod === undefined) return;
     const A = acc || {}, C = cod || {}, up = {}, strip = [];
     hs.forEach(h => {
-      const k = V2.encKey(h.id), want = /chef/i.test(String(h.role || '')) ? 'chef' : 'chasseur';
-      if (A[k] !== want) up['acces/' + ROOT_NAME + '/' + k] = want;
+      const k = V2.encKey(h.id); /* v521 : la fiche ne donne plus aucun droit ; un nouveau est chasseur, seul V2.chDroit (chef ou admin) fait un chef */
+      if (!A[k] && !(k in V2.chFile())) up['acces/' + ROOT_NAME + '/' + k] = 'chasseur';
       const pin = String(h.pin || h.password || '').trim(), pw = String(h.password || h.pin || '').trim();
       if (pin && pin.length >= 4) { const c = C[k] || {}; if (c.pin !== pin || c.password !== pw) { up['codes/' + ROOT_NAME + '/' + k + '/pin'] = pin; up['codes/' + ROOT_NAME + '/' + k + '/password'] = pw; } if (ferme) strip.push(String(h.id)); }
     });
     const del = s.deletedHunterIds && typeof s.deletedHunterIds === 'object' ? Object.keys(s.deletedHunterIds) : [];
     del.forEach(id => { const k = V2.encKey(id); if (A[k] && !hs.some(h => String(h.id) === String(id))) { up['acces/' + ROOT_NAME + '/' + k] = null; if (C[k]) up['codes/' + ROOT_NAME + '/' + k] = null; } });
     if (Object.keys(up).length) await db.ref().update(up);
+    if (V2.chCorriger(hs, A)) saveState({ immediate: true });
     if (strip.length) { // base fermée : les codes ne restent plus dans les fiches que tout le monde lit
       s.hunters.forEach(h => { if (h && strip.includes(String(h.id))) { delete h.pin; delete h.password; delete h.accessCode; } });
       saveState({ immediate: true });
