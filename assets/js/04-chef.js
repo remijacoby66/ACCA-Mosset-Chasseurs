@@ -3639,7 +3639,7 @@
                         const recap = `
                             <div class="sheet-alt text-[11px] font-semibold text-slate-700 space-y-0.5">
                                 <div><b>Récapitulatif :</b> ${presList.length} présent(s) · ${nbPostes} posté(s) · ${nbTr} traqueur(s)/chien(s) · ${dayKills.length} prélèvement(s)${dayKills.length ? ' (' + speciesTxt + ')' : ''} · ${incs.length} incident(s)</div>
-                                <button type="button" onclick="openCarnetPrintExportModal()" class="btn btn-soft text-[11px] py-1 px-2.5 mt-1">🖨 Fiche imprimable / export</button>
+                                <button type="button" onclick="V2.bilOuvrir()" class="btn btn-accent text-xs py-2 px-3 mt-1">📄 Bilan PDF · jour, semaine, mois, saison</button>
                             </div>`;
 
                         const bar = `

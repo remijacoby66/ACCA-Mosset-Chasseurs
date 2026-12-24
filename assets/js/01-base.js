@@ -42,6 +42,8 @@
 
         /* APP_BUILD_VERSION : défini dans index.html */
         const APP_VERSION_KEY = 'acca_mosset_app_build_v1';
+        // v519 : copie de l'équipe laissée par quelqu'un qui n'est pas (ou plus) connecté : effacée avant tout le reste (voir V2.oubli)
+        try { if (localStorage.getItem('acca_oubli_v1') === '1') { localStorage.removeItem('acca_oubli_v1'); Object.keys(localStorage).filter(k => /^acca_(mosset_chasseur_local|local_c|mosset_recovery|recovery_c|mosset_commune_vault|communes_vault|cab_cache_|pf_)/.test(k)).forEach(k => localStorage.removeItem(k)); } } catch (e) {}
         const STORAGE_KEY = IS_MOSSET_ROOT ? 'acca_mosset_chasseur_local_v1' : 'acca_local_c' + ACTIVE_INSEE + (ACTIVE_TEAM ? '_' + ACTIVE_TEAM : '') + '_v1';
         const SESSION_HUNTER_KEY = 'acca_mosset_hunter_session_v1';
         const BIOMETRIC_CREDS_KEY = 'acca_mosset_biometric_v1';

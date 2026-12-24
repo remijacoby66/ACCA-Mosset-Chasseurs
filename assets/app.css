@@ -2080,3 +2080,23 @@ body.loc-carte #nav,body.loc-carte #btn-map-full,body.loc-carte #zp-fab{display:
 
 /* v516 : animaux au local */
 #loc-vide.anim{font-size:12.5px;max-width:calc(100% - 136px);border-radius:99px;padding:8px 16px;pointer-events:none}
+
+/* v519 : bilans à imprimer */
+.bil-s{display:flex;gap:4px;background:#EDE9DD;border-radius:15px;padding:4px}
+.bil-s.w{flex-wrap:wrap}
+.bil-b{flex:1 1 auto;min-height:42px;padding:0 8px;border-radius:12px;font-weight:800;font-size:13px;color:#4B5B54}
+.bil-b.on{background:#153b2e;color:#fff}
+.bil-n{display:flex;align-items:center;gap:8px}
+.bil-n b{flex:1;text-align:center;font-size:15px;line-height:1.25;color:#13251e}
+.bil-n button{width:46px;height:46px;border-radius:14px;background:#F6F2E8;border:1px solid #E3DCC8;font-size:26px;line-height:1;color:#153b2e;font-weight:700}
+.bil-n button:disabled{opacity:.3}
+.bil-o{display:flex;flex-wrap:wrap;gap:4px 16px}
+.bil-o label{display:flex;align-items:center;gap:8px;min-height:38px;margin:0;text-transform:none;letter-spacing:0;font-size:13px;font-weight:700;color:#13251e;cursor:pointer}
+.bil-o input{width:20px;height:20px;accent-color:#153b2e}
+.bil-ap{position:relative;background:#E9E3D3;border-radius:16px;padding:10px;text-align:center}
+.bil-ap canvas{width:100%;height:auto;display:block;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.bil-ap span{position:absolute;right:18px;bottom:18px;background:rgba(15,46,36,.92);color:#fff;font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:99px}
+.bil-f{position:sticky;bottom:-16px;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 -16px;padding:10px 16px;background:rgba(255,255,255,.96);border-top:1px solid #E3DCC8}
+#bil-print{display:none}
+@media print{html.bil-p,html.bil-p body{background:#fff!important;height:auto!important;overflow:visible!important}html.bil-p body>*:not(#bil-print){display:none!important}#bil-print{display:block}#bil-print img{display:block;width:210mm;height:296.5mm;object-fit:contain;page-break-after:always;break-after:page}#bil-print img:last-child{page-break-after:auto;break-after:auto}}
+@page{size:A4;margin:0}

@@ -200,7 +200,7 @@ V2.csDkGet = uid => { try { const x = localStorage.getItem('acca_cs_dk_' + uid);
 V2.csMeta = (uid, v) => { const k = 'acca_cs_meta_' + uid; try { if (v) localStorage.setItem(k, JSON.stringify(v)); else return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return {}; } };
 // le code tapé à la connexion (gardé seulement en mémoire, le temps de préparer la clé)
 (() => { const w0 = V2.wcall; V2.wcall = async (p, o) => { const r = await w0(p, o); try {
-  if (p === '/login' && o && o.code && r && r.ok && r.uid) { V2.CS.codes[r.uid] = String(o.code); setTimeout(() => V2.csCle(r.uid), 2500); }
+  if (p === '/login' && o && o.code && r && r.ok && r.uid) { V2.CS.codes[r.uid] = String(o.code); setTimeout(() => V2.csCle(r.uid, true), 2500); /* v519 : un code changé par le chef doit aussi ouvrir le carnet sur un autre téléphone */ }
   if (p === '/code-partout' && o && o.code && r && r.ok) { const m = V2.mes(); if (m && m.uid) { V2.CS.codes[m.uid] = String(o.code); setTimeout(() => V2.csCle(m.uid, true), 1500); } }
 } catch (e) {} return r; }; })();
 // prépare la clé du carnet : la reprend du serveur avec le code, ou la crée la première fois
