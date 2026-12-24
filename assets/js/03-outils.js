@@ -1153,6 +1153,8 @@
                     secteur: obj.secteur || '',
                     consignes: obj.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste',
                     avisAcca: obj.avisAcca || rec.avisAcca || '',
+                    /* v520 : ces champs manquaient, l'accueil du chasseur affichait toujours « horaires à confirmer » et « panneaux à vérifier » */
+                    chefBattue: obj.chefBattue || '', secretaireBattue: obj.secretaireBattue || '', heureDebutTraque: obj.heureDebutTraque || '', heureFinTraque: obj.heureFinTraque || '', heureCloture: obj.heureCloture || '', signalPose: Boolean(obj.signalPose), signalRetire: Boolean(obj.signalRetire), signalNotes: obj.signalNotes || '',
                     as: obj.as && typeof obj.as === 'object' ? obj.as : {},
                     trackers: Array.isArray(obj.trackers) ? obj.trackers : [],
                     hasExplicitRecord: true,
