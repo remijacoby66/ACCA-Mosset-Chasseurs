@@ -1168,29 +1168,9 @@
                 `;
             })();
 
-            const mbSeances = `<span class="mb-s"><button type="button" onclick="setActiveSessionChoice('1')" aria-pressed="${SESS === '1'}">Matin</button><button type="button" onclick="setActiveSessionChoice('2')" aria-pressed="${SESS === '2'}">Après-midi</button></span>`;
-            const mbTout = Boolean(window._mbTout);
-            const fieldStatusBanner = isChefNow ? '' : `
-                <div class="sheet space-y-2.5 mb-c">
-                    <div class="mb-h"><div class="min-w-0"><h3 class="font-display font-extrabold text-base text-[#13251e]" style="overflow-wrap:anywhere">🎯 Ma battue${zoneLabel && !/non d[ée]finie/i.test(zoneLabel) ? ' · ' + E(zoneLabel) : ''}</h3>${D === new Date().toLocaleDateString('sv-SE') ? '' : `<div class="mb-j">${fd(D)}</div>`}</div>${mbSeances}</div>
-                    ${offlinePillHtml ? `<div class="flex">${offlinePillHtml}</div>` : ''}
-                    ${(() => { const st = getTraqueLiveStatus(sd, D, new Date()); return st.isLive ? `<div class="px-3 py-2 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs font-extrabold">🔴 Chasse en cours — ${E(st.detail)}</div>` : ''; })()}
-                    <div class="mb-3">
-                        <button type="button" class="mb-p" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>focusMyPost(),180)"><small>Mon poste</small><b>${E(myPost ? (/^\d/.test(String(myPost.numero)) ? 'Poste ' : '') + myPost.numero : myPostLabel)}</b></button>
-                        <div><small>Traque</small><b>${sd.heureDebutTraque ? E(String(sd.heureDebutTraque).replace(/^0/, '').replace(':', ' h ')) : 'À confirmer'}</b></div>
-                        <div><small>Chef</small><b>${E(chefNameFull)}</b></div>
-                    </div>
-                    <div class="relative rounded-2xl overflow-hidden border-2 border-[#c8beaa] bg-[#e9e4d8] shadow-inner">
-                        <div id="hunter-zone-preview" class="w-full" style="height:210px"></div>
-                        <div class="px-2.5 py-1.5 bg-white/95 border-t border-[#d9d1c1] flex items-center justify-between gap-2 text-[10.5px] font-bold text-[#13251e] flex-wrap">
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#c9661e] inline-block"></span>Mon poste</span>
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#153b2e] inline-block"></span>Occupé</span>
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#475569] inline-block"></span>Libre</span>
-                            <span class="ml-auto inline-flex items-center gap-3"><button type="button" onclick="subTabs.territoire='map';go('territoire');setTimeout(()=>focusMyPost(),180)" class="text-[#153b2e] font-extrabold underline cursor-pointer">Mon poste</button><button type="button" onclick="go('territoire')" class="text-[#153b2e] font-extrabold underline cursor-pointer">Plein écran →</button></span>
-                        </div>
-                    </div>
-                                        <div class="mb-co">⚠️ ${E(safetyText)}</div>
-                    ${mbTout ? `
+            /* v524 : l'accueil du chasseur est dessiné par V2.accueilChasseur (09e-accueil-chasseur.js). Ici : les morceaux qui dépendent des données déjà calculées */
+            const accDetails = isChefNow || !window._mbTout ? '' : `
+                    <div class="mb-co">⚠️ ${E(safetyText)}</div>
                     <div class="grid grid-cols-2 gap-1.5 text-xs">
                         <div class="p-2 rounded-xl bg-white border border-[#d9d1c1]">
                             <div class="text-[10px] font-bold text-slate-500 uppercase">📍 Mon poste</div>
@@ -1218,17 +1198,113 @@
                     </div>
                     <div class="p-2.5 rounded-xl bg-white border border-[#d9d1c1]">
                         ${dayParticipantsHtml}
-                    </div>
-                    ${'' /* v407 : l'ancien mini-aperçu « traqueur » (vide, en doublon avec Repérage terrain) est retiré */}
-                    ` : ''}
-                    <button type="button" class="mb-v" onclick="window._mbTout=!window._mbTout;renderAll()">${mbTout ? 'Réduire' : 'Voir toute la battue ›'}</button>
-                    ${myTodayKills.length ? `<div class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-[#153b2e]">
-                        <b>🎯 Mes déclarations du jour (${myTodayKills.length}) :</b> ${myTodayKills.map(k => `${E(k.sp)}${k.validated ? ' ✓' : ' (en attente)'}`).join(', ')}
-                    </div>` : ''}
-                </div>
-            `;
-            rPut($('v-accueil'), ((typeof V2 !== 'undefined' && V2.hero) ? V2.hero(me) : '') + (isChefNow ? `
-                ${fieldStatusBanner}
+                    </div>`;
+            const accPanneau = isChefNow || homeInteractiveMode === 'overview' ? '' : `
+                        ${(homeInteractiveMode === 'bagues' || homeInteractiveMode === 'bagues_acca' || homeInteractiveMode === 'bagues_onf') ? (() => {
+                            const hSrcList = gSources();
+                            let activeTab = homeInteractiveMode === 'bagues_onf' ? 'O' : homeInteractiveMode === 'bagues_acca' ? 'A' : gSrcId(window._hunterBaguesTab);
+                            if (!hSrcList.some(x => x.id === activeTab)) activeTab = hSrcList[0].id;
+                            const AP = gSrcPal(activeTab), activeNom = gSrcName(activeTab);
+                            const rows = getHunterTagsBreakdown(activeTab);
+                            const boarTotal = getHunterBoarSeasonTotal();
+                            return `${gResteHtml()}
+                            <div class="sheet-alt flex items-center justify-between gap-2 text-xs">
+                                <span class="font-extrabold text-[#9a470e]">🐗 Sangliers prélevés (saison) <span class="px-2.5 py-0.5 rounded-xl bg-[#b85d19] text-white font-extrabold">${boarTotal}</span></span>
+                                <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
+                            </div>`;
+                        })() : ''}
+
+                        ${homeInteractiveMode === 'historique' ? (() => { if (!hunterHistDate && getHunterBattueHistoryRows().some(r => r.dateIso === D)) { hunterHistDate = D; hunterHistSess = SESS; } return gHistStatsHtml() + renderInteractiveBattueHistoryCard('overview'); })() : ''}
+
+                        ${homeInteractiveMode === 'meteo' ? `
+                            <div class="sheet space-y-2" style="border-top:4px solid #0284c7;border-color:#7dd3fc;background:linear-gradient(180deg,#ffffff 0%,#f0f9ff 100%)">
+                                <div class="rubrique-hdr">
+                                    <div class="font-display font-extrabold text-base text-[#13251e]">🌤️ Météo terrain · ${E(s.weatherCityLabel || communeDefaut())}</div>
+                                    <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
+                                </div>
+                                <div id="home-weather-box" class="sheet-alt"></div>
+                            </div>
+                        ` : ''}
+
+                        ${homeInteractiveMode === 'securite' ? `
+                            <div class="sheet space-y-2.5" style="border-top:4px solid #e11d48;border-color:#fda4af;background:linear-gradient(180deg,#ffffff 0%,#fff1f2 100%)">
+                                <div class="rubrique-hdr">
+                                    <div class="font-display font-extrabold text-base text-[#13251e]">🛡 Sécurité &amp; Consignes de battue</div>
+                                    <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
+                                </div>
+                                <div class="p-3 rounded-2xl bg-[#fff8f8] border-2 border-red-200 space-y-2">
+                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b91c1c]">⚠️ Consignes du chef de battue</div>
+                                    <div class="text-xs font-extrabold text-[#13251e] whitespace-pre-wrap">${E(safetyText)}</div>
+                                    ${me ? `<div class="pt-1.5 border-t border-red-200 flex items-center justify-between gap-2 flex-wrap">
+                                        <span class="text-xs font-extrabold ${ack ? 'text-[#153b2e]' : 'text-[#b91c1c]'}">${ack ? `✓ Émargé (${E(ack.at || '')})` : '✍ Émargement en attente'}</span>
+                                        <button type="button" onclick="signSafetyFromHunterApp()" class="btn text-xs py-1.5 px-3" style="background:${ack ? '#153b2e' : '#dc2626'}">${ack ? '✓ Consignes signées' : '✍ Émarger maintenant'}</button>
+                                    </div>` : ''}
+                                </div>
+                                <div class="p-3 rounded-2xl bg-white border-2 border-red-200 space-y-2">
+                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b91c1c]">🛡 Règles de sécurité en battue (signées à l’émargement)</div>
+                                    ${(typeof V2 !== 'undefined' && V2.reglesHtml) ? V2.reglesHtml() : ''}
+                                </div>
+                                <div class="sheet-alt space-y-1 text-xs">
+                                    <div class="font-extrabold text-[#153b2e]">📌 Règles &amp; avis ACCA</div>
+                                    <div class="text-slate-700 whitespace-pre-wrap">${E(accaText)}</div>
+                                </div>
+                            </div>
+                        ` : ''}
+
+                        ${homeInteractiveMode === 'tableau' ? renderTableauDeChasseHtml() : ''}
+
+                        ${homeInteractiveMode === 'equipe' ? `
+                            <div class="sheet space-y-2.5" style="border-top:4px solid #7c3aed;border-color:#c4b5fd;background:linear-gradient(180deg,#ffffff 0%,#f5f3ff 100%)">
+                                <div class="rubrique-hdr">
+                                    <div>
+                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Listing d’information · ${E(s.commune || communeDefaut())}</div>
+                                        <div class="font-display font-extrabold text-base text-[#13251e]">👥 Équipe de la commune (${commTeamList.length})</div>
+                                    </div>
+                                    <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
+                                </div>
+                                <div class="space-y-1.5">
+                                    ${commTeamList.length ? commTeamList.map(m => {
+                                        const fullName = `${String(m.nom || '').trim().toUpperCase()} ${String(m.prenom || '').trim()}`.trim() || hn(m) || 'Membre';
+                                        const rawTel = String(m.telephone || m.tel || '').trim();
+                                        const cleanTel = rawTel.replace(/[^+\d]/g, '');
+                                        return `<div class="sheet-alt flex items-center justify-between gap-2 py-2.5 px-3">
+                                            <div class="min-w-0 flex items-center gap-2" role="button" tabindex="0" style="cursor:pointer" onclick="V2.pfFiche && V2.pfFiche('${E(String(m.id || ''))}')">
+                                                ${(typeof V2 !== 'undefined' && V2.pfAv) ? V2.pfAv(m.id, 36, hn(m)) : ''}<div class="min-w-0"><div class="font-extrabold text-xs sm:text-sm text-[#13251e] break-words">${E(fullName)}</div>
+                                                ${m.role ? `<div class="text-[10.5px] font-bold text-slate-500">${E(m.role)}</div>` : ''}${(typeof V2 !== 'undefined' && V2.pfRolesHtml) ? V2.pfRolesHtml(m.id) : ''}</div>
+                                            </div>
+                                            ${rawTel
+                                                ? `<a href="tel:${E(cleanTel)}" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-[#153b2e] shrink-0">📞 ${E(rawTel)}</a>`
+                                                : `<span class="text-[11px] font-bold text-slate-400 shrink-0">Non renseigné</span>`
+                                            }
+                                        </div>`;
+                                    }).join('') : '<div class="text-xs text-slate-400 py-4 text-center">Aucun membre répertorié sur cette commune.</div>'}
+                                </div>
+                            </div>
+                        ` : ''}`;
+            const accPrelev = isChefNow ? '' : (() => {
+                        const homeTodayKills = (s.kills || []).filter(k => k && k.date === D).slice().reverse();
+                        if (!homeTodayKills.length) return '';
+                        return `<div class="sheet space-y-2" style="border-top:4px solid #b85d19">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="font-display font-extrabold text-sm text-[#13251e]">🎯 Prélèvements du ${fd(D)} (${homeTodayKills.length})</div>
+                                <button type="button" onclick="openHunterKillDeclaration()" class="btn btn-accent !py-1 !px-2.5 !text-xs">+ Déclarer</button>
+                            </div>
+                            ${homeTodayKills.length ? homeTodayKills.map(k => `<div class="sheet-alt flex items-center justify-between gap-2 text-xs">
+                                <div class="flex items-center gap-2 min-w-0 flex-1">
+                                    ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg shrink-0 cursor-pointer">` : ''}
+                                    <div class="min-w-0">
+                                        <div class="font-extrabold text-[#13251e] truncate">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(k.sp) : ''}${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors bague' : ` (${E(gSrcName(gKillSrc(k)))}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
+                                        <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
+                                    </div>
+                                </div>
+                                ${canUserModifyKill(k) ? `<div class="flex items-center gap-1 shrink-0"><span class="kv-att">⏳ À valider</span>
+                                    <button type="button" onclick="openEditKillModal('${E(k.id)}')" class="btn btn-soft !py-1 !px-2 !text-[11px]" title="Modifier">✏</button>
+                                    <button type="button" onclick="deleteKill('${E(k.id)}')" class="btn btn-danger !py-1 !px-2 !text-[11px]" title="Supprimer">🗑</button>
+                                </div>` : (k.validated ? `<span class="kv-ok shrink-0">✓ Validé</span>` : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0">🔒</span>`)}
+                            </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement déclaré aujourd’hui.</div>'}
+                        </div>`;
+                    })();
+            rPut($('v-accueil'), isChefNow ? ((typeof V2 !== 'undefined' && V2.hero) ? V2.hero(me) : '') + `
                 <div class="ac-wrap"><div class="ac-actions"><button type="button" onclick="openKillModal('', '', false, false)" class="ac-tir2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Déclarer un prélèvement</button></div></div>
                 ${(me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : ''}
                 <div class="sheet space-y-3" style="border-top:4px solid #153b2e">
@@ -1409,153 +1485,8 @@
 
                     ${homeInteractiveMode === 'tableau' ? renderTableauDeChasseHtml() : ''}
                 </div>
-            ` : `
-                <div class="space-y-3">
-                    <!-- Avant la battue : étape à faire en grand (v227) -->
-                    ${(() => {
-                        const pl = (typeof V2 !== 'undefined' && V2.myPlace) ? V2.myPlace() : null;
-                        const on = Boolean(pl && pl.on);
-                        const okArr = [Boolean(isMePresent), Boolean(ack)];
-                        const done = okArr.filter(Boolean).length;
-                        const nextI = okArr.findIndex(x => !x);
-                        const chk = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
-                        const T = [
-                            { t: 'Je suis présent', big: 'Dis au chef que tu es là pour cette séance.', cta: 'Je suis présent', on: 'declarePresenceFromHunterApp(true)', sub: 'Le chef te voit présent', undo: 'Absent', undoOn: 'declarePresenceFromHunterApp(false)' },
-                            { t: 'J’émarge les consignes', big: 'Lis les consignes de sécurité puis signe.', cta: 'Lire et signer', on: 'signSafetyFromHunterApp()', sub: ack ? 'Signé' + (ack.at ? ' à ' + E(ack.at) : '') : '', undo: 'Revoir', undoOn: 'signSafetyFromHunterApp()' }
-                        ];
-                        const nextRow = '';
-                        const signer = !me ? '' : ack && !ackVieux ? `<button type="button" class="l1-s ok" onclick="signSafetyFromHunterApp()">${chk}Consignes signées</button>` : `<button type="button" class="l1-s" onclick="signSafetyFromHunterApp()">${ackVieux ? 'Consignes changées : resigner' : 'Signer les consignes'}</button>`;
-                        const mb = (typeof V2 !== 'undefined' && V2.bcBouton) ? V2.bcBouton() : '';
-                        const chips = me ? `<div class="ac-seg"><button type="button" class="${isMePresent ? 'on' : ''}" onclick="declarePresenceFromHunterApp(true)">Présent</button><button type="button" class="${!isMePresent ? 'off' : ''}" onclick="declarePresenceFromHunterApp(false)">Absent</button></div>` : '';
-                        return `<div class="ac-wrap">
-                            <div class="ac-chips">${chips}</div>
-                            <div class="ac-l1${mb ? ' mb' : ''}">${mb ? '<div id="bc-entree-w">' + mb + '</div>' : ''}<button type="button" onclick="openHunterKillDeclaration()" class="ac-tir2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Déclarer un tir</button>${signer}</div>
-                        </div>`;
-                    })()}
-                    ${batPrete ? fieldStatusBanner : (me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : ''}
-                    ${typeof V2 !== 'undefined' && V2.locTuile ? V2.locTuile() : ''}
-                    <!-- v520 : les rubriques en petit ; toucher la rubrique ouverte la referme -->
-                    <div class="sheet ru-c"><div class="ru-g">
-                        <button type="button" onclick="selectHomeRubrique('${homeInteractiveMode==='meteo'?'overview':'meteo'}')" class="home-mega-tab ru ${homeInteractiveMode==='meteo' ? 'is-active' : ''}"><span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M9 2.5v1.5M2.5 9H4M4.4 4.4l1 1M13.6 4.4l-1 1"/><path d="M8 20h9a4 4 0 0 0 .4-8 5 5 0 0 0-9.6 1.6A3.3 3.3 0 0 0 8 20z"/></svg></span><span class="text-sm">Météo</span></button>
-                        <button type="button" onclick="window._hunterBaguesTab=window._hunterBaguesTab||'ACCA';selectHomeRubrique('${/^bagues/.test(homeInteractiveMode)?'overview':'bagues'}')" class="home-mega-tab ru ${/^bagues/.test(homeInteractiveMode) ? 'is-active' : ''}"><span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg></span><span class="text-sm">Plan de chasse</span></button>
-                        <button type="button" onclick="selectHomeRubrique('${homeInteractiveMode==='historique'?'overview':'historique'}')" class="home-mega-tab ru ${homeInteractiveMode==='historique' ? 'is-active' : ''}"><span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h6"/></svg></span><span class="text-sm">Historique</span></button>
-                        <button type="button" onclick="selectHomeRubrique('${homeInteractiveMode==='tableau'?'overview':'tableau'}')" class="home-mega-tab ru ${homeInteractiveMode==='tableau' ? 'is-active' : ''}"><span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 21h8M10 17h4"/></svg></span><span class="text-sm">Classement</span></button>
-                        <button type="button" onclick="selectHomeRubrique('${homeInteractiveMode==='securite'?'overview':'securite'}')" class="home-mega-tab ru ${homeInteractiveMode==='securite' ? 'is-active' : ''}"><span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.4 3.2 7.6 8 9 4.8-1.4 8-4.6 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="text-sm">Consignes</span></button>
-                        <button type="button" onclick="selectHomeRubrique('${homeInteractiveMode==='equipe'?'overview':'equipe'}')" class="home-mega-tab ru ${homeInteractiveMode==='equipe' ? 'is-active' : ''}"><span class="mega-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.4 0 4 1.8 4 4.5"/></svg></span><span class="text-sm">Équipe</span></button>
-                    </div>${typeof V2 !== 'undefined' && V2.bsIco ? `<div class="ru-o">${V2.bsIco()}</div>` : ''}</div>
-
-                    <div id="home-rubrique-content"></div>
-                    ${homeInteractiveMode !== 'overview' ? `
-                        ${(homeInteractiveMode === 'bagues' || homeInteractiveMode === 'bagues_acca' || homeInteractiveMode === 'bagues_onf') ? (() => {
-                            const hSrcList = gSources();
-                            let activeTab = homeInteractiveMode === 'bagues_onf' ? 'O' : homeInteractiveMode === 'bagues_acca' ? 'A' : gSrcId(window._hunterBaguesTab);
-                            if (!hSrcList.some(x => x.id === activeTab)) activeTab = hSrcList[0].id;
-                            const AP = gSrcPal(activeTab), activeNom = gSrcName(activeTab);
-                            const rows = getHunterTagsBreakdown(activeTab);
-                            const boarTotal = getHunterBoarSeasonTotal();
-                            return `${gResteHtml()}
-                            <div class="sheet-alt flex items-center justify-between gap-2 text-xs">
-                                <span class="font-extrabold text-[#9a470e]">🐗 Sangliers prélevés (saison) <span class="px-2.5 py-0.5 rounded-xl bg-[#b85d19] text-white font-extrabold">${boarTotal}</span></span>
-                                <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
-                            </div>`;
-                        })() : ''}
-
-                        ${homeInteractiveMode === 'historique' ? (() => { if (!hunterHistDate && getHunterBattueHistoryRows().some(r => r.dateIso === D)) { hunterHistDate = D; hunterHistSess = SESS; } return gHistStatsHtml() + renderInteractiveBattueHistoryCard('overview'); })() : ''}
-
-                        ${homeInteractiveMode === 'meteo' ? `
-                            <div class="sheet space-y-2" style="border-top:4px solid #0284c7;border-color:#7dd3fc;background:linear-gradient(180deg,#ffffff 0%,#f0f9ff 100%)">
-                                <div class="rubrique-hdr">
-                                    <div class="font-display font-extrabold text-base text-[#13251e]">🌤️ Météo terrain · ${E(s.weatherCityLabel || communeDefaut())}</div>
-                                    <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
-                                </div>
-                                <div id="home-weather-box" class="sheet-alt"></div>
-                            </div>
-                        ` : ''}
-
-                        ${homeInteractiveMode === 'securite' ? `
-                            <div class="sheet space-y-2.5" style="border-top:4px solid #e11d48;border-color:#fda4af;background:linear-gradient(180deg,#ffffff 0%,#fff1f2 100%)">
-                                <div class="rubrique-hdr">
-                                    <div class="font-display font-extrabold text-base text-[#13251e]">🛡 Sécurité &amp; Consignes de battue</div>
-                                    <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
-                                </div>
-                                <div class="p-3 rounded-2xl bg-[#fff8f8] border-2 border-red-200 space-y-2">
-                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b91c1c]">⚠️ Consignes du chef de battue</div>
-                                    <div class="text-xs font-extrabold text-[#13251e] whitespace-pre-wrap">${E(safetyText)}</div>
-                                    ${me ? `<div class="pt-1.5 border-t border-red-200 flex items-center justify-between gap-2 flex-wrap">
-                                        <span class="text-xs font-extrabold ${ack ? 'text-[#153b2e]' : 'text-[#b91c1c]'}">${ack ? `✓ Émargé (${E(ack.at || '')})` : '✍ Émargement en attente'}</span>
-                                        <button type="button" onclick="signSafetyFromHunterApp()" class="btn text-xs py-1.5 px-3" style="background:${ack ? '#153b2e' : '#dc2626'}">${ack ? '✓ Consignes signées' : '✍ Émarger maintenant'}</button>
-                                    </div>` : ''}
-                                </div>
-                                <div class="p-3 rounded-2xl bg-white border-2 border-red-200 space-y-2">
-                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b91c1c]">🛡 Règles de sécurité en battue (signées à l’émargement)</div>
-                                    ${(typeof V2 !== 'undefined' && V2.reglesHtml) ? V2.reglesHtml() : ''}
-                                </div>
-                                <div class="sheet-alt space-y-1 text-xs">
-                                    <div class="font-extrabold text-[#153b2e]">📌 Règles &amp; avis ACCA</div>
-                                    <div class="text-slate-700 whitespace-pre-wrap">${E(accaText)}</div>
-                                </div>
-                            </div>
-                        ` : ''}
-
-                        ${homeInteractiveMode === 'tableau' ? renderTableauDeChasseHtml() : ''}
-
-                        ${homeInteractiveMode === 'equipe' ? `
-                            <div class="sheet space-y-2.5" style="border-top:4px solid #7c3aed;border-color:#c4b5fd;background:linear-gradient(180deg,#ffffff 0%,#f5f3ff 100%)">
-                                <div class="rubrique-hdr">
-                                    <div>
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Listing d’information · ${E(s.commune || communeDefaut())}</div>
-                                        <div class="font-display font-extrabold text-base text-[#13251e]">👥 Équipe de la commune (${commTeamList.length})</div>
-                                    </div>
-                                    <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
-                                </div>
-                                <div class="space-y-1.5">
-                                    ${commTeamList.length ? commTeamList.map(m => {
-                                        const fullName = `${String(m.nom || '').trim().toUpperCase()} ${String(m.prenom || '').trim()}`.trim() || hn(m) || 'Membre';
-                                        const rawTel = String(m.telephone || m.tel || '').trim();
-                                        const cleanTel = rawTel.replace(/[^+\d]/g, '');
-                                        return `<div class="sheet-alt flex items-center justify-between gap-2 py-2.5 px-3">
-                                            <div class="min-w-0 flex items-center gap-2" role="button" tabindex="0" style="cursor:pointer" onclick="V2.pfFiche && V2.pfFiche('${E(String(m.id || ''))}')">
-                                                ${(typeof V2 !== 'undefined' && V2.pfAv) ? V2.pfAv(m.id, 36, hn(m)) : ''}<div class="min-w-0"><div class="font-extrabold text-xs sm:text-sm text-[#13251e] break-words">${E(fullName)}</div>
-                                                ${m.role ? `<div class="text-[10.5px] font-bold text-slate-500">${E(m.role)}</div>` : ''}${(typeof V2 !== 'undefined' && V2.pfRolesHtml) ? V2.pfRolesHtml(m.id) : ''}</div>
-                                            </div>
-                                            ${rawTel
-                                                ? `<a href="tel:${E(cleanTel)}" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-[#153b2e] shrink-0">📞 ${E(rawTel)}</a>`
-                                                : `<span class="text-[11px] font-bold text-slate-400 shrink-0">Non renseigné</span>`
-                                            }
-                                        </div>`;
-                                    }).join('') : '<div class="text-xs text-slate-400 py-4 text-center">Aucun membre répertorié sur cette commune.</div>'}
-                                </div>
-                            </div>
-                        ` : ''}
-                    ` : ''}
-                    ${batPrete ? ((me && typeof V2 !== 'undefined' && V2.apHome) ? V2.apHome() : '') : `<div class="sheet mb-n"><div><b>Pas de battue prête ${D === new Date().toLocaleDateString('sv-SE') ? 'pour ' + (SESS === '2' ? 'cet après-midi' : 'ce matin') : 'le ' + fd(D)}</b><span>Elle s’affichera en haut dès que le chef aura donné les postes.</span></div>${mbSeances}</div>`}
-
-                    <!-- Prélèvements du jour sur l'accueil Chasseur (Modifier / Supprimer) -->
-                    ${(() => {
-                        const homeTodayKills = (s.kills || []).filter(k => k && k.date === D).slice().reverse();
-                        if (!homeTodayKills.length) return `<div class="sheet mb-k"><b>Prélèvements du ${D === new Date().toLocaleDateString('sv-SE') ? 'jour' : fd(D)}</b><span>Aucun pour l’instant</span></div>`;
-                        return `<div class="sheet space-y-2" style="border-top:4px solid #b85d19">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="font-display font-extrabold text-sm text-[#13251e]">🎯 Prélèvements du ${fd(D)} (${homeTodayKills.length})</div>
-                                <button type="button" onclick="openHunterKillDeclaration()" class="btn btn-accent !py-1 !px-2.5 !text-xs">+ Déclarer</button>
-                            </div>
-                            ${homeTodayKills.length ? homeTodayKills.map(k => `<div class="sheet-alt flex items-center justify-between gap-2 text-xs">
-                                <div class="flex items-center gap-2 min-w-0 flex-1">
-                                    ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg shrink-0 cursor-pointer">` : ''}
-                                    <div class="min-w-0">
-                                        <div class="font-extrabold text-[#13251e] truncate">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(k.sp) : ''}${E(k.sp)}${k.sp === 'Sanglier' ? ' · Hors bague' : ` (${E(gSrcName(gKillSrc(k)))}${k.code ? ' · ' + E(k.code) : ''}${k.br ? ' n°' + E(k.br) : ''})`}${k.w ? ` · ${E(k.w)} kg` : ''}</div>
-                                        <div class="text-slate-600 truncate">${k.tireur ? E(k.tireur) : ''}${k.poste ? ` · ${E(k.poste)}` : ''}</div>
-                                    </div>
-                                </div>
-                                ${canUserModifyKill(k) ? `<div class="flex items-center gap-1 shrink-0"><span class="kv-att">⏳ À valider</span>
-                                    <button type="button" onclick="openEditKillModal('${E(k.id)}')" class="btn btn-soft !py-1 !px-2 !text-[11px]" title="Modifier">✏</button>
-                                    <button type="button" onclick="deleteKill('${E(k.id)}')" class="btn btn-danger !py-1 !px-2 !text-[11px]" title="Supprimer">🗑</button>
-                                </div>` : (k.validated ? `<span class="kv-ok shrink-0">✓ Validé</span>` : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0">🔒</span>`)}
-                            </div>`).join('') : '<div class="text-xs text-slate-400">Aucun prélèvement déclaré aujourd’hui.</div>'}
-                        </div>`;
-                    })()}
-                </div>
-            `));
+            ` : ((typeof V2 !== 'undefined' && V2.accueilChasseur) ? V2.accueilChasseur({ me, sd, zObj, zoneLabel, myPost, isTrackerToday, ack, ackVieux, isMePresent, batPrete, chefNameFull, commTeamList, offlinePillHtml, seasonKillsAll, details: accDetails, panneau: accPanneau, prelev: accPrelev }) : ''));
+            if (typeof V2 !== 'undefined' && V2.ahApres) V2.ahApres();
 
 // 2. TERRITOIRE : SUB-TABS
             // v370 : chez le chef, la liste « Postes & Zones » est dans l'onglet Zones ; la Carte ne garde que la carte

@@ -11,7 +11,7 @@ V2.onbSlides = role => {
   const notif = { ic: '🔔', t: 'Active les notifications', notif: true, p: chef ? 'Tu es prévenu des tirs déclarés et des demandes d’inscription.' : 'Très important : c’est comme ça que tu reçois ton poste et les alertes de sécurité, comme STOP TIR.' };
   const hors = { ic: '🏔️', t: 'Pas de réseau là-haut ?', aller: A, sel: () => V2.visNav(/Réglages/), p: 'Présence, signature et tirs partent dès que le téléphone capte. Avant de monter, télécharge la carte en wifi : <b>Réglages › Mon téléphone › Carte hors réseau</b>.' };
   const carnetOr = { ic: '📖', t: 'Mon Carnet d’Or', aller: A, sel: '#v-accueil button[onclick*="V2.apOpen()"]', p: 'Ton carnet à toi : tes sorties, tes prélèvements et tes photos. Personne d’autre ne peut le lire, et tu le retrouves si tu changes de téléphone.' };
-  const flair = { ic: '✨', t: 'Flair IA', aller: A, sel: '#v-accueil .ia-home', p: chef ? 'Pose une question, ou parle au micro : il répond et t’aide à écrire tes messages.' : 'Une question sur la chasse ou sur l’appli ? Écris-la, ou parle au micro.' };
+  const flair = { ic: '✨', t: 'Flair IA', aller: A, sel: '#v-accueil .ia-home,#v-accueil .ah-ia', p: chef ? 'Pose une question, ou parle au micro : il répond et t’aide à écrire tes messages.' : 'Une question sur la chasse ou sur l’appli ? Écris-la, ou parle au micro.' };
   const fin = { ic: '🦌', perso: true, t: 'À toi de jouer', p: 'Tu peux revoir cette visite quand tu veux : <b>Réglages › Aide</b>.<br>Et si tu veux, choisis ton personnage.' };
   if (chef) return [
     { ic: '🦌', perso: true, t: 'Bienvenue' + pre, p: 'Je te montre ton espace chef de battue. Deux minutes, et tu peux passer quand tu veux.' }, ...inst, notif,
@@ -27,14 +27,14 @@ V2.onbSlides = role => {
   ];
   return [
     { ic: '🦌', perso: true, t: 'Bienvenue' + pre, p: 'Je te montre l’essentiel de Carnet d’Or. Deux minutes, et tu peux passer quand tu veux.' }, ...inst, notif,
-    { ic: '✋', t: '1. Dis que tu es là', aller: A, sel: () => { const b = document.querySelector('#v-accueil [onclick*="declarePresenceFromHunterApp(true)"]'); return b && b.parentElement; }, p: 'En arrivant, touche <b>Présent</b>. Le chef te voit aussitôt et peut te donner un poste.' },
-    { ic: '✍️', t: '2. Signe les consignes', aller: A, sel: '#v-accueil .l1-s', p: 'Lis-les, puis signe. Il faut signer le matin <b>et</b> l’après-midi, et de nouveau si le chef les change.' },
-    { ic: '🎯', t: '3. Regarde ton poste', aller: A, sel: () => { const b = document.querySelector('#v-accueil .mb-c .mb-p'); return b ? b.parentElement : document.querySelector('#v-accueil .mb-n'); }, p: 'Dès que le chef publie, <b>Ma battue</b> affiche ton poste, l’heure de traque et la carte. Touche ton poste pour t’y guider.' },
-    { ic: '🔴', t: '4. Au poste', aller: A, sel: '#v-accueil .bc-entree', p: '<b>Mode battue</b> : de gros boutons faciles à toucher dehors, avec ton poste, la boussole et l’alerte <b>Promeneur en vue</b>. Il apparaît sur l’accueil quand la battue est prête.' },
+    { ic: '✋', t: '1. Dis que tu es là', aller: A, sel: '#v-accueil .ah-pas', p: 'Cette carte te guide, une étape après l’autre. En arrivant, touche <b>Je suis présent</b> : le chef te voit aussitôt et peut te donner un poste.' },
+    { ic: '✍️', t: '2. Signe les consignes', aller: A, sel: '#v-accueil .ah-pas', p: 'Le bouton suivant : lis-les, puis signe. Il faut signer le matin <b>et</b> l’après-midi, et de nouveau si le chef les change.' },
+    { ic: '🎯', t: '3. Regarde ton poste', aller: A, sel: () => document.querySelector('#v-accueil .ah-trois') || document.querySelector('#v-accueil .ah-plan'), p: 'Dès que le chef publie, <b>Ma battue</b> affiche ton poste, l’heure de traque et la carte. Touche ton poste pour t’y guider.' },
+    { ic: '🔴', t: '4. Au poste', aller: A, sel: '#v-accueil .bc-entree', p: 'Une fois arrivé, touche <b>Je suis en place</b>. <b>Mode battue</b> : de gros boutons faciles à toucher dehors, avec ton poste, la boussole et l’alerte <b>Promeneur en vue</b>. Il apparaît sur l’accueil quand la battue est prête.' },
     { ic: '🐗', t: '5. Tu as tiré ?', aller: A, sel: '#v-accueil .ac-tir2', p: 'Touche <b>Déclarer un tir</b>, choisis l’animal et valide. Le chef le reçoit tout de suite.' },
     { ic: '🗺', t: 'La carte', aller: A, sel: () => V2.visNav(/Carte/), p: 'La zone du jour, les postes et ta position, à plat ou en relief.' },
     { ic: '🏆', t: 'La saison', aller: A, sel: () => V2.visNav(/Saison/), p: 'Le podium, les prélèvements et toutes les battues. Touche un animal, un mois ou une zone pour trier.' },
-    { ic: '🏠', t: 'Le local', aller: A, sel: '#v-accueil .loc-tuile', p: 'La cabane de l’équipe en 3D : tu vois qui est là et quel poste il a. Les jours sans chasse, les animaux s’y promènent.' },
+    { ic: '🏠', t: 'Le local', aller: A, sel: '#v-accueil .ah-ban', p: 'La cabane de l’équipe en 3D : tu vois qui est là et quel poste il a. Les jours sans chasse, les animaux s’y promènent.' },
     carnetOr,
     flair, hors, fin
   ];
