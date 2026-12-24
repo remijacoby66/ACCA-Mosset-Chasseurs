@@ -1862,7 +1862,12 @@
                             </div>
                         ` : ''}
                     </div>
-                    <button type="button" class="rf-sup" onclick="deleteCurrentAccountWithConfirm()">Supprimer mon compte</button>
+                    <!-- Rubrique 5 : suppression du compte (obligatoire, toujours visible) -->
+                    <div id="compte-sec-supprimer" class="sheet space-y-2">
+                        <div class="font-display font-extrabold text-sm text-[#13251e]">Supprimer mon compte</div>
+                        <p class="text-xs text-slate-600">La suppression est définitive. Une confirmation te sera demandée.</p>
+                        <button type="button" class="btn btn-soft rf-sup w-full" onclick="deleteCurrentAccountWithConfirm()">🗑 Supprimer mon compte</button>
+                    </div>
                 `);
             }
 

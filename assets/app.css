@@ -2339,7 +2339,7 @@ body.theme-forest:not(#r) .home-mega-tab .mega-ico{border:0!important;box-shadow
 .bg-n{flex:1;min-width:0;line-height:1.2}.bg-n b{display:block;font-size:15.5px;color:var(--rf-encre)}.bg-n small{font-size:12.5px;color:var(--rf-gris)}
 .bg-s{flex:none;width:72px;min-height:50px;text-align:center;color:var(--rf-gris)}.bg-s small{display:block;font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bg-s span{font-size:13px}.bg-s span b{font:600 23px/1.1 var(--rf-t);color:var(--rf-encre)}
 .bg-s>i{display:block;height:6px;border-radius:3px;background:#ddd2b4;overflow:hidden;margin-top:3px}.bg-s>i>i{display:block;height:100%;background:#c9962e;border-radius:3px}.bg-s.zero span b{color:#a8480f}
-.rf-sup{display:block;margin:14px auto 4px!important;min-height:44px;padding:0 16px;color:#f4c6bd;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+html body #v-compte .rf-sup.btn.btn-soft:not(#r):not(#s){background:#fff!important;color:#a3211a!important;border:1.5px solid #c0392b!important;min-height:46px}
 /* poste de commandement : STOP TIR sur toute la largeur, en rouge */
 #mc .pc-stop{grid-column:1/-1;font-size:20px!important;min-height:58px!important;letter-spacing:.03em}
 /* carte : une rangée de boutons de même hauteur */
