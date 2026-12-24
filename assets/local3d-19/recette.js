@@ -47,7 +47,7 @@ export const cle = a => { const x = lire(a); return x ? ecrire(x.n, x.r) : 0; };
 /** Le même personnage sans sa carabine : elle se pose par-dessus, sans remodeler le corps. */
 export const sansArme = a => { const x = lire(a); if (!x) return 0; const { w, u, v, ...r } = x.r; return ecrire(x.n, r); };
 /** Crosse et visée d'origine de chaque modèle, dans l'ordre de « w ». */
-export const ORIGINE = [null, [0, 0], [1, 1], [0, 2], [2, 0], [1, 0], [2, 0], [1, 1], [0, 0]];
+export const ORIGINE = [null, [0, 1], [2, 1], [3, 2], [0, 0], [0, 0], [0, 0], [0, 1], [0, 0]];
 export const base = a => lire(a)?.n || 0;
 
 const etoffe = (haut, i) => { const c = TISSUS[i][1]; if (typeof c !== 'string') return c; return haut === 'pull' ? T.laine(c) : haut === 'polaire' ? T.poilu(c) : haut === 'tshirt' ? T.uni(c) : haut === 'doudoune' ? T.uni(c, .12) : T.toile(c); };
