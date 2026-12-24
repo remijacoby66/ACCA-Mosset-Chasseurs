@@ -589,6 +589,7 @@ V2.paint = () => {
       let fd = document.getElementById('cdo-fond'); if (!fd) { fd = document.createElement('div'); fd.id = 'cdo-fond'; fd.setAttribute('aria-hidden', 'true'); fd.innerHTML = '<div class="fx"></div>'; b.prepend(fd); }
       const p = V2.pays(), ph = V2.phase(), gris = p.img === 'gris' || p.img === 'nuitgris' || p.img === 'neige';
       fd.style.setProperty('--cdo-teinte', gris ? (ph === 'nuit' ? 'rgba(10,16,26,.66)' : 'rgba(120,130,135,.32)') : V2.TEINTE[ph]);
+      fd.classList.toggle('nuit', ph === 'nuit');
       fd.firstChild.className = 'fx' + (p.fx ? ' fx-' + p.fx : (!gris && ph !== 'jour' ? ' fx-' + (ph === 'nuit' ? 'etoiles' : ph) : '')); // v317 : ciel rosé à l'aube, doré le soir, étoilé la nuit
       return;
     }

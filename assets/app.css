@@ -2240,9 +2240,9 @@ body.perf-lite .fx-pluie::before,body.perf-lite .fx-pluie::after,body.perf-lite 
 @media (prefers-reduced-motion:reduce){.fx-pluie::before,.fx-pluie::after,.fx-neige::before,.fx-neige::after,.fx-brume::before,.bc-pt::after,#live-pill .lp-dot::after,.apr-mk span::after,.gps-moi-halo.h2::after,.e3-gps-halo::after{animation:none!important}}
 
 /* ===================== v525 : nouvelle présentation (maquette choisie par Rémi) ===================== */
-body.np.cdo-vallee{background:linear-gradient(#143529,#0e251c) fixed!important;background-color:#0f281e!important}
-body.np.cdo-vallee #cdo-fond{background-color:transparent!important;background-size:cover!important;bottom:auto;height:min(52vh,420px);-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
-body.np.cdo-vallee #cdo-fond::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(8,24,18,.72),rgba(8,24,18,.42) 45%,rgba(8,24,18,.5))}
+
+/* v526 : le paysage de fond revient en entier (celui de chacun), avec un voile leger pour lire les titres */
+body.np.cdo-vallee #cdo-fond:not(.nuit)::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(8,24,18,.5),rgba(8,24,18,.34) 24%,rgba(8,24,18,.14) 48%)}
 body.np.cdo-vallee main{background:transparent}
 /* en-tête sur deux lignes : nom, puis équipe et date */
 body.np:not(.map-full):not(.chat-plein) #main-hdr{display:grid!important}
@@ -2357,3 +2357,7 @@ body.np .zp-fab~#x,body.np #map-ctx-badge{z-index:900}body.np #ter-panel-map:has
 .np-lig i{width:10px;height:26px;border-radius:9px;flex:0 0 auto}
 .np-lig b{display:block}
 .np-lig.moi{background:rgba(196,148,47,.2);font-weight:800}
+/* v526 : textes poses sur le paysage, lisibles meme sur la neige */
+body.np.cdo-vallee .np-cl button{padding:0 14px;border-radius:14px;background:rgba(8,24,18,.5)}
+body.np.cdo-vallee .np-cl{gap:8px 10px}
+body.np.cdo-vallee .np-ctx,body.np.cdo-vallee .np-rac button,body.np.cdo-vallee .np-page h2{text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.5)}
