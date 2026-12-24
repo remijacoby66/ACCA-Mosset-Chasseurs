@@ -2346,3 +2346,10 @@ body.np .zp-fab~#x,body.np #map-ctx-badge{z-index:900}body.np #ter-panel-map:has
 .kf-r{font-weight:800;color:#1d5540}.kf-r.bas{color:#a8480f}.kf-r.nul{color:#b3261e}button.on .kf-r{color:#f6d58e!important}
 .np-act.mb{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.np-act .ac-tir2{min-width:0}
 @media(max-width:345px){.np-et span{font-size:12px}.np-act .ac-tir2{padding:6px 7px!important;gap:5px!important}.np-act svg{width:19px;height:19px}.np-tt h2{font-size:20px}.np-lb em{font-size:12px}.np-cases button{font-size:12px}}
+/* v525, chat : dernier bouton jamais sous les onglets, texte cité et champ jamais coupés */
+.cab-rep{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;max-height:none}
+.cab-in::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cab-voc-ok{white-space:nowrap;flex:0 0 auto}
+.cab-voc>span[style]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cab.acc .cab-fab{bottom:calc(env(safe-area-inset-bottom,0px) + 94px);margin-bottom:calc(env(safe-area-inset-bottom,0px) + 94px)}
+.cab.acc .cab-liste{padding-bottom:14px}
