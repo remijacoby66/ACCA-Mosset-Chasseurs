@@ -58,7 +58,11 @@ transformed.y += mv.y > 0. ? mv.y * sourcils : mv.y * parle;
 c1 = teinte[iz*3]; c2 = teinte[iz*3+1]; c3 = teinte[iz*3+2]; ge = genre[iz]; vT = uv; vO = zo.y / 255.;`;
 const TETE_F = `
 flat varying vec3 c1; flat varying vec3 c2; flat varying vec3 c3; flat varying vec4 ge; varying vec2 vT; varying vec3 vN; varying vec3 vP; varying float vO; varying vec3 vR;
-uniform mediump sampler2DArray motifs; uniform float eclat; uniform vec3 lumiere; uniform vec4 regard; uniform vec4 fard; uniform vec3 poil; uniform vec4 bouche; uniform vec2 rides;
+uniform mediump sampler2DArray motifs; uniform float eclat; uniform vec3 lumiere; uniform vec4 regard; uniform vec4 fard; uniform vec3 poil; uniform vec4 bouche; uniform vec2 rides; uniform vec4 armeA; uniform vec4 armeB;
+// ombre portée par la carabine : distance entre le rayon qui va vers la lumière et l'axe de l'arme, plus grosse à la crosse
+float ombreArme(vec3 p, vec3 n, vec3 l) { vec3 d = armeB.xyz - armeA.xyz, w = p + n * .004 - armeA.xyz; float a = dot(d, d), b = dot(d, l), c = dot(d, w), e = dot(l, w), k = max(a - b*b, 1e-5), t = clamp((c - b*e) / k, 0., 1.), s = max(0., b*t - e); vec3 q = w + l*s - d*t; float r = mix(armeA.w, armeB.w, smoothstep(.0, .75, t)), f = .006 + s*.16; return (1. - smoothstep(r - f*.6, r + f, length(q))) * smoothstep(.0, .02, s) * smoothstep(-.1, .25, dot(n, l)) * exp(-s*1.6); }
+// l'arme cache aussi un peu de ciel au vêtement qu'elle frôle : pénombre large et douce, tout autour
+float presArme(vec3 p, vec3 n) { vec3 d = armeB.xyz - armeA.xyz, w = p - armeA.xyz; float t = clamp(dot(w, d)/dot(d, d), 0., 1.), r = mix(armeA.w, armeB.w, smoothstep(.0, .75, t)); vec3 q = w - d*t; float e = max(length(q) - r*.6, .001); return clamp(dot(n, -q)/(e + r), 0., 1.) * exp(-e*e/(.0022 + r*.05)); }
 float seg(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q - d*clamp(dot(q,d)/dot(d,d), 0., 1.)); }
 float h1(float x) { return fract(sin(x*127.1)*43758.5453); }
 float n1(float x) { float i = floor(x), f = x - i; f = f*f*(3.-2.*f); return mix(h1(i), h1(i+1.), f); }
@@ -126,8 +130,9 @@ else if (g < 7.5) { col = c1 * (.55 + .75*smoothstep(-.3,.9,N.y + N.x*.4)); bril
 else if (g < 8.5) { float s = n2(vT*vec2(330.,120.))*.6 + n2(vT*140.)*.4; col = mix(c2, c1, smoothstep(.2,.7,s)); col += c1*pow(1.-ndv, 2.)*.45; }
 else { col = mix(c1, c2, smoothstep(-.6,.9,N.y+vT.y)); brille = .9; pu = 90.; }
 if (brille > -.5) {
-  float l = dot(N, L), k = smoothstep(-.45, .95, l); vec3 lum = mix(ombre, vec3(1.13,1.10,1.05), k); lum *= mix(vec3(.93,.90,.88), vec3(1.03,1.03,1.05), N.y*.5+.5);
+  float l = dot(N, L), k = smoothstep(-.45, .95, l); float oa = armeA.w > 0. ? 1. - (1. - .72*ombreArme(vP, N, L)) * (1. - .62*presArme(vP, N)) : 0.; k *= 1. - oa; vec3 lum = mix(ombre, vec3(1.13,1.10,1.05), k); lum *= mix(vec3(.93,.90,.88), vec3(1.03,1.03,1.05), N.y*.5+.5);
   lum *= mix(g > .5 && g < 1.5 ? vec3(.60,.38,.33) : vec3(.38,.33,.38), vec3(1.), ao);
+  lum *= mix(vec3(1.), vec3(.40,.35,.40), oa); ao *= 1. - .5*oa;
   if (g > .5 && g < 1.5) lum += vec3(.10,.018,.0) * exp(-pow((l-.02)/.30, 2.)) * ao;   // la peau rougit là où la lumière s'arrête
   vec3 c = col * lum; float fr = pow(1. - ndv, 3.2); c += (col*.8 + .05) * vec3(1.,.95,.86) * fr * .55 * smoothstep(-.7,.5,N.y + l*.5) * ao; c += (col*.7 + .03) * vec3(.80,.92,1.) * fr * .34 * smoothstep(.15,.85,-l) * ao;
   c += vec3(1.,.97,.92) * pow(max(dot(N,H),0.), pu) * brille * ao; diffuseColor.rgb = c * lumiere * (1. + eclat*.14); }`;
@@ -135,7 +140,7 @@ if (brille > -.5) {
 /** Matière d'un personnage : t = { zone: { c: [3 couleurs], motif, ech, genre, lis } } */
 export function matiere(t, r) {
   const teinte = Array.from({ length: NZ * 3 }, () => new THREE.Color(.5, .5, .5)), genre = Array.from({ length: NZ }, () => new THREE.Vector4());
-  const u = { lumiere: LUMIERE, teinte: { value: teinte }, genre: { value: genre }, oeil: { value: 0 }, sourcils: { value: 0 }, parle: { value: 0 }, axe: { value: new THREE.Vector3() }, motifs: { value: texMotifs() }, eclat: { value: 0 }, regard: { value: new THREE.Vector4(0, 0, .5, 0) }, fard: { value: new THREE.Vector4() }, bouche: { value: new THREE.Vector4(-.113, .045, .01, 0) }, rides: { value: new THREE.Vector2() }, poil: { value: new THREE.Color() } };
+  const u = { lumiere: LUMIERE, teinte: { value: teinte }, genre: { value: genre }, oeil: { value: 0 }, sourcils: { value: 0 }, parle: { value: 0 }, axe: { value: new THREE.Vector3() }, motifs: { value: texMotifs() }, eclat: { value: 0 }, regard: { value: new THREE.Vector4(0, 0, .5, 0) }, fard: { value: new THREE.Vector4() }, bouche: { value: new THREE.Vector4(-.113, .045, .01, 0) }, rides: { value: new THREE.Vector2() }, armeA: { value: new THREE.Vector4() }, armeB: { value: new THREE.Vector4() }, poil: { value: new THREE.Color() } };
   const m = new THREE.MeshBasicMaterial();
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);

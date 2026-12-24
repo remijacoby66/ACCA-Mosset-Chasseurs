@@ -7,7 +7,7 @@ import { ART } from './corps.js';
 import { LUMIERE } from './ambiance.js';
 import { matieres, reglagesVisage } from './modeles.js';
 import { modele, cle as clePerso, base as numeroBase, sansArme } from './recette.js';
-import { forger, matiereArme, bretelle, poseDos, poseMains, serrer } from './carabines.js';
+import { chargerGravure, forger, matiereArme, bretelle, poseDos, poseMains, serrer } from './carabines.js';
 
 const borne = (v, a, b) => Math.min(b, Math.max(a, v)), { sin, cos, abs, PI } = Math;
 const numero = n => clePerso(n) || 1;
@@ -53,7 +53,7 @@ export class Personnages {
   /** Image fixe, fond transparent : tête et épaules, « buste », « visage » ou en pied. finesse : 1 = le plus détaillé. */
   async portrait(n, px = 256, pied = false, finesse = 1.8) {
     n = numero(n); const buste = pied === 'buste', visage = pied === 'visage', f0 = await this.ateliers.modeler(sansArme(n), finesse); if (this.ateliers.ferme) return ''; if (buste || visage) pied = false;
-    const r = this.rendu, p = new Perso(forme(n, f0), () => p.mesh.geometry.dispose(), pied ? 1.2 : 1), q = px * (px > 200 ? 3 : 2), rt = new THREE.WebGLRenderTarget(q, q, { colorSpace: THREE.SRGBColorSpace }), s = new THREE.Scene(); if (pied && p.v.arme) p.porterArme(forger(p.v.arme, .8), matiereArme()); p.figer(); p.groupe.rotation.y = pied ? -.25 : -.30; s.add(p.groupe);
+    const r = this.rendu, p = new Perso(forme(n, f0), () => p.mesh.geometry.dispose(), pied ? 1.2 : 1), q = px * (px > 200 ? 3 : 2), rt = new THREE.WebGLRenderTarget(q, q, { colorSpace: THREE.SRGBColorSpace }), s = new THREE.Scene(); if (pied && p.v.arme) await chargerGravure(), p.porterArme(forger(p.v.arme, .8), matiereArme()); p.figer(); p.groupe.rotation.y = pied ? -.25 : -.30; s.add(p.groupe);
     const h = pied ? p.hauteur + .10 : buste ? .98 : visage ? .36 : .62, y = pied ? p.hauteur / 2 : visage ? HT[1] * (p.v.taille || 1) - .035 : p.hauteur + .018 - h / 2, c = new THREE.PerspectiveCamera(12, 1, .5, 30), d = h / 2 / Math.tan(6 * PI / 180); c.position.set(0, y + d * .06, d); c.lookAt(0, y, 0); s.updateMatrixWorld(true);
     const av = r.getRenderTarget(), coul = r.getClearColor(new THREE.Color()).clone(), al = r.getClearAlpha(); r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); const lu = LUMIERE.value.clone(); LUMIERE.value.set(1, 1, 1); r.render(s, c); LUMIERE.value.copy(lu); if (p.arme) { p.arme.geometry.dispose(); p.arme.material.dispose(); } const o = new Uint8Array(q * q * 4); r.readRenderTargetPixels(rt, 0, 0, q, q, o); r.setRenderTarget(av); r.setClearColor(coul, al); rt.dispose(); p.liberer();
     const g = document.createElement('canvas'), f = document.createElement('canvas'); g.width = g.height = q; f.width = f.height = px; g.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(o.buffer), q, q), 0, 0);
@@ -136,13 +136,15 @@ class Perso {
   }
   /** Porte son arme dans le dos, bretelle en travers de la poitrine, ou la pose. */
   porterArme(geo, mat) {
-    this._poserArme(); if (!geo) return; const a = this.arme = new THREE.Mesh(geo, mat), T = this.o.tor.position, m = poseDos(this.mesh.geometry, T); a.matrixAutoUpdate = false; a.matrix.copy(m); this.o.tor.add(a); const s = this.sangle = new THREE.Mesh(bretelle(this.mesh.geometry, T, m), mat); this.o.tor.add(s);
+    this._poserArme(); if (!geo) return; const a = this.arme = new THREE.Mesh(geo, mat), T = this.o.tor.position, m = poseDos(this.mesh.geometry, T); a.matrixAutoUpdate = false; a.matrix.copy(m); this.o.tor.add(a); const s = this.sangle = new THREE.Mesh(bretelle(this.mesh.geometry, T, m), mat); this.o.tor.add(s); this._ombrerArme();
   }
   /** Tient sa carabine devant lui, canon vers le haut. a : { m, b, v } */
   tenirArme(geo, mat, a) {
-    this._poserArme(); if (!geo) return; const p = this.prise = poseMains(this.mesh.geometry, this.o.tor.position, a, this.v.sexe === 'f' ? .9 : 1), o = this.arme = new THREE.Mesh(geo, mat); o.matrixAutoUpdate = false; o.matrix.copy(p.m); this.o.tor.add(o); this.ouverte = this.mesh.geometry; this.mesh.geometry = serrer(this.ouverte);
+    this._poserArme(); if (!geo) return; const p = this.prise = poseMains(this.mesh.geometry, this.o.tor.position, a, this.v.sexe === 'f' ? .9 : 1), o = this.arme = new THREE.Mesh(geo, mat); o.matrixAutoUpdate = false; o.matrix.copy(p.m); this.o.tor.add(o); this.ouverte = this.mesh.geometry; this.mesh.geometry = serrer(this.ouverte); this._ombrerArme();
   }
-  _poserArme() { this.arme?.removeFromParent(); this.arme = null; if (this.sangle) { this.sangle.removeFromParent(); this.sangle.geometry.dispose(); this.sangle = null; } if (this.ouverte) { this.mesh.geometry.dispose(); this.mesh.geometry = this.ouverte; this.ouverte = null; } this.prise = null; }
+  /** L'arme fait de l'ombre sur le vêtement : on donne sa place à la matière juste avant de dessiner. */
+  _ombrerArme() { const { armeA: A, armeB: B } = this.u, v = new THREE.Vector3(), e = .90 * (this.v.taille || 1); this.mesh.onBeforeRender = () => { if (!this.arme) return; const m = this.arme.matrixWorld; v.set(-.33, -.082, 0).applyMatrix4(m); A.value.set(v.x, v.y, v.z, .044 * e); v.set(.60, 0, 0).applyMatrix4(m); B.value.set(v.x, v.y, v.z, .011 * e); }; }
+  _poserArme() { this.mesh.onBeforeRender = () => {}; this.u.armeA.value.w = 0; this.arme?.removeFromParent(); this.arme = null; if (this.sangle) { this.sangle.removeFromParent(); this.sangle.geometry.dispose(); this.sangle = null; } if (this.ouverte) { this.mesh.geometry.dispose(); this.mesh.geometry = this.ouverte; this.ouverte = null; } this.prise = null; }
   /** Les deux bras rejoignent la carabine : l'épaule et le coude se plient d'eux-mêmes. */
   _tenir() { this.prise.bras.forEach((q, i) => this.bras[i].forEach((o, k) => o.quaternion.copy(q[k]))); }
   /** Met une tasse dans sa main, ou la retire. */

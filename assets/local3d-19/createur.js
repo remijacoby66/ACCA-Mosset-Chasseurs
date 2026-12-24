@@ -4,7 +4,7 @@ import { Personnages } from './personnages.js';
 import { chargerMotifs, lacherMotifs } from './matiere.js';
 import { MODELES } from './modeles.js';
 import { LUMIERE } from './ambiance.js';
-import { forger, matiereArme, cleArme, photoArme } from './carabines.js';
+import { chargerGravure, forger, matiereArme, cleArme, photoArme } from './carabines.js';
 import { ORIGINE, REGLAGES, TISSUS, COUL_PEAU, COUL_POIL, COUL_YEUX, lire, ecrire, cle, modele } from './recette.js';
 /** téléphone modeste : même personnage, modelé un peu moins fin, pour rester rapide */
 const MODESTE = (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
@@ -76,7 +76,7 @@ export async function creerCreateur(boite, o) {
   cv.addEventListener('pointerdown', e => { tir = { x: e.clientX, a: angle, d: e.clientX, t: e.timeStamp }; vit = 0; try { cv.setPointerCapture(e.pointerId); } catch { /* sans gravité */ } });
   cv.addEventListener('pointermove', e => { if (!tir) return; angle = tir.a + (e.clientX - tir.x) * .011; const d = max(1, e.timeStamp - tir.t); vit = (e.clientX - tir.d) * .011 / d * 1000; tir.d = e.clientX; tir.t = e.timeStamp; });
   const lache = () => { tir = null; vit = max(-6, min(6, vit)); }; cv.addEventListener('pointerup', lache); cv.addEventListener('pointercancel', lache); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!mort) o.onPerdu?.(); });
-  dessiner(); taille(); await chargerMotifs(ICI); await voir('salut'); if (perso) { vue.h = .74; vue.y = H - .255; } raf = requestAnimationFrame(image); vignettes(400);
+  dessiner(); taille(); await Promise.all([chargerMotifs(ICI), chargerGravure()]); await voir('salut'); if (perso) { vue.h = .74; vue.y = H - .255; } raf = requestAnimationFrame(image); vignettes(400);
   return { fermer() { if (mort) return; mort = true; cancelAnimationFrame(raf); clearTimeout(attente); ro.disconnect(); perso?.liberer(); gArme?.dispose(); mArme.dispose(); P.vider(); lacherMotifs(); rendu.dispose(); rendu.forceContextLoss(); el.remove(); }, change: () => ecrire(n, r) !== ini, get choix() { return ecrire(n, r); }, voir };
 }
 

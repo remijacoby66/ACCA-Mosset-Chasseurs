@@ -12,7 +12,7 @@ import { ambiant, auSoleil } from './ambiance.js';
 import { Tableau, LIT } from './tableau.js';
 import { Tirage } from './tirage.js';
 import { Traces, RATELIER } from './traces.js';
-import { forger, matiereArme, cleArme, doffice } from './carabines.js';
+import { chargerGravure, forger, matiereArme, cleArme, doffice } from './carabines.js';
 import { cle, base, modele } from './recette.js';
 import { TABLE, SIEGES, EMPRISE } from './mobilier.js';
 import { Meute, Chien, chargerChiens } from './chiens.js';
@@ -84,7 +84,7 @@ class Local {
     this.couche = Object.assign(document.createElement('div'), { className: 'lc-c' }); el.append(r.domElement, this.couche, this.attente);
     const s = this.s = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(26, 1, 2, 240);
     this.amb = new Ambiance(s); this.amb.regler(this.o.ambiance, true);
-    this.P = new Personnages(this.o.base, r); this.P.tete = 1.22; this.P.leve = .17; this.P.fin = this.niveau ? .7 : 1.15; this.cl = new Cliche(r, s); r.domElement.addEventListener('webglcontextrestored', () => { this.cl._jeter(); this.cl.repos = 3; });   /* retour d'arrière-plan : le téléphone a pu tout effacer */ const [d] = await Promise.all([construireLocal(this.o.base, String(this.o.enseigne || '').trim(), this.o.saison), chargerMotifs(this.o.base)]); this.d = d; s.add(d.scene);
+    this.P = new Personnages(this.o.base, r); this.P.tete = 1.22; this.P.leve = .17; this.P.fin = this.niveau ? .7 : 1.15; this.cl = new Cliche(r, s); r.domElement.addEventListener('webglcontextrestored', () => { this.cl._jeter(); this.cl.repos = 3; });   /* retour d'arrière-plan : le téléphone a pu tout effacer */ const [d] = await Promise.all([construireLocal(this.o.base, String(this.o.enseigne || '').trim(), this.o.saison), chargerMotifs(this.o.base), chargerGravure()]); this.d = d; s.add(d.scene);
     d.alleger(this.niveau); d.change = () => { if (this.mort) return; this.cl.perimer(); this.vif = performance.now() + 800; }; this.lampes = new Lampes(s, d.carte); d.dehors.saison(this.o.saison);
     // ombres et anneaux au sol
     this.ombres = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: d.tOmb, transparent: true, depthWrite: false, opacity: .75 }), 64); this.ombres.renderOrder = 2; this.ombres.frustumCulled = false; this.ombres.count = 0; s.add(this.ombres);
