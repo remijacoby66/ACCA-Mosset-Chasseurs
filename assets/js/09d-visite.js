@@ -77,7 +77,7 @@ V2.AIDE = [
   ['Pourquoi je dois signer encore ?', 'La signature du matin ne compte pas pour l’après-midi. Et si le chef change les consignes, il faut les relire et <b>signer de nouveau</b>.'],
   ['À quoi sert le Mode battue ?', 'C’est l’écran pour le poste : de gros boutons, la boussole, ton poste, et l’alerte <b>Promeneur en vue</b> qui prévient toute l’équipe. Il apparaît sur l’accueil quand la battue est prête.'],
   ['Pas de réseau en montagne', 'Ta présence, ta signature et tes tirs partent dès que le téléphone capte. Pour voir la carte sans réseau, télécharge-la avant, en wifi : <b>Réglages › Mon téléphone › Carte hors réseau</b>.'],
-  ['Mettre des photos sur mes prélèvements', 'Ouvre <b>Mon Carnet d’Or</b> et touche un prélèvement : tu peux y ajouter jusqu’à 6 photos. Tu les retrouves si tu changes de téléphone.'],
+  ['Mettre des photos sur mes prélèvements', 'Ouvre <b>Mon Carnet d’Or</b> et touche une prise, une sortie ou une journée de battue : tu peux y ajouter jusqu’à 6 photos, visibles par toi seul. Pour partager une photo avec toute l’équipe, va dans <b>Historique</b>, sous les commentaires de la journée.'],
   ['Qui voit Mon Carnet d’Or ?', 'Personne d’autre que toi. Ni le chef, ni les autres chasseurs, ni l’administrateur ne peuvent le lire.'],
   ['Comment devenir chef de battue ?', 'Inscris-toi comme chasseur. Ensuite, un chef de ton équipe te donne le rôle : dans <b>Équipe</b>, il touche ton nom et change ton rôle. Pour une nouvelle équipe, c’est l’administrateur qui valide le premier chef.'],
   ['Changer mon personnage', 'Touche <b>Mon compte</b>, en haut de l’écran, puis <b>Personnaliser mon personnage</b> : visage, tenue, carabine…'],

@@ -141,7 +141,7 @@ V2.apDraw = () => {
     ${V2.apCondStats(cur)}
     <button type="button" class="btn btn-soft w-full text-xs py-2.5" data-ap="cal" style="margin-bottom:8px">📅 Mon calendrier : sorties et battues</button>
     <button type="button" class="btn btn-soft w-full text-xs py-2.5" data-ap="detail">Voir le détail de mes battues</button>
-    <div class="sheet text-[11px] text-slate-600 space-y-2" style="margin-top:12px"><div>🔒 Tes prélèvements personnels et tes bagues restent <b>à toi seul</b> (chiffrés, sur tous tes appareils). Ils ne touchent ni la battue, ni le tableau de chasse. Si tu changes de téléphone ou effaces l’application, ils sont perdus : fais une sauvegarde de temps en temps.</div>
+    <div class="sheet text-[11px] text-slate-600 space-y-2" style="margin-top:12px"><div>🔒 Tes prélèvements personnels et tes bagues restent <b>à toi seul</b> (chiffrés, sur tous tes appareils). Ils ne touchent ni la battue, ni le tableau de chasse. ${V2.csCtx() ? 'Tu les retrouves sur tous tes appareils avec ton adresse mail et ton code.' : 'Ils sont dans ce téléphone : connecte-toi avec ton adresse mail pour les retrouver ailleurs, ou fais une sauvegarde.'}</div>
     <div class="flex gap-2"><button type="button" class="btn btn-soft text-xs py-2 flex-1" data-ap="sauver" ${A.list.length || A.bag.length ? '' : 'disabled'}>💾 Sauvegarder</button><label class="btn btn-soft text-xs py-2 flex-1 text-center cursor-pointer !m-0 !normal-case">📂 Restaurer<input type="file" accept=".json,application/json" class="hidden" id="ap-rest"></label></div>
     <div><b>Rappel :</b> ce carnet ne remplace pas les déclarations obligatoires (plan de chasse, bracelet, demandes de ta société ou de la fédération).</div></div>`;
   }
@@ -171,9 +171,8 @@ V2.apForm = d => {
   d.innerHTML = V2.apShell(x.id ? 'Modifier' : 'Nouvelle sortie', `<div class="sheet space-y-3">
     ${seg('prise', [['true', '🎯 Prélèvement'], ['false', '👣 Sortie sans prise']])}
     ${seg('mode', [['Approche', 'Approche'], ['Affût', 'Affût'], ['Autre chasse', 'Autre']])}
-    <div class="grid grid-cols-2 gap-2"><div><label>Date</label><input type="date" class="in text-sm" data-ap-f="date" min="${V2.apDebut()}" max="${V2.apToday()}" value="${e(x.date)}"></div><div><label>Heure</label><input type="time" class="in text-sm" data-ap-f="heure" value="${e(x.heure)}"></div></div>
+    <div class="grid grid-cols-2 gap-2"><div><label>Date</label><input type="date" class="in text-sm" data-ap-f="date" max="${V2.apToday()}" value="${e(x.date)}"></div><div><label>Heure</label><input type="time" class="in text-sm" data-ap-f="heure" value="${e(x.heure)}"></div></div>
     <div style="font-size:12.5px;font-weight:700;color:#153b2e;background:#EEF3EC;border-radius:10px;padding:8px 10px">${e(V2.apCond(x))}${x.meteo ? '' : ' · la météo s’ajoute à l’enregistrement'}</div>
-    <div style="font-size:12px;line-height:1.4;color:#4B5B54;background:#F6F2E8;border-radius:10px;padding:8px 10px;margin-top:10px">📅 Date passée possible, à partir du <b style="white-space:nowrap">${fd(V2.apDebut())}</b></div>
     <div><label>Lieu</label><input class="in text-sm" data-ap-f="lieu" maxlength="80" placeholder="Ex. Col de Jau, lisière nord" value="${e(x.lieu)}"></div>
     ${x.prise ? `<div class="font-display font-extrabold text-sm text-[#13251e]">Animaux prélevés (${x.prises.length})</div>` + an : ''}
     <div><label>Note</label><textarea class="in text-sm" rows="3" data-ap-f="note" maxlength="600" placeholder="Vent, distance, ce que tu as vu…">${e(x.note)}</textarea></div>
@@ -199,7 +198,7 @@ V2.apClean = x => { // sauvegarde ou ancienne version : on ne garde que des cham
 V2.apStore = async list => { await V2.apWrite(V2.ap.key, list); V2.ap.list = list; V2.apHomePaint(); };
 V2.apSave = async () => {
   const x = V2.ap.draft, say = m => { const b = document.getElementById('ap-err'); if (b) b.textContent = m; };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return say('Choisis une date.'); if (x.date > V2.apToday()) return say('La date est dans le futur.'); if (x.date < V2.apDebut()) return say('Cette date est dans une saison passée. Choisis une date à partir du ' + fd(V2.apDebut()) + '.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return say('Choisis une date.'); if (x.date > V2.apToday()) return say('La date est dans le futur.');
   const l = x.prise ? x.prises.map(a => ({ ...a, sp: a.sp.trim(), poids: String(a.poids).trim().replace(',', '.'), dist: String(a.dist || '').trim().replace(/\s*m$/i, '') })) : [];
   const stop = (i, m) => { if (x.act !== i) { x.act = i; V2.apDraw(); } say((l.length > 1 ? 'Animal ' + (i + 1) + ' : ' : '') + m); };
   for (let i = 0; i < l.length; i++) { const a = l[i]; if (!a.sp || a.sp === 'Autre') return stop(i, 'précise l’espèce.'); if (a.poids && !(Number(a.poids) > 0 && Number(a.poids) < 500)) return stop(i, 'vérifie le poids.'); if (a.dist && !(/^\d{1,4}$/.test(a.dist) && Number(a.dist) >= 1 && Number(a.dist) <= 1500)) return stop(i, 'vérifie la distance, en mètres.'); a.poids = a.poids.replace('.', ','); }
