@@ -1052,14 +1052,7 @@
             const seasonBattues = getSeasonBattuesList();
 
             const tagsSummary = Array.isArray(s.tags) && s.tags.length
-                ? s.tags.map(t => {
-                    return `<div class="sheet-alt text-xs flex items-center justify-between gap-2">
-                        <div class="font-extrabold text-[#13251e]">${E(t.c)}${t.n ? ` <span class="text-slate-500 font-semibold">· ${E(t.n)}</span>` : ''}</div>
-                        <div class="text-right font-extrabold shrink-0 flex flex-wrap justify-end gap-1">
-                            ${gSources().map(x => { const P = gSrcPal(x.id); return `<button type="button" onclick="event.stopPropagation();goToGibierSource('${E(x.id)}')" class="px-2 py-0.5 rounded-lg cursor-pointer" style="background:${P.ch};color:${P.ct}">BAG ${E(x.nom)} : ${Math.max(0, gAttr(t, x.id) - gUsed(t, x.id, seasonKillsAll))}</button>`; }).join('')}
-                        </div>
-                    </div>`;
-                }).join('')
+                ? V2.bagLignes(seasonKillsAll)
                 : '';
 
             // 1. ACCUEIL PAR RUBRIQUES & SOUS-PARTIES
@@ -1565,21 +1558,21 @@
             `);
 
             rPut($('act-panel-sec'), `
-                <div class="sheet !border-[#dc2626] !bg-[#fff8f8] space-y-2.5">
+                <div class="sheet space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="font-display font-extrabold text-base text-[#b91c1c]">⚠️ Consignes &amp; Émargement</span>
-                        <span class="text-xs font-extrabold text-[#b91c1c]">${fd(D)}</span>
+                        <span class="font-display font-extrabold text-base text-[#13251e]">⚠️ Consignes &amp; Émargement</span>
+                        <span class="text-xs font-extrabold text-[#4b5b54]">${fd(D)}</span>
                     </div>
                     <div class="p-3 rounded-xl bg-white border border-[#dc2626]/35 font-extrabold text-sm text-[#13251e]">${E(safetyText)}</div>
-                    <div class="p-3 rounded-2xl bg-[#fee2e2] border-2 border-[#dc2626] space-y-2">
+                    <div class="rf-sig p-3 rounded-2xl space-y-2${ack ? ' ok' : ''}">
                         <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <div class="text-xs font-extrabold text-[#991b1b]">✍ Signature électronique &amp; présence</div>
+                            <div class="rf-sig-t text-xs font-extrabold">✍ Signature électronique &amp; présence</div>
                             ${ack
                                 ? `<span class="px-2.5 py-0.5 rounded-full bg-[#153b2e] text-white text-[11px] font-extrabold">✓ Signé &amp; Présent (${E(ack.at || '')})</span>`
                                 : `<span class="px-2.5 py-0.5 rounded-full bg-[#dc2626] text-white text-[11px] font-extrabold">À signer</span>`
                             }
                         </div>
-                        <div class="text-xs font-bold text-[#7f1d1d]">
+                        <div class="rf-sig-t text-xs font-bold">
                             ${me
                                 ? (ack
                                     ? `Consignes validées et émargées par <b>${E(hn(me))}</b> (${E(ack.at || '')}) · Statut : <b>Présent</b>.`
@@ -1656,32 +1649,21 @@
                     <button type="button" onclick="eqScope='present';renderAll()" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold cursor-pointer ${eqScope === 'present' ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">Présents (${presentCount})</button>
                     <button type="button" onclick="eqScope='posted';renderAll()" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold cursor-pointer ${eqScope === 'posted' ? 'bg-[#153b2e] text-white' : 'bg-[#f4f0e6] text-[#13251e]'}">Postés (${assignedCount})</button>
                 </div>
-            </div>` + (hunters.length ? hunters.map(h => {
+            </div>` + (hunters.length ? '<div class="sheet eq-l">' + hunters.map(h => {
                 const postObj = getMyTodayPost(h.id, sd);
                 const killsCount = getHunterSeasonKills(h).length;
                 const batCount = getHunterBattuesHistory(h.id).length;
                 const isMe = me && String(h.id) === String(me.id);
                 const pres = isHunterPresentForDate(h, D, SESS);
-                return `<div class="sheet cursor-pointer ${isMe ? '!border-[#153b2e]' : ''}" onclick="openHunterProfile('${E(h.id)}')">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="font-extrabold text-[#13251e] truncate">${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}${isMe ? ' <span class="text-[11px] text-[#153b2e]">(Vous)</span>' : ''}</div>
-                            <div class="text-xs text-slate-600">${E(h.role || 'Chasseur')} · ${pres ? '<b class="text-[#153b2e]">Présent</b>' : 'Absent'}${postObj ? ` · <b>${E(postObj.numero)}</b>` : ''}</div>
-                        </div>
-                        <div class="text-right shrink-0 space-y-0.5">
-                            <div class="text-xs font-extrabold text-[#153b2e] bg-[#f4f0e6] px-2 py-0.5 rounded-lg">${batCount} battue(s)</div>
-                            <div class="text-xs font-extrabold text-[#b85d19] bg-amber-50 px-2 py-0.5 rounded-lg">${killsCount} gibier(s)</div>
-                        </div>
-                    </div>
-                </div>`;
-            }).join('') : '<div class="sheet text-xs text-slate-400 text-center">Aucun chasseur.</div>'));
+                return V2.eqLigne(h, { postObj, killsCount, batCount, isMe, pres });
+            }).join('') + '</div>' : '<div class="sheet text-xs text-slate-400 text-center">Aucun chasseur.</div>'));
 
             rPut($('sai-panel-bagues'), `
                 <div class="sheet space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
                         <div>
                             <div class="font-display font-extrabold text-base text-[#13251e]">Bagues &amp; Quotas · ${E(s.seasonLabel || '')}</div>
-                            <div class="text-xs text-slate-500">Suivi des bracelets${gSources().length ? ' ' + E(gSrcList(' / ')) : ''} et sangliers</div>
+                            <div class="text-xs text-slate-500">Bagues restantes / bagues attribuées</div>
                         </div>
                         <button type="button" onclick="openSeasonBoardModal()" class="btn btn-soft text-xs py-1 px-2.5">Détails</button>
                     </div>
@@ -1689,7 +1671,7 @@
                         <span class="font-extrabold text-[#b85d19]">🐗 Sangliers prélevés (hors plan de chasse)</span>
                         <span class="font-display text-lg font-extrabold text-[#13251e]">${boarCount}</span>
                     </div>
-                    ${tagsSummary ? `<div class="space-y-1.5">${tagsSummary}</div>` : '<div class="text-xs text-slate-400">Aucune bague configurée.</div>'}
+                    ${tagsSummary ? `<div class="bg-l">${tagsSummary}</div>` : '<div class="text-xs text-slate-400">Aucune bague configurée.</div>'}
                 </div>
             `);
 
@@ -1714,7 +1696,7 @@
                             </div>
                             <div class="flex flex-wrap items-center justify-end gap-1.5 min-w-0">
                                 <button type="button" onclick="logoutHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">🚪 Déconnexion</button>
-                                <button type="button" onclick="deleteCurrentAccountWithConfirm()" class="btn btn-danger text-xs py-1.5 px-2.5">🗑 Supprimer</button>
+                                
                             </div>
                         </div>
                         <div class="sheet-alt text-xs grid grid-cols-2 gap-2">
@@ -1724,7 +1706,7 @@
                             <div><b>Battues :</b> ${myBattues.length}</div>
                             <div><b>Prélèvements :</b> ${myKills.length}</div>
                         </div>
-                        <div class="text-[11px] font-bold text-slate-500">Touchez une rubrique ci-dessous pour l’ouvrir et effectuer vos modifications.</div>
+                        
                     </div>
 
                     <!-- Rubrique 1 : Identifiant & Profil -->
@@ -1880,7 +1862,7 @@
                             </div>
                         ` : ''}
                     </div>
-
+                    <button type="button" class="rf-sup" onclick="deleteCurrentAccountWithConfirm()">Supprimer mon compte</button>
                 `);
             }
 
@@ -1899,7 +1881,7 @@
             const mapTopLeftSlot = $('map-top-left-slot');
             if (mapTopLeftSlot) {
                 const _slotHtml = isChiefAuthenticated()
-                    ? `<button type="button" id="btn-map-tools-toggle" onclick="toggleMapToolsBar()" class="btn !py-2 !px-3 !text-xs shadow-md">🛠 Outils carte</button><button type="button" id="btn-gps-top" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap" onclick="locateMe()">📡 GPS</button><button type="button" id="btn-3d" onclick="V2.e3toggle()" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap">${(typeof V2 !== 'undefined' && V2.e3 && V2.e3.on) ? '🗺 2D' : '🏔 3D'}</button>`
+                    ? `<button type="button" id="btn-map-tools-toggle" onclick="toggleMapToolsBar()" class="btn !py-2 !px-3 !text-xs shadow-md">🛠 Outils</button><button type="button" id="btn-gps-top" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap" onclick="locateMe()">📡 GPS</button><button type="button" id="btn-3d" onclick="V2.e3toggle()" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap">${(typeof V2 !== 'undefined' && V2.e3 && V2.e3.on) ? '🗺 2D' : '🏔 3D'}</button>`
                     : `<span class="px-3 py-1.5 rounded-xl bg-[#0f2e24]/90 text-white text-xs font-extrabold shadow-md">🗺 Carte</span><button type="button" id="btn-gps-top" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap" onclick="locateMe()">📡 GPS</button><button type="button" id="btn-3d" onclick="V2.e3toggle()" class="btn btn-soft !py-2 !px-3 !text-xs shadow-md whitespace-nowrap">${(typeof V2 !== 'undefined' && V2.e3 && V2.e3.on) ? '🗺 2D' : '🏔 3D'}</button>`;
                 if (mapTopLeftSlot.__h !== _slotHtml) { mapTopLeftSlot.innerHTML = _slotHtml; mapTopLeftSlot.__h = _slotHtml; }
                 const _mtl = $('mt-live'); if (_mtl) { if (isChiefAuthenticated() && typeof V2 !== 'undefined' && V2.liveChiefBtn) { if (!_mtl.querySelector('#btn-live-chief')) _mtl.innerHTML = V2.liveChiefBtn(); } else _mtl.innerHTML = ''; }

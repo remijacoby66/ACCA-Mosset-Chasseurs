@@ -149,7 +149,7 @@ V2.promGrand = on => { const o = document.getElementById('prom'), P = V2.PROM; i
 
 /* v476 : promeneur, nouvel écran « Mon compte » (profil, statistiques, carte, sécurité, mes données) */
 V2.promPrefK = 'cdo_prom_pref';
-V2.promPref = () => { try { return Object.assign({ couleur: '#1e5aa8', fond: 'plan', depart: 'derniere' }, JSON.parse(localStorage.getItem(V2.promPrefK) || '{}')); } catch (e) { return { couleur: '#1e5aa8', fond: 'plan', depart: 'derniere' }; } };
+V2.promPref = () => { try { return Object.assign({ couleur: '#1d5540', fond: 'plan', depart: 'derniere' }, JSON.parse(localStorage.getItem(V2.promPrefK) || '{}')); } catch (e) { return { couleur: '#1d5540', fond: 'plan', depart: 'derniere' }; } };
 V2.promPrefMaj = (k, v) => { const p = V2.promPref(); p[k] = v; try { localStorage.setItem(V2.promPrefK, JSON.stringify(p)); } catch (e) {} if (k === 'fond') V2.promFond(); V2.vibre && V2.vibre(); V2.promCompte(true); };
 V2.promKm = pts => { let t = 0; for (let i = 1; i < (pts || []).length; i++) { const a = pts[i - 1], b = pts[i], r = Math.PI / 180, dl = (b[0] - a[0]) * r, dg = (b[1] - a[1]) * r, h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dg / 2) ** 2; t += 12742 * Math.asin(Math.min(1, Math.sqrt(h))); } return t; };
 V2.promFond = () => { const P = V2.PROM; if (!P.map) return; const photo = V2.promPref().fond === 'photo'; P.map.eachLayer(l => { if (l.setUrl && (l._url === IGN_PLAN_URL || l._url === IGN_ORTHO_URL)) { const u = photo ? IGN_ORTHO_URL : IGN_PLAN_URL; if (l._url !== u) l.setUrl(u); } }); };
@@ -160,12 +160,12 @@ V2.promExporter = () => { const ps = V2.promSess() || {}, d = V2.promD || {}; co
 V2.promCompte = garder => { const ps = V2.promSess() || {}, d = V2.promD || { favoris: [], parcours: [] }, p = V2.promPref(), e = V2.esc, f = d.favoris || [], pc = d.parcours || [];
   const ouv = {}; document.querySelectorAll('#prom-cpt details[open]').forEach(x => ouv[x.dataset.k] = 1); const old = document.getElementById('prom-cpt'); if (old) old.remove(); if (garder !== true) Object.keys(ouv).forEach(k => delete ouv[k]);
   const km = pc.reduce((t, x) => t + V2.promKm(x.pts), 0), ch = ((V2.PROM.data || {}).chasses || []).filter(c => c.etat !== 'finie' && f.some(i => c.insee === i || (c.aussi || []).includes(i))).length;
-  const ini = String(ps.prenom || '?').trim().charAt(0).toUpperCase() || '?', cols = ['#1e5aa8', '#153b2e', '#9a470e', '#7c3aed', '#be123c', '#0f766e'];
+  const ini = String(ps.prenom || '?').trim().charAt(0).toUpperCase() || '?', cols = ['#1d5540', '#153b2e', '#9a470e', '#7c3aed', '#be123c', '#0f766e'];
   const sec = (k, t, sub, html) => `<details class="pcp-sec" data-k="${k}"${ouv[k] ? ' open' : ''}><summary><span><b>${t}</b><small>${sub}</small></span><i>›</i></summary><div class="pcp-in">${html}</div></details>`;
   const opt = (k, v, t) => `<button type="button" class="pcp-opt ${p[k] === v ? 'on' : ''}" onclick="V2.promPrefMaj('${k}','${v}')">${t}</button>`;
   const fm = document.createElement('div'); fm.className = 'lg-modal'; fm.id = 'prom-cpt'; fm.style.zIndex = 3700;
   fm.innerHTML = `<div class="lg-sheet pcp">
-    <div class="pcp-tete" style="background:linear-gradient(150deg,${p.couleur},#0d2340)"><button type="button" class="pcp-x" onclick="this.closest('.lg-modal').remove()" aria-label="Fermer">✕</button>
+    <div class="pcp-tete" style="background:linear-gradient(150deg,${p.couleur},#10291f)"><button type="button" class="pcp-x" onclick="this.closest('.lg-modal').remove()" aria-label="Fermer">✕</button>
       <div class="pcp-av" style="background:${p.couleur}">${e(ini)}</div><b>${e(ps.prenom || 'Promeneur')}</b><small>${e(ps.email || '')}</small><span class="pcp-badge">Randonneur · Carnet d’Or</span></div>
     <div class="pcp-stats"><div><b>${f.length}</b><small>commune${f.length > 1 ? 's' : ''} suivie${f.length > 1 ? 's' : ''}</small></div><div><b>${pc.length}</b><small>parcours</small></div><div><b>${km >= 100 ? Math.round(km) : km.toFixed(1).replace('.', ',')}</b><small>km tracés</small></div></div>
     <div class="pcp-jour ${ch ? 'rouge' : 'vert'}">${!f.length ? 'Ajoute des communes en favori (étoile sous la carte) pour les suivre d’un coup d’œil.' : ch ? `<b>${ch} battue${ch > 1 ? 's' : ''}</b> signalée${ch > 1 ? 's' : ''} aujourd’hui dans tes communes favorites.` : '<b>Aucune battue</b> signalée aujourd’hui dans tes communes favorites.'}</div>

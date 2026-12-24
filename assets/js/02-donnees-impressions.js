@@ -397,6 +397,8 @@
             const theme = ['forest', 'slate', 'autumn', 'dark'].includes(effTheme) ? effTheme : 'forest';
             const fontSize = ['small', 'normal', 'large'].includes(effFont) ? effFont : 'normal';
             body.style.zoom = fontSize === 'large' ? '1.07' : (fontSize === 'small' ? '0.93' : '1');
+            // Le zoom agrandit aussi la hauteur de la page : on la divise d'autant, sinon le bas passe sous la barre d'onglets.
+            body.style.height = `calc(100dvh / ${body.style.zoom || 1})`;
             body.classList.toggle('ui-compact', effCompact);
             let gros = false; try { gros = localStorage.getItem('acca_gros_boutons_v1') === '1'; } catch (e) {} body.classList.toggle('big-ui', gros); // v316 : mode gros boutons (réglage de ce téléphone)
             body.classList.remove('theme-forest', 'theme-slate', 'theme-autumn', 'theme-dark');

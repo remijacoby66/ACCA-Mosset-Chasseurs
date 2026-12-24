@@ -1118,7 +1118,7 @@ V2.renderAppel = function () {
   // météo
   const wj = Object.values(typeof _weatherCache !== 'undefined' ? _weatherCache : {}).find(j => j && j.current);
   const wc = wj ? wj.current : null;
-  const card = (c, inner) => `<div style="border-radius:14px;padding:10px 12px;background:${c}">${inner}</div>`;
+  const card = (c, inner) => `<div class="pc-c" style="border-radius:14px;padding:10px 12px;background:${c}">${inner}</div>`;
   const lab = t => `<div style="font-size:10px;font-weight:900;letter-spacing:.06em;color:#64748b;text-transform:uppercase;margin-bottom:4px">${t}</div>`;
   const names = arr => arr.map(r => V2.esc(hn(r.h))).join(', ');
   const chip = (ok, t) => `<span style="padding:2px 7px;border-radius:99px;font-size:11px;font-weight:800;background:${ok ? '#dcfce7' : '#f1f5f9'};color:${ok ? '#166534' : '#94a3b8'}">${ok ? '✓' : '○'} ${t}</span>`;
@@ -1127,10 +1127,10 @@ V2.renderAppel = function () {
   <div style="font-size:12px;font-weight:700;color:#64748b;margin-top:-4px">${V2.esc(fd(D))} · ${V2.esc(sessLabel(SESS))}${z ? ' · ' + V2.esc(z.nom) : ''}</div>
   ${lab('Alertes plein écran')}
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-    <button onclick="V2.sendAlert('stop')" class="btn py-3.5 text-sm" style="background:#b91c1c">🛑 STOP TIR</button>
-    <button onclick="V2.sendAlert('traque')" class="btn py-3.5 text-sm" style="background:#c2410c">🐕 Traque en cours</button>
+    <button onclick="V2.sendAlert('stop')" class="btn btn-danger pc-stop py-3.5 text-sm">🛑 STOP TIR</button>
+    <button onclick="V2.sendAlert('traque')" class="btn btn-accent py-3.5 text-sm">🐕 Traque en cours</button>
     <button onclick="V2.sendAlert('fin')" class="btn py-3.5 text-sm" style="background:#15803d">✅ Fin de traque</button>
-    <button onclick="V2.sendAlert('libre')" class="btn btn-soft py-3.5 text-sm">✉ Message libre</button></div>
+    <button onclick="V2.sendAlert('libre')" class="btn btn-soft pc-lib py-3.5 text-sm">✉ Message libre</button></div>
   ${lastAl ? `<div style="font-size:11px;font-weight:700;color:#64748b">Dernière : ${V2.esc(lastAl.title || '')} à ${V2.esc(lastAl.sentAt || '')} · reçue par ${nAck} chasseur(s)</div>` : ''}
   ${lab('Avant de démarrer')}
   ${card(ready ? '#dcfce7' : '#fff7ed', `<div style="display:flex;gap:6px;text-align:center;margin-bottom:6px"><div style="flex:1"><b style="font-size:20px">${nP}</b><div style="font-size:10px;font-weight:800">PRÉSENTS</div></div><div style="flex:1"><b style="font-size:20px">${nA}/${nP}</b><div style="font-size:10px;font-weight:800">ÉMARGÉS</div></div><div style="flex:1"><b style="font-size:20px">${nI}/${nP}</b><div style="font-size:10px;font-weight:800">EN PLACE</div></div></div>

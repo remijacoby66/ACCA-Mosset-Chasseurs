@@ -546,7 +546,7 @@ V2.icoDecor = () => { try {
 } catch (e) {} };
 (() => { let busy = false; new MutationObserver(() => { if (busy) return; busy = true; try { V2.icoDecor(); } finally { busy = false; } }).observe(document.body, { childList: true, subtree: true }); setTimeout(V2.icoDecor, 500); })(); // v341 : icônes posées avant l'affichage (plus de saut)
 V2.mapFull = on => { const b = document.body; on = on === undefined ? !b.classList.contains('map-full') : Boolean(on); b.classList.toggle('map-full', on);
-  const bt = document.getElementById('btn-map-full'); if (bt) bt.innerHTML = on ? '✕ Réduire la carte' : '⛶ Agrandir';
+  const bt = document.getElementById('btn-map-full'); if (bt) bt.innerHTML = on ? '✕ Réduire' : '⛶ Agrandir';
   [60, 350].forEach(t => setTimeout(() => { try { if (typeof map !== 'undefined' && map) map.invalidateSize(); } catch (e) {} try { if (V2.e3 && V2.e3.m) V2.e3.m.resize(); } catch (e) {} }, t)); };
 V2._mfVu = false;
 setInterval(() => { const v = document.getElementById('v-territoire'), pm = document.getElementById('ter-panel-map'), vis = Boolean(v && !v.classList.contains('hidden') && pm && !pm.classList.contains('hidden'));
@@ -591,8 +591,10 @@ V2.offList = () => {
   add(box(base), 11, 16); if (zp.length >= 2) add(box(zp), 17, 17);
   return [...new Set(out)];
 };
+/* v525 : le nombre de morceaux n'est recalculé que si le territoire, une zone ou un poste a bougé (il l'était à chaque dessin de l'écran) */
+V2.offNb = () => { const k = JSON.stringify([s.mossetPts, (s.zones || []).map(z => z && z.pts), (s.postes || []).map(p => p && [p.lat, p.lng])]), c = V2._offNb; if (c && c.k === k && c.n) return c.n; const n = V2.offList().length; V2._offNb = { k, n }; return n; };
 V2.offInfo = () => { try { return JSON.parse(localStorage.getItem(V2.offKey) || 'null'); } catch (e) { return null; } };
-V2.offCard = () => { const i = V2.offInfo(), on = V2._offRun, n = V2.offList().length, mo = Math.round(n * 22 / 1024);
+V2.offCard = () => { const i = V2.offInfo(), on = V2._offRun, n = V2.offNb(), mo = Math.round(n * 22 / 1024);
   if (i && !on && !window._offOpen) return `<div class="sheet"><button type="button" onclick="window._offOpen=true;renderAll()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer"><div><div class="text-[10px] font-extrabold uppercase tracking-widest text-[#15803d]">✓ Enregistrée le ${new Date(i.at).toLocaleDateString('fr-FR')}</div><div class="font-display font-extrabold text-base text-[#13251e]">🗺 Carte hors réseau</div></div><span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">▼ Voir</span></button></div>`;
   return `<div class="sheet space-y-2" style="border-top:4px solid #153b2e">${i && !on ? `<button type="button" onclick="window._offOpen=false;renderAll()" class="float-right px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">▲ Fermer</button>` : ''}
     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Montagne · sans réseau</div>
