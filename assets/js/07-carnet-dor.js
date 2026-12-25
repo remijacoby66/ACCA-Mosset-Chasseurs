@@ -311,8 +311,11 @@ document.addEventListener('change', async ev => {
   if (x.id === 'ap-photo' && x.files[0]) { const dr = V2.ap.draft; try { const p = await V2.apImg(x.files[0]); if (V2.ap.draft === dr) { dr.photo = p; V2.apDraw(); } } catch (e) { const b = document.getElementById('ap-err'); if (b) b.textContent = 'Photo illisible.'; } }
 });
 // ===== v273 : Fédération, papiers du chasseur, météo et lune des sorties (tout reste dans ce téléphone) =====
-V2.FDC = { nom: 'Fédération des Chasseurs des Pyrénées-Orientales', court: 'FDC 66', adr: '47 avenue Giraudoux, 66101 Perpignan Cedex', tel: '0468082141', telTxt: '04 68 08 21 41', horaires: 'Lun, mar, jeu, ven : 9h-12h et 14h-18h (fermé le mercredi)',
-  enLigne: 'https://validationpermischasser.chasseurdefrance.com/?federation=FDC_66', papier: 'https://www.fdc66.fr/valider-son-permis/par-papier/', site: 'https://www.fdc66.fr/', faq: 'https://www.fdc66.fr/faq/' };
+V2.FDCS = { 66: { nom: 'Fédération des Chasseurs des Pyrénées-Orientales', court: 'FDC 66', adr: '47 avenue Giraudoux, 66101 Perpignan Cedex', tel: '0468082141', telTxt: '04 68 08 21 41', horaires: 'Lun, mar, jeu, ven : 9h-12h et 14h-18h (fermé le mercredi)',
+  enLigne: 'https://validationpermischasser.chasseurdefrance.com/?federation=FDC_66', papier: 'https://www.fdc66.fr/valider-son-permis/par-papier/', site: 'https://www.fdc66.fr/', faq: 'https://www.fdc66.fr/faq/', arretes: 'https://www.fdc66.fr/reglementation/chasse/arretes/', valider: 'https://www.fdc66.fr/valider-son-permis/' },
+  11: { nom: 'Fédération des Chasseurs de l’Aude', court: 'FDC 11', adr: 'Route de Rustiques, CS 60059, 11890 Carcassonne Cedex', tel: '0468785434', telTxt: '04 68 78 54 34', horaires: '',
+  enLigne: 'https://validationpermischasser.chasseurdefrance.com/?federation=FDC_11', papier: 'https://www.chasse-nature-occitanie.fr/aude/permis-de-chasser/validation.php', site: 'https://www.chasse-nature-occitanie.fr/aude/', faq: 'https://www.chasse-nature-occitanie.fr/aude/', arretes: 'https://www.chasse-nature-occitanie.fr/aude/documents/Annexe-sA-curitA-au-SDGC.pdf', valider: 'https://www.chasse-nature-occitanie.fr/aude/permis-de-chasser/validation.php' } };
+V2.FDC = V2.FDCS[ACTIVE_DEP];
 V2.PAP = [['permis', 'Permis de chasser'], ['validation', 'Validation de la saison'], ['assurance', 'Attestation d’assurance']];
 V2.papClean = o => { o = o && typeof o === 'object' ? o : {}; const d = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '', ph = {};
   V2.PAP.forEach(([k]) => { const v = o.ph && o.ph[k]; if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v || '')) ph[k] = v; });
@@ -333,7 +336,7 @@ V2.papHtml = () => { const P = V2.ap.pap || V2.papClean(null), e = V2.esc, F = V
     <label style="display:flex;gap:10px;align-items:center;margin:0;text-transform:none;letter-spacing:0;font-size:13px;font-weight:700;color:#13251e"><input type="checkbox" data-pap="valide" ${ok ? 'checked' : ''} style="width:20px;height:20px"> C’est fait, j’ai validé mon permis</label>
     <div><label>Mon assurance chasse finit le</label><input type="date" class="in text-sm" data-pap="assur" value="${e(P.assur)}"></div>
     ${as === 'expiree' ? '<div style="font-size:12.5px;font-weight:800;color:#b91c1c">⚠️ Ton assurance est expirée.</div>' : as === 'bientot' ? '<div style="font-size:12.5px;font-weight:800;color:#9a470e">⚠️ Ton assurance expire dans moins d’un mois.</div>' : ''}</div>
-  <div class="sheet space-y-2" style="margin-bottom:10px"><div class="font-display" style="font-size:16px;color:#13251e">Ma fédération · FDC 66</div>
+  <div class="sheet space-y-2" style="margin-bottom:10px"><div class="font-display" style="font-size:16px;color:#13251e">Ma fédération · ${F.court}</div>
     <div style="font-size:12.5px;color:#4B5B54">${e(F.nom)}</div>
     ${lien(F.enLigne, 'Valider mon permis en ligne', true)}
     <div class="grid grid-cols-2 gap-2"><a href="tel:${F.tel}" class="btn btn-soft text-xs py-2.5 text-center" style="display:block;text-decoration:none">📞 Appeler</a>${lien(F.site, '🌐 Leur site')}</div></div>
@@ -599,8 +602,8 @@ input.pad-on{outline:2px solid #b85d19;outline-offset:1px}`; document.head.appen
 /* v291 : plusieurs équipes par commune ; une connexion (adresse mail + code PIN) pour toutes ses équipes */
 V2.MES_KEY = 'acca_mes_equipes_v1'; V2.EQC_KEY = 'acca_equipes_cache_v1';
 V2.curE = ACTIVE_TEAM || 'e1';
-V2.rootTeam = root => { if (root === 'acca_mosset_chasseur_autonome_v1') return { insee: MOSSET_INSEE, e: 'e1' }; const m = /^acca_c(66\d{3})(?:_(e\d{1,2}))?_v1$/.exec(String(root || '')) || []; return { insee: m[1] || '', e: m[2] || 'e1' }; };
-V2.okRoot = r => /^(acca_mosset_chasseur_autonome_v1|acca_c66\d{3}(_e\d{1,2})?_v1)$/.test(String(r || ''));
+V2.rootTeam = root => { if (root === 'acca_mosset_chasseur_autonome_v1') return { insee: MOSSET_INSEE, e: 'e1' }; const m = /^acca_c((?:66|11)\d{3})(?:_(e\d{1,2}))?_v1$/.exec(String(root || '')) || []; return { insee: m[1] || '', e: m[2] || 'e1' }; };
+V2.okRoot = r => /^(acca_mosset_chasseur_autonome_v1|acca_c(?:66|11)\d{3}(_e\d{1,2})?_v1)$/.test(String(r || ''));
 V2.wcall = async (p, o) => { const r = await fetch(V2.WORKER_URL + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }); let j = {}; try { j = await r.json(); } catch (e) {} if (!j || typeof j !== 'object') j = {}; j.status = r.status; return j; };
 V2.mes = () => { try { const m = JSON.parse(localStorage.getItem(V2.MES_KEY) || 'null'); return m && Array.isArray(m.equipes) ? m : null; } catch (e) { return null; } };
 V2.mesSave = (r, merge) => {

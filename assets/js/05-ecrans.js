@@ -207,7 +207,7 @@
                 } else if (bounds.length) {
                     hunterPreviewMap.fitBounds(bounds, { paddingTopLeft: [14, 26], paddingBottomRight: [14, 12], maxZoom: hasActiveZone ? 15 : 13 });
                 } else {
-                    hunterPreviewMap.setView(IS_MOSSET_PLACE ? [42.675, 2.31] : [Number(s.weatherLat) || 42.6, Number(s.weatherLng) || 2.5], 12);
+                    hunterPreviewMap.setView(IS_MOSSET_PLACE ? [42.675, 2.31] : [Number(s.weatherLat) || DEP.c[0], Number(s.weatherLng) || DEP.c[1]], 12);
                 }
             };
             requestAnimationFrame(fitPreview);
@@ -1367,7 +1367,7 @@
                         </div>` : ''}
                     </div>
                     <div class="sheet-alt text-xs text-slate-700 space-y-1">
-                        <div class="font-extrabold text-[#153b2e]">Règles fondamentales de sécurité en battue (SDGC 66)</div>
+                        <div class="font-extrabold text-[#153b2e]">Règles fondamentales de sécurité en battue (SDGC ${ACTIVE_DEP})</div>
                         <div>• <b>Angle des 30° :</b> aucun tir dans un cône de 30° de part et d'autre de la ligne des voisins, ni vers routes, chemins ou habitations.</div>
                         <div>• <b>Tir fichant &amp; identification :</b> identifier formellement le gibier et s'assurer d'un tir fichant (jamais sur une crête ou vers la traque).</div>
                         <div>• <b>Tenue, arme &amp; postes :</b> gilet/vêtement fluo visible, arme ouverte/déchargée hors poste et déplacements, signalisation des voies d'accès, maintien au poste jusqu'au signal de fin de battue.</div>
@@ -1380,18 +1380,18 @@
                 </div>
 
                 <div class="sheet space-y-2">
-                    <div class="font-display font-extrabold text-sm text-[#13251e]">🏛 Avis de l’ACCA &amp; FDC 66</div>
+                    <div class="font-display font-extrabold text-sm text-[#13251e]">🏛 Avis de l’ACCA &amp; ${V2.FDC.court}</div>
                     <div class="sheet-alt text-xs space-y-1">
                         <div class="font-extrabold text-[#153b2e]">Avis / consignes de l’ACCA</div>
                         <div class="text-slate-700">${E(accaText)}</div>
                     </div>
                     <div class="sheet-alt text-xs space-y-1">
-                        <div class="font-extrabold text-[#153b2e]">Fédération des Chasseurs des Pyrénées-Orientales (FDC 66)</div>
-                        <div>47 avenue Jean-Giraudoux, BP 91021, 66101 Perpignan Cedex · <a href="tel:0468082141" class="underline font-bold text-[#153b2e]">04 68 08 21 41</a></div>
+                        <div class="font-extrabold text-[#153b2e]">${E(V2.FDC.nom)} (${V2.FDC.court})</div>
+                        <div>${E(V2.FDC.adr)} · <a href="tel:${V2.FDC.tel}" class="underline font-bold text-[#153b2e]">${V2.FDC.telTxt}</a></div>
                         <div class="flex flex-wrap gap-1.5 pt-1">
-                            <a href="https://www.fdc66.fr/" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1 px-2.5">Site FDC 66</a>
-                            <a href="https://www.fdc66.fr/reglementation/chasse/arretes/" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1 px-2.5">Arrêtés 66</a>
-                            <a href="https://www.fdc66.fr/valider-son-permis/" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1 px-2.5">Valider permis</a>
+                            <a href="${V2.FDC.site}" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1 px-2.5">Site ${V2.FDC.court}</a>
+                            <a href="${V2.FDC.arretes}" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1 px-2.5">Règlement ${ACTIVE_DEP}</a>
+                            <a href="${V2.FDC.valider}" target="_blank" rel="noopener" class="btn btn-soft text-xs py-1 px-2.5">Valider permis</a>
                         </div>
                     </div>
                 </div>
