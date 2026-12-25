@@ -18,7 +18,7 @@ import { TABLE, SIEGES, EMPRISE } from './mobilier.js';
 import { Meute, Chien, chargerChiens } from './chiens.js';
 
 const V3 = THREE.Vector3, borne = (v, a, b) => Math.min(b, Math.max(a, v)), TAU = Math.PI * 2;
-const FEMMES = [3, 13, 19, 21, 24, 26, 31, 37];
+const FEMMES = [3, 13, 19, 21, 24, 26, 31, 37], RARES = [13, 22];   // RARES : donnés d'office en dernier
 const HOMMES = Array.from({ length: 40 }, (_, i) => i + 1).filter(n => !FEMMES.includes(n));
 const empreinte = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
@@ -28,7 +28,7 @@ const empreinte = s => { let h = 2166136261; for (const c of String(s)) h = Math
  *  Rend un objet { id: numéro }. */
 export function attribuerPersonnages(chasseurs, avant = {}) {
   const pris = new Set(), r = {}, ok = n => base(n) > 0, tri = [...chasseurs].sort((a, b) => String(a.id) < String(b.id) ? -1 : 1), la = tri.filter(h => h.present);
-  const libre = h => { const A = h.sexe === 'f' ? FEMMES : HOMMES, B = h.sexe === 'f' ? HOMMES : FEMMES, d = empreinte(h.id); for (const L of [A, B]) for (let k = 0; k < L.length; k++) { const c = L[(d + k) % L.length]; if (!pris.has(c)) return c; } return A[d % A.length]; };
+  const libre = h => { const A = h.sexe === 'f' ? FEMMES : HOMMES, B = h.sexe === 'f' ? HOMMES : FEMMES, d = empreinte(h.id); for (const L of [A, B]) for (const rare of [0, 1]) for (let k = 0; k < L.length; k++) { const c = L[(d + k) % L.length]; if (!pris.has(c) && (rare || !RARES.includes(c))) return c; } return A[d % A.length]; };
   const donne = (h, n) => { r[h.id] = n; pris.add(base(n)); };
   for (const h of la) { const n = cle(h.avatar); if (n) donne(h, n); }   // un choix est toujours respecté, même si un autre a le même
   for (const h of la) if (!r[h.id] && ok(avant[h.id]) && !pris.has(base(avant[h.id]))) donne(h, base(avant[h.id]));

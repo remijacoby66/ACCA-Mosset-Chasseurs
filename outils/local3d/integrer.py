@@ -1,5 +1,5 @@
 import os,re,hashlib,shutil
-R='./';J=R+'assets/js/';N=R+'assets/local3d-24/'
+R='./';J=R+'assets/js/';N=R+'assets/local3d-25/'
 shutil.rmtree(N,True);shutil.copytree('/tmp/w/app/leger',N)
 js=sorted(f[:-3] for f in os.listdir(N) if f.endswith('.js'));dec=sorted(os.listdir(N+'decor'))
 p=J+'09-nouveautes.js';s=open(p).read()
