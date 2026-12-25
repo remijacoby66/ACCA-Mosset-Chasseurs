@@ -3,6 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { ambiant } from './ambiance.js';
 import { Bati } from './bati.js';
 import { BUISSONS, herbes, fleurs, buisson, conifere, pierre } from './nature.js';
+import { SOLEIL } from './soleil.js';
 
 const FIXE = 1, Z = 4.1, X = 4.7, V = (x, y, z) => new THREE.Vector3(x, y, z), T2 = Math.PI * 2;
 const hasard = g => () => (g = (g * 16807) % 2147483647) / 2147483647;
@@ -86,8 +87,20 @@ export class Dehors {
   constructor(scene, matiere, tOmb) {
     this.s = scene; this.t = 0; this.mat = matiere({ side: THREE.DoubleSide }); const b = new Bati(); jardin(b); this._fixe(b);
     // eau : reflets qui bougent doucement, sans rien recalculer
-    const g = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2).scale(MARE.a * .99, 1, MARE.b * .99); this.eau = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, jour: ambiant.uDehors, gel: ambiant.uNeige }, vertexShader: 'varying vec2 p; void main() { p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `uniform float t, gel; uniform vec3 jour; varying vec2 p; void main() { float r = length(p / vec2(${MARE.a}, ${MARE.b})), a = sin(p.x * 7. + t * .9 + sin(p.y * 6. - t * .7) * 1.4), b = sin(p.y * 13. - t * 1.1 + sin(p.x * 5. + t * .5) * 1.6); vec3 c = mix(vec3(.045, .20, .26), vec3(.13, .36, .40), smoothstep(.35, 1., r)); c += vec3(.30, .42, .44) * smoothstep(.80, 1., a * .5 + b * .5) * .8; c = mix(c, vec3(.62, .76, .84) + .05 * a, gel * .85); gl_FragColor = vec4(c * jour * smoothstep(1.02, .86, r * .9 + .1), 1.);
+    const g = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2).scale(MARE.a * .99, 1, MARE.b * .99); this.eau = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, jour: ambiant.uDehors, gel: ambiant.uNeige, lampes: ambiant.uLampes, jet: ambiant.uJet, vers: { value: SOLEIL } }, vertexShader: 'varying vec2 p; varying vec3 W; void main() { p = position.xz; vec4 q = modelMatrix * vec4(position, 1.); W = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }',
+      fragmentShader: `uniform float t, gel, lampes, jet; uniform vec3 jour, vers; varying vec2 p; varying vec3 W;
+      float h1(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5); } float bru(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); }
+      float onde(vec2 q) { return bru(q * 2.3 + vec2(t * .22, -t * .16)) + .50 * bru(q * 5.1 + vec2(-t * .31, t * .27)) + .14 * bru(q * 12. + t * .5); }
+      void main() { float r = length(p / vec2(${MARE.a}, ${MARE.b})), e = .035, a = onde(p), f = 1. - gel; vec3 n = normalize(vec3((a - onde(p + vec2(e, 0.))) * f * .62, 1., (a - onde(p + vec2(0., e))) * f * .62)), V = normalize(cameraPosition - W), R = reflect(-V, n);
+        // le fond : galets et vase, puis l'eau qui devient plus sombre au milieu
+        vec2 g = p + n.xz * .10; float ga = bru(g * 9.) * .6 + bru(g * 21.) * .4, prof = smoothstep(1.02, .30, r); vec3 fond = mix(vec3(.20, .16, .09), vec3(.34, .31, .22), ga) * vec3(.75, 1., .92), c = mix(fond, vec3(.012, .085, .105), .30 + .66 * prof);
+        float ca = pow(1. - abs(2. * fract(a * 1.15) - 1.), 5.); c += vec3(.20, .30, .22) * ca * (1. - prof * .75) * jet * .55;   // filets de lumière au fond
+        // le ciel, ses nuages et la lisière qui se reflètent
+        float nu = bru(R.xz / max(.25, R.y) * 1.7 + vec2(t * .012, 0.) + 4.) * .65 + bru(R.xz / max(.25, R.y) * 4.1 + vec2(t * .02, 2.)) * .35; vec3 ciel = mix(vec3(.62, .78, .88), vec3(.16, .40, .68), smoothstep(.35, .95, R.y)); ciel = mix(ciel, vec3(.96, .97, .98), smoothstep(.50, .74, nu) * .85 * (1. - .85 * min(1., lampes))); ciel = mix(vec3(.05, .10, .045), ciel, smoothstep(.30, .52, R.y + .10 * bru(R.xz * 14.)));
+        float F = .10 + .90 * pow(1. - max(0., dot(V, n)), 3.2); c = mix(c, ciel, min(1., F * 1.25)); c *= jour;
+        c += vec3(1., .93, .78) * jet * pow(max(0., dot(R, normalize(vers + vec3(-.25, .25, -.55)))), 260.) * 1.6 + min(1., lampes) * vec3(.7, .8, 1.) * step(.9965, h1(floor((R.xz / max(.3, R.y)) * 34.))) * .5;   // éclats de soleil, ou de lune
+        c += lampes * vec3(1.25, .62, .20) * smoothstep(-.05, -.75, R.z) * smoothstep(.85, .40, R.y) * (.05 + .42 * smoothstep(.50, .85, a * .60));   // le local éclairé se reflète le soir
+        c = mix(c, (vec3(.60, .74, .83) + .10 * bru(p * 5.) + .12 * step(.93, bru(p * vec2(3., 11.)))) * jour, gel * .88); c *= mix(.55, 1., smoothstep(1.02, .90, r)); c += vec3(.55, .62, .60) * jour * smoothstep(.022, .0, abs(r - .955 - .012 * sin(a * 9.))) * .35 * f; gl_FragColor = vec4(c, 1.);
       #include <colorspace_fragment>
       }` })); this.eau.position.set(MARE.x, -.095, MARE.z); scene.add(this.eau);
     // canards, lapin et oiseaux
