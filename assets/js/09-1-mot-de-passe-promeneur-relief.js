@@ -1,0 +1,274 @@
+/* 09-nouveautes.js : le nouveau code va ici, à la fin (il passe après tous les autres fichiers, donc il peut envelopper n'importe quelle fonction). */
+
+/* v481 : la place vide à gauche de la météo, en haut de l'accueil, reçoit Présent / Absent (chasseur) ou « Déclarer un prélèvement » en plus petit (chef) */
+V2.heroRemonter = () => { try { const acc = document.getElementById('v-accueil'); if (!acc) return; const bj = acc.querySelector('.cdo-hero .hrow .bj'); if (!bj || bj.querySelector('.ac-seg,.ac-tir2')) return;
+  const seg = acc.querySelector('.ac-chips .ac-seg'); if (seg) { bj.appendChild(seg); bj.classList.add('he-seg'); return; }
+  const tir = acc.querySelector('.ac-wrap > .ac-actions > .ac-tir2'); if (tir && V2.estChef() && tir.parentNode.children.length === 1) { const w = tir.closest('.ac-wrap'); bj.appendChild(tir); bj.classList.add('he-tir'); if (w && !w.querySelector('button')) w.remove(); } } catch (e) {} };
+(() => { let mo = null; const arm = () => { const acc = document.getElementById('v-accueil'); if (!acc || acc._heMo) return; acc._heMo = 1; mo = new MutationObserver(() => V2.heroRemonter()); mo.observe(acc, { childList: true, subtree: true }); V2.heroRemonter(); }; arm(); setInterval(arm, 3000); })();
+
+
+/* ===== v483 : mot de passe personnel, EN PLUS du code PIN (serveur v311) ===== */
+V2.mdpCarte = () => `<div id="mdp-carte" class="sheet mdp-c"><div class="pf-pt"><b>Mot de passe personnel</b><span id="mdp-etat" class="mdp-et">…</span></div>
+  <p class="mdp-p">En plus de ton code PIN, tu peux te connecter avec un vrai mot de passe : 8 caractères au moins, avec des lettres et des chiffres. Ton code PIN continue de marcher.</p>
+  <div class="mdp-l"><input id="mdp-1" class="in" type="password" maxlength="64" autocomplete="new-password" placeholder="Nouveau mot de passe"><button type="button" class="mdp-oeil" onclick="const i=document.getElementById('mdp-1'),j=document.getElementById('mdp-2');const t=i.type==='password'?'text':'password';i.type=t;j.type=t;this.textContent=t==='text'?'Cacher':'Voir'">Voir</button></div>
+  <input id="mdp-2" class="in" type="password" maxlength="64" autocomplete="new-password" placeholder="Le même, encore une fois">
+  <div class="mdp-b"><button type="button" class="btn py-2 px-4" onclick="V2.mdpEnregistrer()">Enregistrer</button><button type="button" id="mdp-sup" class="pa-lien" style="color:#b91c1c;display:none" onclick="V2.mdpSupprimer()">Supprimer mon mot de passe</button></div><div id="mdp-msg" class="pa-msg"></div></div>`;
+V2.mdpEtat = async () => { const m = V2.mes(), z = document.getElementById('mdp-etat'); if (!z) return; if (!m || !m.s) { z.textContent = ''; return; } let r = null; try { r = await V2.wcall('/mot-de-passe-etat', { s: m.s }); } catch (e) {}
+  const y = document.getElementById('mdp-etat'); if (!y) return; y.textContent = r && r.ok ? (r.actif ? '✓ Activé' : 'Pas encore créé') : ''; y.className = 'mdp-et' + (r && r.actif ? ' on' : ''); const sp = document.getElementById('mdp-sup'); if (sp) sp.style.display = r && r.actif ? '' : 'none'; };
+V2.mdpEnregistrer = async () => { const a = (document.getElementById('mdp-1') || {}).value || '', b = (document.getElementById('mdp-2') || {}).value || '', msg = document.getElementById('mdp-msg'), m = V2.mes();
+  if (a.length < 8 || !/[A-Za-zÀ-ÿ]/.test(a) || !/\d/.test(a)) { msg.textContent = '8 caractères au moins, avec des lettres et des chiffres.'; return; } if (a !== b) { msg.textContent = 'Les deux mots de passe ne sont pas pareils.'; return; }
+  if (!m || !m.s) { msg.textContent = 'Reconnecte-toi d’abord (avec ton code PIN), puis recommence.'; return; } msg.textContent = 'Enregistrement…'; let r = null; try { r = await V2.wcall('/mot-de-passe', { s: m.s, mdp: a }); } catch (e) {}
+  if (r && r.ok) { msg.style.color = '#15803d'; msg.textContent = '✓ Mot de passe enregistré' + (r.equipes > 1 ? ' pour tes ' + r.equipes + ' équipes' : '') + '. Tu peux maintenant te connecter avec, ou avec ton code PIN.'; ['mdp-1', 'mdp-2'].forEach(i => { const x = document.getElementById(i); if (x) x.value = ''; }); V2.vibre && V2.vibre(); V2.toast && V2.toast('✓ Mot de passe enregistré'); V2.mdpEtat(); }
+  else msg.textContent = (r && r.error) || 'Pas de réseau : réessaie.'; };
+V2.mdpSupprimer = async () => { if (!confirm('Supprimer ton mot de passe personnel ? Tu te connecteras seulement avec ton code PIN.')) return; const m = V2.mes(), msg = document.getElementById('mdp-msg'); let r = null; try { r = await V2.wcall('/mot-de-passe', { s: m && m.s, mdp: '' }); } catch (e) {} msg.textContent = r && r.ok ? '✓ Mot de passe supprimé.' : (r && r.error) || 'Pas de réseau : réessaie.'; V2.mdpEtat(); };
+/* Mon Carnet d'Or : sa clé est aussi protégée par le nouveau mot de passe, pour l'ouvrir si on se connecte avec */
+(() => { const w0 = V2.wcall; V2.wcall = async (p, o) => { const r = await w0(p, o); try { if (p === '/mot-de-passe' && o && o.mdp && r && r.ok) { const m = V2.mes(); if (m && m.uid && V2.csCle) { V2.CS.codes[m.uid] = String(o.mdp); setTimeout(() => V2.csCle(m.uid, true), 800); } } } catch (e) {} return r; }; })();
+/* Mon compte : la carte du mot de passe sous la carte « Mon profil » */
+(() => { const c0 = V2.pfCarte; V2.pfCarte = () => { const h = c0(); if (!h) return h; setTimeout(V2.mdpEtat, 30); return h + V2.mdpCarte(); }; })();
+/* connexion : bouton « ABC » pour taper un mot de passe avec des lettres ; un mot de passe avec des lettres est toujours vérifié par le serveur */
+V2.loginAbc = () => { const i = document.getElementById('login-pin'), b = document.getElementById('login-abc'); if (!i) return; const abc = i.hasAttribute('data-pad');
+  if (abc) { i.removeAttribute('data-pad'); i.removeAttribute('readonly'); i.removeAttribute('pattern'); i.setAttribute('inputmode', 'text'); i.style.letterSpacing = 'normal'; setTimeout(() => i.focus(), 30); } else { i.setAttribute('data-pad', '1'); i.setAttribute('readonly', ''); i.setAttribute('inputmode', 'numeric'); i.style.letterSpacing = ''; }
+  const k = document.querySelector('#login-screen .pin-key') || document.querySelector('.pin-key'), g = k && k.parentNode; if (g) g.style.display = abc ? 'none' : ''; if (b) b.textContent = abc ? '123' : 'ABC'; };
+(() => { const add = () => { const i = document.getElementById('login-pin'); if (!i || document.getElementById('login-abc')) return; const b = document.createElement('button'); b.type = 'button'; b.id = 'login-abc'; b.className = 'login-abc'; b.textContent = 'ABC'; b.setAttribute('aria-label', 'Taper un mot de passe avec des lettres'); b.onclick = V2.loginAbc; const w = document.createElement('div'); w.className = 'login-pinw'; i.parentNode.insertBefore(w, i); w.appendChild(i); w.appendChild(b); }; add(); setTimeout(add, 1500); })();
+(() => { const prev = handleLogin; handleLogin = function (e) { const id = String(($('login-id') && $('login-id').value) || '').trim(), pin = String(($('login-pin') && $('login-pin').value) || '').trim();
+  if (!id || !pin || /\d/.test(pin) && /^\d+$/.test(pin) || /@/.test(id) || stripAccents(id) === 'admin') return prev.apply(this, arguments);
+  const d0 = V2.denied; V2.denied = true; try { return prev.apply(this, arguments); } finally { V2.denied = d0; } }; })();
+/* v483 : après une connexion par le serveur, l'appli se recharge ; le code tapé est gardé 2 minutes (dans cet onglet seulement) pour ouvrir Mon Carnet d'Or, puis effacé */
+(() => { const w0 = V2.wcall; V2.wcall = async (p, o) => { const r = await w0(p, o); try { if (p === '/login' && o && o.code && r && r.ok && r.uid) sessionStorage.setItem('acca_cs_tmp', JSON.stringify({ u: r.uid, c: String(o.code), t: Date.now() })); } catch (e) {} return r; }; })();
+setTimeout(() => { try { const x = JSON.parse(sessionStorage.getItem('acca_cs_tmp') || 'null'); sessionStorage.removeItem('acca_cs_tmp'); if (!x || Date.now() - x.t > 120000) return; const m = V2.mes(); if (!m || m.uid !== x.u) return; V2.CS.codes[x.u] = x.c; V2.csCle(x.u, true); } catch (e) {} }, 3500);
+
+/* ===== v484 : « Promeneur en vue » dans le Mode battue — notification urgente à toute l'équipe (serveur v312), point orange sur la carte 45 min, bandeau sur l'accueil ===== */
+V2.APR = {}; V2._aprRef = '';
+V2.aprRecents = () => Object.entries(V2.APR || {}).map(([k, x]) => ({ k, ...x })).filter(x => x && x.t && Date.now() - x.t < 45 * 60000).sort((a, b) => b.t - a.t);
+V2.aprHeure = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+V2.aprTxt = x => (x.poste ? 'près du poste ' + x.poste : 'près de ' + String(x.n || '').split(' ')[0]) + ' (' + (x.n || 'un chasseur') + ') à ' + V2.aprHeure(x.t);
+V2.aprEcoute = () => { try { if (typeof fbRef === 'undefined' || !(getCurrentHunter() || isChiefAuthenticated())) return; const k = fbRef.toString() + '|' + D; if (V2._aprRef === k) return; if (V2._aprQ) V2._aprQ.off(); V2._aprRef = k; V2._aprQ = fbRef.child('alertesProm').child(V2.apToday ? V2.apToday() : D); V2._aprQ.on('value', x => { V2.APR = x.val() || {}; V2.aprPeindre(); }, () => {}); } catch (e) {} };
+setInterval(V2.aprEcoute, 6000); setTimeout(V2.aprEcoute, 3000); setInterval(() => { try { V2.aprPeindre(); } catch (e) {} }, 60000);
+V2.aprPeindre = () => { const l = V2.aprRecents();
+  /* carte : un point orange par signalement récent */
+  try { if (typeof map !== 'undefined' && map && typeof L !== 'undefined') { if (!V2._aprL) V2._aprL = L.layerGroup().addTo(map); V2._aprL.clearLayers(); l.filter(x => Array.isArray(x.pos)).forEach(x => L.marker(x.pos, { icon: L.divIcon({ className: 'apr-mk', html: '<span>!</span>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 900 }).bindPopup('<b>Promeneur signalé</b><br>' + V2.esc(V2.aprTxt(x))).addTo(V2._aprL)); } } catch (e) {}
+  /* accueil : bandeau tant qu'un signalement a moins de 45 min */
+  const acc = document.getElementById('v-accueil'); let b = document.getElementById('apr-bandeau');
+  if (!l.length) { if (b) b.remove(); } else if (acc) { if (!b) { b = document.createElement('div'); b.id = 'apr-bandeau'; acc.insertBefore(b, acc.firstChild); } const h = `<b>⚠ Promeneur signalé</b><span>${V2.esc(V2.aprTxt(l[0]))}${l.length > 1 ? ' · ' + (l.length - 1) + ' autre' + (l.length > 2 ? 's' : '') + ' signalement' + (l.length > 2 ? 's' : '') : ''}</span>`; if (b._h !== h) { b.innerHTML = h; b._h = h; } }
+  if (V2._bcOn) V2.bcPromPeindre(); };
+V2.bcPromPeindre = () => { const o = document.querySelector('#bc .bc-in'); if (!o) return; let z = document.getElementById('bc-prom'); if (!z) { z = document.createElement('div'); z.id = 'bc-prom'; const gr = o.querySelector('.bc-gr'); o.insertBefore(z, gr || null); }
+  const l = V2.aprRecents(), h = `${l.length ? `<div class="bc-prom-al"><b>⚠ Promeneur signalé</b><span>${V2.esc(V2.aprTxt(l[0]))}</span></div>` : ''}<button type="button" class="bc-prom-b" onclick="V2.aprEnvoyer(this)">🚶<span>Promeneur en vue<small>Prévenir toute l’équipe</small></span></button>`;
+  if (z._h !== h) { z.innerHTML = h; z._h = h; } };
+(() => { const d0 = V2.bcDessin; V2.bcDessin = (...a) => { const r = d0(...a); try { const z = document.getElementById('bc-prom'); if (z && !z.closest('.bc-in')) z.remove(); V2.bcPromPeindre(); } catch (e) {} return r; }; })();
+V2.aprEnvoyer = async btn => { if (!confirm('Prévenir toute l’équipe qu’un promeneur est près de toi ?')) return; V2.vibre && V2.vibre(); const m = V2.mes(); if (!m || !m.s) return alert('Reconnecte-toi d’abord pour pouvoir prévenir l’équipe.');
+  if (btn) { btn.disabled = true; btn.querySelector('small').textContent = 'Envoi…'; }
+  const pos = await new Promise(ok => { if (!navigator.geolocation) return ok(null); let fini = false; setTimeout(() => { if (!fini) { fini = true; ok(null); } }, 6000); navigator.geolocation.getCurrentPosition(p => { if (!fini) { fini = true; ok([p.coords.latitude, p.coords.longitude]); } }, () => { if (!fini) { fini = true; ok(null); } }, { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 }); });
+  let I = null; try { I = V2.bcInfos ? V2.bcInfos() : null; } catch (e) {} const p0 = pos || (I && I.p && Number.isFinite(+I.p.lat) ? [+I.p.lat, +I.p.lng] : null);
+  let r = null; try { r = await V2.wcall('/alerte-promeneur', { s: m.s, root: ROOT_NAME, lat: p0 && p0[0], lng: p0 && p0[1], poste: I && I.p ? String(I.p.numero || '') : '' }); } catch (e) {}
+  if (btn) { btn.disabled = false; btn.querySelector('small').textContent = 'Prévenir toute l’équipe'; }
+  if (r && r.ok) { V2.toast && V2.toast('✓ L’équipe est prévenue'); V2.vibre && V2.vibre(); } else alert((r && r.error) ? 'Pas envoyé : ' + r.error + '.' : 'Pas de réseau : appelle le chef ou préviens à la radio.'); };
+
+/* ===== v485 : réalité augmentée plus juste et plus fluide =====
+   - cap corrigé : déclinaison magnétique (≈ +2° dans les Pyrénées-Orientales), écran en paysage sur iPhone, lissage adaptatif (calme quand on vise, réactif quand on tourne) ;
+   - « Recaler » : on vise un repère connu (poste, local…) et on touche son étiquette → le téléphone corrige son erreur de boussole (gardée sur ce téléphone) ;
+   - champ de vue calculé d'après l'image réelle de la caméra (recadrage compris) ;
+   - hauteur réelle : chaque repère est placé selon son altitude et la distance (dénivelé affiché) ;
+   - dessin à chaque image (60 images/s) sans tout reconstruire : les étiquettes glissent au lieu de sauter ;
+   - viseur et écran teintés de rouge dans un angle interdit, vibration à l'entrée ; alerte si la boussole est mal calibrée. */
+V2.AR = { decl: 2.0, off: (() => { try { return Number(localStorage.getItem('cdo_ar_off')) || 0; } catch (e) { return 0; } })(), acc: null, alts: (() => { try { return JSON.parse(localStorage.getItem('cdo_ar_alts') || '{}') || {}; } catch (e) { return {}; } })(), cal: false, els: {}, raf: 0, monAlt: null, monAltK: '' };
+V2.arCleAlt = ll => (+ll[0]).toFixed(4) + ',' + (+ll[1]).toFixed(4);
+V2.arAltitudes = async pts => { const A = V2.AR, manque = pts.filter(p => A.alts[V2.arCleAlt(p)] == null).slice(0, 80); if (!manque.length || A._altEnCours) return; A._altEnCours = true;
+  try { const j = await (await fetch('https://api.open-meteo.com/v1/elevation?latitude=' + manque.map(p => (+p[0]).toFixed(5)).join(',') + '&longitude=' + manque.map(p => (+p[1]).toFixed(5)).join(','))).json(); if (j && Array.isArray(j.elevation)) { manque.forEach((p, i) => { const v = Number(j.elevation[i]); if (Number.isFinite(v)) A.alts[V2.arCleAlt(p)] = Math.round(v); }); const ks = Object.keys(A.alts); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(k => delete A.alts[k]); try { localStorage.setItem('cdo_ar_alts', JSON.stringify(A.alts)); } catch (e) {} } } catch (e) {} A._altEnCours = false; };
+/* cibles enrichies : position et altitude */
+(() => { const c0 = V2.bsCibles; V2.bsCibles = () => { const l = c0(), A = V2.AR; const ici = V2.bs.pos || (() => { const p = V2.bsPoste(); return p ? [+p.lat, +p.lng] : null; })(); if (!ici) return l;
+  const pts = []; (s.postes || []).forEach(p => { if (p && Number.isFinite(+p.lat)) pts.push(p); });
+  const trouve = c => { if (c.k === 'poste') { const n = c.nom.replace(/^Poste /, ''); const p = pts.find(x => String(x.numero || x.nom || '') === n); if (p) return { ll: [+p.lat, +p.lng], alt: Number.isFinite(+p.alt) && p.alt !== '' && p.alt != null ? +p.alt : null }; }
+    if (/Local de chasse/.test(c.nom) && s.localChasse) return { ll: [+s.localChasse.lat, +s.localChasse.lng] }; const q = (s.pois || []).find(x => x && Math.abs(V2.geo.dist(ici, [+x.lat, +x.lng]) - c.d) < 1 && Math.abs(V2.geo.ecart(V2.geo.cap(ici, [+x.lat, +x.lng]), c.cap)) < .5); return q ? { ll: [+q.lat, +q.lng] } : null; };
+  const aDemander = [ici]; l.forEach(c => { const t = trouve(c); if (!t) return; c.ll = t.ll; c.alt = t.alt != null ? t.alt : A.alts[V2.arCleAlt(t.ll)]; if (c.alt == null) aDemander.push(t.ll); c.id = c.k + '|' + V2.arCleAlt(t.ll); });
+  const mine = V2.bsPoste(); A.monAlt = mine && Number.isFinite(+mine.alt) && mine.alt !== '' && mine.alt != null && (!V2.bs.pos || V2.geo.dist(V2.bs.pos, [+mine.lat, +mine.lng]) < 60) ? +mine.alt : A.alts[V2.arCleAlt(ici)];
+  if (aDemander.length && navigator.onLine !== false) V2.arAltitudes(aDemander); return l; }; })();
+
+/* cap : remplace l'écoute de la boussole par une version corrigée */
+V2.arOnO = e => { let c = null, so = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  if (typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0) { c = e.webkitCompassHeading + so; if (typeof e.webkitCompassAccuracy === 'number') V2.AR.acc = e.webkitCompassAccuracy; }
+  else if ((e.type === 'deviceorientationabsolute' || e.absolute === true) && typeof e.alpha === 'number') c = 360 - e.alpha + so;
+  else return;
+  c = ((c + V2.AR.decl + V2.AR.off) % 360 + 360) % 360; const B = V2.bs;
+  if (B.cap == null) B.cap = c; else { const d = V2.geo.ecart(c, B.cap), k = Math.min(.55, .06 + Math.abs(d) / 45); B.cap = (B.cap + d * k + 360) % 360; } };
+(() => { const o0 = V2.bsOpen; V2.bsOpen = async (...a) => { const r = await o0(...a); try { if (V2.bs.onO) { window.removeEventListener('deviceorientationabsolute', V2.bs.onO, true); window.removeEventListener('deviceorientation', V2.bs.onO, true); }
+  V2.bs.onO = V2.arOnO; window.addEventListener('deviceorientationabsolute', V2.arOnO, true); window.addEventListener('deviceorientation', V2.arOnO, true); V2.arBoucle(); V2.arBoutons(); } catch (e) {} return r; }; })();
+
+/* champ de vue réel : objectif principal ≈ 66° sur le grand côté, puis recadrage de l'image pour remplir l'écran */
+V2.arFov = (W, H) => { const v = document.getElementById('bs-vid'), vw = v && v.videoWidth, vh = v && v.videoHeight, r = x => x * Math.PI / 180, dg = x => x * 180 / Math.PI;
+  if (!vw || !vh) return W > H ? [66, 40] : [48, 66]; const L = 66, lg = Math.max(vw, vh), ct = Math.min(vw, vh), fS = 2 * dg(Math.atan(Math.tan(r(L / 2)) * ct / lg)), fx = vw >= vh ? L : fS, fy = vw >= vh ? fS : L;
+  const sc = Math.max(W / vw, H / vh), px = W / (vw * sc), py = H / (vh * sc); return [2 * dg(Math.atan(Math.tan(r(fx / 2)) * px)), 2 * dg(Math.atan(Math.tan(r(fy / 2)) * py))]; };
+
+/* l'ancien dessin (toutes les 70 ms, tout reconstruit) est remplacé par une boucle à chaque image */
+V2.bsAr = () => {};
+V2.arBoucle = () => { cancelAnimationFrame(V2.AR.raf); const f = () => { if (!V2.bs.on) return; try { if (V2.bs.mode === 'cam') V2.arImage(); } catch (e) {} V2.AR.raf = requestAnimationFrame(f); }; V2.AR.raf = requestAnimationFrame(f); };
+V2.arScene = ar => { if (ar.querySelector('.ar2')) return ar.querySelector('.ar2'); ar.innerHTML = `<div class="ar2"><div class="ar2-bands"></div><div class="ar2-hz"></div><div class="ar2-tags"></div><div class="ar2-regle"><div class="ar2-rin"></div><i class="ar2-cap"></i></div><div class="ar2-mire"><i></i></div><div class="ar2-cote g"></div><div class="ar2-cote d"></div><div class="ar2-msg"></div></div>`; V2.AR.els = {}; V2.AR.regleW = 0; return ar.querySelector('.ar2'); };
+V2.arImage = () => { const ar = document.getElementById('bs-ar'); if (!ar) return; const sc = V2.arScene(ar), W = ar.clientWidth || innerWidth, H = ar.clientHeight || innerHeight, A = V2.AR, cap = V2.bs.cap, esc = V2.esc;
+  const msg = sc.querySelector('.ar2-msg'), [FOV, VFOV] = V2.arFov(W, H), ppd = W / FOV;
+  if (cap == null) { msg.textContent = 'Tourne doucement le téléphone… la boussole cherche le nord.'; msg.className = 'ar2-msg on'; sc.classList.remove('danger'); return; }
+  const now = performance.now(); if (!A._cib || now - A._cibT > 500) { A._cib = V2.bsCibles(); A._cibT = now; } const cibles = A._cib;
+  const beta = V2.bs.beta == null ? 90 : V2.bs.beta, hz = H / 2 + (beta - 90) * (H / VFOV);
+  /* horizon */ const hzEl = sc.querySelector('.ar2-hz'); hzEl.style.transform = `translateY(${hz.toFixed(1)}px)`; hzEl.style.opacity = hz > -20 && hz < H + 20 ? 1 : 0;
+  /* règle de cap : construite une fois sur 2 tours, puis glissée */
+  const rin = sc.querySelector('.ar2-rin'); if (A.regleW !== ppd) { A.regleW = ppd; let t = ''; for (let a = -180; a <= 540; a += 5) { const aa = (a % 360 + 360) % 360, card = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SO', 270: 'O', 315: 'NO' }[aa]; t += `<span class="ar2-t${aa % 15 ? '' : ' g'}" style="left:${((a + 180) * ppd).toFixed(1)}px">${card ? `<b${aa === 0 ? ' class="n"' : ''}>${card}</b>` : (aa % 15 ? '' : aa)}</span>`; } rin.innerHTML = t; }
+  rin.style.transform = `translateX(${(W / 2 - (cap + 180) * ppd).toFixed(1)}px)`; sc.querySelector('.ar2-cap').textContent = Math.round(cap) + '°';
+  /* bandes rouges des angles interdits */
+  const bd = sc.querySelector('.ar2-bands'); let bh = ''; cibles.forEach(c => { const e = V2.geo.ecart(c.cap, cap); if (Math.abs(e) > FOV / 2 + V2.ANGLE) return; const x1 = W / 2 + (e - V2.ANGLE) * ppd, x2 = W / 2 + (e + V2.ANGLE) * ppd; bh += `<div class="bs-band" style="left:${Math.max(0, x1).toFixed(0)}px;width:${Math.max(0, Math.min(W, x2) - Math.max(0, x1)).toFixed(0)}px"></div>`; }); if (bd._h !== bh) { bd.innerHTML = bh; bd._h = bh; }
+  /* étiquettes : créées une fois, puis déplacées */
+  const tg = sc.querySelector('.ar2-tags'), vus = new Set(), pris = [];
+  cibles.map(c => ({ ...c, e: V2.geo.ecart(c.cap, cap) })).filter(c => Math.abs(c.e) <= FOV / 2 + 4).sort((a, b) => a.d - b.d).forEach(c => { const id = c.id || (c.k + '|' + c.nom); vus.add(id); let el = A.els[id];
+    const dz = A.monAlt != null && c.alt != null ? c.alt - A.monAlt : null, sol = dz != null ? hz - Math.atan2(dz, c.d) * 180 / Math.PI * (H / VFOV) : hz + Math.min(40, 4000 / Math.max(60, c.d));
+    const x0 = W / 2 + c.e * ppd, x = Math.max(90, Math.min(W - 90, x0)); let y = sol - 58; while (pris.some(p => Math.abs(p[0] - x) < 150 && Math.abs(p[1] - y) < 44)) y -= 46; pris.push([x, y]);
+    const dans = Math.abs(c.e) < V2.ANGLE, txt = `${esc(c.k === 'poste' && c.qui ? c.nom + ' · ' : '')}${V2.bsDistTxt(c.d)}${dz != null && Math.abs(dz) >= 5 ? ' · ' + (dz > 0 ? '↑' : '↓') + Math.abs(Math.round(dz)) + ' m' : ''}`;
+    if (!el) { el = document.createElement('div'); el.className = 'ar2-tag ' + c.k; el.dataset.id = id; el.innerHTML = `<span class="ar-i">${c.k === 'poste' && c.hid && V2.pfAv ? V2.pfAv(c.hid, 26, c.qui) : (V2.BS_ICO[c.k] || '')}</span><span class="ar-t"><b>${esc(c.k === 'poste' && c.qui ? c.qui : c.nom)}</b><small></small></span><i class="ar2-pied"></i><i class="ar2-sol"></i>`; el.onclick = () => V2.arCaler(c.cap, c.nom); tg.appendChild(el); A.els[id] = el; }
+    const sm = el.querySelector('small'); if (sm._t !== txt) { sm.innerHTML = txt; sm._t = txt; } el.classList.toggle('dans', dans); el.style.transform = `translate(${(x - 0).toFixed(1)}px,${y.toFixed(1)}px) translateX(-50%)`; el.style.zIndex = String(2000 - Math.round(c.d / 10));
+    const pied = el.querySelector('.ar2-pied'); pied.style.height = Math.max(6, sol - y - 34).toFixed(0) + 'px'; pied.style.marginLeft = (x0 - x).toFixed(0) + 'px'; const so = el.querySelector('.ar2-sol'); so.style.top = Math.max(6, sol - y - 34) + 34 + 'px'; so.style.marginLeft = (x0 - x).toFixed(0) + 'px'; });
+  Object.keys(A.els).forEach(id => { if (!vus.has(id)) { A.els[id].remove(); delete A.els[id]; } });
+  /* hors champ */ const g = cibles.filter(c => V2.geo.ecart(c.cap, cap) < -FOV / 2 - 4).length, dr = cibles.filter(c => V2.geo.ecart(c.cap, cap) > FOV / 2 + 4).length, cg = sc.querySelector('.ar2-cote.g'), cd = sc.querySelector('.ar2-cote.d'); cg.textContent = g ? '‹ ' + g : ''; cd.textContent = dr ? dr + ' ›' : ''; cg.style.display = g ? '' : 'none'; cd.style.display = dr ? '' : 'none';
+  /* danger : tout l'écran se teinte */ const dg = V2.bsDanger(cap, cibles); sc.classList.toggle('danger', !!dg); if (dg && !A._vib) { try { navigator.vibrate && navigator.vibrate([90, 60, 90]); } catch (e) {} A._vib = true; } if (!dg) A._vib = false;
+  /* messages */ let m = ''; if (A.cal) m = 'RECALAGE : vise un repère que tu vois (poste, local…) avec le trait jaune, puis touche son étiquette.'; else if (A.acc != null && (A.acc < 0 || A.acc > 25)) m = 'Boussole imprécise : fais des « 8 » avec le téléphone, ou touche « Recaler ».'; else if (V2.bs.acc && V2.bs.acc > 40) m = 'GPS peu précis (± ' + V2.bs.acc + ' m) : distances approximatives.';
+  if (msg.textContent !== m) msg.textContent = m; msg.className = 'ar2-msg' + (m ? ' on' : '') + (A.cal ? ' cal' : ''); sc.classList.toggle('cal', A.cal); };
+
+/* recalage de la boussole sur un repère connu */
+V2.arCaler = (capVrai, nom) => { const A = V2.AR; if (!A.cal || V2.bs.cap == null) return; const d = V2.geo.ecart(capVrai, V2.bs.cap); A.off = ((A.off + d + 540) % 360) - 180; V2.bs.cap = capVrai; try { localStorage.setItem('cdo_ar_off', String(A.off.toFixed(1))); } catch (e) {} A.cal = false; V2.arBoutons(); V2.toast && V2.toast('✓ Boussole recalée sur ' + nom + ' (' + (d > 0 ? '+' : '') + Math.round(d) + '°)'); try { navigator.vibrate && navigator.vibrate(40); } catch (e) {} };
+V2.arBoutons = () => { const b = document.querySelector('#bs .bs-modes'); if (!b) return; let z = document.getElementById('ar-cal'); if (!z) { z = document.createElement('div'); z.id = 'ar-cal'; z.className = 'ar-calz'; b.parentNode.insertBefore(z, b.nextSibling); }
+  const A = V2.AR; z.innerHTML = `<button type="button" class="${A.cal ? 'on' : ''}" onclick="V2.AR.cal=!V2.AR.cal;V2.arBoutons()">${A.cal ? 'Annuler le recalage' : '◎ Recaler la boussole'}</button>${Math.abs(A.off) >= 1 ? `<button type="button" onclick="V2.AR.off=0;try{localStorage.removeItem('cdo_ar_off')}catch(e){};V2.bs.cap=null;V2.arBoutons()">Correction ${A.off > 0 ? '+' : ''}${Math.round(A.off)}° · effacer</button>` : ''}`; z.style.display = V2.bs.mode === 'cam' ? '' : 'none'; };
+(() => { const m0 = V2.bsMode; V2.bsMode = async (...a) => { const r = await m0(...a); try { V2.arBoutons(); V2.AR.els = {}; const ar = document.getElementById('bs-ar'); if (ar && V2.bs.mode !== 'cam') ar.innerHTML = ''; } catch (e) {} return r; }; })();
+
+/* ===== v486 (1) : lecture des bagues par la vision du serveur (bien plus fiable), avec la lecture du téléphone en secours hors réseau ===== */
+V2.ocrPhoto = f => new Promise((ok, ko) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const m = 1400, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .85)); }; im.onerror = () => { URL.revokeObjectURL(u); ko(new Error('image')); }; im.src = u; });
+V2.ocrResultat = (cs, note) => { const e = V2.esc; V2.ocrFeuille(`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b class="font-display" style="flex:1;font-size:18px;color:#13251e">${cs.length ? 'Numéro lu' : 'Aucun numéro lu'}</b><button type="button" class="btn btn-soft" style="min-width:44px;min-height:44px;border-radius:99px" aria-label="Fermer" onclick="document.getElementById('ocr-f').remove()">✕</button></div>
+  <div style="font-size:12.5px;color:#4B5B54;margin-bottom:8px">${cs.length ? 'Vérifie toujours avec la bague. Touche le bon numéro, ou corrige-le.' : 'Reprends la photo plus près, bien à plat et avec de la lumière, ou tape le numéro.'}${note ? '<br><b>' + e(note) + '</b>' : ''}</div>
+  ${cs.map(v => `<button type="button" class="btn w-full py-3 text-base" style="margin-bottom:6px;letter-spacing:.06em" onclick="V2.ocrRemplir(window.__ocrInp, this.dataset.v)" data-v="${e(v)}">${e(v)}</button>`).join('')}
+  <div style="display:flex;gap:6px;margin-top:4px"><input id="ocr-edit" class="in text-base" style="flex:1;letter-spacing:.06em" value="${e(cs[0] || '')}" autocapitalize="characters" placeholder="Numéro"><button type="button" class="btn btn-soft text-sm px-4" onclick="V2.ocrRemplir(window.__ocrInp, document.getElementById('ocr-edit').value.trim())">OK</button></div>
+  <button type="button" class="btn btn-soft w-full text-sm py-2.5" style="margin-top:8px" onclick="V2.ocrLire(window.__ocrInp)">Reprendre la photo</button>`); };
+(() => { const l0 = V2.ocrLire; V2.ocrLire = inp => { const m = V2.mes(); if (!navigator.onLine || !m || !m.s) return l0(inp);
+  let i = document.getElementById('ocr-fichier'); if (i) i.remove(); i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.id = 'ocr-fichier'; i.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0'; document.body.appendChild(i);
+  i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.remove(); if (!f) return; window.__ocrInp = inp;
+    V2.ocrFeuille(`<b class="font-display" style="font-size:18px;color:#13251e">Lecture de la bague…</b><div style="font-size:13px;color:#4B5B54;margin-top:6px">Quelques secondes.</div><div style="height:6px;border-radius:99px;background:#E9E2D0;margin-top:12px;overflow:hidden"><div class="ocr-anim" style="height:100%;width:40%;background:#153b2e;border-radius:99px"></div></div>`);
+    let r = null; try { const img = await V2.ocrPhoto(f); r = await V2.wcall('/ia-image', { s: m.s, mode: 'bague', image: img }); } catch (e) {}
+    let cs = [], doute = false; try { const t = String((r && r.texte) || ''), j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); cs = (Array.isArray(j.numeros) ? j.numeros : []).map(x => String(x || '').toUpperCase().replace(/\s+/g, ' ').trim()).filter(x => x && /\d/.test(x)); doute = !!j.doute; } catch (e) {}
+    if (!cs.length && !(r && r.ok)) { /* serveur indisponible : la lecture du téléphone prend le relais */ try { const c = await V2.ocrPrepare(f), w = await V2.ocrWorker(), rr = await w.recognize(c); cs = V2.ocrCandidats((rr && rr.data && rr.data.text) || ''); } catch (e) {} }
+    cs = [...new Set(cs.flatMap(v => { const g = v.split(/[ -]/).pop(); return g && g !== v && /^\d{3,}$/.test(g) ? [v, g] : [v]; }))].slice(0, 4);
+    V2.ocrResultat(cs, doute ? 'Photo un peu floue : vérifie bien chaque chiffre.' : ''); });
+  i.click(); }; })();
+
+/* ===== v486 (2) : déclaration à la voix comprise par l'assistant (« une laie d'environ 60 kilos au poste du ruisseau »), règles simples en secours ===== */
+(() => { const r0 = V2.vxRemplir; V2.vxRemplir = async () => { const x = document.getElementById('vx-txt'), txt = (x && x.value || '').trim(), m = V2.mes(); if (!txt || !navigator.onLine || !m || !m.s || !V2._vx) return r0();
+  const b = document.querySelector('#ocr-f .vx-rem, #ocr-f button.lg-big, #ocr-f .btn'); const res = document.getElementById('vx-res'); if (res) res.textContent = 'Je comprends ta phrase…';
+  const especes = (V2._vx.especes || []).filter(Boolean), postes = (s.postes || []).filter(p => p && (p.numero || p.nom)).map(p => String(p.numero || p.nom) + (p.nom && p.numero ? ' (' + p.nom + ')' : '')).slice(0, 80), qui = (s.hunters || []).filter(h => h && h.id).map(h => hn(h)).slice(0, 80);
+  let r = null; try { r = await V2.wcall('/ia', { s: m.s, mode: 'extraire', texte: txt.slice(0, 600), contexte: 'Espèces possibles : ' + especes.join(', ') + '\nPostes : ' + postes.join(', ') + '\nChasseurs : ' + qui.join(', ') }); } catch (e) {}
+  let j = null; try { const t = String((r && r.texte) || ''); j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch (e) {}
+  const a0 = V2.vxAnalyse; if (j && typeof j === 'object') { V2.vxAnalyse = (texte, sps) => { const a = a0(texte, sps), n = V2.vxNorm;
+      if (j.espece && (sps || []).some(v => n(v) === n(j.espece))) a.sp = (sps || []).find(v => n(v) === n(j.espece)); else if (j.espece && /chevreuil|cerf/i.test(j.espece)) a.sp = /chevreuil/i.test(j.espece) ? 'Chevreuil' : 'Cerf';
+      if (/^(male|femelle|jeune)$/.test(j.sexe || '')) a.sexe = j.sexe; if (Number(j.poids) > 0) a.poids = String(Math.round(Number(j.poids) * 10) / 10); if (Number(j.distance) > 0) a.dist = String(Math.round(Number(j.distance)));
+      if (j.poste) a.poste = n(String(j.poste)).replace(/^poste\s*/, '').replace(/\s*\(.*$/, ''); if (j.bague) a.bague = String(j.bague).replace(/\s+/g, '').toUpperCase();
+      if (j.tireur) { const h = (s.hunters || []).find(z => z && n(hn(z)) === n(j.tireur)); const toks = n(h ? hn(h) : j.tireur).split(/\s+/).filter(t => t.length > 1); if (toks.length) a.tireur = toks[toks.length - 1]; }
+      return a; }; }
+  try { return r0(); } finally { V2.vxAnalyse = a0; } }; })();
+
+/* ===== v486 (3) : ce que l'assistant doit savoir sur l'ACCA (règlement, consignes, arrêtés…), écrit ou lu en photo par le chef ===== */
+V2.iaSavoirTxt = () => String(s.iaSavoir || '').slice(0, 6000);
+(() => { const q0 = V2.iaCtxQuestion; V2.iaCtxQuestion = (...a) => { const t = q0(...a), sv = V2.iaSavoirTxt(), cons = String(s.defaultConsigneText || '').trim().slice(0, 1500);
+  return (sv ? 'Documents et règles de l’ACCA (écrits par le chef, ils font foi pour cette équipe) :\n' + sv + '\n\n' : '') + (cons && !sv.includes(cons.slice(0, 40)) ? 'Consigne de sécurité par défaut de l’équipe :\n' + cons + '\n\n' : '') + t; }; })();
+V2.iaSavoirCarte = () => { if (!isChiefAuthenticated()) return ''; const n = String(s.iaSavoir || '').length;
+  return `<div class="sheet ias-c" id="ias-c"><div class="ias-h"><b>Ce que Flair IA doit savoir</b><small>${n ? Math.round(n / 100) / 10 + ' k caractères' : 'vide'}</small></div>
+  <p>Colle ou dicte ici le règlement intérieur, les consignes, l’arrêté préfectoral, les dates d’ouverture, le plan de chasse… Flair IA s’appuiera dessus pour répondre aux chasseurs (« a-t-on le droit de tirer le chevreuil en battue ? »).</p>
+  <textarea id="ias-t" class="in" rows="7" maxlength="6000" placeholder="Ex. Article 4 : le tir du chevreuil en battue est interdit…">${V2.esc(String(s.iaSavoir || ''))}</textarea>
+  <div class="ias-b"><button type="button" class="btn py-2 px-4" onclick="V2.iaSavoirEnr()">Enregistrer</button><button type="button" class="btn btn-soft py-2 px-3" onclick="V2.iaSavoirPhoto()">📷 Lire un document en photo</button></div><div id="ias-m" class="pa-msg"></div></div>`; };
+V2.iaSavoirEnr = () => { const t = ((document.getElementById('ias-t') || {}).value || '').slice(0, 6000); s.iaSavoir = t; V2._iasBr = null; { const sm = document.querySelector('#ias-c .ias-h small'); if (sm) sm.textContent = t.length ? Math.round(t.length / 100) / 10 + ' k caractères' : 'vide'; } try { saveState({ immediate: true }); pushSharedChiefSliceNow(['iaSavoir']); } catch (e) {} const m = document.getElementById('ias-m'); if (m) { m.style.color = '#15803d'; m.textContent = '✓ Enregistré : Flair IA en tiendra compte pour toute l’équipe.'; } V2.vibre && V2.vibre(); };
+V2.iaSavoirPhoto = () => { const mm = V2.mes(), msg = document.getElementById('ias-m'); if (!mm || !mm.s || !navigator.onLine) { if (msg) msg.textContent = 'Il faut du réseau et être connecté avec ton adresse mail.'; return; }
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.style.display = 'none'; document.body.appendChild(i);
+  i.onchange = async () => { const f = i.files && i.files[0]; i.remove(); if (!f) return; if (msg) { msg.style.color = ''; msg.textContent = 'Lecture du document… (environ 20 secondes)'; } let r = null; try { const img = await V2.ocrPhoto(f); r = await V2.wcall('/ia-image', { s: mm.s, mode: 'texte', image: img }); } catch (e) {}
+    const t = document.getElementById('ias-t'); if (r && r.ok && r.texte && t) { t.value = (t.value.trim() ? t.value.trim() + '\n\n' : '') + String(r.texte).trim(); t.value = t.value.slice(0, 6000); V2._iasBr = t.value; if (msg) { msg.style.color = '#15803d'; msg.textContent = '✓ Texte ajouté. Relis-le, corrige si besoin, puis touche « Enregistrer ».'; } } else if (msg) msg.textContent = (r && r.error) || 'Lecture impossible : reprends la photo bien à plat, avec de la lumière.'; }; i.click(); };
+/* la carte se place dans les Réglages du chef, sous « Association & Saison » */
+V2.iaSavoirPlacer = () => { try { const el = document.getElementById('v-chef'); if (!el || el.querySelector('#ias-c') || !isChiefAuthenticated() || typeof ChiefConsole === 'undefined' || !ChiefConsole.getTab || ChiefConsole.getTab() !== 'regl') return;
+  const d = [...el.querySelectorAll('details')].find(x => /Association & Saison/.test((x.querySelector('summary') || {}).textContent || '')); if (!d) return; d.insertAdjacentHTML('beforebegin', V2.iaSavoirCarte()); try { const g = d.closest('.rg-grp'), c = d.parentElement, sm = g && g.querySelector('small'); if (sm && c) sm.textContent = [...c.children].map(x => x.id === 'ias-c' ? 'Ce que Flair IA doit savoir' : V2.rgTitre(x).split(' · ')[0].replace(/ ACCA.*$/, '')).join(' · '); } catch (e) {}
+  const t = document.getElementById('ias-t'); if (t) { if (V2._iasBr != null && V2._iasBr !== String(s.iaSavoir || '')) t.value = V2._iasBr; t.addEventListener('input', () => { V2._iasBr = t.value; }); } } catch (e) {} };
+(() => { const arm = () => { const el = document.getElementById('v-chef'); if (!el || el._iasMo) return; el._iasMo = 1; new MutationObserver(() => V2.iaSavoirPlacer()).observe(el, { childList: true, subtree: true }); V2.iaSavoirPlacer(); }; arm(); setInterval(arm, 3000); })();
+
+/* ===== v486 (4) : carte 3D plus précise — relief IGN (RGE ALTI, ~10 m) au lieu de l'ancien relief mondial (~30 m), ombrage du relief IGN, noms des lieux-dits, ciel ===== */
+V2.DEM_IGN_Z = 13; V2.DEM_IGN_MIN = 11;
+V2.demIgn = async (z, x, y, signal) => { const n = 2 ** z, R = 6378137, sz = 2 * Math.PI * R / n, mnx = -Math.PI * R + x * sz, mxy = Math.PI * R - y * sz, cle = 'https://cdo.dem/' + z + '/' + x + '/' + y + '.png';
+  let cache = null; try { cache = await caches.open('cdo-dem-v1'); const hit = await cache.match(cle); if (hit) return await hit.arrayBuffer(); } catch (e) {}
+  const u = 'https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES&STYLES=&CRS=EPSG:3857&BBOX=' + [mnx, mxy - sz, mnx + sz, mxy].join(',') + '&WIDTH=256&HEIGHT=256&FORMAT=image/x-bil;bits=32';
+  const r = await fetch(u, { signal }); if (!r.ok) throw new Error('ign ' + r.status); const b = await r.arrayBuffer(); if (b.byteLength !== 256 * 256 * 4) throw new Error('taille'); const f = new Float32Array(b);
+  let vide = 0; for (let i = 0; i < f.length; i += 37) if (!(f[i] > -500 && f[i] < 9000)) vide++; if (vide > f.length / 37 * .05) throw new Error('hors France');
+  const c = (typeof OffscreenCanvas !== 'undefined') ? new OffscreenCanvas(256, 256) : Object.assign(document.createElement('canvas'), { width: 256, height: 256 }), g = c.getContext('2d'), im = g.createImageData(256, 256), d = im.data;
+  for (let i = 0, p = 0; i < f.length; i++, p += 4) { let h = f[i]; if (!(h > -500 && h < 9000)) h = 0; const v = h + 32768; d[p] = Math.floor(v / 256); d[p + 1] = Math.floor(v) % 256; d[p + 2] = Math.floor((v - Math.floor(v)) * 256); d[p + 3] = 255; }
+  g.putImageData(im, 0, 0); const blob = c.convertToBlob ? await c.convertToBlob({ type: 'image/png' }) : await new Promise(ok => c.toBlob(ok, 'image/png')); const out = await blob.arrayBuffer();
+  try { if (cache) await cache.put(cle, new Response(out.slice(0), { headers: { 'content-type': 'image/png' } })); } catch (e) {} return out; };
+V2.demProto = () => { if (V2._demProto || typeof maplibregl === 'undefined' || !maplibregl.addProtocol) return; V2._demProto = true;
+  maplibregl.addProtocol('cdodem', async (params, ac) => { const m = String(params.url).match(/(\d+)\/(\d+)\/(\d+)/); const z = +m[1], x = +m[2], y = +m[3], sig = ac && ac.signal;
+    if (z >= V2.DEM_IGN_MIN && navigator.onLine !== false) { try { return { data: await V2.demIgn(z, x, y, sig) }; } catch (e) { if (sig && sig.aborted) throw e; } }
+    const r = await fetch(V2.DEM_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y), { signal: sig }); if (!r.ok) throw new Error('relief ' + r.status); return { data: await r.arrayBuffer() }; }); };
+(() => { const st0 = V2.e3style; V2.e3style = (...a) => { const st = st0(...a); try { V2.demProto(); if (V2._demProto) { st.sources.dem = { type: 'raster-dem', tiles: ['cdodem://{z}/{x}/{y}'], tileSize: 256, maxzoom: V2.DEM_IGN_Z, encoding: 'terrarium', attribution: 'Relief : © IGN (RGE ALTI)' }; st.terrain = { source: 'dem', exaggeration: 1.3 }; }
+  const w = (L, S, F) => 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=' + L + '&STYLE=' + S + '&TILEMATRIXSET=PM&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}&FORMAT=' + F;
+  st.sources.ombre = { type: 'raster', tiles: [w('IGNF_ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW', 'normal', 'image/png')], tileSize: 256, minzoom: 6, maxzoom: 17, attribution: '© IGN' };
+  st.sources.noms = { type: 'raster', tiles: [w('GEOGRAPHICALNAMES.NAMES', 'normal', 'image/png')], tileSize: 256, minzoom: 6, maxzoom: 18, attribution: '© IGN' };
+  const k = st.layers.findIndex(l => l.id === 'ortho'); st.layers.splice(k + 1, 0, { id: 'ombre', type: 'raster', source: 'ombre', paint: { 'raster-opacity': 0.32 } }, { id: 'noms', type: 'raster', source: 'noms', minzoom: 11, paint: { 'raster-opacity': 0.95 } });
+  st.sky = { 'sky-color': '#7fb2e5', 'horizon-color': '#dfe9f2', 'fog-color': '#dfe9f2', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.85 };
+  } catch (e) {} return st; }; })();
+
+/* ===== v487 : carte 3D plus lisible — relief plus marqué (ombrage calculé sur le relief IGN), noms des lieux-dits IGN toujours droits et lisibles, bords des zones soulignés ===== */
+V2.E3_EXAG = 1.6;
+(() => { const d0 = V2.demIgn, enCours = {}; V2.demIgn = (z, x, y, sig) => { const k = z + '/' + x + '/' + y; if (enCours[k]) return enCours[k].then(b => b.slice(0)); const p = d0(z, x, y); enCours[k] = p; p.then(() => { delete enCours[k]; }, () => { delete enCours[k]; }); return p.then(b => b.slice(0)); }; })();
+(() => { const st0 = V2.e3style; V2.e3style = (...a) => { const st = st0(...a); try {
+  st.layers = st.layers.filter(l => l.id !== 'ombre' && l.id !== 'noms'); delete st.sources.ombre; delete st.sources.noms;
+  if (st.terrain) st.terrain.exaggeration = V2.E3_EXAG;
+  if (st.sources.dem) { st.sources.demh = Object.assign({}, st.sources.dem, { minzoom: 11 }); /* pas d'ombrage sur les tuiles lointaines grossières (rayures) */ const k = st.layers.findIndex(l => l.id === 'ortho');
+    st.layers.splice(k + 1, 0, { id: 'relief', type: 'hillshade', source: 'demh', paint: { 'hillshade-exaggeration': 0.5, 'hillshade-illumination-direction': 315, 'hillshade-shadow-color': '#0f1d16', 'hillshade-highlight-color': 'rgba(255,246,225,0.55)', 'hillshade-accent-color': '#1c3326' } }); }
+  const o = st.layers.find(l => l.id === 'ortho'); if (o) o.paint = Object.assign({}, o.paint, { 'raster-contrast': 0.12, 'raster-saturation': 0.08 });
+  const kl = st.layers.findIndex(l => l.id === 'o-l'); if (kl >= 0) st.layers.splice(kl, 0, { id: 'o-lc', type: 'line', source: 'o-line', layout: { 'line-join': 'round' }, paint: { 'line-color': 'rgba(10,20,15,0.55)', 'line-width': ['+', ['get', 'w'], 3] } });
+  } catch (e) {} return st; }; })();
+
+/* noms des lieux-dits, sommets, cols, hameaux (BD TOPO de l'IGN), par cases de 0,05°, gardés 30 jours dans le téléphone */
+V2.nomsCase = (i, j) => { V2._nc = V2._nc || {}; const k = i + '_' + j; if (V2._nc[k]) return V2._nc[k];
+  return V2._nc[k] = (async () => { const cle = 'https://cdo.noms/v1/' + k + '.json'; let cache = null;
+    try { cache = await caches.open('cdo-noms-v1'); const h = await cache.match(cle); if (h) { const j0 = await h.json(); if (Date.now() - (j0.t || 0) < 30 * 864e5) return j0.l; } } catch (e) {}
+    const bb = [j * .05, i * .05, (j + 1) * .05, (i + 1) * .05].map(v => v.toFixed(2)).join(',') + ',urn:ogc:def:crs:OGC:1.3:CRS84';
+    const un = async L => { const r = await fetch('https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3:' + L + '&OUTPUTFORMAT=application/json&COUNT=500&SRSNAME=EPSG:4326&BBOX=' + bb); if (!r.ok) throw new Error('wfs'); return ((await r.json()).features || []); };
+    const [ld, oro, hab] = await Promise.all(['lieu_dit_non_habite', 'detail_orographique', 'zone_d_habitation'].map(un));
+    const pt = g => { if (!g) return null; if (g.type === 'Point') return g.coordinates; const ring = g.type === 'Polygon' ? g.coordinates[0] : g.type === 'MultiPolygon' ? g.coordinates[0][0] : null; if (!ring || !ring.length) return null; let x = 0, y = 0; ring.forEach(c => { x += c[0]; y += c[1]; }); return [x / ring.length, y / ring.length]; };
+    const l = []; const add = (f, t) => { const p = f.properties || {}, n = String(p.toponyme || '').trim(), c = pt(f.geometry); if (!n || !c) return; l.push({ n, t, i: Number(p.importance) || 6, c: [Math.round(c[0] * 1e5) / 1e5, Math.round(c[1] * 1e5) / 1e5] }); };
+    oro.forEach(f => { const na = (f.properties || {}).nature || ''; add(f, /Sommet|Pic/.test(na) ? 'som' : /Col/.test(na) ? 'col' : 'rel'); });
+    hab.forEach(f => add(f, 'hab')); ld.forEach(f => add(f, 'ld'));
+    try { if (cache) await cache.put(cle, new Response(JSON.stringify({ t: Date.now(), l }), { headers: { 'content-type': 'application/json' } })); } catch (e) {}
+    return l; })().catch(e => { delete V2._nc[k]; return []; }); };
+V2.nomsVoir = m => { try { if (!m || !m.getContainer || typeof maplibregl === 'undefined') return; const N = m._cdoNoms || (m._cdoNoms = { mk: new Map(), t: 0, sig: '' });
+  const z = m.getZoom(), plan = (() => { try { return m.getLayoutProperty('plan', 'visibility') === 'visible'; } catch (e) { return false; } })();
+  const cacher = () => N.mk.forEach(o => { if (o.vu) { o.el.style.display = 'none'; o.vu = false; } });
+  if (z < 10.5 || plan || m.getContainer().offsetWidth < 50) return cacher();
+  const b = m.getBounds(), ce = m.getCenter(), rd = Math.min(0.15, 0.07 * Math.pow(2, 13 - z)), sud = Math.max(b.getSouth(), ce.lat - rd), nord = Math.min(b.getNorth(), ce.lat + rd), ouest = Math.max(b.getWest(), ce.lng - rd * 1.35), est = Math.min(b.getEast(), ce.lng + rd * 1.35); /* en vue penchée l'écran va jusqu'à l'horizon : on se limite aux alentours */
+  const i0 = Math.floor(sud / .05), i1 = Math.floor(nord / .05), j0 = Math.floor(ouest / .05), j1 = Math.floor(est / .05);
+  if ((i1 - i0 + 1) * (j1 - j0 + 1) > 30) return cacher();
+  const cs = []; for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) cs.push(V2.nomsCase(i, j));
+  Promise.all(cs).then(ls => { const W = m.getContainer().offsetWidth, H = m.getContainer().offsetHeight, haut = H * (m.getPitch() > 45 ? 0.2 : 0.04);
+    const lim = z < 11.5 ? 3 : z < 12.3 ? 4 : z < 13 ? 5 : z < 13.8 ? 6 : 9, ordre = { som: 0, col: 1, hab: 2, ld: 3, rel: 4 };
+    const tous = [].concat(...ls).filter(o => o.i <= lim || (o.t === 'som' && o.i <= lim + 1)).sort((a, b) => (a.i - b.i) || (ordre[a.t] - ordre[b.t]));
+    const pris = [], garde = new Set(); let n = 0;
+    for (const o of tous) { if (n >= 70) break; const p = m.project(o.c); if (p.y < haut || p.y > H - 20) continue;
+      const w = o.n.length * (o.t === 'ld' || o.t === 'rel' ? 6.4 : 7.2) + (o.t === 'som' ? 16 : 10), h = o.t === 'som' ? 30 : 18, r = [p.x - w / 2, p.y - h, p.x + w / 2, p.y + 4]; if (r[0] < 4 || r[2] > W - 4) continue;
+      if (pris.some(q => r[0] < q[2] + 6 && r[2] + 6 > q[0] && r[1] < q[3] + 3 && r[3] + 3 > q[1])) continue; pris.push(r); n++;
+      const id = o.t + o.c.join(','); garde.add(id); let e = N.mk.get(id);
+      if (!e) { const el = document.createElement('div'); el.className = 'e3n e3n-' + o.t; el.innerHTML = '<b>' + V2.esc(o.n) + '</b>' + (o.t === 'som' ? '<small></small>' : ''); e = { el, o, vu: false, mk: new maplibregl.Marker({ element: el, anchor: 'bottom', opacityWhenCovered: '1' }) /* MapLibre les croyait cachés par la montagne tant que le relief du nouveau zoom n'était pas chargé : ils disparaissaient dès qu'on bougeait */.setLngLat(o.c).addTo(m) }; N.mk.set(id, e); }
+      if (o.t === 'som' && !e.alt) { try { const t = m.terrain; const a = t && t.getElevationForLngLatZoom ? t.getElevationForLngLatZoom(maplibregl.LngLat.convert(o.c), Math.min(13, Math.floor(z))) / ((t.exaggeration || (m.getTerrain() || {}).exaggeration) || 1) : 0; if (a > 50) { e.alt = Math.round(a / 5) * 5; e.el.querySelector('small').textContent = e.alt.toLocaleString('fr-FR') + ' m'; } } catch (x) {} }
+      if (!e.vu) { e.el.style.display = ''; e.vu = true; } }
+    N.mk.forEach((e, id) => { if (!garde.has(id) && e.vu) { e.el.style.display = 'none'; e.vu = false; } });
+    if (N.mk.size > 400) N.mk.forEach((e, id) => { if (!e.vu && N.mk.size > 300) { e.mk.remove(); N.mk.delete(id); } }); }); } catch (e) {} };
+V2.nomsBrancher = m => { if (!m || m._cdoNomsOn) return; m._cdoNomsOn = 1; let t = 0, prochain = 0;
+  const go = () => { t = 0; prochain = Date.now() + 220; V2.nomsVoir(m); };
+  m.on('move', () => { if (!t) t = setTimeout(go, Math.max(0, prochain - Date.now())); });
+  m.on('moveend', () => { clearTimeout(t); t = 0; V2.nomsVoir(m); }); m.on('idle', () => V2.nomsVoir(m)); V2.nomsVoir(m); };
+(() => { const l0 = V2.e3layer; V2.e3layer = (...a) => { const r = l0(...a); try { V2.nomsVoir(V2.e3.m); } catch (e) {} return r; }; })();
+setInterval(() => { try { [V2.e3 && V2.e3.m, V2.pv && V2.pv.m].forEach(m => { if (m && m.loaded && m.isStyleLoaded && m.isStyleLoaded()) V2.nomsBrancher(m); }); } catch (e) {} }, 1500);
+
+/* ===== v489 : accueil plus court en haut — Mon Carnet d'Or et l'Assistant côte à côte, pour que « Ma journée » arrive plus vite (même style) ===== */
+V2.accDuo = () => { try { const acc = document.getElementById('v-accueil'); if (!acc || acc.querySelector('.ac-duo')) return;
+  const ia = acc.querySelector('button.ia-home'); if (!ia) return; const box = ia.parentElement;
+  const cdo = [...box.children].find(e => e.tagName === 'BUTTON' && e !== ia && /Mon Carnet d.Or/.test(e.textContent || '')); if (!cdo) return;
+  const d = document.createElement('div'); d.className = 'ac-duo'; box.insertBefore(d, cdo); d.appendChild(cdo); d.appendChild(ia); cdo.classList.add('ac-duo-cdo'); } catch (e) {} };
+(() => { const arm = () => { const acc = document.getElementById('v-accueil'); if (!acc || acc._duoMo) return; acc._duoMo = 1; new MutationObserver(() => V2.accDuo()).observe(acc, { childList: true, subtree: true }); V2.accDuo(); }; arm(); setInterval(arm, 3000); })();
+
+/* ===== v490 : l'assistant s'appelle « Flair IA » (il se présente sous ce nom) ===== */
+(() => { const q0 = V2.iaCtxQuestion; V2.iaCtxQuestion = (...a) => 'Tu t’appelles « Flair IA », l’assistant de l’appli Carnet d’Or des chasseurs. Si on te demande ton nom, réponds Flair IA.\n\n' + q0(...a); })();
+

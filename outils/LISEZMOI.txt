@@ -5,3 +5,19 @@ Après chaque modification de index.html qui ajoute de nouvelles classes,
 il faut le refabriquer :
 
   npx tailwindcss@3 -i outils/styles-source.css -o assets/tw.css --content index.html --minify
+
+
+Organisation du code
+
+assets/js/    petits fichiers lisibles, un par sujet. Ils sont mis bout à bout dans l'ordre de leur nom.
+assets/css/   les styles, coupés de la même façon.
+outils/PLAN.txt   dit dans quel fichier se trouve chaque fonction.
+
+assets/app.js et assets/app.css sont fabriqués : ne pas les modifier à la main.
+Après chaque changement :   ./outils/assembler.sh
+
+Livraison faite avec l'ancien découpage (04-chef.js, app.css entier…) :
+  1. ./outils/regrouper.sh           remet les gros fichiers
+  2. réunir les changements
+  3. node outils/decouper.mjs        recoupe
+  4. ./outils/assembler.sh

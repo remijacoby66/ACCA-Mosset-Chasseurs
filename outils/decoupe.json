@@ -1,0 +1,292 @@
+{
+ "assets/js/01-base.js": [
+  [
+   "assets/js/01-1-depart-communes.js",
+   ""
+  ],
+  [
+   "assets/js/01-2-etat-session.js",
+   "        const ANI = ["
+  ],
+  [
+   "assets/js/01-3-carte-images-comptes-chef.js",
+   "        // v303 : icônes illustrées sur la carte (poste, poste avec chasseur, traqueur, local de chasse)"
+  ],
+  [
+   "assets/js/01-4-exports-sauvegardes.js",
+   "        function normalizeImportedBackup(parsed) {"
+  ]
+ ],
+ "assets/js/02-donnees-impressions.js": [
+  [
+   "assets/js/02-1-impressions-mises-a-jour-meteo.js",
+   ""
+  ],
+  [
+   "assets/js/02-2-messages-dates-faceid-codes.js",
+   "        function readHunterScopedSet(baseKey, hid) {"
+  ],
+  [
+   "assets/js/02-3-fusion-memoire.js",
+   "        let _fbSyncTimer = null;"
+  ]
+ ],
+ "assets/js/03-outils.js": [
+  [
+   "assets/js/03-1-chasseur-communes.js",
+   ""
+  ],
+  [
+   "assets/js/03-2-connexion-inscription.js",
+   "        function renderLoginSelect() {"
+  ],
+  [
+   "assets/js/03-3-seances-saison-postes.js",
+   "        function getSessionData(d = D, sn = SESS) {"
+  ]
+ ],
+ "assets/js/04-chef.js": [
+  [
+   "assets/js/04-1-presence-navigation.js",
+   ""
+  ],
+  [
+   "assets/js/04-2-carte.js",
+   "        function extractLatLngRings(geom) {"
+  ],
+  [
+   "assets/js/04-3-prelevements.js",
+   "        function renderKillFormHtml(prefix = '', prePid = '', preHid = '', lockPost = false, lockHunter = false) {"
+  ],
+  [
+   "assets/js/04-4-outils-carte-chef.js",
+   "        let chiefMapPickMode = null; // null | 'drawZone' | 'placePost'"
+  ],
+  [
+   "assets/js/04-5-console-a-battue-zones.js",
+   "        const ChiefConsole = (() => {"
+  ],
+  [
+   "assets/js/04-5-console-b-postes-chasseurs.js",
+   "            function addPost(e) {"
+  ],
+  [
+   "assets/js/04-5-console-c-ecran-carnet.js",
+   "            // v497 : pendant qu'on dessine l'écran, la présence de chaque chasseur n'est calculée qu'une fois"
+  ],
+  [
+   "assets/js/04-5-console-d-ecran-territoire-equipe.js",
+   "                                   } else if (cTab === 'territoire') {"
+  ],
+  [
+   "assets/js/04-5-console-e-ecran-gibier-histo-reglages.js",
+   "                } else if (cTab === 'gibier') {"
+  ],
+  [
+   "assets/js/04-5-console-f-traqueurs-cloture-comptes.js",
+   "            let histoExpandedKey = '';"
+  ]
+ ],
+ "assets/js/05-ecrans.js": [
+  [
+   "assets/js/05-1-apercu-carte-bagues-historique.js",
+   ""
+  ],
+  [
+   "assets/js/05-2-reglages.js",
+   "        // v325 : un seul écran de réglages pour tout le monde (le chef a ses rubriques en plus)"
+  ],
+  [
+   "assets/js/05-3-dessin-des-ecrans.js",
+   "        // v382 : un écran caché n'est pas redessiné (il le sera quand on l'ouvre), et un écran identique n'est pas refait"
+  ]
+ ],
+ "assets/js/06-synchro-carte.js": [
+  [
+   "assets/js/06-1-demarrage-synchro.js",
+   ""
+  ],
+  [
+   "assets/js/06-2-memoire-hors-reseau-position.js",
+   "// ===================== v212 : fiabilité + sécurité + appel + bilan ====================="
+  ],
+  [
+   "assets/js/06-3-carte-3d.js",
+   "// ===== v249 : vue 3D (relief + photo IGN + zones/postes) ====="
+  ],
+  [
+   "assets/js/06-4-signature-alertes-appel-bilan.js",
+   "// ---------- Connexion : si l'identifiant est « introuvable », on interroge le serveur puis on réessaie ----------"
+  ],
+  [
+   "assets/js/06-5-notifications.js",
+   "// ===== v235 : notification personnalisée (message libre, destinataires, modèles enregistrés) ====="
+  ],
+  [
+   "assets/js/06-6-faceid-connexions-inscriptions.js",
+   "// ===== v228 : verrouillage Face ID / Touch ID (par téléphone, à activer dans « Compte ») ====="
+  ]
+ ],
+ "assets/js/07-carnet-dor.js": [
+  [
+   "assets/js/07-1-inscriptions-chef.js",
+   ""
+  ],
+  [
+   "assets/js/07-2-carnet-personnel.js",
+   "// ===== v266 : « Mon Carnet d'Or », prélèvements personnels + battue dans un seul total ====="
+  ],
+  [
+   "assets/js/07-3-papiers-meteo-lune.js",
+   "// ===== v273 : Fédération, papiers du chasseur, météo et lune des sorties (tout reste dans ce téléphone) ====="
+  ],
+  [
+   "assets/js/07-4-icones.js",
+   "// ===== v273 : les emojis 🐗 🦌 🐐 🐏 deviennent les images des animaux, partout dans l'appli ====="
+  ],
+  [
+   "assets/js/07-5-gpx-calendrier.js",
+   "// ===== v276 : trace GPX d'une sortie (montre Coros, Garmin…), gardée dans ce téléphone ====="
+  ],
+  [
+   "assets/js/07-6-code-pin-equipes.js",
+   "/* v290 : pavé numérique de l'appli pour les codes PIN (pas le clavier du téléphone) */"
+  ]
+ ],
+ "assets/js/08-confort.js": [
+  [
+   "assets/js/08-1-equipes-acces-base.js",
+   ""
+  ],
+  [
+   "assets/js/08-2-trophees-vent-gestes.js",
+   "// ===== v315 : cotation des trophées (points CIC, fiches officielles ANCGG / AFMT) ====="
+  ],
+  [
+   "assets/js/08-3-carnet-icones-installation.js",
+   "// ===== v330 : nouveau Carnet d'Or (accueil, journal, carte, bilan animé, ajout express) — même carnet pour chef et chasseur, données sur le téléphone ====="
+  ],
+  [
+   "assets/js/08-4-emojis-paysage.js",
+   "// v361 : harmonisation — les émojis des titres et boutons deviennent des icônes au trait (Lucide, licence ISC), couleur du texte"
+  ],
+  [
+   "assets/js/08-5-administration.js",
+   "// ===== v265 : accès admin (identifiant « admin »). Le code est vérifié par le serveur, il n'est écrit nulle part ici. ====="
+  ],
+  [
+   "assets/js/08-6-aide-zones-import-livret-regles.js",
+   "// ===== v285 : mise en route à la première connexion (chasseur / chef), une seule fois par téléphone ====="
+  ],
+  [
+   "assets/js/08-7-donnees-personnelles-sauvegardes.js",
+   "// ===================== v381 : données personnelles (RGPD), sauvegardes, journal des erreurs, accessibilité ====================="
+  ],
+  [
+   "assets/js/08-8-fluidite-boussole.js",
+   "// v382 : mode fluide automatique sur les Android moyens (moins de 8 Go ou moins de 8 cœurs) et les vieux téléphones"
+  ]
+ ],
+ "assets/js/08a-saison-profil-outils.js": [
+  [
+   "assets/js/08a-1-nouvelle-saison-reglages-commentaires.js",
+   ""
+  ],
+  [
+   "assets/js/08a-2-carnet-commun.js",
+   "// ===================== v392 : « Carnet commun » — un lot commun de bagues personnelles (résidents), partagé entre proches ====================="
+  ],
+  [
+   "assets/js/08a-3-profil.js",
+   "// ===================== v401 : profil — photo et surnom, visibles par toute l'équipe ====================="
+  ],
+  [
+   "assets/js/08a-4-lecture-bague-voix.js",
+   "// ===================== v403 : lecture du n° de bague par photo ====================="
+  ]
+ ],
+ "assets/js/08b-cabane.js": [
+  [
+   "assets/js/08b-1-messagerie.js",
+   ""
+  ],
+  [
+   "assets/js/08b-2-messagerie-suite.js",
+   "// ===================== v408 : La Cabane — vocaux, mentions, épingles, « vu par », « écrit… », modifier, en attente, 100 derniers, « Je viens » relié à la batt"
+  ],
+  [
+   "assets/js/08b-3-vocaux-couleurs.js",
+   "// v417 : messages vocaux façon WhatsApp — appui = enregistre, glisser à gauche = annuler, glisser vers le haut = verrouiller,"
+  ]
+ ],
+ "assets/js/08d-assistant-ia.js": [
+  [
+   "assets/js/08d-1-questions-prelevements-battue.js",
+   ""
+  ],
+  [
+   "assets/js/08d-2-listes-documents-photos.js",
+   "// ===== v458 : créer les chasseurs à partir d'une photo du listing (carnet manuscrit, tableau…) ====="
+  ],
+  [
+   "assets/js/08d-3-medias-validation.js",
+   "// ===== v461 : La Cabane — vidéos courtes (compressées dans le téléphone) et documents PDF ====="
+  ],
+  [
+   "assets/js/08d-4-journee-micro-meteo.js",
+   "// ===== v465 : l'assistant résume toute la dernière journée (matin + après-midi), discussion suivie, meilleur micro ====="
+  ]
+ ],
+ "assets/js/09-nouveautes.js": [
+  [
+   "assets/js/09-1-mot-de-passe-promeneur-relief.js",
+   ""
+  ],
+  [
+   "assets/js/09-2-profil-jour-hors-reseau.js",
+   "/* ===== v492 : profil personnalisé — couleur du cadre, paysage de fond, rôles (sans médailles) ; fiche visible par l'équipe ===== */"
+  ],
+  [
+   "assets/js/09-3-codes-role-bilans.js",
+   "/* ===== v517 : base fermée — les codes ne sont plus dans les fiches. La connexion par identifiant passe par le serveur, et le chef (ou chacun pour soi) lit les"
+  ]
+ ],
+ "assets/app.css": [
+  [
+   "assets/css/01-base.css",
+   ""
+  ],
+  [
+   "assets/css/02-couleurs-cartes.css",
+   "/* ===== v227 : refonte design ===== */"
+  ],
+  [
+   "assets/css/03-messagerie.css",
+   "/* v405 : La Cabane — le chat de l'équipe */"
+  ],
+  [
+   "assets/css/04-ecrans-promeneur-admin.css",
+   "/* v464 : validation des prélèvements */"
+  ],
+  [
+   "assets/css/05-nuit-accueil.css",
+   "/* v479 : thème sombre plus lisible (priorité renforcée par :not(#z), qui passe devant les autres règles de couleur) */"
+  ],
+  [
+   "assets/css/06-personnages-local.css",
+   "/* ===== v496 : personnages et local de chasse ===== */"
+  ],
+  [
+   "assets/css/07-photos-carnet-dor.css",
+   "/* v520 : accueil du chasseur plus court */"
+  ],
+  [
+   "assets/css/08-presentation.css",
+   "/* ===================== v525 : nouvelle présentation (maquette choisie par Rémi) ===================== */"
+  ],
+  [
+   "assets/css/09-carnet-dore-finitions.css",
+   "/* ===== v529 : Mon Carnet d'Or, habillage doré ===== */"
+  ]
+ ]
+}

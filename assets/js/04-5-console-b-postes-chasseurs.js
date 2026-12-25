@@ -1,0 +1,491 @@
+            function addPost(e) {
+                e.preventDefault();
+                const numero = ($('c-pnum')?.value || '').trim() || ('Poste N°' + ((s.postes || []).length + 1));
+                const nom = ($('c-pnom')?.value || '').trim();
+                const zid = $('c-pzone')?.value || selectedZoneFilter || sess().zoneId || '';
+                const notes = ($('c-pnotes')?.value || '').trim();
+                const ctr = map ? map.getCenter() : { lat: Number(s.weatherLat) || 42.675, lng: Number(s.weatherLng) || 2.314 };
+                if (!Array.isArray(s.postes)) s.postes = [];
+                s.postes.push({
+                    id: 'p_' + Date.now(),
+                    numero, nom,
+                    zoneId: zid, zoneIds: zid ? [zid] : [],
+                    lat: +ctr.lat.toFixed(6), lng: +ctr.lng.toFixed(6),
+                    notes
+                });
+                posteAutoZones(s.postes[s.postes.length - 1]);
+                saveState();
+                syncMapLayers();
+                render();
+            }
+
+            function togglePostZone(pid, zid) {
+                const p = (s.postes || []).find(x => String(x.id) === String(pid)); if (!p) return;
+                const l = posteZones(p).map(String), z = String(zid);
+                posteSetZones(p, l.includes(z) ? l.filter(x => x !== z) : [...l, z]);
+                saveState(); syncMapLayers(); render();
+            }
+            function autoZonesTous() {
+                let n = 0; (s.postes || []).forEach(p => { if (posteAutoZones(p)) n++; });
+                saveState(); syncMapLayers(); render();
+                V2.toast(n ? '✓ ' + n + ' poste(s) rattaché(s) à toutes leurs zones' : 'Tous les postes sont déjà dans leurs zones');
+            }
+            function setPostZone(pid, slot, zid) {
+                const p = (s.postes || []).find(x => String(x.id) === String(pid));
+                if (!p) return;
+                const zl = posteZones(p);
+                const z1 = slot == 1 ? (zid || '') : (zl[0] || '');
+                const z2 = slot == 2 ? (zid || '') : (zl[1] || '');
+                p.zoneId = z1;
+                p.zone2Id = (z2 && z2 != z1) ? z2 : '';
+                p.zoneIds = [z1, p.zone2Id].filter(Boolean);
+                saveState();
+                syncMapLayers();
+                render();
+            }
+
+            let carnetOnlyFreePosts = false;
+            let carnetEmargementCollapsed = false;
+
+            function toggleCarnetOnlyFreePosts() {
+                carnetOnlyFreePosts = !carnetOnlyFreePosts;
+                render();
+            }
+
+            function toggleCarnetEmargement() {
+                carnetEmargementCollapsed = !carnetEmargementCollapsed;
+                render();
+            }
+
+            function assignPost(pid, hid) {
+                cTab = 'carnet';
+                tab = 'chef';
+                const obj = sess();
+                const keepZoneId = String(obj.zoneId || selectedZoneFilter || '').trim();
+                const keepSecteur = String(obj.secteur || '').trim();
+                for (const k in obj.as) if (hid && String(obj.as[k]) === String(hid)) delete obj.as[k];
+                if (hid) obj.as[pid] = hid;
+                else delete obj.as[pid];
+                if (keepZoneId) {
+                    obj.zoneId = keepZoneId;
+                    selectedZoneFilter = keepZoneId;
+                }
+                if (keepSecteur) obj.secteur = keepSecteur;
+                obj._zoneUpdatedAt = Date.now();
+                obj._asUpdatedAt = Date.now();
+                if (s.battues && s.battues[D]) {
+                    s.battues[D].activeSession = SESS;
+                    s.battues[D]._activeSessionUpdatedAt = obj._asUpdatedAt;
+                }
+                bannerMsg = 'Affectation enregistrée en brouillon sur le carnet (cliquez sur « 💾 Enregistrer » pour publier).';
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                if (typeof syncMapLayers === 'function') syncMapLayers();
+                render();
+            }
+
+            function delPost(pid) {
+                if (!confirm('Supprimer ce poste ?')) return;
+                s.postes = (s.postes || []).filter(x => String(x.id) !== String(pid));
+                const obj = sess();
+                delete obj.as[pid];
+                saveState();
+                syncMapLayers();
+                render();
+            }
+
+            function openGuestModal() {
+                $('mc').innerHTML = `
+                    <div class="flex items-center justify-between"><h3 class="font-display font-extrabold text-base">Ajouter un invité</h3><button class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>
+                    <form onsubmit="ChiefConsole.saveGuest(event)" class="space-y-2 text-xs">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div><label>Prénom</label><input id="g-pre" required class="in" placeholder="Prénom"></div>
+                            <div><label>Nom</label><input id="g-nom" required class="in" placeholder="Nom"></div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div><label>N° permis</label><input id="g-perm" class="in" placeholder="N° permis"></div>
+                            <div><label>Téléphone</label><input id="g-tel" class="in" placeholder="Téléphone"></div>
+                        </div>
+                        <div><label>Rôle</label><select id="g-role" class="in">${ROLES.map(r => `<option ${r === 'Posté' ? 'selected' : ''}>${E(r)}</option>`).join('')}</select></div>
+                        <button type="submit" class="btn btn-accent w-full">Ajouter et marquer présent</button>
+                    </form>
+                `;
+                $('modal').classList.remove('hidden');
+            }
+
+            function saveGuest(e) {
+                e.preventDefault();
+                const prenom = ($('g-pre')?.value || '').trim();
+                const nom = ($('g-nom')?.value || '').trim().toUpperCase();
+                if (!prenom || !nom) return;
+                const id = 'inv_' + Date.now();
+                s.hunters.push({
+                    id, prenom, nom,
+                    isGuest: true,
+                    identifiant: `${stripAccents(prenom)}.${stripAccents(nom)}`.replace(/[^a-z0-9]+/g, '.'),
+                    pin: String(Math.floor(1000 + Math.random() * 9000)),
+                    permis: ($('g-perm')?.value || '').trim(),
+                    telephone: ($('g-tel')?.value || '').trim(),
+                    role: $('g-role')?.value || 'Posté',
+                    present: true,
+                    presentByDate: { [D]: true }
+                });
+                closeModal();
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['hunters']);
+                saveState({ immediate: true });
+                renderAll();
+                render();
+            }
+
+            function toggleAddHunterPanel() {
+                window.addHunterOpen = !window.addHunterOpen;
+                const drawer = $('c-add-hunter-drawer');
+                const badge = $('c-add-hunter-badge');
+                if (badge) badge.textContent = window.addHunterOpen ? '▲ Fermer' : '▼ Ouvrir';
+                if (drawer) {
+                    drawer.classList.toggle('hidden', !window.addHunterOpen);
+                    if (window.addHunterOpen) {
+                        const firstInp = $('c-hnom');
+                        if (firstInp) setTimeout(() => firstInp.focus(), 10);
+                    }
+                    return;
+                }
+                render();
+            }
+
+            function addHunter(e) {
+                e.preventDefault();
+                const prenom = ($('c-hpre')?.value || '').trim();
+                const nom = ($('c-hnom')?.value || '').trim().toUpperCase();
+                if (!prenom && !nom) return alert('Nom ou prénom requis.');
+                const id = 'h_' + Date.now();
+                const rawIdent = ($('c-hident')?.value || '').trim().toLowerCase();
+                const baseLog = (rawIdent || `${stripAccents(prenom)}.${stripAccents(nom)}`).replace(/[^a-z0-9._-]+/g, '.').replace(/^\.+|\.+$/g, '') || id;
+                const pin = ($('c-hpin')?.value || '').trim().replace(/\D/g, '') || String(Math.floor(1000 + Math.random() * 9000));
+                const communeVal = ($('c-hcommune')?.value || s.commune || communeDefaut()).trim();
+                const presentChecked = $('c-hpresent') ? Boolean($('c-hpresent').checked) : true;
+                s.hunters.push({
+                    id,
+                    prenom,
+                    nom,
+                    identifiant: baseLog,
+                    pin: pin.slice(0, 6),
+                    role: $('c-hrole')?.value || 'Traqueur et posté',
+                    commune: communeVal,
+                    telephone: ($('c-htel')?.value || '').trim(),
+                    email: ($('c-hmail')?.value || '').trim().toLowerCase(),
+                    adresse: ($('c-hadresse')?.value || '').trim(),
+                    permis: ($('c-hperm')?.value || '').trim(),
+                    permisDate: ($('c-hperm-date')?.value || '').trim(),
+                    assurance: ($('c-hassur')?.value || '').trim(),
+                    validationSaison: ($('c-hvalid')?.value || '').trim(), renouv: '',
+                    present: presentChecked,
+                    presentByDate: { [D]: presentChecked }
+                });
+                if ($('login-commune-sel')) {
+                    ensureCommuneOptionExists($('login-commune-sel'), communeVal);
+                    $('login-commune-sel').value = communeVal;
+                }
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
+                renderLoginSelect();
+                renderAll();
+                try {
+                    s.updatedAt = Date.now();
+                    persistLocalStateNow();
+                    syncNow();
+                } catch (err) {}
+                saveState({ immediate: true });
+                alert(`Chasseur ajouté : ${prenom} ${nom} (identifiant : ${baseLog} · PIN : ${pin.slice(0, 6)}).`);
+            }
+
+
+            function togglePresence(hid) {
+                const obj = sess();
+                const key = String(hid);
+                const h = (s.hunters || []).find(x => String(x.id) === key);
+                const nextPres = !isHunterPresentForDate(h || { id: key }, D, SESS);
+                const nowP = Date.now();
+                if (h) {
+                    if (nextPres && h.absentByDate && typeof h.absentByDate === 'object') delete h.absentByDate[D];
+                    if (!h.presentByDate || typeof h.presentByDate !== 'object') h.presentByDate = {};
+                    h.presentByDate[D] = nextPres;
+                    if (!h.presentBySession || typeof h.presentBySession !== 'object') h.presentBySession = {};
+                    h.presentBySession[`${D}_${SESS}`] = nextPres;
+                    if (D === toIsoLocal(new Date())) h.present = nextPres;
+                    h._presenceUpdatedAt = nowP;
+                }
+                if (!nextPres) {
+                    for (const pid in obj.as) {
+                        if (String(obj.as[pid]) === key) delete obj.as[pid];
+                    }
+                    obj.trackers = (obj.trackers || []).filter(tr => String(tr.hunterId) !== key);
+                    delete obj.consignesAck[key];
+                    delete obj.consignesSent[key];
+                } else {
+                    const at = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                    obj.consignesSent[key] = obj.consignesSent[key] || at;
+                }
+                bannerMsg = 'Présence mise à jour en brouillon (cliquez sur « 💾 Enregistrer » pour diffuser).';
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                render();
+                /* v497 : l'écran d'abord, l'envoi aux autres téléphones juste après (déjà gardé sur ce téléphone) */
+                setTimeout(() => { try { if (typeof syncNow === 'function') syncNow(); } catch (e) {} }, 40);
+            }
+
+            function setHunterAbsent(hid) {
+                const key = String(hid);
+                const obj = sess();
+                const h = (s.hunters || []).find(x => String(x.id) === key);
+                const nowA = Date.now();
+                if (h) {
+                    if (!h.presentByDate || typeof h.presentByDate !== 'object') h.presentByDate = {};
+                    h.presentByDate[D] = false;
+                    if (!h.presentBySession || typeof h.presentBySession !== 'object') h.presentBySession = {};
+                    h.presentBySession[`${D}_${SESS}`] = false;
+                    if (D === toIsoLocal(new Date())) h.present = false;
+                    h._presenceUpdatedAt = nowA;
+                }
+                for (const pid in obj.as) {
+                    if (String(obj.as[pid]) === key) delete obj.as[pid];
+                }
+                obj.trackers = (obj.trackers || []).filter(tr => String(tr.hunterId) !== key);
+                delete obj.consignesAck[key];
+                delete obj.consignesSent[key];
+                bannerMsg = 'Absent noté en brouillon (cliquez sur « 💾 Enregistrer » pour diffuser).';
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                render();
+                /* v497 : l'écran d'abord, l'envoi aux autres téléphones juste après (déjà gardé sur ce téléphone) */
+                setTimeout(() => { try { if (typeof syncNow === 'function') syncNow(); } catch (e) {} }, 40);
+            }
+
+            function setAllPresence(val) {
+                const obj = sess();
+                const at = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                const nowAll = Date.now();
+                (s.hunters || []).forEach(h => {
+                    if (!h || !h.id) return;
+                    const key = String(h.id);
+                    if (!h.presentByDate || typeof h.presentByDate !== 'object') h.presentByDate = {};
+                    h.presentByDate[D] = Boolean(val);
+                    if (!h.presentBySession || typeof h.presentBySession !== 'object') h.presentBySession = {};
+                    h.presentBySession[`${D}_${SESS}`] = Boolean(val);
+                    if (D === toIsoLocal(new Date())) h.present = Boolean(val);
+                    h._presenceUpdatedAt = nowAll;
+                    if (!val) {
+                        for (const pid in obj.as) {
+                            if (String(obj.as[pid]) === key) delete obj.as[pid];
+                        }
+                        delete obj.consignesAck[key];
+                        delete obj.consignesSent[key];
+                    } else {
+                        obj.consignesSent[key] = obj.consignesSent[key] || at;
+                    }
+                });
+                if (!val) obj.trackers = [];
+                bannerMsg = 'Présences groupées mises à jour en brouillon (cliquez sur « 💾 Enregistrer » pour diffuser).';
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                try { if (typeof syncNow === 'function') syncNow(); } catch (e) {}
+                render();
+            }
+
+
+
+            function deleteBattueHistory(d, ev) {
+                if (ev && ev.stopPropagation) ev.stopPropagation();
+                if (ev && ev.preventDefault) ev.preventDefault();
+                if (!d) return;
+                if (!window.confirm(`Supprimer l’historique de battue du ${fd(d)} ?${(n => n ? '\n\n⚠ Cela supprime aussi ' + n + ' prélèvement' + (n > 1 ? 's' : '') + ' déclaré' + (n > 1 ? 's' : '') + ' ce jour-là.' : '')((s.kills || []).filter(k => k && String(k.date) === String(d)).length)}`)) return;
+                _suppressRemoteEchoUntil = Date.now() + 250;
+                const dKey = String(d);
+                if (s.battues && Object.prototype.hasOwnProperty.call(s.battues, dKey)) {
+                    delete s.battues[dKey];
+                }
+                if (!s.deletedBattues || typeof s.deletedBattues !== 'object') s.deletedBattues = {};
+                s.deletedBattues[dKey] = true;
+                if (!s.deletedBattueSessions || typeof s.deletedBattueSessions !== 'object') s.deletedBattueSessions = {};
+                s.deletedBattueSessions[`${dKey}_1`] = true;
+                s.deletedBattueSessions[`${dKey}_2`] = true;
+
+                const removedBoarsCount = Array.isArray(s.kills)
+                    ? s.kills.filter(k => k && String(k.date) === dKey && stripAccents(k.sp || '').includes('sanglier')).length
+                    : 0;
+
+                if (Array.isArray(s.kills)) {
+                    s.kills = s.kills.filter(k => k && String(k.date) !== dKey);
+                }
+                const curBoarVal = Number(s.boarSeasonTotal) || 0;
+                const remDeclaredBoars = Array.isArray(s.kills)
+                    ? s.kills.filter(k => k && stripAccents(k.sp || '').includes('sanglier')).length
+                    : 0;
+                s.boarSeasonTotal = Math.max(remDeclaredBoars, Math.max(0, curBoarVal - removedBoarsCount));
+
+                if (Array.isArray(s.hunterAlerts)) {
+                    s.hunterAlerts = s.hunterAlerts.filter(a => a && String(a.date) !== dKey);
+                }
+                if (s.hunterNotifications && typeof s.hunterNotifications === 'object') {
+                    Object.keys(s.hunterNotifications).forEach(hid => {
+                        if (Array.isArray(s.hunterNotifications[hid])) {
+                            s.hunterNotifications[hid] = s.hunterNotifications[hid].filter(n => n && String(n.date) !== dKey);
+                        }
+                    });
+                }
+
+                if (Array.isArray(s.hunters)) {
+                    const todayIso = toIsoLocal(new Date());
+                    s.hunters.forEach(h => {
+                        if (!h) return;
+                        if (h.presentByDate && typeof h.presentByDate === 'object') {
+                            delete h.presentByDate[dKey];
+                        }
+                        if (h.presentBySession && typeof h.presentBySession === 'object') {
+                            delete h.presentBySession[`${dKey}_1`];
+                            delete h.presentBySession[`${dKey}_2`];
+                        }
+                        if (dKey === todayIso) {
+                            h.present = false;
+                        }
+                    });
+                }
+
+                if (String(D) === dKey) {
+                    SESS = '1';
+                }
+
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow([
+                        'battues',
+                        'deletedBattues',
+                        'deletedBattueSessions',
+                        'kills',
+                        'boarSeasonTotal',
+                        'hunterAlerts',
+                        'hunterNotifications',
+                        'hunters'
+                    ]);
+                }
+                if (typeof snapshotCurrentCommuneToVault === 'function') {
+                    snapshotCurrentCommuneToVault(true);
+                }
+                saveState({ immediate: true });
+                if (typeof syncMapLayers === 'function') syncMapLayers();
+                if (typeof renderAll === 'function') renderAll();
+                render();
+            }
+
+
+            function delHunter(hid) {
+                if (!confirm('Supprimer ce chasseur ?')) return;
+                const targetId = String(hid || '').trim();
+                if (!targetId) return;
+                if (!s.deletedHunterIds || typeof s.deletedHunterIds !== 'object') s.deletedHunterIds = {};
+                s.deletedHunterIds[targetId] = true;
+                s.hunters = (s.hunters || []).filter(h => h && String(h.id) !== targetId);
+                try { if (typeof V2 !== 'undefined' && V2.pushDropHunter) V2.pushDropHunter(targetId); } catch (e) {}
+                const obj = sess();
+                for (const k in obj.as) if (String(obj.as[k]) === targetId) delete obj.as[k];
+                if (Array.isArray(obj.trackers)) {
+                    obj.trackers = obj.trackers.filter(tr => String(tr && tr.hunterId) !== targetId);
+                }
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(true);
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow(['hunters', 'deletedHunterIds', 'battues']);
+                }
+                saveState({ immediate: true });
+                renderLoginSelect();
+                render();
+            }
+
+            function setBoarSeasonManual(nextVal, opts = {}) {
+                let parsed = Math.max(0, parseInt(nextVal, 10) || 0);
+                /* v510 : le total = sangliers de la liste + « boarReport » (ceux d'avant, hors liste). Saisir un total règle seulement boarReport */
+                const dansListe = boarListe(s);
+                if (parsed < dansListe && !(opts && opts.skipRender && String(parsed).length < String(dansListe).length)) { try { V2.toast('La liste compte déjà ' + dansListe + ' sangliers. Pour descendre plus bas, supprime le tir en trop dans la liste.'); } catch (e) {} }
+                s.boarReport = Math.max(0, parsed - dansListe);
+                s.boarSeasonTotal = parsed;
+                s.boarManualOverride = parsed;
+                _hunterViewsDirty = true;
+                const inpEl = $('c-boar-season-input');
+                if (inpEl && String(inpEl.value) !== String(parsed) && document.activeElement !== inpEl) {
+                    inpEl.value = parsed;
+                }
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                if (typeof pushSharedChiefSliceNow === 'function') {
+                    pushSharedChiefSliceNow(['boarSeasonTotal']);
+                }
+                saveState({ immediate: true });
+                if (typeof renderAll === 'function') renderAll();
+            }
+
+            function adjustBoar(d) {
+                const delta = Number(d) || 0;
+                const nextVal = Math.max(0, (Number(s.boarSeasonTotal) || 0) + delta);
+                const inpEl = $('c-boar-season-input');
+                if (inpEl) inpEl.value = nextVal;
+                setBoarSeasonManual(nextVal, { skipRender: true });
+            }
+
+            function setQuota(code, field, val) {
+                if (!Array.isArray(s.tags)) s.tags = [];
+                let t = s.tags.find(x => x && x.c === code);
+                if (!t) { t = { c: code, l: code, q: 0, o: 0 }; s.tags.push(t); }
+                if (field === 'q' || field === 'o') t[field] = Math.max(0, parseInt(val, 10) || 0); else gSetAttr(t, field, val);
+                saveState();
+                render();
+            }
+
+            function addSpeciesQuota() {
+                const rawCode = ($('c-sp-code')?.value || '').trim().toUpperCase();
+                const rawLabel = ($('c-sp-label')?.value || '').trim();
+                const vals = gSources().map(x => [x.id, Math.max(0, parseInt($('c-sp-src-' + x.id)?.value || '0', 10) || 0)]);
+                const code = rawCode || rawLabel.slice(0, 4).toUpperCase().replace(/[^A-Z0-9]+/g, '') || ('ESP' + ((s.tags || []).length + 1));
+                const label = rawLabel || code;
+                if (!Array.isArray(s.tags)) s.tags = [];
+                const existing = s.tags.find(x => x && stripAccents(x.c) === stripAccents(code));
+                if (existing) {
+                    existing.l = label;
+                    vals.forEach(([id, v]) => gSetAttr(existing, id, v));
+                } else {
+                    const nt = { c: code, l: label, q: 0, o: 0 }; vals.forEach(([id, v]) => gSetAttr(nt, id, v)); s.tags.push(nt);
+                }
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                saveState({ immediate: true });
+                render();
+            }
+
+            function delSpeciesQuota(code) {
+                if (!Array.isArray(s.tags)) return;
+                { const t0 = s.tags.find(x => x && String(x.c) === String(code)); if (!confirm('Supprimer l’espèce « ' + ((t0 && (t0.l || t0.c)) || code) + ' » du plan de chasse ?\n\nSes bagues attribuées (ACCA et ONF) seront retirées. Les tirs déjà déclarés restent dans l’historique.')) return; } // v369
+                s.tags = s.tags.filter(x => x && String(x.c) !== String(code));
+                if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                saveState({ immediate: true });
+                render();
+            }
+
+            function addAdmin(e) {
+                e.preventDefault();
+                const list = admins();
+                const prenom = ($('c-apre')?.value || '').trim();
+                const nom = ($('c-anom')?.value || '').trim().toUpperCase();
+                const email = ($('c-amail')?.value || '').trim().toLowerCase();
+                const telephone = ($('c-atel')?.value || '').trim();
+                if (!prenom || !nom || !email) return alert('Prénom, nom et mail requis.');
+                list.push({ id: 'adm_' + Date.now(), prenom, nom, email, telephone, identifiant: `${stripAccents(prenom)}.${stripAccents(nom)}`, role: 'Administrateur' });
+                acctNotice = `Administrateur ajouté : ${prenom} ${nom}.`;
+                saveState();
+                render();
+            }
+
+            function delAdmin(id) {
+                const list = admins();
+                if (list.length <= 1) return alert('Au moins un administrateur doit rester.');
+                s.admins = list.filter(a => String(a.id) !== String(id));
+                saveState();
+                render();
+            }
+
