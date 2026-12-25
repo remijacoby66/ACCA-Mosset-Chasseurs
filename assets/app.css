@@ -2441,3 +2441,5 @@ body.np.theme-dark .sa-c h3,body.np.theme-dark .sa-c p{color:#153b2e!important}b
 @media(max-width:345px){.np-tb:not(.long) .np-tn b{font-size:13.5px;overflow-wrap:normal}.np-tb:not(.long) .np-tn i{display:none}}
 body.np.theme-dark #sai-panel-bilan .sa-c h3,body.np.theme-dark #v-saison .sa-c h3{color:#153b2e!important}body.np.theme-dark main[class] .pg-cj>div[data-cj]:not(#hdr-x){background:none!important}body.np.theme-dark main .pg-cj .pj .ph-plus:not(#hdr-x),body.np.theme-dark main .pg-cj .pj .ph-plus:not(#hdr-x) *{color:#7a2e05!important}
 @media(max-width:345px){.np-tb:not(.long) .np-tn{display:block}.np-tb:not(.long) .np-tn u{display:block;font-size:12px}}
+/* v529 : bagues épuisées, une petite ligne au lieu de gros bandeaux rouges */
+.np-bag p.np-fini{margin:4px 0 0;font-size:13px;line-height:1.35;font-weight:600;color:#b3261e}.np-bag p.np-fini b{font-weight:800;color:inherit}body.np.theme-dark .np-bag p.np-fini{color:#ff9d93}
