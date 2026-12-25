@@ -62,8 +62,8 @@
     <link rel="preconnect" href="https://carnetdor.remi-jacoby66.workers.dev" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=Plus+Jakarta+Sans:wght@600;700;800&family=EB+Garamond:wght@500;600;700&display=swap"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=Plus+Jakarta+Sans:wght@600;700;800&family=EB+Garamond:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="assets/app.css?v=2026.12.19.532">
-<link rel="stylesheet" href="assets/tw.css?v=2026.12.19.532">
+    <link rel="stylesheet" href="assets/app.css?v=2026.12.19.537">
+<link rel="stylesheet" href="assets/tw.css?v=2026.12.19.537">
 </head>
 <body class="flex flex-col text-sm" style="height:100dvh">
     <div id="sb-fond" aria-hidden="true"></div>
@@ -151,7 +151,7 @@
                 </label>
 
                 <div id="login-err" class="text-[11px] font-extrabold text-[#b91c1c] min-h-[14px]"></div>
-                <button type="submit" class="btn w-full py-2.5">Entrer sur l’application</button>
+                <button type="submit" class="btn w-full py-2.5 log-go">Entrer sur l’application</button>
                 <button id="biometric-login-btn" type="button" onclick="handleBiometricLogin()" class="hidden btn btn-soft w-full py-1.5 text-xs">Déverrouiller avec Face ID / Empreinte</button>
             </form>
             </div>
@@ -290,13 +290,13 @@
                     </div>
                     <div id="mt-live" class="flex"></div>
                     <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" onclick="activateMapTool('post')" class="mt-btn bg-emerald-600"><span>📍</span>Poste</button>
-                        <button type="button" onclick="activateMapTool('tracker')" class="mt-btn bg-blue-600"><span>🐕</span>Traqueur</button>
-                        <button type="button" id="btn-map-tool-move-tracker" onclick="activateMapTool('move-tracker')" class="mt-btn bg-sky-600"><span>✋</span>Déplacer</button>
-                        <button type="button" onclick="activateMapTool('zone')" class="mt-btn bg-amber-600"><span>⬠</span>Nouv. zone</button>
-                        <button type="button" onclick="editCurrentZoneOnMap()" class="mt-btn bg-fuchsia-700"><span>✏</span>Modifier zone</button>
-                        <button type="button" onclick="activateMapTool('local')" class="mt-btn" style="background:#7c4a1e"><span>🏠</span>Local</button>
-                        <button type="button" onclick="activateMapTool('poi')" class="mt-btn" style="background:#0e7490"><span>📌</span>Point d’intérêt</button>
+                        <button type="button" onclick="activateMapTool('post')" class="mt-btn"><span>📍</span>Poste</button>
+                        <button type="button" onclick="activateMapTool('tracker')" class="mt-btn"><span>🐕</span>Traqueur</button>
+                        <button type="button" id="btn-map-tool-move-tracker" onclick="activateMapTool('move-tracker')" class="mt-btn"><span>✋</span>Déplacer</button>
+                        <button type="button" onclick="activateMapTool('zone')" class="mt-btn"><span>⬠</span>Nouv. zone</button>
+                        <button type="button" onclick="editCurrentZoneOnMap()" class="mt-btn"><span>✏</span>Modifier zone</button>
+                        <button type="button" onclick="activateMapTool('local')" class="mt-btn"><span>🏠</span>Local</button>
+                        <button type="button" onclick="activateMapTool('poi')" class="mt-btn"><span>📌</span>Point d’intérêt</button>
                     </div>
                     <details class="text-xs">
                         <summary class="cursor-pointer font-extrabold text-emerald-200 py-0.5">⚙ Affichage (fond de carte, zones)</summary>
@@ -386,9 +386,9 @@
         };
     })();
     </script>
-    <script>const APP_BUILD_VERSION = '2026.12.19.532'; const APP_VERSION_NOM = 'V 1.65', APP_VERSION_DATE = '25/12/2026', APP_IMG_VERSION = '469';</script>
+    <script>const APP_BUILD_VERSION = '2026.12.19.537'; const APP_VERSION_NOM = 'V 1.70', APP_VERSION_DATE = '25/12/2026', APP_IMG_VERSION = '469';</script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-    <script src="assets/app.js?v=2026.12.19.532"></script>
+    <script src="assets/app.js?v=2026.12.19.537"></script>
 <script>
 // v286 : l'indicateur de synchro quitte l'en-tête (il gênait le logo) et passe dans Réglages › Mise à jour & Déconnexion
 (function(){try{

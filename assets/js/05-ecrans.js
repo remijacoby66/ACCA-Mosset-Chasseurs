@@ -203,9 +203,9 @@
                 hunterPreviewMap.invalidateSize(true);
                 setTimeout(() => { try { V2.pvfit(); } catch (e) {} }, 60);
                 if (myPost && Number.isFinite(Number(myPost.lat)) && Number.isFinite(Number(myPost.lng)) && hasActiveZone) {
-                    hunterPreviewMap.fitBounds(bounds, { paddingTopLeft: [16, 44], paddingBottomRight: [16, 12], maxZoom: 15 });
+                    hunterPreviewMap.fitBounds(bounds, { paddingTopLeft: [16, 60], paddingBottomRight: [16, 12], maxZoom: 15 });
                 } else if (bounds.length) {
-                    hunterPreviewMap.fitBounds(bounds, { paddingTopLeft: [14, 26], paddingBottomRight: [14, 12], maxZoom: hasActiveZone ? 15 : 13 });
+                    hunterPreviewMap.fitBounds(bounds, { paddingTopLeft: [14, 58], paddingBottomRight: [14, 12], maxZoom: hasActiveZone ? 15 : 13 });
                 } else {
                     hunterPreviewMap.setView(IS_MOSSET_PLACE ? [42.675, 2.31] : [Number(s.weatherLat) || DEP.c[0], Number(s.weatherLng) || DEP.c[1]], 12);
                 }
@@ -1053,14 +1053,7 @@
             const seasonBattues = getSeasonBattuesList();
 
             const tagsSummary = Array.isArray(s.tags) && s.tags.length
-                ? s.tags.map(t => {
-                    return `<div class="sheet-alt text-xs flex items-center justify-between gap-2">
-                        <div class="font-extrabold text-[#13251e]">${E(t.c)}${t.n ? ` <span class="text-slate-500 font-semibold">· ${E(t.n)}</span>` : ''}</div>
-                        <div class="text-right font-extrabold shrink-0 flex flex-wrap justify-end gap-1">
-                            ${gSources().map(x => { const P = gSrcPal(x.id); return `<button type="button" onclick="event.stopPropagation();goToGibierSource('${E(x.id)}')" class="px-2 py-0.5 rounded-lg cursor-pointer" style="background:${P.ch};color:${P.ct}">BAG ${E(x.nom)} : ${Math.max(0, gAttr(t, x.id) - gUsed(t, x.id, seasonKillsAll))}</button>`; }).join('')}
-                        </div>
-                    </div>`;
-                }).join('')
+                ? V2.bagLignes(seasonKillsAll)
                 : '';
 
             // 1. ACCUEIL PAR RUBRIQUES & SOUS-PARTIES
@@ -1436,17 +1429,12 @@
                 const batCount = getHunterBattuesHistory(h.id).length;
                 const isMe = me && String(h.id) === String(me.id);
                 const pres = isHunterPresentForDate(h, D, SESS);
-                return `<div class="sheet cursor-pointer ${isMe ? '!border-[#153b2e]' : ''}" onclick="openHunterProfile('${E(h.id)}')">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="font-extrabold text-[#13251e] truncate">${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}${isMe ? ' <span class="text-[11px] text-[#153b2e]">(Vous)</span>' : ''}</div>
-                            <div class="text-xs text-slate-600">${E(h.role || 'Chasseur')} · ${pres ? '<b class="text-[#153b2e]">Présent</b>' : 'Absent'}${postObj ? ` · <b>${E(postObj.numero)}</b>` : ''}</div>
-                        </div>
-                        <div class="text-right shrink-0 space-y-0.5">
-                            <div class="text-xs font-extrabold text-[#153b2e] bg-[#f4f0e6] px-2 py-0.5 rounded-lg">${batCount} battue(s)</div>
-                            <div class="text-xs font-extrabold text-[#b85d19] bg-amber-50 px-2 py-0.5 rounded-lg">${killsCount} gibier(s)</div>
-                        </div>
-                    </div>
+                const pn = postObj ? String(postObj.numero || postObj.nom || '') : '', pl = (n, m) => `<b>${n}</b> ${m}${n > 1 ? 's' : ''}`;
+                return `<div class="sheet cursor-pointer eq-l ${isMe ? '!border-[#153b2e]' : ''}" role="button" tabindex="0" onclick="openHunterProfile('${E(h.id)}')">${V2.pfAv ? V2.pfAv(h.id, 46, hn(h)) : ''}
+                    <div class="eq-n"><b>${E((h.nom || '').toUpperCase())} ${E(h.prenom || '')}${isMe ? ' <em>toi</em>' : ''}</b>
+                        <span>${E(h.role || 'Chasseur')}${pn ? ' · ' + (/^\d/.test(pn) ? 'Poste ' : '') + E(pn) : ''}</span>
+                        <span>${pl(batCount, 'battue')} · ${pl(killsCount, 'prélèvement')}</span></div>
+                    <i class="${pres ? 'g' : ''}">${pres ? 'Présent' : 'Absent'}</i>
                 </div>`;
             }).join('') : '<div class="sheet text-xs text-slate-400 text-center">Aucun chasseur.</div>'));
 
@@ -1460,10 +1448,10 @@
                         <button type="button" onclick="openSeasonBoardModal()" class="btn btn-soft text-xs py-1 px-2.5">Détails</button>
                     </div>
                     <div class="sheet-alt flex items-center justify-between text-xs">
-                        <span class="font-extrabold text-[#b85d19]">🐗 Sangliers prélevés (hors plan de chasse)</span>
-                        <span class="font-display text-lg font-extrabold text-[#13251e]">${boarCount}</span>
+                        <span class="bl-sg"><img src="images/animaux/sanglier.webp" alt=""><span><b>Sangliers prélevés</b><small>sans bague</small></span></span>
+                        <b class="bl-nb">${boarCount}</b>
                     </div>
-                    ${tagsSummary ? `<div class="space-y-1.5">${tagsSummary}</div>` : '<div class="text-xs text-slate-400">Aucune bague configurée.</div>'}
+                    ${tagsSummary ? `<div class="bl">${tagsSummary}</div><small class="bl-p">Bagues qui restent, sur celles qui ont été données.</small>` : '<div class="text-xs text-slate-400">Aucune bague configurée.</div>'}
                 </div>
             `);
 
@@ -1488,12 +1476,11 @@
                             </div>
                             <div class="flex flex-wrap items-center justify-end gap-1.5 min-w-0">
                                 <button type="button" onclick="logoutHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">🚪 Déconnexion</button>
-                                <button type="button" onclick="deleteCurrentAccountWithConfirm()" class="btn btn-danger text-xs py-1.5 px-2.5">🗑 Supprimer</button>
                             </div>
                         </div>
                         <div class="sheet-alt text-xs grid grid-cols-2 gap-2">
                             <div><b>Identifiant :</b> ${E(myLogin || '—')}</div>
-                            <div><b>Code PIN :</b> ${myPin ? E(myPin) : 'Non défini'}</div>
+                            <div class="col-span-2"><b>Code PIN :</b> ${myPin ? `<span id="pin-moi">${window._pinVu ? E(myPin) : '••••'}</span> <button type="button" class="pin-oeil" onclick="window._pinVu=!window._pinVu;renderAll();clearTimeout(window._pinT);if(window._pinVu)window._pinT=setTimeout(()=>{window._pinVu=false;renderAll()},15000)">${window._pinVu ? 'Cacher' : 'Voir'}</button>` : 'Non défini'}</div>
                             <div class="col-span-2" style="overflow-wrap:anywhere"><b>Adresse mail :</b> ${E(me.email || '—')}</div>
                             <div><b>Battues :</b> ${myBattues.length}</div>
                             <div><b>Prélèvements :</b> ${myKills.length}</div>
@@ -1655,6 +1642,10 @@
                         ` : ''}
                     </div>
 
+
+                    <!-- Supprimer mon compte : à part, tout en bas -->
+                    <div class="sheet cpt-sup"><div><b>Supprimer mon compte</b><span>Une confirmation te sera demandée avant.</span></div>
+                        <button type="button" onclick="deleteCurrentAccountWithConfirm()">Supprimer</button></div>
                 `);
             }
 
