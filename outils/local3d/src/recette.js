@@ -3,6 +3,7 @@
 import { MODELES, tissus as T } from './modeles.js';
 
 export const COUL_POIL = ['noir', 'brun', 'chatain', 'clair', 'blond', 'roux', 'gris', 'blanc'];
+const COUL_NOMS = ['Noir', 'Brun', 'Châtain', 'Châtain clair', 'Blond', 'Roux', 'Gris', 'Blanc'];
 export const COUL_PEAU = ['clair', 'rose', 'beige', 'mat', 'brun', 'fonce', 'ebene'];
 export const COUL_YEUX = ['#5a3a24', '#7d6432', '#5b7a5a', '#4b7f9e', '#6f8fa3'];
 /** Couleurs et motifs des vêtements, dans l'ordre des boutons. */
@@ -31,17 +32,39 @@ export const REGLAGES = {
   w: { n: 'Modèle', c: ['Sans', 'À verrou', 'Linéaire', 'Semi-automatique', 'À levier', 'Express superposé', 'Express juxtaposé', 'Kipplauf', 'Stutzen'] },
   u: { n: 'Crosse', c: ['Noyer', 'Noyer clair', 'Noyer foncé', 'Noire', 'Verte', 'Camouflage'] },
   v: { n: 'Visée', c: ['Mire ouverte', 'Lunette', 'Point rouge'] },
+  // Les réglages en majuscule n'ont pas leur propre lettre dans le texte : ils partagent celle d'un autre (voir PAQUETS).
+  N: { n: 'Nez', c: ['Petit', 'Droit', 'Large', 'Long', 'Rond', 'Fin', 'Fort', 'Pointu', 'Retroussé'], v: ['petit', 'droit', 'large', 'long', 'rond', 'fin', 'fort', 'pointu', 'retrousse'] },
+  S: { n: 'Sourcils', c: ['Fins', 'Normaux', 'Épais', 'Arqués', 'Froncés', 'Doux'], v: [{ ep: .62, arc: 1.1 }, {}, { ep: 1.5, arc: .8 }, { ep: .9, arc: 2.1 }, { ep: 1.2, arc: .6, inc: .75, y: -.005 }, { ep: .9, arc: 1, inc: -.7 }] },
+  E: { n: 'Regard', c: ['Normal', 'Grands yeux', 'Rieur', 'En amande', 'Tombant'], v: [{}, { grandsYeux: 1.13, paupiere: 44 }, { paupiere: 19 }, { paupiere: 29, inclinaison: .24 }, { paupiere: 30, inclinaison: -.20 }] },
+  M: { n: 'Particularités', c: ['Sans', 'Taches de rousseur', 'Grain de beauté', 'Les deux'] },
+  P: { n: 'Couleur de la barbe', pour: 'h', c: COUL_NOMS },
+  K: { n: 'Boucles d’oreilles', pour: 'f', c: ['Sans', 'Dorées'] },
+  O: { n: 'Couleur des lunettes', c: ['Noires', 'Écaille', 'Dorées', 'Argentées', 'Rouges', 'Bleues'], v: ['#1f1f22', '#6b4326', '#c79a3e', '#a9b0b5', '#a83430', '#34608a'] },
+  V: { n: 'Couleur du gilet', c: ['Orange fluo', 'Jaune fluo', 'Olive', 'Sapin', 'Marron', 'Bleu', 'Gris', 'Camouflage'], v: ['#f6720f', '#d9ea1c', '#5d6d3f', '#375440', '#6b4c30', '#35566b', '#4c5a55', T.camo()] },
+  D: { n: 'Chaussures', c: ['Bottes', 'Brodequins', 'Chaussures basses'], v: ['botte', 'brodequin', 'basse'] },
+  C: { n: 'Couleur des chaussures', c: ['Vert', 'Kaki', 'Marron', 'Fauve', 'Brun foncé', 'Noir', 'Gris', 'Bleu marine'], v: ['#4f6b43', '#77704a', '#74492d', '#a8743c', '#4a3223', '#2e2f31', '#666b6a', '#2f4256'] },
+  T: { n: 'Taille', c: ['Petite', 'Moyenne', 'Grande'], v: [.93, 1, 1.06] },
+  Z: { n: 'Autour du cou', c: ['Rien', 'Écharpe', 'Tour de cou'] },
+  Q: { n: 'Couleur du tour de cou', c: ['Rouge', 'Bordeaux', 'Orange', 'Moutarde', 'Vert', 'Bleu', 'Gris', 'Noir'], v: ['#b5342c', '#6f2c38', '#e86a1c', '#c98a2e', '#48633f', '#3f5f7a', '#8b8d8a', '#333437'] },
+  X: { n: 'Sur la poitrine', c: ['Rien', 'Jumelles', 'Talkie', 'Trompe', 'Jumelles et talkie'] },
+  B: { n: 'Sac et ceinture', c: ['Rien', 'Sac à dos', 'Ceinture', 'Les deux'] },
+  G: { n: 'Mains', c: ['Nues', 'Gants marron', 'Gants noirs', 'Montre'] },
 };
+/** Deux réglages dans le même nombre : le 1er est le chiffre des unités (9 : comme le modèle), le 2e celui des dizaines, plus un (0 : comme le modèle).
+ *  Ainsi les anciens textes restent valables, et le texte reste sous la limite de 90 signes. */
+const PAQUETS = { s: ['s', 'T'], a: ['a', 'B'], b: ['b', 'P'], l: ['l', 'O'], i: ['i', 'V'], k: ['k', 'K'], n: ['N', 'S'], e: ['E', 'M'], d: ['D', 'C'], z: ['Z', 'Q'], x: ['X', 'G'] };
+const LETTRES = Object.keys(REGLAGES).filter(k => k >= 'a').concat('n', 'e', 'd', 'z', 'x');
 const PANT = [null, '#5d6440', '#857850', '#b6a27a', '#6b4c30', '#4c5a55', T.camo(), T.bois()];
 
 /** Lit un choix : numéro ou texte → { n, r }, ou null s'il n'est pas valable. */
 export function lire(a) {
   const M = String(a ?? '').split('-'), n = Number(M[0]); if (!Number.isInteger(n) || n < 1 || n > 40) return null; const r = {}, sexe = MODELES[n].sexe;
-  for (const x of M.slice(1)) { const R = REGLAGES[x[0]], i = Number(x.slice(1)); if (R && x.length > 1 && Number.isInteger(i) && i >= 0 && i < R.c.length && (!R.pour || R.pour === sexe)) r[x[0]] = i; }
+  const mettre = (k, i) => { const R = REGLAGES[k]; if (R && i >= 0 && i < R.c.length && (!R.pour || R.pour === sexe)) r[k] = i; };
+  for (const x of M.slice(1)) { const i = Number(x.slice(1)), D = PAQUETS[x[0]]; if (x.length < 2 || !Number.isInteger(i) || i < 0 || i > 99 || !LETTRES.includes(x[0])) continue; if (!D) mettre(x[0], i); else { if (i % 10 !== 9) mettre(D[0], i % 10); mettre(D[1], Math.floor(i / 10) - 1); } }
   return { n, r };
 }
 /** Écrit toujours les réglages dans le même ordre : même personnage, même texte. */
-export const ecrire = (n, r) => { const t = Object.keys(REGLAGES).filter(k => r[k] != null).map(k => k + r[k]); return t.length ? n + '-' + t.join('-') : n; };
+export const ecrire = (n, r) => { const t = LETTRES.map(k => { const D = PAQUETS[k]; if (!D) return r[k] == null ? '' : k + r[k]; const [a, b] = D.map(x => r[x]); return a == null && b == null ? '' : k + ((a ?? 9) + (b == null ? 0 : (b + 1) * 10)); }).filter(Boolean); return t.length ? n + '-' + t.join('-') : n; };
 /** La clé d'un personnage : un numéro, ou le texte d'un personnage personnalisé. 0 si rien de valable. */
 export const cle = a => { const x = lire(a); return x ? ecrire(x.n, x.r) : 0; };
 /** Le même personnage sans sa carabine : elle se pose par-dessus, sans remodeler le corps. */
@@ -52,6 +75,7 @@ export const base = a => lire(a)?.n || 0;
 
 const etoffe = (haut, i) => { const c = TISSUS[i][1]; if (typeof c !== 'string') return c; return haut === 'pull' ? T.laine(c) : haut === 'polaire' ? T.poilu(c) : haut === 'tshirt' ? T.uni(c) : haut === 'doudoune' ? T.uni(c, .12) : T.toile(c); };
 const DEFAUT = { tshirt: 6, pull: 1, chemise: 13, polaire: 0, veste: 10, parka: 0, doudoune: 1, cire: 4 };
+const cuirDe = (forme, c) => forme === 'botte' ? T.uni(c, .28) : T.toile(c);
 const MEMOIRE = new Map();
 /** Description complète d'un personnage, prête à modeler. */
 export function modele(a) {
@@ -65,8 +89,19 @@ export function modele(a) {
   if (r.h != null && val('h') !== b.haut) { v.haut = val('h'); v.cHaut = etoffe(v.haut, DEFAUT[v.haut]); v.ouvert = v.empiecement = v.salopette = v.manchesLongues = 0; v.cHaut2 = v.dessous = undefined; v.capuche = undefined; if (r.i == null && ['parka', 'doudoune', 'cire'].includes(v.haut)) v.gilet = ''; }
   if (r.t != null) { v.cHaut = etoffe(v.haut, r.t); v.cHaut2 = undefined; v.empiecement = 0; if (!v.ouvert) v.dessous = undefined; }
   if (r.i != null && val('i') !== b.gilet) { v.gilet = val('i'); v.cGilet = v.gilet === 'fluo' ? T.uni('#f6720f') : v.gilet === 'poches' ? T.toile('#5d6d3f') : T.uni('#40554c', .10); if (v.gilet) { v.ouvert = v.salopette = v.sac = 0; } }
+  if (r.D != null && val('D') !== v.chaussure) { v.chaussure = val('D'); v.cBotte = cuirDe(v.chaussure, v.chaussure === 'botte' ? '#4f6b43' : '#74492d'); if (v.chaussure === 'botte') v.revers = 0; }
+  if (r.C != null) v.cBotte = cuirDe(v.chaussure, val('C'));
+  if (r.V != null && v.gilet) { const c = val('V'); v.cGilet = typeof c !== 'string' ? c : v.gilet === 'poches' ? T.toile(c) : T.uni(c, v.gilet === 'matelasse' ? .10 : undefined); }
   if (r.j != null) { v.salopette = 0; if (r.j) { const c = PANT[r.j]; v.pantalon = 'cargo'; v.cPant = typeof c === 'string' ? T.toile(c) : c; v.revers = v.chaussure === 'botte' ? 0 : b.revers; } else { v.pantalon = 'jean'; v.cPant = T.jean('#4a6a8c'); v.revers = v.chaussure === 'botte' ? 0 : 1; } }
   if (r.s != null) { v.ventre = [0, 0, .15, .8][r.s]; v.carrure = [.92, 1, 1.12, 1.10][r.s]; }
+  if (r.T != null) v.taille = val('T'); if (r.N != null) v.nez = val('N'); if (r.S != null) v.sourcil = val('S');
+  if (r.E != null) { v.grandsYeux = v.paupiere = v.inclinaison = undefined; Object.assign(v, val('E')); }
+  if (r.M != null) { v.taches = r.M & 1; v.grain = r.M & 2 ? [-.050, -.080] : 0; }
+  if (r.P != null) v.cBarbe = COUL_POIL[r.P]; if (r.K != null) v.boucles = r.K; if (r.O != null) v.monture = val('O');
+  if (r.Z != null) { if (r.Z && !v.cou) v.cCou = REGLAGES.Q.v[0]; v.cou = r.Z; } if (r.Q != null) v.cCou = val('Q');
+  if (r.X != null) { v.jumelles = r.X === 1 || r.X === 4 ? 1 : 0; v.radio = r.X === 2 || r.X === 4 ? 1 : 0; v.trompe = r.X === 3 ? 1 : 0; }
+  if (r.B != null) { v.sac = r.B & 1; v.ceinture = r.B & 2 ? 1 : 0; }
+  if (r.G != null) { v.gants = r.G === 1 || r.G === 2 ? 1 : 0; v.montre = r.G === 3 ? 1 : 0; v.cCuir = r.G === 2 ? ['#34353a', '#1f2024'] : undefined; }
   if (r.w) v.arme = { m: r.w - 1, b: r.u ?? ORIGINE[r.w][0], v: r.v ?? ORIGINE[r.w][1] };
   MEMOIRE.set(a, v); if (MEMOIRE.size > 120) MEMOIRE.delete(MEMOIRE.keys().next().value); return v;
 }

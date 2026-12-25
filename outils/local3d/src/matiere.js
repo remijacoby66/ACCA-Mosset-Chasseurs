@@ -72,11 +72,11 @@ float n2(vec2 p) { vec2 i = floor(p), f = p - i; f = f*f*(3.-2.*f); return mix(m
 // plis du tissu, en mètres : coudes, aisselles, taille, genoux, chevilles
 float plis(vec3 p) {
   float x = abs(p.x), a = atan(p.x - sign(p.x)*.19, p.z), h = 0., b = smoothstep(.150, .185, x) * smoothstep(.60, .66, p.y);
-  h += b * .0034 * sin(p.y*88. + 2.2*sin(a*2.)) * exp(-pow((p.y-.862)/.060, 2.)) + b * .0018 * sin(p.y*70. - x*60. + a) * smoothstep(.80,.70,p.y);
+  h += b * .0040 * (n2(vec2(a*1.6+3., p.y*17. + a)) - .5) + b * .0034 * sin(p.y*88. + 2.2*sin(a*2.)) * exp(-pow((p.y-.862)/.060, 2.)) + b * .0018 * sin(p.y*70. - x*60. + a) * smoothstep(.80,.70,p.y);
   vec2 q = vec2(x-.150, p.y-1.005); float d = length(q); h += .0028 * sin(atan(q.y, q.x + .012)*4. + d*46.) * smoothstep(.012,.055,d) * exp(-d*d*120.) * (1.-b*.75);
   float t = (1.-b) * smoothstep(.56, .64, p.y); h += t * .0026 * sin(p.y*74. + 3.*sin(p.x*17. + 1.) + p.x*20.) * exp(-pow((p.y-.725)/.075, 2.));
-  h += t * .0028 * (n2(vec2(p.x*15. + p.y*5. + 4., p.y*4.5 - p.x*3.)) - .5);
-  float j = smoothstep(.64, .56, p.y); h += j * (.0030 * sin(p.y*96. + 2.*sin(p.x*40.)) * exp(-pow((p.y-.365)/.055, 2.)) + .0032 * sin(p.y*112. + p.x*30.) * smoothstep(.19,.10,p.y) + .0022 * sin((x*1.3 + p.y)*78.) * exp(-pow((p.y-.555)/.045, 2.)) + .0020*(n2(vec2(p.x*22.+9., p.y*7.))-.5));
+  h += t * .0062 * (n2(vec2(p.x*13. + p.y*6. + 4., p.y*7. - p.x*4.)) - .5);
+  float j = smoothstep(.64, .56, p.y); h += j * (.0030 * sin(p.y*96. + 2.*sin(p.x*40.)) * exp(-pow((p.y-.365)/.055, 2.)) + .0032 * sin(p.y*112. + p.x*30.) * smoothstep(.19,.10,p.y) + .0022 * sin((x*1.3 + p.y)*78.) * exp(-pow((p.y-.555)/.045, 2.)) + .0048*(n2(vec2(p.x*20.+9., p.y*9. + p.x*5.))-.5));
   return h; }`;
 const CORPS_F = `
 vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (!gl_FrontFacing) N = -N;
@@ -84,7 +84,7 @@ vec3 L = normalize(vec3(.38,.72,.72)), H = normalize(L + V); float g = ge.x, lis
 vec4 mo = texture(motifs, vec3(vT * ge.z, ge.y));
 if (g < .5) { col = mix(mix(c1,c2,mo.r),c3,mo.g) * (.5 + mo.b); brille = lis;
   vec3 dx = dFdx(vP), dy = dFdy(vP); float pr = length(dx) + length(dy), net = 1. - smoothstep(.006, .016, pr), h = plis(vR); vec2 dh = vec2(dFdx(h), dFdy(h));   // relief seulement quand on est assez près pour le voir
-  if (net > .01) { vec3 r1 = cross(dy, N), r2 = cross(N, dx); float de = dot(dx, r1); N = normalize(abs(de)*N - sign(de)*(clamp(dh.x,-pr,pr)*r1 + clamp(dh.y,-pr,pr)*r2) * 1.9 * net); if (!gl_FrontFacing) N = -N; col *= 1. + clamp(h*62., -.22, .10) * net; }
+  if (net > .01) { vec3 r1 = cross(dy, N), r2 = cross(N, dx); float de = dot(dx, r1); N = normalize(abs(de)*N - sign(de)*(clamp(dh.x,-pr,pr)*r1 + clamp(dh.y,-pr,pr)*r2) * 2.5 * net); if (!gl_FrontFacing) N = -N; col *= 1. + clamp(h*76., -.30, .12) * net; }
   { float dc = abs(vC), pc = fwidth(vC) + .0002, vu = 1. - smoothstep(.0016, .0045, pc); if (dc < .012 && vu > .01) { float creux = 1. - smoothstep(.0006, .0016 + pc, dc), fil = (1. - smoothstep(.0005, .0009 + pc, abs(dc - .0046))) * smoothstep(.18, .34, abs(fract((vR.x*.7 + vR.y + vR.z*.75)*130.) - .5)); col *= 1. - .30*creux*vu; ao *= 1. - .26*(1. - smoothstep(.0, .0045, dc))*vu; col = mix(col, col*1.28 + .035, fil*.75*vu); } } }
 else if (g < 1.5) {
   ombre = vec3(.78,.53,.47); brille = max(.10, lis); pu = lis > .1 ? 46. : 20.;
@@ -100,7 +100,7 @@ else if (g < 1.5) {
         vec2 g = e - vec2(.066,.004); float rg = length(g*vec2(.92,1.)); col = mix(col, col*vec3(.82,.60,.55), .34*k*exp(-pow((rg-.071)/.0030,2.))*smoothstep(-.030,-.052,g.y)); } }
     vec2 j = vec2(abs(f.x) - .098, f.y + .062); col = mix(col, col * vec3(1.02,.74,.68), exp(-dot(j,j)*300.) * fard.x * 1.05);
     j = vec2(f.x, f.y + .058); col *= mix(vec3(1.), vec3(1.03,.77,.71), exp(-dot(j,j)*1100.)*.55);
-    vec2 o = vec2(abs(f.x) - .065, f.y - .002); float ro = length(o * vec2(.94,1.)), hautO = smoothstep(.004,.030,o.y), px = fwidth(ro) + .0008;
+    vec2 o = vec2(abs(f.x) - .067, f.y - .002) / 1.09; float ro = length(o * vec2(.94,1.)), hautO = smoothstep(.004,.030,o.y), px = fwidth(ro) + .0008;
     col = mix(col, col * vec3(.70,.47,.42), hautO * smoothstep(-.046,-.012,o.x) * exp(-pow((ro-.0580)/(.0018+px*.5), 2.)) * .55);                      // pli de la paupière
     col = mix(col, col * vec3(.90,.68,.63), hautO * smoothstep(.058,.050,ro) * (.16 + .55*fard.w));                          // paupière
     col = mix(col, col * vec3(.90,.70,.66), smoothstep(-.012,-.032,o.y) * smoothstep(-.050,-.010,o.x) * exp(-pow((ro-.061)/.0065, 2.)) * (.06 + .16*rides.x));          // creux sous l'œil
@@ -113,7 +113,7 @@ else if (g < 1.5) {
   } }
 else if (g < 2.5) {
   float s = n1(vT.x*7.)*.55 + n1(vT.x*23.+vT.y*2.)*.45, cl = dot(c1, vec3(.3,.6,.1)); col = mix(c2, c1, .42 + .58*smoothstep(.10,.75,s)); col = mix(col, mix(c1,c3,.5), .26*smoothstep(.25,1.3,vT.y));   // racines plus sombres, pointes plus claires
-  float px = fwidth(vT.x)*150., pres = 1. - smoothstep(.35, 1.1, px), fi = n1(vT.x*150. + n1(vT.y*6.)*2.), fm = n1(vT.x*58. + n1(vT.y*8.)*1.6); col *= .88 + .24*fm; col *= 1. + (fi - .5) * .24 * pres;
+  float px = fwidth(vT.x)*150., pres = 1. - smoothstep(.35, 1.1, px), fi = n1(vT.x*150. + n1(vT.y*6.)*2.), fm = n1(vT.x*58. + n1(vT.y*8.)*1.6); col *= .78 + .40*fm; col *= 1. + (fi - .5) * .30 * pres;
   vec3 T3 = normalize(cross(N, vec3(N.z,.25,-N.x))); float an = dot(normalize(L + V), T3), hau = smoothstep(-.15,.75,N.y);
   float b1 = pow(max(0., 1. - abs(an*1.05 + (s-.5)*.16 + (fm-.5)*.14 - .05)), 6.), b2 = pow(max(0., 1. - abs(an*1.05 + (fm-.5)*.20 + .22)), 16.);
   col += (c3*.75 + c1*.35 + .05) * (b1*1.9 + b2*.85) * hau * lis * (1. - .60*cl) * (.75 + .5*fi*pres); ombre = mix(vec3(.46,.38,.38), vec3(.62,.50,.42), cl); brille = 0.; }
@@ -130,11 +130,13 @@ else if (g < 4.5) {
 else if (g < 5.5) { col = mix(mix(c1,c2,mo.r),c3,mo.g)*(.5+mo.b); brille = lis; pu = 60.; }
 else if (g < 6.5) { vec2 q = abs(fract(vT*vec2(150.)) - .5); float px = fwidth(vT.x)*150.; col = c1 * (.86 + .22*pow(ndv, 2.)) * (1. - .10*smoothstep(.38,.48,max(q.x,q.y))*(1.-smoothstep(.2,.6,px))); brille = .22; }
 else if (g < 7.5) { col = c1 * (.55 + .75*smoothstep(-.3,.9,N.y + N.x*.4)); brille = .8; pu = 40.; }
-else if (g < 8.5) { float px = 1. - smoothstep(.25, .9, fwidth(vT.x)*420.), me = n2(vT*vec2(46.,30.)), fi = n2(vec2(vT.x*420. + 2.5*n2(vT*70.), vT.y*62.)), s = me*.62 + mix(.5, fi, px)*.50; col = mix(c2*.80, c1*1.06, smoothstep(.18,.80,s)); col *= 1. + (fi-.5)*.30*px; col += c1*pow(1.-ndv, 2.)*.28; ombre = vec3(.56,.48,.44); }
+else if (g < 8.5) { float px = 1. - smoothstep(.25, .9, fwidth(vT.x)*420.), me = n2(vT*vec2(46.,30.)), fi = n2(vec2(vT.x*420. + 2.5*n2(vT*70.), vT.y*62.)), s = me*.62 + mix(.5, fi, px)*.26 + .12; col = mix(mix(c2,c1,.30), c1*1.10, smoothstep(.12,.72,s)); col *= 1. + (fi-.5)*.16*px; col += c1*pow(1.-ndv, 2.)*.28; ombre = vec3(.56,.48,.44); }
 else { col = mix(c1, c2, smoothstep(-.6,.9,N.y+vT.y)); brille = .9; pu = 90.; }
 if (brille > -.5) {   // éclairage de studio : une grande lumière douce devant, le ciel, un rebond du sol, un léger contre-jour
-  bool peau = g > .5 && g < 1.5; float l = dot(N, L), oa = armeA.w > 0. ? 1. - (1. - .72*ombreArme(vP, N, L)) * (1. - .62*presArme(vP, N)) : 0., k = smoothstep(-.60, 1.0, l) * (1. - oa);
-  vec3 lum = mix(ombre, vec3(1.14,1.11,1.07), k); lum *= mix(vec3(.90,.86,.84), vec3(1.05,1.05,1.07), smoothstep(-.9, .8, N.y));
+  bool peau = g > .5 && g < 1.5;
+  { float cx = length((vR.xz - vec2(0.,.015))*vec2(.85,1.)), a = smoothstep(1.00,1.19,vR.y)*(1.-smoothstep(1.225,1.27,vR.y))*(1.-smoothstep(.05,.235,cx)); ao *= 1. - (peau ? .34 : g > .5 || ge.y > 4.5 && ge.y < 5.5 ? .18 : .44)*a;   // la tête fait de l'ombre au cou, au col et aux épaules
+    float ja = smoothstep(.64,.52,vR.y)*smoothstep(.16,.42,vR.y); ao *= 1. - .30*ja*smoothstep(-.1,.9,-N.x*sign(vR.x))*(1.-smoothstep(.02,.10,abs(vR.x))); } float l = dot(N, L), oa = armeA.w > 0. ? 1. - (1. - .72*ombreArme(vP, N, L)) * (1. - .62*presArme(vP, N)) : 0., k = smoothstep(-.60, 1.0, l) * (1. - oa);
+  vec3 lum = mix(ombre, vec3(1.17,1.135,1.085), k); lum *= mix(vec3(.90,.86,.84), vec3(1.05,1.05,1.07), smoothstep(-.9, .8, N.y));
   float cr = ao*ao*(3. - 2.*ao), dens = mix(.80, 1., smoothstep(.0, .62, ndv));   // les bords s'assombrissent doucement, comme un volume mat
   lum *= mix(peau ? vec3(.58,.36,.29) : vec3(.27,.23,.27), vec3(1.), mix(cr, ao, .35)); lum *= mix(peau ? vec3(.96,.80,.74) : vec3(.86,.84,.88), vec3(1.), dens*2.5 - 1.5);
   lum *= mix(vec3(1.), vec3(.40,.35,.40), oa); ao *= 1. - .5*oa;

@@ -1,12 +1,12 @@
 import os,re,hashlib,shutil
-R='./';J=R+'assets/js/';N=R+'assets/local3d-20/'
-shutil.rmtree(N);shutil.copytree('/tmp/w/app/leger',N)
+R='./';J=R+'assets/js/';N=R+'assets/local3d-21/'
+shutil.rmtree(N,True);shutil.copytree('/tmp/w/app/leger',N)
 js=sorted(f[:-3] for f in os.listdir(N) if f.endswith('.js'));dec=sorted(os.listdir(N+'decor'))
 p=J+'09-nouveautes.js';s=open(p).read()
 i=s.index('V2.LOC_FICHIERS = [');j=s.index('\n',i)
-s=s[:i]+"V2.LOC_FICHIERS = ["+', '.join(f"'{x}'" for x in js)+"].map(x => x + '.js').concat(["+', '.join(f"'{x}'" for x in dec)+"].map(x => 'decor/' + x), ['apercu.webp']); /* v522 : liste écrite par outils/local3d/integrer.py */"+s[j:]
+s=s[:i]+"V2.LOC_FICHIERS = ["+', '.join(f"'{x}'" for x in js)+"].map(x => x + '.js').concat(["+', '.join(f"'{x}'" for x in dec)+"].map(x => 'decor/' + x), ['apercu.webp']); /* v531 : liste écrite par outils/local3d/integrer.py */"+s[j:]
 h=lambda f:hashlib.md5(open(f,'rb').read()).hexdigest();M={}
-for d in ['17']:
+for d in ['20']:
     D=R+f'assets/local3d-{d}/';L=[]
     for a,_,F in os.walk(D):
         for f in F:

@@ -10,5 +10,4 @@ def enc(f,q,taille=None,**k):
     a+=min(n,b0);return b0,n
 for d,q in(('portraits',74),('figurines',74)):
     r=[enc(f,q,alpha_quality=85) for f in sorted(glob.glob(D+d+'/*.webp'))];print(d,sum(x[0] for x in r),sum(min(x) for x in r))
-for f,q,t in(('pres',72,(1024,1024)),('gravure',72,None),('sol',76,None),('objets',80,None),('gazon',62,None),('carte',76,None)): print(f,Image.open(D+'decor/'+f+'.webp').size,enc(D+'decor/'+f+'.webp',q,t))
 print(b,a)
