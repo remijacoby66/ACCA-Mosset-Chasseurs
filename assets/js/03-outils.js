@@ -203,7 +203,7 @@
                 s = {
                     ...s,
                     name: savedM.name || accaDefaut(),
-                    departement: savedM.departement || 'Pyrénées-Orientales (66)',
+                    departement: savedM.departement || DEP.lab,
                     commune: MOSSET_COMMUNE_LABEL,
                     weatherCityLabel: MOSSET_COMMUNE_LABEL,
                     mossetPts: Array.isArray(savedM.mossetPts) ? savedM.mossetPts : MOSSET_REF_DATA.mossetPts,
@@ -267,10 +267,18 @@
             onLoginCommuneChange(raw);
         }
 
-        function populateCommuneSelects() {
-            const opts = COMMUNES_66.map(c => { const l = _communeLabel(c); return '<option value="' + E(l) + '">' + E(l) + '</option>'; }).join('');
-            ['login-commune-sel', 'reg-commune'].forEach(id => { const el = $(id); if (el) { el.innerHTML = opts; const cc = COMMUNES_66.find(c => c[0] === ACTIVE_INSEE); el.value = _communeLabel(cc); } });
+        /* v532 : on choisit d'abord son département, puis sa commune (dep = vide : celui de la commune active) */
+        function populateCommuneSelects(dep) {
+            const d = DEPS[dep] ? String(dep) : ACTIVE_DEP, ici = d === ACTIVE_DEP;
+            const opts = (ici ? '' : '<option value="">Choisis ta commune…</option>') + COMMUNES_66.filter(c => depDe(c[0]) === d).map(c => { const l = _communeLabel(c); return '<option value="' + E(l) + '">' + E(l) + '</option>'; }).join('');
+            ['login-commune-sel', 'reg-commune'].forEach(id => { const el = $(id); if (el) { el.innerHTML = opts; el.value = ici ? _communeLabel(COMMUNES_66.find(c => c[0] === ACTIVE_INSEE)) : ''; } });
+            const deps = Object.keys(DEPS).sort((x, y) => (y === '66') - (x === '66'));
+            if ($('login-dept')) { $('login-dept').innerHTML = deps.map(k => '<option value="' + k + '">' + k + ' · ' + E(DEPS[k].n) + '</option>').join(''); $('login-dept').value = d; }
+            if ($('reg-dept')) { $('reg-dept').innerHTML = deps.map(k => '<option value="' + E(DEPS[k].lab) + '">' + k + ' · ' + E(DEPS[k].n) + '</option>').join(''); $('reg-dept').value = DEPS[d].lab; }
+            const w = $('login-team-wrap'); if (w) w.style.display = ici ? '' : 'none'; const rt = $('reg-team-sel'); if (rt) rt.disabled = !ici;
         }
+        const communeAChoisir = () => { const e = $('login-commune-sel'); return Boolean(e && e.options.length && !e.value); };
+        const communesOptions = (sel, garde) => Object.keys(DEPS).sort((x, y) => (y === ACTIVE_DEP) - (x === ACTIVE_DEP)).map(k => '<optgroup label="' + E(DEPS[k].n) + '">' + COMMUNES_66.filter(c => depDe(c[0]) === k && (!garde || garde(c))).map(c => '<option value="' + c[0] + '"' + (c[0] === sel ? ' selected' : '') + '>' + E(c[1]) + '</option>').join('') + '</optgroup>').join('');
         // v242 : chaque commune a sa propre base ; changer de commune = recharger l'appli sur la bonne base
         function switchCommuneRoot(label, tab) {
             const cc = findCommuneByLabel(label);
@@ -282,6 +290,7 @@
         }
 
         function onLoginCommuneChange(val) {
+            if (!val) return;
             if (switchCommuneRoot(val, 'login')) return;
             if (val === '__custom__') {
                 if ($('login-custom-commune-wrap')) $('login-custom-commune-wrap').classList.remove('hidden');
@@ -475,9 +484,8 @@
         }
 
         function onRegDeptChange() {
-            const dVal = $('reg-dept')?.value || 'Pyrénées-Orientales (66)';
-            s.departement = dVal;
-            saveState();
+            /* v532 : changer de département ne touche à aucune équipe, on attend le choix de la commune */
+            const dVal = $('reg-dept')?.value; populateCommuneSelects(Object.keys(DEPS).find(k => DEPS[k].lab === dVal));
         }
 
         function getEffectiveRegCommune() {
@@ -501,7 +509,7 @@
         }
 
         function onRegCommuneChange() {
-            if (switchCommuneRoot($('reg-commune')?.value, 'signup')) return;
+            if (!$('reg-commune')?.value || switchCommuneRoot($('reg-commune')?.value, 'signup')) return;
             const rSel = $('reg-commune');
             const rawSel = rSel ? rSel.value : 'Mosset (66500)';
             if (rawSel === '__custom__') {
@@ -522,7 +530,8 @@
 
         function handleUserSignup(e) {
             e.preventDefault();
-            const dept = $('reg-dept')?.value || 'Pyrénées-Orientales (66)';
+            if (communeAChoisir()) { if ($('reg-err')) $('reg-err').textContent = 'Choisis d’abord ta commune.'; return; }
+            const dept = $('reg-dept')?.value || DEP.lab;
             const commune = getEffectiveRegCommune();
             const lSel = $('login-commune-sel');
             if (lSel) {

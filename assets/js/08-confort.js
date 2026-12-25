@@ -669,7 +669,7 @@ V2.adminOpen = async () => {
   const rows = x.communes.map(c => ({ ...c, i: V2.adminInsee(c.root) })).filter(c => c.i).sort((a, b) => b.demandes - a.demandes || b.chasseurs - a.chasseurs);
   d.innerHTML = '<div class="space-y-2 overflow-y-auto" style="max-height:48vh">' + rows.map(c => `<div class="sheet-alt flex items-center gap-2"><div class="flex-1 min-w-0"><b class="text-sm text-[#13251e]">${e(name(c.i))}</b>${c.e && c.e !== 'e1' || c.equipe ? ' · ' + e(c.equipe || ('Équipe ' + String(c.e).slice(1))) : ''}${c.root === ROOT_NAME ? ' <b class="text-[#15803d]">· ouverte</b>' : ''}<div>${Number(c.chasseurs)} chasseur${c.chasseurs > 1 ? 's' : ''}${c.demandes ? ` · <b class="text-[#9a3412]">${Number(c.demandes)} demande${c.demandes > 1 ? 's' : ''} en attente</b>` : ''}</div><div class="text-[11px]">Chef : ${e((c.chefs || []).join(', ') || 'aucun')}</div>${c.at ? `<div class="text-[11px]">Dernière activité : ${new Date(c.at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>` : ''}</div><button type="button" class="btn text-xs py-2 px-3" onclick="V2.adminGoRoot('${e(c.root)}')">Entrer</button></div>`).join('') + '</div>'
     + (x.autres && x.autres.length ? `<div class="mt-2">Autres communes ouvertes : ${e(x.autres.map(r => name(V2.adminInsee(r))).join(', '))}</div>` : '')
-    + `<label class="mt-3">Ouvrir une autre commune</label><select class="in text-sm" onchange="if(this.value)V2.adminGo(this.value)"><option value="">Choisir…</option>${COMMUNES_66.map(c => `<option value="${c[0]}">${e(c[1])}</option>`).join('')}</select>`
+    + `<label class="mt-3">Ouvrir une autre commune</label><select class="in text-sm" onchange="if(this.value)V2.adminGo(this.value)"><option value="">Choisir…</option>${communesOptions()}</select>`
     + (V2.lockHtml ? V2.lockHtml() : '') + '<button type="button" class="btn btn-danger w-full text-xs py-2.5 mt-3" onclick="V2.adminQuit()">Quitter le mode admin</button>';
 };
 // entrée pour l'admin dans les Réglages, seulement sur un appareil où il s'est déjà identifié
@@ -993,9 +993,12 @@ V2.REGLES = [
   ['Comportement', [
     'Aucun alcool ni stupéfiant avant ou pendant la chasse.',
     'Le talkie-walkie sert à la sécurité et à l’organisation, pas à signaler le gibier.',
-    'Je respecte les consignes particulières de l’ACCA, de la fédération (SDGC des Pyrénées-Orientales) et celles du jour données par le chef de battue.'
+    'Je respecte les consignes particulières de l’ACCA, de la fédération (SDGC ' + DEP.de + ') et celles du jour données par le chef de battue.'
   ]]
 ];
+/* v532 : ce que l'Aude demande en plus (annexe sécurité du SDGC de l'Aude, assemblée du 12 avril 2025), à faire relire par un chef de l'Aude */
+if (ACTIVE_DEP === '11') { V2.REGLES[0][1][0] = 'Je porte un gilet ou une veste fluo, rouge ou orange, visible en permanence. C’est pareil pour un accompagnant, même sans arme.';
+  V2.REGLES.push(['Dans l’Aude', ['Le registre de battue fourni par la fédération est rempli avant la battue et signé par chacun. Cette application ne le remplace pas.', 'Les panneaux portent au moins « Chasse en cours, signalez votre présence », sur toutes les voies d’accès, chemins de randonnée compris.', 'Si mon poste n’est pas marqué sur le terrain, c’est le chef de battue ou un chef de ligne qui m’y place.', 'Aucun tir à moins de 150 mètres en direction d’un lieu public, d’une maison, d’une route ou d’une voie ferrée.', 'Chevrotine et grenaille : seulement si la fédération a donné son accord, et pour les chasseurs désignés sur le carnet.', 'Le texte complet et à jour est sur le site de la fédération de l’Aude : c’est lui qui compte.']]); }
 V2.reglesHtml = (compact) => `<div class="regles-secu">${V2.REGLES.map(([t, L0]) => `<div class="rs-sec"><div class="rs-t">${V2.esc(t)}</div><ul>${L0.map(x => `<li>${V2.esc(x)}</li>`).join('')}</ul></div>`).join('')}${compact ? '' : '<div class="rs-src">Règles nationales de sécurité en battue au grand gibier (Code de l’environnement, OFB). Les consignes du jour et de l’ACCA s’y ajoutent.</div>'}</div>`;
 V2.reglesPrint = () => V2.REGLES.map(([t, L0]) => `<div style="margin-top:4px"><b>${V2.esc(t)}</b><ul style="margin:2px 0 0 16px;padding:0">${L0.map(x => `<li>${V2.esc(x)}</li>`).join('')}</ul></div>`).join('');
 

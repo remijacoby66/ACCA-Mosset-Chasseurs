@@ -96,10 +96,14 @@
             <div id="signup-state" class="hidden text-xs font-bold rounded-xl p-3"></div>
             <div id="auth-panel-login">
                 <div class="mb-1.5">
-                    <label class="!mt-1 !mb-0.5 !text-[10.5px]">Commune où vous chassez</label>
-                    <select id="login-commune-sel" class="in text-xs font-bold" onchange="onLoginCommuneChange(this.value)">
-                        <option value="Mosset (66500)" selected>Mosset (66500)</option>
-                    </select>
+                    <div class="dep-l">
+                        <div><label for="login-dept" class="!mt-1 !mb-0.5 !text-[10.5px]">Département</label>
+                        <select id="login-dept" class="in text-xs font-bold" onchange="populateCommuneSelects(this.value)"><option value="66">Pyrénées-Orientales (66)</option></select></div>
+                        <div><label for="login-commune-sel" class="!mt-1 !mb-0.5 !text-[10.5px]">Commune</label>
+                        <select id="login-commune-sel" class="in text-xs font-bold" onchange="onLoginCommuneChange(this.value)">
+                            <option value="Mosset (66500)" selected>Mosset (66500)</option>
+                        </select></div>
+                    </div>
                     <div id="login-custom-commune-wrap" class="hidden mt-1 flex gap-1.5">
                         <input id="login-custom-commune-in" type="text" class="in text-xs flex-1" placeholder="Nom de la commune ou code postal (ex. Vinça ou 66320)">
                         <button type="button" onclick="applyCustomLoginCommune()" class="btn text-xs py-1.5 px-3 shrink-0">OK</button>

@@ -295,11 +295,14 @@
                         fillOpacity: 0.06,
                         interactive: false
                     });
-                    if (!IS_MOSSET_PLACE && Number(s.weatherLat) === 42.6 && Number(s.weatherLng) === 2.5) { // v242 : météo centrée sur la commune
+                    if (!IS_MOSSET_PLACE && Number(s.weatherLat) === DEP.c[0] && Number(s.weatherLng) === DEP.c[1]) { // v242 : météo centrée sur la commune
                         try { const cb = L.polygon(rings).getBounds().getCenter(); s.weatherLat = Math.round(cb.lat * 10000) / 10000; s.weatherLng = Math.round(cb.lng * 10000) / 10000; } catch (e) {}
                     }
-                    if (rings[0] && rings[0].length >= 3) {
-                        s.mossetPts = rings[0].map(pt => [...pt]);
+                    /* v532 : commune en plusieurs morceaux (Sallèles-Cabardès, Villefranche) : on garde le plus grand */
+                    const aire = r => Math.abs(r.reduce((t, q, i) => { const n = r[(i + 1) % r.length]; return t + (q[0] - r[0][0]) * (n[1] - r[0][1]) - (n[0] - r[0][0]) * (q[1] - r[0][1]); }, 0));
+                    const grand = rings.reduce((m, r) => aire(r) > aire(m) ? r : m, rings[0]);
+                    if (grand && grand.length >= 3) {
+                        s.mossetPts = grand.map(pt => [...pt]);
                         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
                     }
                     const effShowMosset = hunterPrefs.showMosset !== null ? Boolean(hunterPrefs.showMosset) : Boolean(s.showMosset);
@@ -331,7 +334,7 @@
                 maxBounds: mossetBoundsLock,
                 maxBoundsViscosity: 1.0,
                 minZoom: 11
-            }).setView(IS_MOSSET_PLACE ? [42.675, 2.314] : [Number(s.weatherLat) || 42.6, Number(s.weatherLng) || 2.5], 12);
+            }).setView(IS_MOSSET_PLACE ? [42.675, 2.314] : [Number(s.weatherLat) || DEP.c[0], Number(s.weatherLng) || DEP.c[1]], 12);
             if (!IS_MOSSET_PLACE) { // cadrage sur la commune, une seule fois, quand la carte est vraiment affichée et le contour connu
                 let framed = false;
                 const frame = () => {
@@ -1944,7 +1947,7 @@
                 "Port obligatoire et visible d'effets fluorescents (gilet / brassard / casquette haute visibilité) pour tous les participants en battue.",
                 "Respect strict de l'angle de sécurité de 30° vis-à-vis de toute personne et tir fichant uniquement (interdiction de tirer dans la traque, vers les routes/chemins ou au-delà de la portée maîtrisée).",
                 "Interdiction de charger l'arme avant d'être arrivé au poste et avant le signal de début de battue ; déchargement impératif hors poste, lors des déplacements ou dès le signal de fin de traque.",
-                "Identification formelle et certaine du gibier avant tout tir, dans le respect des règles FDC 66 / SDGC, des jours autorisés et des bracelets / carnets.",
+                "Identification formelle et certaine du gibier avant tout tir, dans le respect des règles FDC " + ACTIVE_DEP + " / SDGC, des jours autorisés et des bracelets / carnets.",
                 "Pose visible de panneaux « Chasse en cours » sur les voies d'accès à la zone de battue avant le début, puis retrait en fin de séance.",
                 "Interdiction formelle de consommer de l'alcool ou des stupéfiants avant et pendant la battue."
             ];
@@ -3428,7 +3431,7 @@
                                 </div>
                             </div>
                             <details class="sheet-alt !bg-white/90 text-xs">
-                                <summary class="font-extrabold text-[#13251e] cursor-pointer">Règles de sécurité FDC 66 / SDGC (${RULES_66.length} points)</summary>
+                                <summary class="font-extrabold text-[#13251e] cursor-pointer">Règles de sécurité FDC ${ACTIVE_DEP} / SDGC (${RULES_66.length} points)</summary>
                                 <ul class="list-disc pl-5 space-y-1 text-xs text-[#13251e] mt-1.5">
                                     ${RULES_66.map(r => `<li>${E(r)}</li>`).join('')}
                                 </ul>
@@ -3582,7 +3585,7 @@
                                 <label class="flex items-center gap-1.5 !m-0 !normal-case cursor-pointer"><input id="c-sret" type="checkbox" ${obj.signalRetire ? 'checked' : ''} onchange="ChiefConsole.draftCarnetField('signalRetire', this.checked);ChiefConsole.render()"><span>Panneaux retirés</span></label>
                             </div>
                             <input id="c-snotes" class="in text-xs bg-white" value="${E(obj.signalNotes || '')}" placeholder="Chemins / accès balisés..." oninput="ChiefConsole.draftCarnetField('signalNotes', this.value)" onchange="ChiefConsole.draftCarnetField('signalNotes', this.value)">
-                            <details class="sheet-alt !bg-white/90 text-xs"><summary class="font-extrabold cursor-pointer">Règles de sécurité FDC 66 / SDGC (${RULES_66.length} points)</summary>
+                            <details class="sheet-alt !bg-white/90 text-xs"><summary class="font-extrabold cursor-pointer">Règles de sécurité FDC ${ACTIVE_DEP} / SDGC (${RULES_66.length} points)</summary>
                                 <ul class="list-disc pl-5 space-y-1 mt-1.5">${RULES_66.map(r => `<li>${E(r)}</li>`).join('')}</ul></details>
                             <div class="flex gap-1.5 flex-wrap">
                                 <button type="button" onclick="ChiefConsole.sendAckRequest()" class="btn btn-accent text-[11px] py-1.5 px-2.5">📩 Envoyer aux présents (${presList.length})</button>
