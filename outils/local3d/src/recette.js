@@ -48,23 +48,35 @@ export const REGLAGES = {
   Q: { n: 'Couleur du tour de cou', c: ['Rouge', 'Bordeaux', 'Orange', 'Moutarde', 'Vert', 'Bleu', 'Gris', 'Noir'], v: ['#b5342c', '#6f2c38', '#e86a1c', '#c98a2e', '#48633f', '#3f5f7a', '#8b8d8a', '#333437'] },
   X: { n: 'Sur la poitrine', c: ['Rien', 'Jumelles', 'Talkie', 'Trompe', 'Jumelles et talkie'] },
   B: { n: 'Sac et ceinture', c: ['Rien', 'Sac à dos', 'Ceinture', 'Les deux'] },
+  W: { n: 'Fermeture et col', c: ['Fermé', 'Ouvert', 'À capuche', 'Capuche fourrée', 'Ouvert à capuche'] },
+  H: { n: 'Décor de la coiffe', c: ['Aucun', 'Écusson', 'Plume', 'Bande fluo', 'Lampe frontale'] },
+  A: { n: 'Posture', c: ['Détendue', 'Une main à la hanche', 'Mains aux hanches', 'Mains aux poches', 'Mains dans le dos', 'Bras croisés'], v: ['libre', 'hanche', 'hanches', 'poches', 'dos', 'croises'] },
+  L: { n: 'Accroché au ceinturon', c: ['Rien', 'Couteau', 'Cartouches', 'Gourde'] },
+  F: { n: 'Brassard fluo', c: ['Sans', 'Avec'] },
+  R: { n: 'Bas du pantalon', c: ['Droit', 'Retroussé', 'Guêtres vertes', 'Guêtres brunes'] },
+  I: { n: 'Sur le visage', c: ['Rien', 'Camouflage', 'Joues rouges', 'Brin d’herbe'] },
+  U: { n: 'Rouge à lèvres', pour: 'f', c: ['Naturel', 'Rose', 'Rouge', 'Prune'], v: ['', '#cf5a72', '#ad1f2b', '#762a42'] },
   G: { n: 'Mains', c: ['Nues', 'Gants marron', 'Gants noirs', 'Montre'] },
 };
 /** Deux réglages dans le même nombre : le 1er est le chiffre des unités (9 : comme le modèle), le 2e celui des dizaines, plus un (0 : comme le modèle).
+ *  Pour g et t, qui ont 15 couleurs, on compte par 16 au lieu de 10 (15 : comme le modèle). « x » porte en plus le brassard : 50 s'il est mis.
+ *  r, f, j, y et v sont maintenant écrits avec un autre réglage, mais leur ancienne lettre se lit toujours.
  *  Ainsi les anciens textes restent valables, et le texte reste sous la limite de 90 signes. */
-const PAQUETS = { s: ['s', 'T'], a: ['a', 'B'], b: ['b', 'P'], l: ['l', 'O'], i: ['i', 'V'], k: ['k', 'K'], n: ['N', 'S'], e: ['E', 'M'], d: ['D', 'C'], z: ['Z', 'Q'], x: ['X', 'G'] };
-const LETTRES = Object.keys(REGLAGES).filter(k => k >= 'a').concat('n', 'e', 'd', 'z', 'x');
+const PAQUETS = { p: ['p', 'r'], m: ['m', 'y'], q: ['q', 'f'], h: ['h', 'j'], u: ['u', 'v'], g: ['g', 'H', 16], t: ['t', 'W', 16], w: ['w', 'A'], o: ['o', 'I'], c: ['c', 'L'], y: ['y', 'R'], s: ['s', 'T'], a: ['a', 'B'], b: ['b', 'P'], l: ['l', 'O'], i: ['i', 'V'], k: ['k', 'K'], n: ['N', 'S'], e: ['E', 'M'], d: ['D', 'C'], z: ['Z', 'Q'], x: ['X', 'G'] };
+/** Chez les femmes, la lettre « c » (coupe des hommes) sert au rouge à lèvres. */
+const paquet = (l, n) => l === 'c' && MODELES[n].sexe === 'f' ? ['U', 'L'] : PAQUETS[l];
+const LETTRES = Object.keys(REGLAGES).filter(k => k >= 'a' && !['r', 'f', 'j', 'v'].includes(k)).concat('n', 'e', 'd', 'z', 'x');
 const PANT = [null, '#5d6440', '#857850', '#b6a27a', '#6b4c30', '#4c5a55', T.camo(), T.bois()];
 
 /** Lit un choix : numéro ou texte → { n, r }, ou null s'il n'est pas valable. */
 export function lire(a) {
   const M = String(a ?? '').split('-'), n = Number(M[0]); if (!Number.isInteger(n) || n < 1 || n > 40) return null; const r = {}, sexe = MODELES[n].sexe;
   const mettre = (k, i) => { const R = REGLAGES[k]; if (R && i >= 0 && i < R.c.length && (!R.pour || R.pour === sexe)) r[k] = i; };
-  for (const x of M.slice(1)) { const i = Number(x.slice(1)), D = PAQUETS[x[0]]; if (x.length < 2 || !Number.isInteger(i) || i < 0 || i > 99 || !LETTRES.includes(x[0])) continue; if (!D) mettre(x[0], i); else { if (i % 10 !== 9) mettre(D[0], i % 10); mettre(D[1], Math.floor(i / 10) - 1); } }
+  for (const x of M.slice(1)) { let i = Number(x.slice(1)); const l = x[0], D = paquet(l, n); if (x.length < 2 || !Number.isInteger(i) || i < 0 || i > 99 || !(l >= 'a' && l <= 'z')) continue; if (!D) { mettre(l, i); continue; } const b = D[2] || 10; if (l === 'x' && i >= 50) { mettre('F', 1); i -= 50; } if (i % b !== b - 1) mettre(D[0], i % b); mettre(D[1], Math.floor(i / b) - 1); }
   return { n, r };
 }
 /** Écrit toujours les réglages dans le même ordre : même personnage, même texte. */
-export const ecrire = (n, r) => { const t = LETTRES.map(k => { const D = PAQUETS[k]; if (!D) return r[k] == null ? '' : k + r[k]; const [a, b] = D.map(x => r[x]); return a == null && b == null ? '' : k + ((a ?? 9) + (b == null ? 0 : (b + 1) * 10)); }).filter(Boolean); return t.length ? n + '-' + t.join('-') : n; };
+export const ecrire = (n, r) => { const t = LETTRES.map(k => { const D = paquet(k, n); if (!D) return r[k] == null ? '' : k + r[k]; const [A, B, z = 10] = D, a = k === 'y' ? null : r[A], b = r[B], f = k === 'x' && r.F ? 50 : 0; return a == null && b == null && !f ? '' : k + ((a ?? z - 1) + (b == null ? 0 : (b + 1) * z) + f); }).filter(Boolean); return t.length ? n + '-' + t.join('-') : n; };
 /** La clé d'un personnage : un numéro, ou le texte d'un personnage personnalisé. 0 si rien de valable. */
 export const cle = a => { const x = lire(a); return x ? ecrire(x.n, x.r) : 0; };
 /** Le même personnage sans sa carabine : elle se pose par-dessus, sans remodeler le corps. */
@@ -76,7 +88,7 @@ export const base = a => lire(a)?.n || 0;
 const etoffe = (haut, i) => { const c = TISSUS[i][1]; if (typeof c !== 'string') return c; return haut === 'pull' ? T.laine(c) : haut === 'polaire' ? T.poilu(c) : haut === 'tshirt' ? T.uni(c) : haut === 'doudoune' ? T.uni(c, .12) : T.toile(c); };
 const DEFAUT = { tshirt: 6, pull: 1, chemise: 13, polaire: 0, veste: 10, parka: 0, doudoune: 1, cire: 4 };
 const cuirDe = (forme, c) => forme === 'botte' ? T.uni(c, .28) : T.toile(c);
-const MEMOIRE = new Map();
+const utile = x => x && x !== 'aucun', MEMOIRE = new Map();
 /** Description complète d'un personnage, prête à modeler. */
 export function modele(a) {
   if (typeof a === 'number') return MODELES[a]; const deja = MEMOIRE.get(a); if (deja) return deja; const x = lire(a); if (!x) return MODELES[1];
@@ -89,6 +101,7 @@ export function modele(a) {
   if (r.h != null && val('h') !== b.haut) { v.haut = val('h'); v.cHaut = etoffe(v.haut, DEFAUT[v.haut]); v.ouvert = v.empiecement = v.salopette = v.manchesLongues = 0; v.cHaut2 = v.dessous = undefined; v.capuche = undefined; if (r.i == null && ['parka', 'doudoune', 'cire'].includes(v.haut)) v.gilet = ''; }
   if (r.t != null) { v.cHaut = etoffe(v.haut, r.t); v.cHaut2 = undefined; v.empiecement = 0; if (!v.ouvert) v.dessous = undefined; }
   if (r.i != null && val('i') !== b.gilet) { v.gilet = val('i'); v.cGilet = v.gilet === 'fluo' ? T.uni('#f6720f') : v.gilet === 'poches' ? T.toile('#5d6d3f') : T.uni('#40554c', .10); if (v.gilet) { v.ouvert = v.salopette = v.sac = 0; } }
+  if (r.W != null && !['tshirt', 'pull'].includes(v.haut) && !utile(v.gilet)) { v.ouvert = r.W === 1 || r.W === 4 ? 1 : 0; v.capu = r.W > 1 ? 1 : 0; v.capuche = v.capu; v.colFourrure = r.W === 3 ? 1 : 0; }
   if (r.D != null && val('D') !== v.chaussure) { v.chaussure = val('D'); v.cBotte = cuirDe(v.chaussure, v.chaussure === 'botte' ? '#41603a' : '#74492d'); if (v.chaussure === 'botte') v.revers = 0; }
   if (r.C != null) v.cBotte = cuirDe(v.chaussure, val('C'));
   if (r.V != null && v.gilet) { const c = val('V'); v.cGilet = typeof c !== 'string' ? c : v.gilet === 'poches' ? T.toile(c) : T.uni(c, v.gilet === 'matelasse' ? .10 : undefined); }
@@ -102,6 +115,9 @@ export function modele(a) {
   if (r.X != null) { v.jumelles = r.X === 1 || r.X === 4 ? 1 : 0; v.radio = r.X === 2 || r.X === 4 ? 1 : 0; v.trompe = r.X === 3 ? 1 : 0; }
   if (r.B != null) { v.sac = r.B & 1; v.ceinture = r.B & 2 ? 1 : 0; }
   if (r.G != null) { v.gants = r.G === 1 || r.G === 2 ? 1 : 0; v.montre = r.G === 3 ? 1 : 0; v.cCuir = r.G === 2 ? ['#34353a', '#1f2024'] : undefined; }
+  if (r.H != null && v.coiffe) { v.insigne = r.H === 1 ? 1 : 0; v.plume = r.H === 2 ? 1 : 0; v.decor = ['', '', '', 'bande', 'lampe'][r.H]; }
+  if (r.A != null) v.pose = val('A'); if (r.L != null) v.ceinturon = r.L; if (r.F) v.brassard = 1; if (r.I != null) v.visage = r.I; if (r.U != null) v.rouge = val('U');
+  if (r.R != null && v.chaussure !== 'botte') { v.revers = r.R === 1 ? 1 : 0; v.guetres = r.R > 1 ? r.R - 1 : 0; }
   if (r.w) v.arme = { m: r.w - 1, b: r.u ?? ORIGINE[r.w][0], v: r.v ?? ORIGINE[r.w][1] };
   MEMOIRE.set(a, v); if (MEMOIRE.size > 120) MEMOIRE.delete(MEMOIRE.keys().next().value); return v;
 }

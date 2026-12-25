@@ -2,6 +2,7 @@
 import { Z } from './zones.js';
 import { PI, sin, cos, abs, min, max, hypot, rad, borne, mel, pal, add, nrm, courbe, ell, unir, sortie, bruit, hasard, OS } from './forme.js';
 import { HT, dirige } from './tete.js';
+import { pave } from './corps.js';
 import { coutures } from './forme.js';
 
 const O = [0, .02, -.012], T = p => add(p, HT);
@@ -157,7 +158,16 @@ function visiere(m, o, { p, larg, av, chute, bombe, z = Z.coiffe2 }) {
 /** Ombre portée de la coiffe sur le front. */
 export const OMBRE_COIFFE = { casquette: [.115, 1], gavroche: [.110, .8], bob: [.105, .9], chapeau: [.105, .9], bonnet: [.085, .4], pompon: [.085, .4], chapka: [.10, .6], bandeau: [0, 0] };
 
+/** Autour de la coiffe : bande fluo ou lampe frontale. [début, fin, écartement] suivent la forme de chacune. */
+const DOME = (ep, haut, plat = 0) => q => ep + haut * (1 - pal(.25, .95, q)) + (plat ? .034 * plat * exp2(q - .60, .24) : 0);
+const TOUR = { casquette: [.66, .90, a => rad(mel(56, 82, pal(25, 112, a))), DOME(.017, .036)], bob: [.76, .97, () => rad(63), DOME(.014, .030, .6)], chapeau: [.76, .97, () => rad(62), DOME(.015, .062, .85)], bonnet: [.80, .96, () => rad(70), () => .056], gavroche: [.72, .88, () => rad(68), (q, a) => .056 + .036 * max(0, cos(a))], chapka: [.76, .90, () => rad(66), (q, a) => mel(.061, .079, pal(100, 62, tour(a)))] };
+function decor(m, o, v) {
+  const t = TOUR[v.coiffe]; if (!t) return; const [q0, q1, P, E] = t, lampe = v.decor === 'lampe', mi = (q0 + q1) / 2, L = (q1 - q0) * (lampe ? .30 : .5), pt = (a, q, e) => T(o.C(a, q * P(tour(a)), E(q, a) + e));
+  const anneau = (l, e, z) => m.surface(m.k(60, 26), 5, (u, w) => pt(u * 2 * PI, mi + (w - .5) * 2 * l, w === 0 || w === 1 ? -.004 : e), { f: 1, r: 1, z, os: OS.tet, uv: (u, w) => [u * 1.05, w * .05], ao: (u, w) => w === 0 || w === 1 ? .6 : 1 });
+  if (!lampe) { anneau(L, .0045, Z.fluo); anneau(L * .34, .0060, Z.bande); return; }
+  anneau(L, .0045, Z.noir); const c = pt(0, mi, .012); pave(m, c, [.029, .019, .011], { z: Z.noir, os: OS.tet }, 5); m.boule(add(c, [0, .001, .010]), [.0165, .0150, .0065], { z: Z.metal, os: OS.tet }, 16, 8); m.boule(add(c, [0, .001, .0135]), [.0125, .0115, .0060], { z: Z.bande, os: OS.tet }, 14, 8);
+}
 export function coiffe(m, v, V) {
-  const f = COIFFES[v.coiffe]; if (!f) return; const i0 = m.nb; f(m, V, outils(m, v, V)); // légère inclinaison naturelle vers l'arrière
+  const f = COIFFES[v.coiffe]; if (!f) return; const i0 = m.nb; const o = outils(m, v, V); f(m, V, o); if (v.decor) decor(m, o, v); // légère inclinaison naturelle vers l'arrière
   return i0;
 }

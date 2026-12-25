@@ -46,8 +46,13 @@ export class Personnages {
   modeler(n, q) { return forme(n, modeler(n, q)); }
   /** Une même forme ne se calcule qu'une fois ; elle est jetée quand plus personne ne la porte. */
   async creer(n, q = this.finesse) {
-    n = numero(n); const nu = sansArme(n), cle = nu + '/' + q; let f = this.formes.get(cle); if (!f) { f = { usages: 0, p: (RESERVE.has(cle) ? Promise.resolve(RESERVE.get(cle)) : this.ateliers.modeler(nu, q)).then(r => (f.f = forme(nu, garder(cle, r)))) }; this.formes.set(cle, f); } f.usages++; const F = await f.p;
+    n = numero(n); const { f, cle } = this._forme(n, q); f.usages++; const F = await f.p;
     return new Perso(F, () => { if (--f.usages <= 0) { F.g.dispose(); if (this.formes.get(cle) === f) this.formes.delete(cle); } }, this.tete, this.leve, n);
+  }
+  /** Commence à modeler avant qu'on en ait besoin, pendant que le décor se charge. */
+  preparer(n, q = this.finesse) { this._forme(numero(n), q).f.p.catch(() => {}); }
+  _forme(n, q) {
+    const nu = sansArme(n), cle = nu + '/' + q; let f = this.formes.get(cle); if (!f) { f = { usages: 0, p: (RESERVE.has(cle) ? Promise.resolve(RESERVE.get(cle)) : this.ateliers.modeler(nu, q)).then(r => (f.f = forme(nu, garder(cle, r)))) }; this.formes.set(cle, f); } return { f, cle };
   }
 
   /** Image fixe, fond transparent : tête et épaules, « buste », « visage » ou en pied. finesse : 1 = le plus détaillé. */

@@ -38,7 +38,7 @@ export function attribuerPersonnages(chasseurs, avant = {}) {
 }
 
 const CSS = `
-.lc{position:relative;overflow:hidden;background:#7ea2c6;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Nunito",ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.lc{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Nunito",ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .lc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .lc-c{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .lc-n{position:absolute;left:0;top:0;display:flex;align-items:stretch;white-space:nowrap;border-radius:7px;overflow:hidden;font-weight:800;font-size:var(--f,13px);line-height:1.5;background:#14211b;color:#fff;box-shadow:0 0 0 1.5px rgba(255,255,255,.9),0 2px 6px rgba(20,10,0,.45);pointer-events:auto;cursor:pointer;will-change:transform;transition:opacity .25s;border:0;padding:0;font-family:inherit}
@@ -61,30 +61,41 @@ const CSS = `
 @keyframes lcti{from{transform:translateX(-50%) translateY(-70px) rotate(-5deg);opacity:0}}@keyframes lcje{from{transform:rotateY(540deg) scale(.3)}}
 .lc-pq{width:max-content;max-width:min(86%,340px);box-sizing:border-box;font-size:19px;text-align:center;padding:10px 18px}.lc-pq span{white-space:normal}.lc-pq small{font-size:13.5px;font-weight:700;margin-top:3px;line-height:1.3}.lc-be .lc-z,.lc-sv .lc-z{visibility:hidden}
 .lc-tp{position:absolute;right:10px;bottom:26px;min-height:44px;padding:0 18px;border:0;border-radius:99px;background:rgba(36,24,13,.72);color:#fff;font:800 14px/1 inherit;font-family:inherit;pointer-events:auto;cursor:pointer}.lc-tp:focus-visible{outline:3px solid #2b6cff;outline-offset:2px}
-.lc-a{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;background:#7ea2c6;transition:opacity .5s;pointer-events:none}`;
+.lc-a{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;text-shadow:0 1px 6px rgba(20,30,10,.8);background:#7ea2c6 center/cover;transition:opacity .5s;pointer-events:none}`;
 const COCHE = '<i title="A signé"><svg viewBox="0 0 16 16" aria-label="A signé"><path d="M2.5 8.5 6.3 12.3 13.5 4" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
 
 /** creerLocal(conteneur, options) → Promise<Local> */
-export async function creerLocal(conteneur, options = {}) { const l = new Local(conteneur, options); await l._init(); return l; }
+export async function creerLocal(conteneur, options = {}) { const g = reprendreGarde(conteneur, options); if (g) return g; const l = new Local(conteneur, options); await l._init(); return l; }
+
+/* Réouverture immédiate : à la fermeture, le local reste prêt une minute et demie, sans rien dessiner. Il est vraiment rangé après ce délai, quand l'appli passe en arrière-plan, ou quand un autre écran 3D s'ouvre. */
+const GARDE = 90000; let garde = null;
+const rangerGarde = () => { const g = garde; garde = null; if (!g) return; clearTimeout(g.t); g.l._fermer(); };
+if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (document.hidden) rangerGarde(); }); addEventListener('lc-ranger', rangerGarde); addEventListener('pagehide', rangerGarde); }
+const MEMES = ['base', 'disposition', 'animer', 'enseigne', 'noms', 'qualite', 'saison', 'boutonSon', 'basLibre'];
+function reprendreGarde(el, o) {
+  if (!garde) return null; const l = garde.l, n = { ...DEFAUT(), ...o }; if (l.r.getContext().isContextLost() || MEMES.some(k => l.o[k] !== n[k]) || n.chasseurs.filter(h => h.present && !l.h.has(String(h.id))).length > 3) { rangerGarde(); return null; }
+  clearTimeout(garde.t); garde = null; l._reprendre(el, n); return l;
+}
+const DEFAUT = () => ({ base: new URL('./', import.meta.url).href, chasseurs: [], moi: null, basLibre: 0, disposition: 'rond', animer: true, enseigne: '', ambiance: 'auto', noms: 'auto', qualite: 'auto', rond: false, postes: null, saison: 'auto', retour: null, boutonSon: true, entree: false, tirage: null, sauvages: false, onChasseur() {}, onZone() {}, onVide() {}, onPioche() {}, onTirageFin() {} });
 
 const POELE = [3.75, 2.9];
 class Local {
   constructor(el, o) {
-    this.o = { base: new URL('./', import.meta.url).href, chasseurs: [], moi: null, basLibre: 0, disposition: 'rond', animer: true, enseigne: '', ambiance: 'auto', noms: 'auto', qualite: 'auto', rond: false, postes: null, saison: 'auto', retour: null, boutonSon: true, entree: false, tirage: null, sauvages: false, onChasseur() {}, onZone() {}, onVide() {}, onPioche() {}, onTirageFin() {}, ...o };
-    this.el = el; this.h = new Map(); this.soir = false; this.t = 0; this.sel = null; this.actif = true; this.pose = { az: -.42, inc: .62, zoom: 1, x: 0, z: 0 }; this.vise = { ...this.pose }; this.libre = 0; this.fait = 0; this.conv = [];
+    rangerGarde(); this.o = { ...DEFAUT(), ...o };
+    this.el = Object.assign(document.createElement('div'), { className: 'lc' }); el.append(this.el); this.h = new Map(); this.soir = false; this.t = 0; this.sel = null; this.actif = true; this.pose = { az: -.42, inc: .62, zoom: 1, x: 0, z: 0 }; this.vise = { ...this.pose }; this.libre = 0; this.fait = 0; this.conv = [];
     // réglage de départ selon le téléphone ; il s'allège encore tout seul si l'image n'est pas fluide
     const tel = matchMedia('(pointer:coarse)').matches, n = navigator, modeste = (n.deviceMemory || 8) <= 4 || (n.hardwareConcurrency || 8) <= 4; this.niveau = { haute: 0, moyenne: 1, legere: 2 }[this.o.qualite] ?? (tel ? modeste ? 2 : 1 : 0); this.auto = this.o.qualite === 'auto'; this.pasMin = 0;
   }
 
   async _init() {
     const el = this.el; if (!document.getElementById('lc-css')) { const s = document.createElement('style'); s.id = 'lc-css'; s.textContent = CSS; document.head.append(s); }
-    el.classList.add('lc'); this.attente = Object.assign(document.createElement('div'), { className: 'lc-a', textContent: 'On ouvre le local…' });
+    this.attente = Object.assign(document.createElement('div'), { className: 'lc-a', textContent: 'On ouvre le local…' }); this.attente.style.backgroundImage = `url("${this.o.base}apercu.webp")`;
     const r = this.r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.NoToneMapping; r.info.autoReset = true; r.debug.checkShaderErrors = false; /* sans cette vérification, le téléphone prépare les matières en parallèle */
-    this.dprMax = Math.min(window.devicePixelRatio || 1, [2, 2, 1.5][this.niveau]); this.dpr = this.dprMax; r.setPixelRatio(this.dpr); r.domElement.setAttribute('aria-hidden', 'true');
+    this.dprMax = Math.min(window.devicePixelRatio || 1, [2, 2, 1.5][this.niveau]); this.dpr = this.dprMax; /* un peu moins de points quand la vue bouge, toute la netteté dès qu'elle s'arrête */ this.dprB = Math.min(this.dpr, this.niveau > 1 ? 1.25 : this.niveau ? 1.5 : 2); r.setPixelRatio(this.dpr); r.domElement.setAttribute('aria-hidden', 'true');
     this.couche = Object.assign(document.createElement('div'), { className: 'lc-c' }); el.append(r.domElement, this.couche, this.attente);
     const s = this.s = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(26, 1, 2, 240);
     this.amb = new Ambiance(s); this.amb.regler(this.o.ambiance, true);
-    this.P = new Personnages(this.o.base, r); this.P.tete = 1.22; this.P.leve = .17; this.P.fin = this.niveau ? .7 : 1.15; this.cl = new Cliche(r, s, this.niveau > 1 ? 2 : 4); r.domElement.addEventListener('webglcontextrestored', () => { this.cl._jeter(); this.cl.repos = 3; });   /* retour d'arrière-plan : le téléphone a pu tout effacer */ const [d] = await Promise.all([construireLocal(this.o.base, String(this.o.enseigne || '').trim(), this.o.saison, this.niveau), chargerMotifs(this.o.base), chargerGravure()]); this.d = d; s.add(d.scene);
+    this.P = new Personnages(this.o.base, r); this.P.tete = 1.22; this.P.leve = .17; this.P.fin = this.niveau ? .7 : 1.15; this.cl = new Cliche(r, s, this.niveau > 1 ? 2 : 4); r.domElement.addEventListener('webglcontextrestored', () => { this.cl._jeter(); this.cl.repos = 3; });   /* retour d'arrière-plan : le téléphone a pu tout effacer */ { const L = this.o.chasseurs, p = attribuerPersonnages(L); this._finesse(L); for (const h of L) if (h.present) this.P.preparer(p[h.id]); } const [d] = await Promise.all([construireLocal(this.o.base, String(this.o.enseigne || '').trim(), this.o.saison, this.niveau), chargerMotifs(this.o.base), chargerGravure()]); this.d = d; s.add(d.scene);
     d.alleger(this.niveau); d.change = () => { if (this.mort) return; this.cl.perimer(); this.vif = performance.now() + 800; }; this.lampes = new Lampes(s, d.carte); d.dehors.saison(this.o.saison);
     // ombres et anneaux au sol
     this.ombres = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: d.tOmb, transparent: true, depthWrite: false, opacity: .75 }), 64); this.ombres.renderOrder = 2; this.ombres.frustumCulled = false; this.ombres.count = 0; s.add(this.ombres);
@@ -97,7 +108,7 @@ class Local {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'lc-z'; b.textContent = z.n; b.onclick = e => { e.stopPropagation(); this._zone(id); }; this.couche.append(b);
       const boite = new THREE.Box3().setFromCenterAndSize(z.p, new V3(...z.t)); if (z.cache) { b.hidden = true; h.visible = false; } return { id, z, h, b, boite, appui: 0, w: 0, cache: !!z.cache };
     });
-    if (this.o.postes) this.majPostes(this.o.postes); if (this.o.retour) this.retour(this.o.retour); this._gestes(); this.ro = new ResizeObserver(() => this._taille()); this.ro.observe(el); this._taille();
+    if (this.o.postes) this.majPostes(this.o.postes); if (this.o.retour) this.retour(this.o.retour); this._gestes(); this.ro = new ResizeObserver(() => { if (this.el.clientWidth === this.w && this.el.clientHeight === this.hh) return; this._taille(); if (this.raf) this._dessin(); }); this.ro.observe(el); this._taille();
     this.vu = true; this.io = new IntersectionObserver(e => { this.vu = e[e.length - 1].isIntersecting; }); this.io.observe(el); if (this.o.tirage) this.tirage(this.o.tirage, false);
     this.cam.layers.enable(1); this._changerChasseurs(this.o.chasseurs, true); { let fin; await Promise.race([r.compileAsync(s, this.cam).catch(() => {}), new Promise(ok => { fin = setTimeout(ok, 5000); })]); clearTimeout(fin); if (this.mort) return; await Promise.race([r.compileAsync(s, this.cam).catch(() => {}), new Promise(ok => setTimeout(ok, 1500))]); if (this.mort) return; }   /* deux fois : les personnages sont arrivés entre-temps */   // les personnages arrivent dès qu'ils sont prêts, sans faire attendre l'ouverture
     document.addEventListener('visibilitychange', this.cache = () => this.son.pause(document.hidden || !this.actif));
@@ -151,12 +162,23 @@ class Local {
   /** Image tête et épaules pour la carte : numéro (1 à 40) → adresse « data: » */
   portrait(avatar) { return this.P.portrait(avatar); }
   pause() { this.actif = false; this.son.pause(true); } reprendre() { this.actif = true; this.son.pause(false); this.der = performance.now(); }
-  fermer() { cancelAnimationFrame(this.raf); this.son.fermer(); document.removeEventListener('visibilitychange', this.cache); ambiant.uFeu.value = 0; this.amb.liberer(); this.cl.liberer(); this.ro.disconnect(); this.io.disconnect(); this.mort = true; this.s.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { m.map?.dispose(); m.dispose(); } }); this.meute?.liberer(); this.bande?.liberer(); clearTimeout(this.plq); this.tableau.liberer(); this.tir.liberer(); this.gArmes.forEach(g => g?.dispose()); this.P.vider(); lacherMotifs(); this.r.dispose(); this.r.forceContextLoss(); this.el.replaceChildren(); this.el.classList.remove('lc'); }
+  /** Quitte l'écran. Le local reste prêt un moment, pour revenir aussitôt. */
+  fermer() {
+    if (this.mort) return; if (this.niveau > 2 || document.hidden || this.tir.en || this.bande || this.venue || !this.raf || this.r.getContext().isContextLost()) return this._fermer(); rangerGarde();
+    cancelAnimationFrame(this.raf); this.raf = 0; this.choisir(null); this.pause(); this.doigts?.clear(); this.el.remove(); garde = { l: this, t: setTimeout(rangerGarde, GARDE) };
+  }
+  _reprendre(el, n) {
+    const { chasseurs, ambiance, postes, retour, rond, sauvages, tirage, moi } = n; this.o = { ...n, ambiance: this.o.ambiance, postes: this.o.postes, retour: this.o.retour, rond: this.o.rond, sauvages: this.o.sauvages, tirage: this.o.tirage, chasseurs }; el.append(this.el); this.libre = 0; this.guider(null); if (ambiance !== this.o.ambiance) { this.o.ambiance = ambiance; this.amb.regler(ambiance, true); } if (postes) this.majPostes(postes); this.retour(retour); this.o.moi = moi; this._changerChasseurs(chasseurs, false); for (const h of this.h.values()) this._texte(h); if (!!rond !== !!this.o.rond) this.rond(rond); this.sauvages(sauvages); this.tirage(tirage, false);
+    this._taille(); this.pose = { ...this.pose0 }; this.vise = { ...this.pose0 }; this.elan = {}; this.cl.perimer(); this.vu = true; this.reprendre(); this.vif = performance.now() + 600; this._dessin(); this.raf = requestAnimationFrame(this._boucle);
+  }
+  /** Une image tout de suite, sans attendre : après un changement de taille, l'écran ne clignote pas. */
+  _dessin() { if (this.mort || !this.raf && !this.fait) return; this.der = performance.now() - 40; this._image(performance.now()); }
+  _fermer() { if (this.mort) return; cancelAnimationFrame(this.raf); this.son.fermer(); document.removeEventListener('visibilitychange', this.cache); ambiant.uFeu.value = 0; this.amb.liberer(); this.cl.liberer(); this.ro.disconnect(); this.io.disconnect(); this.mort = true; this.s.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { m.map?.dispose(); m.dispose(); } }); this.meute?.liberer(); this.bande?.liberer(); clearTimeout(this.plq); this.tableau.liberer(); this.tir.liberer(); this.gArmes.forEach(g => g?.dispose()); this.P.vider(); lacherMotifs(); this.r.dispose(); this.r.forceContextLoss(); this.el.remove(); }
 
   /* ================= présences ================= */
+  _finesse(liste) { const nb = liste.filter(h => h.present).length; this.P.finesse = [[.60, .46, .38], [.42, .32, .27], [.34, .265, .225]][Math.min(2, this.niveau)][nb > 26 ? 2 : nb > 14 ? 1 : 0]; }
   _changerChasseurs(liste, debut) {
-    this.perso = attribuerPersonnages(liste, this.perso); const vus = new Set(), at = []; let k = 0; const nb = liste.filter(h => h.present).length;
-    this.P.finesse = [[.60, .46, .38], [.42, .32, .27], [.34, .265, .225]][Math.min(2, this.niveau)][nb > 26 ? 2 : nb > 14 ? 1 : 0];
+    this.perso = attribuerPersonnages(liste, this.perso); const vus = new Set(), at = []; let k = 0; this._finesse(liste);
     for (const d of liste) {
       const id = String(d.id); if (!d.present) continue; vus.add(id); let h = this.h.get(id); const n = this.perso[d.id];
       if (h && h.sort) { h.sort = false; h.vient = true; }
@@ -195,7 +217,7 @@ class Local {
   _porter(h, oui) { h.porte = !!oui; if (!h.p) return; if (oui) { const a = this._saCarabine(h), k = cleArme(a); let g = this.gArmes.get(k); if (!g) this.gArmes.set(k, g = forger(a, .45)); h.p.porterArme(g, this.mArme); } else h.p.porterArme(null); }
   /** Celle qu'il a choisie avec son personnage, sinon une donnée d'office, toujours la même. */
   _saCarabine(h) { return (cle(h.d?.avatar) && modele(cle(h.d.avatar)).arme) || doffice(empreinte(h.id)); }
-  _tracer() { const a = this.encoches || (this.encoches = Array(RATELIER.n).fill(null)); let n = 0; for (let i = 0; i < a.length; i++) { const h = a[i]; if (h && (this.h.get(h.id) !== h || h.porte || h.frais || h.sort && !h.prend || !this._arme(h))) a[i] = null; } for (const h of this.h.values()) if (!h.frais && (!h.sort || h.prend)) { n++; if (this._arme(h) && !h.porte && !a.includes(h)) { const i = a.indexOf(null); if (i >= 0) a[i] = h; } } this.entres = Math.max(this.entres || 0, n); if (this.traces.maj(a.map(h => h && this._saCarabine(h)), this.entres, this.amb.ici.pluie > .3 || this.amb.ici.neige > .3)) { this.cl.perimer(); this.vif = performance.now() + 300; } }
+  _tracer() { const a = this.encoches || (this.encoches = Array(RATELIER.n).fill(null)); let n = 0; for (let i = 0; i < a.length; i++) { const h = a[i]; if (h && (this.h.get(h.id) !== h || h.porte || h.frais || h.sort && !h.prend || !this._arme(h))) a[i] = null; } for (const h of this.h.values()) if (!h.frais && (!h.sort || h.prend)) { n++; if (this._arme(h) && !h.porte && !a.includes(h)) { const i = a.indexOf(null); if (i >= 0) a[i] = h; } } this.entres = Math.max(this.entres || 0, n); if (this.traces.maj(a.map(h => h && this._saCarabine(h)), this.entres, this.amb.ici.pluie > .3 || this.amb.ici.neige > .3)) { this.cl.perimer(); this.vif = performance.now() + 300; } this.traces.pret = () => { if (!this.mort) this.cl.perimer(); }; }
 
   _places(direct) {
     const L = [...this.h.values()].filter(h => !h.sort), places = []; let n = L.length; this.nb = n; for (const h of L) if (h.p) this._grandir(h.p); if (!n) return; if (this.rd) return this._placesRond(L, direct); const na = Math.min(SIEGES.length, n < 3 || this.ti ? 0 : Math.max(2, Math.round(n * .42))); for (const [x, z, c] of SIEGES.slice(0, na)) places.push([x, z, c]); n -= na; if (this.soir && !this.ti) places.push(...this._placesFeu(n)); else
@@ -365,14 +387,14 @@ class Local {
     // 60 images/s quand ça bouge, 30 au repos : la batterie dit merci
     /* batterie : 60 images par seconde quand on touche ou que la vue bouge, 30 quand on regarde seulement (avant : jusqu'à 100 dès qu'un personnage marchait) */ const bouge = !!(this.doigts?.size || this.tir.bouge || this.intro > 0 || n < (this.vif || 0)) || Object.keys(this.vise).some(c => Math.abs(this.vise[c] - (this.pose[c] ?? this.vise[c])) > .002); if (!bouge && dt < 1 / 32) return; this.der = n; dt = Math.max(0, Math.min(dt, .1));
     if (bouge && this.bougeait && this.fait > 25) { this.moy = (this.moy ?? 16) * .95 + Math.min(80, dt * 1000) * .05; if (this.fait % 45 === 0 && this.moy > 23 && !this.pasMin) this._alleger(); } this.bougeait = bouge;
-    this.t += dt; this.fait++; this._vivre(dt); for (const h of [...this.h.values()]) if (h.p || h.frais) { if (h.montre && h.p) { h.p.groupe.visible = true; h.montre = false; h.nait = 0; } if (h.p) this._pas(h, dt); }
-    this._separer(); this.tir.animer(dt); this.meute?.animer(dt, this.o.animer); this.bande?.animer(dt); this.d.animer(this.t); this.lampes.animer(dt, this.u * this.dpr, this.dpr); if (this.d.dehors.temps(this.amb.ici.neige, this.amb.ici.pluie)) this.cl.perimer(); this.son.animer(dt, this.amb.ici, ambiant.uFeu.value); this.d.dehors.animer(dt, this.u * this.dpr, this.amb.ici.lampes); this.amb.animer(dt, this.hh * this.dpr); if ((this.quart = (this.quart ?? 60) - dt) < 0) { this.quart = 60; this.amb.regler(this.o.ambiance); }
+    this._nettete(dt); const ech = this.r.getPixelRatio(); this.t += dt; this.fait++; this._vivre(dt); for (const h of [...this.h.values()]) if (h.p || h.frais) { if (h.montre && h.p) { h.p.groupe.visible = true; h.montre = false; h.nait = 0; } if (h.p) this._pas(h, dt); }
+    this._separer(); this.tir.animer(dt); this.meute?.animer(dt, this.o.animer); this.bande?.animer(dt); this.d.animer(this.t); this.lampes.animer(dt, this.u * ech, ech); if (this.d.dehors.temps(this.amb.ici.neige, this.amb.ici.pluie)) this.cl.perimer(); this.son.animer(dt, this.amb.ici, ambiant.uFeu.value); this.d.dehors.animer(dt, this.u * ech, this.amb.ici.lampes); this.amb.animer(dt, this.hh * ech); if ((this.quart = (this.quart ?? 60) - dt) < 0) { this.quart = 60; this.amb.regler(this.o.ambiance); }
     // caméra
     if (this.intro > 0) { this.intro -= dt; if (this.doigts?.size || this.sel) this.intro = 0; }
     if (this.sel && !this.libre) this.vise = { az: borne(this.pose0.az * .6 + this.sel.cap * .25, -.75, .1), inc: .30, zoom: 2.35, x: this.sel.x, y: 1.0, z: this.sel.z };
     if (this.bande && !this.libre && !this.sel) this._filmer(dt);
     if (this.ti && !this.libre) this.vise = this.tir.vise();
-    const doigt = !!this.doigts?.size || this.libre, k = 1 - Math.exp(-dt * (doigt ? 19 : 5.5)), W = this.intro > 0 ? 3.1 : this.bande && !this.suivi ? 2.0 : this.bande ? 3.4 : 6.2, V = this.elan || (this.elan = {}); for (const c in this.vise) { const b = this.vise[c]; let a = this.pose[c] ?? b; if (doigt) { V[c] = 0; a += (b - a) * k; } else { /* ressort amorti : départ et arrivée en douceur */ const x = W * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = a - b, q = ((V[c] || 0) + W * d) * dt; V[c] = ((V[c] || 0) - W * q) * e; a = b + (d + q) * e; } this.pose[c] = a; } { let e = 0; for (const c in this.vise) e = Math.max(e, Math.abs(this.vise[c] - this.pose[c])); if (e < .0012) for (const c in this.vise) { this.pose[c] = this.vise[c]; if (this.elan) this.elan[c] = 0; } } const p = this.pose, vue = [p.az, p.inc, p.zoom, p.x, p.y, p.z, this.dist].join(), fixe = vue === this.vue && !this.amb.change; this.vue = vue; this._poser(p.az, p.inc, this.dist / p.zoom, p.x, p.y, p.z);
+    const doigt = !!this.doigts?.size || this.libre, k = 1 - Math.exp(-dt * (this.doigts?.size ? 32 : 7)), W = this.intro > 0 ? 3.1 : this.bande && !this.suivi ? 2.0 : this.bande ? 3.4 : 6.2, V = this.elan || (this.elan = {}); for (const c in this.vise) { const b = this.vise[c]; let a = this.pose[c] ?? b; if (doigt) { V[c] = 0; a += (b - a) * k; } else { /* ressort amorti : départ et arrivée en douceur */ const x = W * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = a - b, q = ((V[c] || 0) + W * d) * dt; V[c] = ((V[c] || 0) - W * q) * e; a = b + (d + q) * e; } this.pose[c] = a; } { let e = 0; for (const c in this.vise) e = Math.max(e, Math.abs(this.vise[c] - this.pose[c])); if (e < .0012) for (const c in this.vise) { this.pose[c] = this.vise[c]; if (this.elan) this.elan[c] = 0; } } const p = this.pose, vue = [p.az, p.inc, p.zoom, p.x, p.y, p.z, this.dist].join(), fixe = vue === this.vue && !this.amb.change; this.camB = vue !== this.vue; this.vue = vue; this._poser(p.az, p.inc, this.dist / p.zoom, p.x, p.y, p.z);
     // de près, on efface ceux qui passent devant le chasseur choisi
     for (const h of this.h.values()) if (h.p && !h.frais) { let c = false; if (this.sel && h !== this.sel && p.zoom > 1.5) { const dx = h.x - this.sel.x, dz = h.z - this.sel.z, dev = dx * Math.sin(p.az) + dz * Math.cos(p.az), cot = Math.abs(dx * Math.cos(p.az) - dz * Math.sin(p.az)); c = dev > .05 && cot < .62 + dev * .06; } h.p.groupe.visible = !c; h.cache = c; }
     // au sol
@@ -385,8 +407,12 @@ class Local {
   _reperes() { const q = new V3(), L = []; for (const h of this.h.values()) if (h.p && !h.frais && !h.cache && L.length < 10) { q.set(h.x, h.p.hauteur * .55, h.z); const [x, y] = this._ecran(q); if (x > 4 && x < this.w - 4 && y > 4 && y < this.u - 4) L.push([x / this.w, y / this.hh]); } return L.length ? L : null; }
   /** Un cran de moins quand le téléphone peine : la netteté, puis le détail du décor, puis 30 images par seconde bien régulières. */
   _alleger() {
-    this.moy = 17; if (!this.auto) return; const net = d => { this.dpr = d; this.r.setPixelRatio(d); }; this.cl.perimer();
-    if (this.dpr > 1.5) net(1.5); else if (this.niveau < 3) { this.niveau = 3; this.d.alleger(3); } else if (this.dpr > 1.25) net(1.25); else if (this.dpr > 1) net(1); else this.pasMin = 31;
+    this.moy = 17; if (!this.auto) return; const net = d => { this.dpr = d; this.dprB = Math.min(d, this.dprB); this.r.setPixelRatio(this.net ? this.dprB : d); }; this.cl.perimer();
+    if (this.dprB > 1.25) { this.dprB = 1.25; if (this.net) this.r.setPixelRatio(1.25); } else if (this.dprB > 1) { this.dprB = 1; if (this.net) this.r.setPixelRatio(1); } else if (this.niveau < 3) { this.niveau = 3; this.d.alleger(3); } else if (this.dpr > 1.25) net(1.25); else if (this.dpr > 1) net(1); else this.pasMin = 31;
+  }
+  _nettete(dt) {
+    if (this.camB || this.doigts?.size && this.net) { this.calme = 0; if (!this.net && this.dprB < this.dpr) { this.net = true; this.r.setPixelRatio(this.dprB); } }
+    else if (this.net && (this.calme += dt) > .12) { this.net = false; this.r.setPixelRatio(this.dpr); this.cl.perimer(); }
   }
   _separer() { const L = [...this.h.values()].filter(h => h.p && !h.frais && !h.sort && !(h.libreDe > 0) && h.z > -SALLE.P / 2 + .4); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], ma = a.chemin.length > 0, mb = b.chemin.length > 0; if (!ma && !mb) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d < .5 && d > .001) { const f = (.5 - d) * .12; if (ma) { a.x -= dx / d * f - dz / d * f * .7; a.z -= dz / d * f + dx / d * f * .7; } if (mb) { b.x += dx / d * f; b.z += dz / d * f; } } } }
 
@@ -420,11 +446,11 @@ class Local {
   _zone(id) { const z = this.zones.find(z => z.id === id); z.appui = 1; this.vif = performance.now() + 1500; this.o.onZone(id); }
   _chasseur(id) { const h = this.h.get(id); if (!h || h.sort) return; h.appui = .5; if (this.sel !== h) this.choisir(id); this.o.onChasseur(h.d.id, { ...h.d, avatar: h.n }); }
   _gestes() {
-    const e = this.el, D = this.doigts = new Map(); let dep = 0, pinc = 0, t0 = 0, sur = null;
+    const e = this.el, D = this.doigts = new Map(); let dep = 0, pinc = 0, t0 = 0, sur = null, va = 0, vi = 0, tm = 0;
     const lim = () => { const v = this.vise, z = this.pose0; v.az = borne(v.az, -1.05, .32); v.inc = borne(v.inc, .16, 1.1); v.zoom = borne(v.zoom, .9, 4); v.x = borne(v.x, -4, 4); v.z = borne(v.z, -4, 4.5); };
-    e.addEventListener('pointerdown', ev => { if (ev.target.closest('button')) return; D.set(ev.pointerId, [ev.clientX, ev.clientY]); dep = 0; t0 = performance.now(); sur = ev.pointerId; try { e.setPointerCapture(ev.pointerId); } catch {} });
-    e.addEventListener('pointermove', ev => { const a = D.get(ev.pointerId); if (!a) return; const dx = ev.clientX - a[0], dy = ev.clientY - a[1]; dep += Math.hypot(dx, dy); if (dep > 7) { this.libre = 1; const v = this.vise; if (D.size === 1) { v.az -= dx * .006; v.inc += dy * .005; } else { const [p, q] = [...D.values()], av = Math.hypot(p[0] - q[0], p[1] - q[1]); a[0] = ev.clientX; a[1] = ev.clientY; const ap = Math.hypot(p[0] - q[0], p[1] - q[1]); v.zoom *= ap / Math.max(20, av); const m = this.dist / this.pose.zoom * .46 / this.u * .5, az = this.pose.az; v.x -= (Math.cos(az) * dx + Math.sin(az) * dy * 1.3) * m; v.z -= (-Math.sin(az) * dx + Math.cos(az) * dy * 1.3) * m; } lim(); } a[0] = ev.clientX; a[1] = ev.clientY; });
-    const fin = ev => { if (!D.delete(ev.pointerId)) return; this.vif = performance.now() + 900; if (ev.type === 'pointerup' && dep < 8 && performance.now() - t0 < 600 && !D.size) { const b = e.getBoundingClientRect(); this._touche(ev.clientX - b.left, ev.clientY - b.top); } };
+    e.addEventListener('pointerdown', ev => { if (ev.target.closest('button')) return; D.set(ev.pointerId, [ev.clientX, ev.clientY]); dep = 0; va = vi = 0; tm = t0 = performance.now(); sur = ev.pointerId; try { e.setPointerCapture(ev.pointerId); } catch {} });
+    e.addEventListener('pointermove', ev => { const a = D.get(ev.pointerId); if (!a) return; const dx = ev.clientX - a[0], dy = ev.clientY - a[1]; dep += Math.hypot(dx, dy); if (dep > 7) { this.libre = 1; const v = this.vise; if (D.size === 1) { v.az -= dx * .006; v.inc += dy * .005; const t = performance.now(), e = Math.max(4, t - tm), k = Math.min(1, e / 40); tm = t; va += (-dx * .006 / e - va) * k; vi += (dy * .005 / e - vi) * k; } else { const [p, q] = [...D.values()], av = Math.hypot(p[0] - q[0], p[1] - q[1]); a[0] = ev.clientX; a[1] = ev.clientY; const ap = Math.hypot(p[0] - q[0], p[1] - q[1]); v.zoom *= ap / Math.max(20, av); const m = this.dist / this.pose.zoom * .46 / this.u * .5, az = this.pose.az; v.x -= (Math.cos(az) * dx + Math.sin(az) * dy * 1.3) * m; v.z -= (-Math.sin(az) * dx + Math.cos(az) * dy * 1.3) * m; } lim(); } a[0] = ev.clientX; a[1] = ev.clientY; });
+    const fin = ev => { if (!D.delete(ev.pointerId)) return; this.vif = performance.now() + 900; if (!D.size && dep > 7 && this.libre && this.o.animer && performance.now() - tm < 70) { /* la vue glisse un peu après le doigt */ this.vise.az += borne(va * 140, -.5, .5); this.vise.inc += borne(vi * 140, -.25, .25); lim(); } va = vi = 0; if (ev.type === 'pointerup' && dep < 8 && performance.now() - t0 < 600 && !D.size) { const b = e.getBoundingClientRect(); this._touche(ev.clientX - b.left, ev.clientY - b.top); } };
     e.addEventListener('pointerup', fin); e.addEventListener('pointercancel', fin);
     e.addEventListener('wheel', ev => { ev.preventDefault(); this.libre = 1; this.vise.zoom *= Math.exp(-ev.deltaY * .0012); lim(); this.vif = performance.now() + 900; }, { passive: false });
     e.addEventListener('dblclick', ev => { if (!ev.target.closest('button')) this.choisir(null); });
