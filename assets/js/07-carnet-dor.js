@@ -72,9 +72,11 @@ V2.apGroupes = (bt, pr) => { const m = {}; bt.forEach(k => { const f = V2.apFam(
   return ordre.map(g => { const rows = Object.keys(m).filter(f => V2.apGrp(f) === g).sort((a, b) => (ordC.indexOf(a) + 1 || 99) - (ordC.indexOf(b) + 1 || 99) || a.localeCompare(b)).map(f => [f, m[f][0], m[f][1]]);
     return { g, rows, b: rows.reduce((n, x) => n + x[1], 0), p: rows.reduce((n, x) => n + x[2], 0) }; }).filter(x => x.rows.length); };
 V2.ap = { key: '', list: [], bag: [], bd: null, ready: false, err: false, view: 'bilan', draft: null };
-V2.apDb = () => V2._apDb || (V2._apDb = new Promise((ok, no) => { const r = indexedDB.open('carnet_approche', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
-V2.apRead = async key => { const d = await V2.apDb(); return new Promise((ok, no) => { const q = d.transaction('c').objectStore('c').get(key); q.onsuccess = () => ok(Array.isArray(q.result) ? q.result : []); q.onerror = () => no(q.error); }); };
-V2.apWrite = async (key, list) => { const d = await V2.apDb(); return new Promise((ok, no) => { const x = d.transaction('c', 'readwrite'); x.objectStore('c').put(list, key); x.oncomplete = () => ok(true); x.onerror = x.onabort = () => no(x.error); }); };
+/* v530 : l'iPhone coupe parfois la mémoire de l'appli quand elle passe en arrière-plan (« connection is closing »), ou ne répond plus : on la rouvre et on recommence, au lieu d'abandonner */
+V2.apDb = () => V2._apDb || (V2._apDb = new Promise((ok, no) => { const t = setTimeout(() => no(new Error('mémoire muette')), 5000), r = indexedDB.open('carnet_approche', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => { clearTimeout(t); const d = r.result; d.onclose = () => { V2._apDb = null; }; d.onversionchange = () => { V2._apDb = null; d.close(); }; ok(d); }; r.onerror = () => { clearTimeout(t); no(r.error); }; }));
+V2.apTx = async f => { for (let n = 0; ; n++) { const c = V2.apDb(); try { const d = await c; return await new Promise((ok, no) => f(d, ok, no)); } catch (e) { if (V2._apDb === c) V2._apDb = null; if (n >= 2 || (e && e.name === 'QuotaExceededError')) throw e; await new Promise(z => setTimeout(z, 120 * (n + 1))); } } };
+V2.apRead = key => V2.apTx((d, ok, no) => { const x = d.transaction('c'), q = x.objectStore('c').get(key); q.onsuccess = () => ok(Array.isArray(q.result) ? q.result : []); q.onerror = () => no(q.error); x.onabort = () => no(x.error || new Error('coupée')); });
+V2.apWrite = (key, list) => V2.apTx((d, ok, no) => { const x = d.transaction('c', 'readwrite'); x.objectStore('c').put(list, key); x.oncomplete = () => ok(true); x.onerror = x.onabort = () => no(x.error || new Error('coupée')); });
 V2.apLoad = async () => { // recharge quand un autre chasseur se connecte sur ce téléphone
   const me = getCurrentHunter(), key = me ? V2.apKeyOf(me.id) : '';
   if (key === V2.ap.key && V2.ap.ready) return;

@@ -2518,3 +2518,6 @@ body.theme-dark #v2-ap.pz-vx #ap-box>:not(.co-h):not(#cs-bar){--n:1}body.theme-d
 body.theme-dark #v2-ap.pz-vx #ap-box>:not(.co-h):not(#cs-bar) :not(#hdr-x){color:#13251e!important}
 body.theme-dark #v2-ap.pz-vx #ap-box .btn-soft:not(#hdr-x){background:#fffdf6!important;border-color:#c9b27a!important}
 body.theme-dark #v2-ap.pz-vx #ap-box>:not(.co-h) .btn:not(.btn-soft):not(#hdr-x):not(#hdr-y),body.theme-dark #v2-ap.pz-vx #ap-box>:not(.co-h) .btn:not(.btn-soft):not(#hdr-x) :not(#hdr-y),body.theme-dark #v2-ap.pz-vx #ap-box>:not(.co-h) [style*="color:#fff"]:not(#hdr-x):not(#hdr-y),body.theme-dark #v2-ap.pz-vx #ap-box>:not(.co-h) [style*="color: rgb(255, 255, 255)"]:not(#hdr-x):not(#hdr-y),body.theme-dark #v2-ap.pz-vx #ap-box>:not(.co-h) [style*="color:#fff"]:not(#hdr-x) :not(#hdr-y){color:#fff!important}
+
+/* v530 : photo dont il ne reste que la vignette */
+.pz-ga .pz-mini{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:0 24px 34px}.pz-ga .pz-mini img{width:150px;height:150px;border-radius:12px;border:3px solid #d9b25f}.pz-ga .pz-mini span{color:#fff6dc;font-size:15px;line-height:1.35;font-weight:700;text-align:center;max-width:270px}
