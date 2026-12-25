@@ -2230,3 +2230,5 @@ span.px-2\.5.shrink-0:empty,.sheet span.px-2\.5:empty{display:none}
 .ph-in b,.prom-tit,.pcp-tete>b,.prom-tete b{font-family:var(--cdo-titre,'EB Garamond'),Georgia,serif;font-weight:600}.ph-in b{font-size:25px}.prom-tit{font-size:21px;letter-spacing:0;text-transform:none;color:#13251e}.pcp-tete>b{font-size:24px}.prom-tete b{font-size:19px}
 body.big-ui #ter-panel-map>.absolute.top-2\.5{flex-wrap:wrap;justify-content:flex-start}
 body.big-ui #zp-fab{bottom:calc(env(safe-area-inset-bottom,0px) + 48px)}body.np.big-ui #ter-panel-map:has(.zp-fab) #map-ctx-badge{bottom:112px!important}
+/* v538 : « Commandement » en entier sur les plus petits écrans (320 points) */
+@media (max-width:345px){.np-act.mb .ac-tir2{font-size:13px!important;gap:4px!important;padding:4px 5px!important}.np-act.mb svg{width:17px;height:17px;flex:none}}
