@@ -1003,6 +1003,7 @@
                     <div class="kf-src${gSources().length < 2 ? ' hidden' : ''}" id="${prefix}srcb">${gSources().map((x, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-v="${E(x.id)}" onclick="kfSrc('${prefix}',this)">${E(x.nom)}</button>`).join('')}</div>
                     <input id="${prefix}br" class="kf-br" placeholder="N° de bague" autocomplete="off" autocapitalize="characters" enterkeyhint="done">
                 </div>
+                <div class="kf-lab">2 · Tireur et poste</div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div><label>Tireur</label><select id="${prefix}h" class="in" ${effLockHunter ? 'disabled' : ''} onchange="const pid=Object.keys((getSessionData(D,SESS).as||{})).find(k=>String(getSessionData(D,SESS).as[k])===String(this.value));if(pid&&$('${prefix}p')&&!${effLockPost})$('${prefix}p').value=pid">${hunterOptsHtml}</select></div>
                     <div><label>Poste</label><select id="${prefix}p" class="in" ${effLockPost ? 'disabled' : ''}><option value="">— Aucun poste —</option>${(s.postes || []).map(p => `<option value="${E(p.id)}" ${String(p.id) === String(prePid) ? 'selected' : ''}>${E(p.numero)} ${E(p.nom || '')}</option>`).join('')}</select></div>
@@ -3639,7 +3640,7 @@
                             </div>`;
 
                         const bar = `
-                            <div class="sticky bottom-2 z-10 flex gap-1.5 p-2 rounded-2xl bg-white/95 border border-[#d9d1c1] shadow-lg backdrop-blur">
+                            <div class="np-pub">
                                 <button type="button" onclick="ChiefConsole.saveCarnet()" class="btn flex-1 text-sm py-2.5">💾 Enregistrer &amp; publier</button>
                             </div>
                             <div class="flex gap-1.5 justify-center pt-1">
