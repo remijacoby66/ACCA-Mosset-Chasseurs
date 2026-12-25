@@ -1,8 +1,8 @@
 /* ===== v496 : personnages et local de chasse en 3D =====
-   Le dossier assets/local3d-21 (décor, 40 personnages, three.js) est un module à part, chargé seulement quand on ouvre le local. Ses sources lisibles sont dans outils/local3d/src ; outils/local3d/construire.sh les regroupe.
+   Le dossier assets/local3d-22 (décor, 40 personnages, three.js) est un module à part, chargé seulement quand on ouvre le local. Ses sources lisibles sont dans outils/local3d/src ; outils/local3d/construire.sh les regroupe.
    Il ne lit ni n'écrit aucune donnée : c'est ce fichier-ci qui lui donne la liste des présents et qui remplit le carnet avec les fonctions habituelles du chef.
-   Si on modifie un fichier du dossier, renommer le dossier (local3d-22…) et V2.LOC_DIR : les téléphones gardent les fichiers en mémoire. */
-V2.LOC_DIR = 'assets/local3d-21/';
+   Si on modifie un fichier du dossier, renommer le dossier (local3d-23…) et V2.LOC_DIR : les téléphones gardent les fichiers en mémoire. */
+V2.LOC_DIR = 'assets/local3d-22/';
 V2.PERSO_F = [3, 13, 19, 21, 24, 26, 31, 37];
 V2.PERSO_MUE = new Set([5, 9, 11, 15, 29, 35, 39, 40]); /* v502 : femmes devenues des hommes */
 V2.PERSO_H = Array.from({ length: 40 }, (_, i) => i + 1).filter(n => !V2.PERSO_F.includes(n));
@@ -30,7 +30,7 @@ V2.persoFig = id => V2.persoVue(id, 'figurines');
 /* Portrait et figurine d'un personnage personnalisé : chaque téléphone les dessine une seule fois, puis les garde. En attendant, on voit le personnage de départ. Rien n'est envoyé. */
 V2._pfb = {}; V2._pfa = new Set();
 V2.persoFab = k => { const i = V2._pfb[k]; if (i) return i.portraits ? i : null; if (!V2._pfa.has(k)) { V2._pfa.add(k); clearTimeout(V2._pft); V2._pft = setTimeout(V2.persoFabriquer, 900); } return null; };
-V2.PERSO_CACHE = 'acca-persos-10'; /* v531 : yeux, cheveux, fourrure et plis refaits, nouveaux réglages. v522 : personnages refaits, visages plus ronds et tenues cousues. v522 : la carabine se voit sur la figurine ; nouveau modelage des personnages (V 1.45) : les images déjà dessinées sont refaites */
+V2.PERSO_CACHE = 'acca-persos-11'; /* v532 : silhouettes, habits et visages refaits, nouveaux réglages. v522 : personnages refaits, visages plus ronds et tenues cousues. v522 : la carabine se voit sur la figurine ; nouveau modelage des personnages (V 1.45) : les images déjà dessinées sont refaites */
 V2.persoAdr = (k, d) => new URL('assets/_perso/' + k + '-' + d, document.baseURI).href;
 V2.persoPose = (k, a, b) => { V2._pfb[k] = { portraits: URL.createObjectURL(a) + '#portraits', figurines: URL.createObjectURL(b) + '#figurines' }; V2._pfa.delete(k); clearTimeout(V2._pfr); V2._pfr = setTimeout(() => { V2._persoM = null; try { renderAll(); } catch (e) {} try { syncMapLayers(); } catch (e) {} if (V2.LOC && V2.LOC.on) V2.locMaj(true); }, 250); };
 V2.persoFabriquer = async () => { if (V2._pfz) return; V2._pfz = 1; try {
@@ -136,7 +136,7 @@ V2.tirageHtml = chef => { const L = V2.LOC, e = V2.esc, r = V2.tirageLu(), G = V
   const n = G.filter(x => !X[D + '/' + x.id]).length; return `${tete}<div class="loc-tb loc-av"><div class="loc-tj" aria-hidden="true">${V2.jeton('?')}${V2.jeton('?')}${V2.jeton('?')}</div><p>${n} numéro${n > 1 ? 's' : ''} dans le sac</p><button type="button" class="loc-tir loc-sac" ${n < 2 ? 'disabled ' : ''}onclick="V2.tirageLance()">Lancer le tirage</button></div><p class="loc-n">Tous les présents de la journée participent, invités compris. Décoche ceux qui ne prennent pas de part.</p>${G.map(x => { const o = !X[D + '/' + x.id]; return `<div class="loc-l${o ? '' : ' abs'}">${V2.pfAv(x.id, 40, x.nom)}<span><b>${e(x.nom)}</b><small>${x.invite ? 'Invité' : 'Équipe'}</small></span><button type="button" role="switch" aria-checked="${o}" aria-label="${e(x.nom)} participe au tirage" class="loc-sw${o ? ' on' : ''}" onclick="V2.tirageSans('${e(x.id)}')"></button></div>`; }).join('')}`; };
 V2.locTirs = () => (s.kills || []).filter(k => k && k.date === D && String(k.session || '1') === String(SESS));
 /* demande tous les morceaux d'un coup au lieu de les découvrir l'un après l'autre */
-V2.locPrecharger = () => { if (V2._locPre) return; V2._locPre = 1; try { ['local-chasse', 'm-chunk-5R2XX3TC', 'm-chunk-ODCF63ZR', 'm-chunk-OT3VRAPS'].forEach(f => { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = new URL(V2.LOC_DIR + f + '.js', document.baseURI).href; document.head.appendChild(l); }); } catch (e) {} };
+V2.locPrecharger = () => { if (V2._locPre) return; V2._locPre = 1; try { ['local-chasse', 'm-chunk-A4BPDVI5', 'm-chunk-ODCF63ZR', 'm-chunk-VXHMUV7G'].forEach(f => { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = new URL(V2.LOC_DIR + f + '.js', document.baseURI).href; document.head.appendChild(l); }); } catch (e) {} };
 V2.locOuvrir = async () => { const L = V2.LOC; if (L.on) return; L.on = true; L.chef = isChiefAuthenticated(); L.pan = L.chef ? 'pres' : 'moi'; L.hid = null; L.tab = tab; L.sig = ''; L.psig = '';
   const el = document.createElement('div'); el.id = 'loc'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Le local de chasse');
   el.innerHTML = `<div class="loc-v"><div id="loc-3d"></div><div class="loc-h"><div id="loc-t"></div><button type="button" class="loc-x" onclick="V2.locFermer()" aria-label="Fermer le local">✕</button></div><div id="loc-vide" hidden></div></div><div class="loc-p" id="loc-p"><button type="button" class="loc-g" id="loc-g" aria-label="Monter ou descendre le volet"><i></i></button><div class="loc-o" id="loc-o"></div><div class="loc-c" id="loc-c"></div>${L.chef ? '<div class="loc-b"><button type="button" class="loc-su" id="loc-su" hidden onclick="V2.locSuite()"></button><button type="button" class="btn" onclick="V2.locEnr()">Enregistrer et publier</button></div>' : ''}</div>`;

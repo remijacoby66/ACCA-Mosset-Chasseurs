@@ -1,0 +1,1 @@
+import{G as t}from"./m-chunk-VXHMUV7G.js";onmessage=r=>{let{id:s,n:a,q:o}=r.data;try{let e=t(a,o);postMessage({id:s,r:e},Object.values(e.d).map(p=>p.buffer))}catch(e){postMessage({id:s,erreur:String(e)})}};postMessage({pret:1});

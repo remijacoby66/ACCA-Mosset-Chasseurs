@@ -70,24 +70,24 @@ float h1(float x) { return fract(sin(x*127.1)*43758.5453); }
 float n1(float x) { float i = floor(x), f = x - i; f = f*f*(3.-2.*f); return mix(h1(i), h1(i+1.), f); }
 float n2(vec2 p) { vec2 i = floor(p), f = p - i; f = f*f*(3.-2.*f); return mix(mix(h1(i.x+i.y*57.), h1(i.x+1.+i.y*57.), f.x), mix(h1(i.x+i.y*57.+57.), h1(i.x+i.y*57.+58.), f.x), f.y); }
 // plis du tissu, en mètres : coudes, aisselles, taille, genoux, chevilles
+float vg(float x) { float s = .5 + .5*sin(x); return s*s*(1.6 - .6*s) - .38; }   // pli : une arête fine entre deux creux larges
 float plis(vec3 p) {
   float x = abs(p.x), a = atan(p.x - sign(p.x)*.19, p.z), h = 0., b = smoothstep(.150, .185, x) * smoothstep(.60, .66, p.y);
-  h += b * .0040 * (n2(vec2(a*1.6+3., p.y*17. + a)) - .5) + b * .0034 * sin(p.y*88. + 2.2*sin(a*2.)) * exp(-pow((p.y-.862)/.060, 2.)) + b * .0018 * sin(p.y*70. - x*60. + a) * smoothstep(.80,.70,p.y);
-  vec2 q = vec2(x-.150, p.y-1.005); float d = length(q); h += .0028 * sin(atan(q.y, q.x + .012)*4. + d*46.) * smoothstep(.012,.055,d) * exp(-d*d*120.) * (1.-b*.75);
-  float t = (1.-b) * smoothstep(.56, .64, p.y); h += t * .0026 * sin(p.y*74. + 3.*sin(p.x*17. + 1.) + p.x*20.) * exp(-pow((p.y-.725)/.075, 2.));
-  h += t * .0062 * (n2(vec2(p.x*13. + p.y*6. + 4., p.y*7. - p.x*4.)) - .5);
-  float j = smoothstep(.64, .56, p.y); h += j * (.0030 * sin(p.y*96. + 2.*sin(p.x*40.)) * exp(-pow((p.y-.365)/.055, 2.)) + .0032 * sin(p.y*112. + p.x*30.) * smoothstep(.19,.10,p.y) + .0022 * sin((x*1.3 + p.y)*78.) * exp(-pow((p.y-.555)/.045, 2.)) + .0048*(n2(vec2(p.x*20.+9., p.y*9. + p.x*5.))-.5));
+  h += b * (.0036 * vg(p.y*84. + 1.9*sin(a + .6)) * exp(-pow((p.y-.862)/.058, 2.)) + .0026 * vg(p.y*104. + 1.4*sin(a*1. + 2.)) * exp(-pow((p.y-.705)/.034, 2.)));   // coude, poignet
+  vec2 q = vec2(x-.150, p.y-1.005); float d = length(q); h += .0030 * vg(atan(q.y, q.x + .012)*4.5 + d*26.) * smoothstep(.012,.05,d) * exp(-d*d*150.) * (1.-b*.75);   // aisselle
+  float t = (1.-b) * smoothstep(.56, .64, p.y); h += t * .0024 * vg(p.y*66. + 2.2*sin(p.x*13. + 1.) + x*24.) * exp(-pow((p.y-.735)/.060, 2.)) * smoothstep(.02,.10,x);
+  float j = smoothstep(.62, .56, p.y); h += j * (.0032 * vg(p.y*80. + 1.7*sin(p.x*34.)) * exp(-pow((p.y-.352)/.050, 2.)) + .0046 * vg(p.y*112. + 1.2*sin(p.x*30. + 1.)) * smoothstep(.185,.10,p.y) + .0030 * vg((x*1.5 + p.y)*64.) * exp(-pow((p.y-.565)/.040, 2.)) * smoothstep(.13,.05,x));
   return h; }`;
 const CORPS_F = `
 vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (!gl_FrontFacing) N = -N;
 vec3 L = normalize(vec3(.38,.72,.72)), H = normalize(L + V); float g = ge.x, lis = ge.w; vec3 col = c1; float brille = 0., pu = 24., ao = vO; vec3 ombre = vec3(.50,.45,.52); float ndv = max(dot(N,V), 0.);
-vec4 mo = texture(motifs, vec3(vT * ge.z, ge.y));
+vec4 mo = texture(motifs, vec3(vT * ge.z, ge.y)); if (ge.y > 3.5 && ge.y < 4.5) mo.r = mix(.30, mo.r, .42);   // jean : moins de stries
 if (g < .5) { col = mix(mix(c1,c2,mo.r),c3,mo.g) * (.5 + mo.b); brille = lis;
   vec3 dx = dFdx(vP), dy = dFdy(vP); float pr = length(dx) + length(dy), net = 1. - smoothstep(.006, .016, pr), h = plis(vR); vec2 dh = vec2(dFdx(h), dFdy(h));   // relief seulement quand on est assez près pour le voir
-  if (net > .01) { vec3 r1 = cross(dy, N), r2 = cross(N, dx); float de = dot(dx, r1); N = normalize(abs(de)*N - sign(de)*(clamp(dh.x,-pr,pr)*r1 + clamp(dh.y,-pr,pr)*r2) * 2.5 * net); if (!gl_FrontFacing) N = -N; col *= 1. + clamp(h*76., -.30, .12) * net; }
-  { float dc = abs(vC), pc = fwidth(vC) + .0002, vu = 1. - smoothstep(.0016, .0045, pc); if (dc < .012 && vu > .01) { float creux = 1. - smoothstep(.0006, .0016 + pc, dc), fil = (1. - smoothstep(.0005, .0009 + pc, abs(dc - .0046))) * smoothstep(.18, .34, abs(fract((vR.x*.7 + vR.y + vR.z*.75)*130.) - .5)); col *= 1. - .30*creux*vu; ao *= 1. - .26*(1. - smoothstep(.0, .0045, dc))*vu; col = mix(col, col*1.28 + .035, fil*.75*vu); } } }
+  if (net > .01) { vec3 r1 = cross(dy, N), r2 = cross(N, dx); float de = dot(dx, r1); N = normalize(abs(de)*N - sign(de)*(clamp(dh.x,-pr,pr)*r1 + clamp(dh.y,-pr,pr)*r2) * 3.0 * net); if (!gl_FrontFacing) N = -N; col *= 1. + clamp(h*62., -.20, .12) * net; }
+  { float dc = abs(vC), pc = fwidth(vC) + .0002, vu = 1. - smoothstep(.0016, .0045, pc); if (dc < .012 && vu > .01) { float creux = 1. - smoothstep(.0006, .0016 + pc, dc), fil = (1. - smoothstep(.0005, .0009 + pc, abs(dc - .0046))) * smoothstep(.18, .34, abs(fract((vR.x*.7 + vR.y + vR.z*.75)*130.) - .5)); col *= 1. - .42*creux*vu; ao *= 1. - .36*(1. - smoothstep(.0, .0045, dc))*vu; col = mix(col, col*1.28 + .035, fil*.75*vu); } } }
 else if (g < 1.5) {
-  ombre = vec3(.78,.53,.47); brille = max(.10, lis); pu = lis > .1 ? 46. : 20.;
+  ombre = vec3(.80,.58,.53); brille = max(.10, lis); pu = lis > .1 ? 46. : 20.;
   vec2 f = vT; if (f.x > 5.) { float o = smoothstep(.160,.178,abs(vR.x)) * step(1.25, vR.y); col = mix(col, col*vec3(1.03,.80,.74), o*.55); }
   if (f.x < 5.) {
     { float ax = abs(f.x), yb = bouche.x, wb = bouche.y; vec2 e = vec2(ax, f.y);
@@ -133,16 +133,18 @@ else if (g < 7.5) { col = c1 * (.55 + .75*smoothstep(-.3,.9,N.y + N.x*.4)); bril
 else if (g < 8.5) { float px = 1. - smoothstep(.25, .9, fwidth(vT.x)*420.), me = n2(vT*vec2(46.,30.)), fi = n2(vec2(vT.x*420. + 2.5*n2(vT*70.), vT.y*62.)), s = me*.62 + mix(.5, fi, px)*.26 + .12; col = mix(mix(c2,c1,.30), c1*1.10, smoothstep(.12,.72,s)); col *= 1. + (fi-.5)*.16*px; col += c1*pow(1.-ndv, 2.)*.28; ombre = vec3(.56,.48,.44); }
 else { col = mix(c1, c2, smoothstep(-.6,.9,N.y+vT.y)); brille = .9; pu = 90.; }
 if (brille > -.5) {   // éclairage de studio : une grande lumière douce devant, le ciel, un rebond du sol, un léger contre-jour
+  if (g < .5 && ge.y > 4.5 && ge.y < 5.5) ao = mix(ao, 1., .35);   // la laine laisse passer la lumière
   bool peau = g > .5 && g < 1.5;
   { float cx = length((vR.xz - vec2(0.,.015))*vec2(.85,1.)), a = smoothstep(1.00,1.19,vR.y)*(1.-smoothstep(1.225,1.27,vR.y))*(1.-smoothstep(.05,.235,cx)); ao *= 1. - (peau ? .34 : g > .5 || ge.y > 4.5 && ge.y < 5.5 ? .18 : .44)*a;   // la tête fait de l'ombre au cou, au col et aux épaules
     float ja = smoothstep(.64,.52,vR.y)*smoothstep(.16,.42,vR.y); ao *= 1. - .30*ja*smoothstep(-.1,.9,-N.x*sign(vR.x))*(1.-smoothstep(.02,.10,abs(vR.x))); } float l = dot(N, L), oa = armeA.w > 0. ? 1. - (1. - .72*ombreArme(vP, N, L)) * (1. - .62*presArme(vP, N)) : 0., k = smoothstep(-.60, 1.0, l) * (1. - oa);
   vec3 lum = mix(ombre, vec3(1.17,1.135,1.085), k); lum *= mix(vec3(.90,.86,.84), vec3(1.05,1.05,1.07), smoothstep(-.9, .8, N.y));
-  float cr = ao*ao*(3. - 2.*ao), dens = mix(.80, 1., smoothstep(.0, .62, ndv));   // les bords s'assombrissent doucement, comme un volume mat
-  lum *= mix(peau ? vec3(.58,.36,.29) : vec3(.27,.23,.27), vec3(1.), mix(cr, ao, .35)); lum *= mix(peau ? vec3(.96,.80,.74) : vec3(.86,.84,.88), vec3(1.), dens*2.5 - 1.5);
+  float cr = ao*ao*(3. - 2.*ao), dens = mix(.72, 1., smoothstep(.0, .72, ndv));   // les bords s'assombrissent doucement, comme un volume mat
+  lum *= mix(peau ? vec3(.66,.44,.37) : vec3(.27,.23,.27), vec3(1.), mix(cr, ao, .35)); lum *= mix(peau ? vec3(.96,.80,.74) : vec3(.86,.84,.88), vec3(1.), dens*2.5 - 1.5);
   lum *= mix(vec3(1.), vec3(.40,.35,.40), oa); ao *= 1. - .5*oa;
-  if (peau) lum += vec3(.085,.012,.0) * exp(-pow((l-.05)/.34, 2.)) * ao;   // la peau rougit là où la lumière s'arrête
+  if (peau) lum += vec3(.060,.008,.0) * exp(-pow((l-.05)/.34, 2.)) * ao;   // la peau rougit là où la lumière s'arrête
   vec3 c = col * lum; float fr = pow(1. - ndv, 4.); c += (col*.8 + .05) * vec3(1.,.96,.88) * fr * .30 * smoothstep(-.3,.7,N.y + l*.4) * ao; c += (col*.7 + .03) * vec3(.80,.92,1.) * fr * .22 * smoothstep(.15,.85,-l) * ao;
-  float nh = max(dot(N,H),0.); c += vec3(1.,.97,.92) * (pow(nh, pu) * brille + pow(nh, 7.) * (peau ? .085 : .012 + .25*lis*step(g, 6.5)) * smoothstep(.0,.6,l)) * ao; diffuseColor.rgb = c * lumiere * (1. + eclat*.14); }`;
+  float nh = max(dot(N,H),0.); c += vec3(1.,.97,.92) * (pow(nh, pu) * brille + pow(nh, 7.) * (peau ? .085 : .012 + .25*lis*step(g, 6.5)) * smoothstep(.0,.6,l)) * ao; { float gr = dot(c, vec3(.3,.59,.11)); c = max(vec3(0.), mix(vec3(gr), c, peau ? 1.04 : g > 1.5 && g < 2.5 ? 1. : 1.09)); vec3 k1 = min(c, 1.); c = mix(c, k1*k1*(3. - 2.*k1), peau || (g > 1.5 && g < 2.5) ? .12 : .28); }   // un peu plus de contraste et de couleur
+  diffuseColor.rgb = c * lumiere * (1. + eclat*.14); }`;
 
 /** Matière d'un personnage : t = { zone: { c: [3 couleurs], motif, ech, genre, lis } } */
 export function matiere(t, r) {

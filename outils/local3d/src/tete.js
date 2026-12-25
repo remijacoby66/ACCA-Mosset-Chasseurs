@@ -11,7 +11,7 @@ const YO = .002, XO = .067, RO = .047;
 /** Volumes de la tête, en coordonnées propres à la tête. */
 export function volumes(v) {
   const F = FORMES[v.forme] || FORMES.ovale, [nl, nh, np] = NEZ[v.nez] || NEZ.droit, h = F.h, jo = v.joues ?? 1;
-  const crane = (x, y, z) => { x = abs(x); let d = ell(x, y - .040, z + .014, .162 * F.l, .180, .176); d = unir(d, ell(x, y + .080 * h, z - .016, .133 * F.m, .126 * h, .138), .07); d = unir(d, ell(x - .020 * F.c, y + .160 * h, z - .070 - (v.menton || 0), .054 * F.c, .042, .050), .06); return d; };
+  const crane = (x, y, z) => { x = abs(x); let d = ell(x, y - .040, z + .014, .162 * F.l, .180, .176); d = unir(d, ell(x, y + .072 * h, z - .016, .136 * F.m, .122 * h, .138), .075); d = unir(d, ell(x - .012 * F.c, y + .168 * h, z - .068 - (v.menton || 0), .050 * F.c, .044, .052), .080); return d; };
   const base = (x, y, z) => { let d = crane(x, y, z); x = abs(x); d = unir(d, ell(x - .080 * F.l, y + .064, z - .086, .046 * jo, .042, .046), .06); d = creuser(d, ell(x - XO, y - YO, z - .232, .062, .046, .080), .035); return d; };
   const yn = -.060 - (nh - 1) * .05, zn = .181 + (np - 1) * .035;
   const f = (x, y, z) => { let d = base(x, y, z); x = abs(x); d = unir(d, capsule(x, y, z, [0, .012, .140], [0, yn + .008, zn - .004], .012 * nl, .0165 * nl), .030); d = unir(d, ell(x, y - yn, z - zn, .0235 * nl, .0205, .0225), .014); d = unir(d, ell(x - .0205 * nl, y - yn + .004, z - zn + .016, .0130 * nl, .0135, .0170), .015); d = unir(d, ell(x, y + .118, z - .118, .055, .036, .042), .035); return d; };
@@ -58,7 +58,7 @@ function yeux(m, v, V) {
 }
 
 function sourcils(m, v, V) {
-  const s = v.sourcil || {}, e = (s.ep ?? 1) * .0112, y0 = V.oeil.y + .067 + (s.y || 0), arc = s.arc ?? 1, inc = s.inc ?? 0, x0 = s.x0 ?? .024, x1 = .108;
+  const s = v.sourcil || {}, e = (s.ep ?? 1) * .0112, y0 = V.oeil.y + .067 + (s.y || 0), arc = s.arc ?? 1, inc = (s.inc ?? 0) - .32, x0 = s.x0 ?? .024, x1 = .108;
   m.paire(() => m.surface(m.k(16, 7), m.k(10, 6), (u, w) => { const x = mel(x0, x1, u), k = sin(Math.pow(mel(.045, 1, u), .66) * PI) ** .5 * mel(1, .50, u), y = y0 + arc * (.013 * sin(Math.pow(u, 1.25) * PI * .92) - .010 * u * u) + inc * (u - .4) * .03, z = V.face(x, y), n = V.normale([x, y, z]), t = w * 2 * PI, up = nrm([-n[0] * n[1], 1 - n[1] * n[1], -n[2] * n[1]]); return T(add(add([x, y, z], up, cos(t) * e * k), n, (sin(t) * .0062 + .0012) * k)); }, { z: Z.sourcil, os: OS.tet, r: 1, uv: (u, w) => [w * .9 + u * .6, u * .5], mv: u => [0, 1.5 - 1.3 * u] }));
   if (0) m.paire(() => { const n = 13; for (let i = 0; i < n; i++) { const u = .03 + i / (n - 1) * .82, L = [0, .5, 1].map(t => { const q = u + t * (.20 - .05 * u), x = mel(x0, x1, q), y = y0 + arc * (.013 * sin(Math.pow(min(1, q), 1.25) * PI * .92) - .010 * q * q) + inc * (q - .4) * .03 + e * (mel(-.35, .70, t) * (i % 2 ? 1 : .55) + (i % 3 - 1) * .22) * mel(1, .5, u), z = V.face(x, y), o = V.normale([x, y, z]); return T(add([x, y, z], o, .0062 - t * .0030)); }); m.boudin(L, s => [.0024 * (1 - s * .85), .0019 * (1 - s * .85)], { z: Z.sourcil, os: OS.tet, dehors: p => V.normale([p[0], p[1] - HT[1], p[2] - HT[2]]), uv: (a, w) => [i * .31 + a * .2, w * .4], mv: () => [0, 1.5 - 1.3 * u] }, 5, 5); } });
 }
@@ -66,6 +66,7 @@ function sourcils(m, v, V) {
 /** Place de la bouche, pour peindre la peau autour : [hauteur, demi-largeur]. */
 export const placeBouche = v => { const F = FORMES[v.forme] || FORMES.ovale, B = BOUCHES[v.bouche] || BOUCHES.sourire; return [-.060 - ((NEZ[v.nez] || NEZ.droit)[1] - 1) * .05 - .053 * F.h, B.w, B.s, B.o]; };
 export const BOUCHES = { sourire: { w: .044, o: 0, s: .015 }, coin: { w: .040, o: 0, s: .010, d: .006 }, dents: { w: .049, o: .017, s: .017 }, large: { w: .056, o: .024, s: .021 }, rire: { w: .050, o: .036, s: .016, l: 1 }, petite: { w: .034, o: .010, s: .010 }, serieux: { w: .038, o: 0, s: .002 }, malin: { w: .043, o: 0, s: .013, d: .011 }, franc: { w: .053, o: .015, s: .013 }, timide: { w: .030, o: 0, s: .009 }, ravi: { w: .054, o: .031, s: .022, l: 1 }, moitie: { w: .046, o: .012, s: .013, d: .009 } };
+for (const k in BOUCHES) if (BOUCHES[k].o || k === 'sourire') { BOUCHES[k].w *= 1.13; BOUCHES[k].o *= 1.12; BOUCHES[k].s *= 1.12; }
 function bouche(m, v, V) {
   const B = BOUCHES[v.bouche] || BOUCHES.sourire, os = OS.tet, y0 = V.yn - .053 * V.F.h, w = B.w, L = v.levres ?? .72, dx = B.d || 0;
   const mid = t => y0 + B.s * t * t * 1.05 + dx * t * .8, haut = t => mid(t) + B.o * .16 * (1 - t * t), bas = t => mid(t) - B.o * (1 - t * t) ** .75;

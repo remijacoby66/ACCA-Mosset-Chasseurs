@@ -42,7 +42,7 @@ export const REGLAGES = {
   O: { n: 'Couleur des lunettes', c: ['Noires', 'Écaille', 'Dorées', 'Argentées', 'Rouges', 'Bleues'], v: ['#1f1f22', '#6b4326', '#c79a3e', '#a9b0b5', '#a83430', '#34608a'] },
   V: { n: 'Couleur du gilet', c: ['Orange fluo', 'Jaune fluo', 'Olive', 'Sapin', 'Marron', 'Bleu', 'Gris', 'Camouflage'], v: ['#f6720f', '#d9ea1c', '#5d6d3f', '#375440', '#6b4c30', '#35566b', '#4c5a55', T.camo()] },
   D: { n: 'Chaussures', c: ['Bottes', 'Brodequins', 'Chaussures basses'], v: ['botte', 'brodequin', 'basse'] },
-  C: { n: 'Couleur des chaussures', c: ['Vert', 'Kaki', 'Marron', 'Fauve', 'Brun foncé', 'Noir', 'Gris', 'Bleu marine'], v: ['#4f6b43', '#77704a', '#74492d', '#a8743c', '#4a3223', '#2e2f31', '#666b6a', '#2f4256'] },
+  C: { n: 'Couleur des chaussures', c: ['Vert', 'Kaki', 'Marron', 'Fauve', 'Brun foncé', 'Noir', 'Gris', 'Bleu marine'], v: ['#41603a', '#77704a', '#74492d', '#a8743c', '#4a3223', '#2e2f31', '#666b6a', '#2f4256'] },
   T: { n: 'Taille', c: ['Petite', 'Moyenne', 'Grande'], v: [.93, 1, 1.06] },
   Z: { n: 'Autour du cou', c: ['Rien', 'Écharpe', 'Tour de cou'] },
   Q: { n: 'Couleur du tour de cou', c: ['Rouge', 'Bordeaux', 'Orange', 'Moutarde', 'Vert', 'Bleu', 'Gris', 'Noir'], v: ['#b5342c', '#6f2c38', '#e86a1c', '#c98a2e', '#48633f', '#3f5f7a', '#8b8d8a', '#333437'] },
@@ -89,7 +89,7 @@ export function modele(a) {
   if (r.h != null && val('h') !== b.haut) { v.haut = val('h'); v.cHaut = etoffe(v.haut, DEFAUT[v.haut]); v.ouvert = v.empiecement = v.salopette = v.manchesLongues = 0; v.cHaut2 = v.dessous = undefined; v.capuche = undefined; if (r.i == null && ['parka', 'doudoune', 'cire'].includes(v.haut)) v.gilet = ''; }
   if (r.t != null) { v.cHaut = etoffe(v.haut, r.t); v.cHaut2 = undefined; v.empiecement = 0; if (!v.ouvert) v.dessous = undefined; }
   if (r.i != null && val('i') !== b.gilet) { v.gilet = val('i'); v.cGilet = v.gilet === 'fluo' ? T.uni('#f6720f') : v.gilet === 'poches' ? T.toile('#5d6d3f') : T.uni('#40554c', .10); if (v.gilet) { v.ouvert = v.salopette = v.sac = 0; } }
-  if (r.D != null && val('D') !== v.chaussure) { v.chaussure = val('D'); v.cBotte = cuirDe(v.chaussure, v.chaussure === 'botte' ? '#4f6b43' : '#74492d'); if (v.chaussure === 'botte') v.revers = 0; }
+  if (r.D != null && val('D') !== v.chaussure) { v.chaussure = val('D'); v.cBotte = cuirDe(v.chaussure, v.chaussure === 'botte' ? '#41603a' : '#74492d'); if (v.chaussure === 'botte') v.revers = 0; }
   if (r.C != null) v.cBotte = cuirDe(v.chaussure, val('C'));
   if (r.V != null && v.gilet) { const c = val('V'); v.cGilet = typeof c !== 'string' ? c : v.gilet === 'poches' ? T.toile(c) : T.uni(c, v.gilet === 'matelasse' ? .10 : undefined); }
   if (r.j != null) { v.salopette = 0; if (r.j) { const c = PANT[r.j]; v.pantalon = 'cargo'; v.cPant = typeof c === 'string' ? T.toile(c) : c; v.revers = v.chaussure === 'botte' ? 0 : b.revers; } else { v.pantalon = 'jean'; v.cPant = T.jean('#4a6a8c'); v.revers = v.chaussure === 'botte' ? 0 : 1; } }
