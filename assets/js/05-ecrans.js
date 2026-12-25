@@ -954,6 +954,7 @@
                                 <span>Alertes sonores &amp; vibrations aux messages du chef</span>
                                 <input type="checkbox" ${hunterPrefs.soundNotif !== false ? 'checked' : ''} onchange="saveHunterPrefs({soundNotif:this.checked})" class="w-4 h-4 rounded">
                             </label>
+                            ${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}
 
                         </div>
                     ` : ''}
@@ -974,7 +975,7 @@
                             <div class="text-[11px] text-slate-500">Version : <b class="text-[#153b2e]">${typeof APP_VERSION_NOM !== 'undefined' ? E(APP_VERSION_NOM) + ' (' + E(APP_VERSION_DATE) + ')' : 'récente'}</b></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="triggerManualAppUpdate()" class="btn btn-accent w-full text-xs py-2.5">⬆️ Mettre à jour l’application</button>
-                                ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.pushCard) ? V2.pushCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}
+                                ${(typeof V2 !== 'undefined' && V2.adminCard) ? V2.adminCard() : ''}${(typeof V2 !== 'undefined' && V2.syncCard) ? V2.syncCard() : ''}${(typeof V2 !== 'undefined' && V2.liveCard) ? V2.liveCard() : ''}${(typeof V2 !== 'undefined' && V2.lockCard) ? V2.lockCard() : ''}
                             </div>
                         </div>
                     ` : ''}

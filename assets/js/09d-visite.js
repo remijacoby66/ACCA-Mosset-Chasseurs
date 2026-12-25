@@ -8,9 +8,10 @@ V2.visNav = re => V2.visBt(re, '#nav');
 V2.onbSlides = role => {
   const me = V2.me(), pre = me && (me.prenom || hn(me)) ? ' ' + V2.esc(me.prenom || hn(me)) : '', A = V2.visAccueil, chef = role === 'chef';
   const inst = (V2.isApp && !V2.isApp()) ? [{ ic: '📱', t: 'Installe l’appli', p: V2.isIos && V2.isIos() ? 'Dans Safari, touche <b>Partager</b>, puis <b>« Sur l’écran d’accueil »</b>. Ensuite, ouvre toujours Carnet d’Or avec son icône.' : 'Touche <b>« Installer »</b> dans le bandeau du haut, ou menu ⋮ › <b>Installer l’application</b>. Ensuite, ouvre toujours Carnet d’Or avec son icône.' }] : [];
-  const notif = { ic: '🔔', t: 'Active les notifications', notif: true, p: chef ? 'Tu es prévenu des tirs déclarés et des demandes d’inscription.' : 'Très important : c’est comme ça que tu reçois ton poste et les alertes de sécurité, comme STOP TIR.' };
+  const notif = { ic: '🔔', t: 'Active les notifications', notif: true, p: chef ? 'Tu es prévenu des présences, des tirs déclarés et des demandes d’inscription. Tu choisis lesquelles dans <b>Réglages › Mon téléphone › Navigation &amp; notifications</b>.' : 'Très important : c’est comme ça que tu reçois ton poste et les alertes de sécurité, comme STOP TIR.' };
   const hors = { ic: '🏔️', t: 'Pas de réseau là-haut ?', aller: A, sel: () => V2.visNav(/Réglages/), p: 'Présence, signature et tirs partent dès que le téléphone capte. Avant de monter, télécharge la carte en wifi : <b>Réglages › Mon téléphone › Carte hors réseau</b>.' };
-  const carnetOr = { ic: '📖', t: 'Mon Carnet d’Or', aller: A, sel: '#v-accueil button[onclick*="V2.apOpen()"]', p: 'Ton carnet à toi : tes sorties, tes prélèvements et tes photos. Personne d’autre ne peut le lire, et tu le retrouves si tu changes de téléphone.' };
+  const carnetOr = { ic: '📖', t: 'Mon Carnet d’Or', aller: A, sel: '#v-accueil button[onclick*="V2.apOpen()"]', p: 'Tes prises, tes photos, tes papiers et le livre de ta saison. Personne d’autre ne peut le lire. Avec ton adresse mail, tu le retrouves sur un autre téléphone.' };
+  const chat = { ic: '💬', t: 'Le chat', aller: A, sel: () => V2.visNav(/Chat/), p: 'Écris à toute l’équipe, à un groupe ou à un seul chasseur. Tu peux envoyer une photo, un message au micro ou un sondage.' };
   const flair = { ic: '✨', t: 'Flair IA', aller: A, sel: '#v-accueil .ia-home', p: chef ? 'Pose une question, ou parle au micro : il répond et t’aide à écrire tes messages.' : 'Une question sur la chasse ou sur l’appli ? Écris-la, ou parle au micro.' };
   const fin = { ic: '🦌', perso: true, t: 'À toi de jouer', p: 'Tu peux revoir cette visite quand tu veux : <b>Réglages › Aide</b>.<br>Et si tu veux, choisis ton personnage.' };
   if (chef) return [
@@ -19,24 +20,23 @@ V2.onbSlides = role => {
     { ic: '🗺', t: '2. Zones et postes', aller: A, sel: '#v-accueil [data-v="carte"]', p: 'Dans <b>Carte</b>, dessine tes zones de battue et place les postes. À faire une seule fois, avant la saison.' },
     { ic: '🏷️', t: '3. Plan de chasse', aller: A, sel: '#v-accueil .np-bagh, #v-accueil [data-v="plan"]', p: 'Entre tes bagues et tes attributions. L’appli compte toute seule ce qu’il reste.' },
     { ic: '📋', t: '4. Préparer la battue', aller: () => { V2.npCarnet(); }, sel: '.np-rubl>button', p: 'Dans le <b>Carnet</b>, touche une ligne pour la remplir. Une coche verte : c’est fait. Pointe aussi les présents et demande les signatures.' },
-    { ic: '✅', t: '5. Publier', aller: () => { V2.npCarnet(); }, sel: () => V2.visBt(/Enregistrer/), p: 'Tant que tu n’as pas touché <b>Enregistrer</b>, c’est un brouillon : personne ne le voit. Après, chacun reçoit son poste.' },
+    { ic: '✅', t: '5. Publier', aller: () => { V2.npCarnet(); }, sel: () => V2.visBt(/Enregistrer/), p: 'Tant que tu n’as pas touché <b>Enregistrer et publier</b>, c’est un brouillon : personne ne le voit. Après, chacun voit son poste.' },
     { ic: '🏠', t: 'Le local', aller: A, sel: '#v-accueil .loc-tuile', p: 'La même battue, mais en 3D : qui est là, qui a signé, qui a quel poste. Tu peux tout préparer d’ici.' },
     { ic: '🎖', t: 'Pendant la battue', aller: A, sel: '#v-accueil .np-cmd', p: '<b>Commandement</b> envoie début et fin de traque, et montre qui a reçu. <b>STOP TIR</b> : reste appuyé une seconde, c’est parti.' },
     { ic: '📄', t: 'Historique et bilans', aller: A, sel: '#v-accueil [data-v="historique"]', p: 'Retrouve toutes les battues, et fais un bilan à imprimer ou en PDF : par jour, semaine, mois ou saison.' },
-    carnetOr, flair, hors, fin
+    chat, carnetOr, flair, hors, fin
   ];
   return [
     { ic: '🦌', perso: true, t: 'Bienvenue' + pre, p: 'Je te montre l’essentiel de Carnet d’Or. Deux minutes, et tu peux passer quand tu veux.' }, ...inst, notif,
-    { ic: '✋', t: '1. Dis que tu es là', aller: A, sel: () => { return document.querySelector('#v-accueil .np-pas .np-gros') || document.querySelector('#v-accueil .np-pas h2') || document.querySelector('#v-accueil .np-cl button'); }, p: 'En arrivant, touche <b>Je suis présent</b>. Cette carte te dit toujours quoi faire ensuite. Le chef te voit aussitôt et peut te donner un poste.' },
+    { ic: '✋', t: '1. Dis que tu es là', aller: A, sel: () => { return document.querySelector('#v-accueil .np-pas .np-gros') || document.querySelector('#v-accueil .np-pas h2') || document.querySelector('#v-accueil .np-cl button'); }, p: 'Touche <b>Je suis présent</b>, à la maison ou en arrivant. Le chef est prévenu et peut te donner un poste. Cette carte te dit toujours quoi faire ensuite.' },
     { ic: '✍️', t: '2. Signe les consignes', aller: A, sel: '#v-accueil .l1-s', p: 'Lis-les, puis signe. Il faut signer le matin <b>et</b> l’après-midi, et de nouveau si le chef les change.' },
-    { ic: '🎯', t: '3. Regarde ton poste', aller: A, sel: () => { return document.querySelector('#v-accueil .np-trois') || document.querySelector('#v-accueil .mb-n') || document.querySelector('#v-accueil .np-proch'); }, p: 'Dès que le chef publie, <b>Ma battue</b> affiche ton poste, l’heure de traque et la carte. Touche ton poste pour t’y guider.' },
+    { ic: '🎯', t: '3. Regarde ton poste', aller: A, sel: () => { return document.querySelector('#v-accueil .np-trois') || document.querySelector('#v-accueil .mb-n') || document.querySelector('#v-accueil .np-proch'); }, p: 'Dès que le chef publie, <b>Ma battue</b> affiche ton poste, l’heure de traque et la carte. Une fois arrivé, touche <b>Je suis en place</b>.' },
     { ic: '🔴', t: '4. Au poste', aller: A, sel: '#v-accueil .bc-entree', p: '<b>Mode battue</b> : de gros boutons faciles à toucher dehors, avec ton poste, le vent, l’alerte <b>Promeneur en vue</b> et le <b>112</b> avec ta position. Il apparaît sur l’accueil quand la battue est prête.' },
     { ic: '🐗', t: '5. Tu as tiré ?', aller: A, sel: '#v-accueil .ac-tir2', p: 'Touche <b>Déclarer un tir</b>, choisis l’animal et valide. Le chef le reçoit tout de suite.' },
     { ic: '🗺', t: 'La carte', aller: A, sel: () => V2.visNav(/Carte/), p: 'La zone du jour, les postes et ta position, à plat ou en relief.' },
     { ic: '🏆', t: 'La saison', aller: A, sel: () => V2.visNav(/Saison/), p: 'Le podium, les prélèvements et toutes les battues. Touche un animal, un mois ou une zone pour trier.' },
     { ic: '🏠', t: 'Le local', aller: A, sel: '#v-accueil .loc-tuile', p: 'La cabane de l’équipe en 3D : tu vois qui est là et quel poste il a. Les jours sans chasse, les animaux s’y promènent.' },
-    carnetOr,
-    flair, hors, fin
+    chat, carnetOr, flair, hors, fin
   ];
 };
 V2.visFin = () => { const v = V2.VIS; if (!v) return; V2.VIS = null; clearInterval(v.h); window.removeEventListener('resize', v.r); v.o.remove(); };
@@ -73,6 +73,7 @@ V2.onbShow = role => {
   return `<div class="space-y-3"><div class="sheet vis-a"><div><b class="font-display">Visite guidée</b><span>Deux minutes pour voir où tout se trouve.</span></div><button type="button" onclick="V2.onbShow('${chef ? 'chef' : 'chasseur'}')" class="btn">Commencer</button></div>` + f0().replace(/<button type="button" onclick="V2\.onbShow[^>]*>[^<]*<\/button>/, '') + '</div>'; }; }
 V2.AIDE = [
   ['Je n’ai pas reçu mon poste ou la notification', 'Va dans <b>Réglages › Mon téléphone › Navigation &amp; notifications</b> et active-les. Même sans notification, ton poste s’affiche sur l’accueil dès que le chef publie la battue.'],
+  ['Choisir mes notifications', 'Va dans <b>Réglages › Mon téléphone › Navigation &amp; notifications</b> : tu allumes ou tu éteins chaque sorte de nouvelle. Les alertes de sécurité et ton poste arrivent toujours. Pour les messages, le réglage est dans le <b>Chat</b>.'],
   ['Déclarer un tir', 'Sur l’accueil ou en Mode battue, touche <b>Déclarer un tir</b>, choisis l’animal et valide. Le chef le reçoit tout de suite, ou dès que le réseau revient.'],
   ['Pourquoi je dois signer encore ?', 'La signature du matin ne compte pas pour l’après-midi. Et si le chef change les consignes, il faut les relire et <b>signer de nouveau</b>.'],
   ['À quoi sert le Mode battue ?', 'C’est l’écran pour le poste : de gros boutons, le vent, ton poste, et l’alerte <b>Promeneur en vue</b> qui prévient toute l’équipe. Il apparaît sur l’accueil quand la battue est prête.'],
