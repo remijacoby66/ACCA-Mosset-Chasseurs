@@ -76,7 +76,7 @@
                 window._hzpSig = _sig;
             } catch (e) {}
             if (!hunterPreviewMap) {
-                hunterPreviewMap = L.map(container, {
+                hunterPreviewMap = L.map(container, { zoomSnap: .25,
                     zoomControl: false,
                     attributionControl: false,
                     dragging: true,
@@ -203,9 +203,9 @@
                 hunterPreviewMap.invalidateSize(true);
                 setTimeout(() => { try { V2.pvfit(); } catch (e) {} }, 60);
                 if (myPost && Number.isFinite(Number(myPost.lat)) && Number.isFinite(Number(myPost.lng)) && hasActiveZone) {
-                    hunterPreviewMap.fitBounds(bounds, { padding: [22, 22], maxZoom: 15 });
+                    hunterPreviewMap.fitBounds(bounds, { paddingTopLeft: [16, 44], paddingBottomRight: [16, 12], maxZoom: 15 });
                 } else if (bounds.length) {
-                    hunterPreviewMap.fitBounds(bounds, { padding: [18, 18], maxZoom: hasActiveZone ? 15 : 13 });
+                    hunterPreviewMap.fitBounds(bounds, { paddingTopLeft: [14, 26], paddingBottomRight: [14, 12], maxZoom: hasActiveZone ? 15 : 13 });
                 } else {
                     hunterPreviewMap.setView(IS_MOSSET_PLACE ? [42.675, 2.31] : [Number(s.weatherLat) || 42.6, Number(s.weatherLng) || 2.5], 12);
                 }

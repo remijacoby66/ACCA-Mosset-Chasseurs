@@ -21,7 +21,7 @@ V2.onbSlides = role => {
     { ic: '📋', t: '4. Préparer la battue', aller: () => { V2.npCarnet(); }, sel: '.np-rubl>button', p: 'Dans le <b>Carnet</b>, touche une ligne pour la remplir. Une coche verte : c’est fait. Pointe aussi les présents et demande les signatures.' },
     { ic: '✅', t: '5. Publier', aller: () => { V2.npCarnet(); }, sel: () => V2.visBt(/Enregistrer/), p: 'Tant que tu n’as pas touché <b>Enregistrer</b>, c’est un brouillon : personne ne le voit. Après, chacun reçoit son poste.' },
     { ic: '🏠', t: 'Le local', aller: A, sel: '#v-accueil .loc-tuile', p: 'La même battue, mais en 3D : qui est là, qui a signé, qui a quel poste. Tu peux tout préparer d’ici.' },
-    { ic: '🎖', t: 'Pendant la battue', aller: A, sel: '#v-accueil .np-cmd', p: 'Le <b>Poste de commandement</b> envoie début et fin de traque, et montre qui a reçu. <b>STOP TIR</b> : reste appuyé une seconde, c’est parti.' },
+    { ic: '🎖', t: 'Pendant la battue', aller: A, sel: '#v-accueil .np-cmd', p: '<b>Commandement</b> envoie début et fin de traque, et montre qui a reçu. <b>STOP TIR</b> : reste appuyé une seconde, c’est parti.' },
     { ic: '📄', t: 'Historique et bilans', aller: A, sel: '#v-accueil [data-v="historique"]', p: 'Retrouve toutes les battues, et fais un bilan à imprimer ou en PDF : par jour, semaine, mois ou saison.' },
     carnetOr, flair, hors, fin
   ];
