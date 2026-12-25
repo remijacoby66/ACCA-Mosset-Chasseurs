@@ -17,8 +17,8 @@ export const REGLAGES = {
   o: { n: 'Expression', c: ['Sourire', 'Grand sourire', 'En coin', 'Rieur', 'Sérieux'], v: ['sourire', 'dents', 'coin', 'rire', 'serieux'] },
   r: { n: 'Âge', c: ['Jeune', 'Adulte', 'Ancien'] },
   l: { n: 'Lunettes', c: ['Sans', 'Rondes', 'Carrées', 'Aviateur', 'De soleil'], v: ['', 'rondes', 'rectangle', 'aviateur', 'soleil'] },
-  c: { n: 'Coupe', pour: 'h', c: ['Courte', 'Mèche', 'En épis', 'Raie', 'Dégarnie', 'Rasée', 'Chauve'], v: ['court', 'meche', 'epis', 'raie', 'degarni', 'ras', 'chauve'] },
-  k: { n: 'Coupe', pour: 'f', c: ['Longue', 'Ondulée', 'Carré', 'Queue', 'Nattes', 'Bouclée', 'Chignon'], v: ['long', 'ondule', 'carre', 'queue', 'nattes', 'boucle', 'chignon'] },
+  c: { n: 'Coupe', pour: 'h', c: ['Courte', 'Mèche', 'En épis', 'Raie', 'Dégarnie', 'Rasée', 'Chauve', 'En brosse', 'En arrière', 'Bouclée', 'Crépue', 'Mi-longue', 'Catogan'], v: ['court', 'meche', 'epis', 'raie', 'degarni', 'ras', 'chauve', 'brosse', 'arriere', 'bouclettes', 'crepu', 'milong', 'catogan'] },
+  k: { n: 'Coupe', pour: 'f', c: ['Longue', 'Ondulée', 'Carré', 'Queue', 'Nattes', 'Bouclée', 'Chignon', 'À frange', 'Crépue', 'Petites tresses', 'Garçonne', 'Chignon bas', 'Natte de côté'], v: ['long', 'ondule', 'carre', 'queue', 'nattes', 'boucle', 'chignon', 'frange', 'afro', 'tresses', 'garconne', 'chignonbas', 'natte'] },
   q: { n: 'Couleur', c: ['Noir', 'Brun', 'Châtain', 'Châtain clair', 'Blond', 'Roux', 'Gris', 'Blanc'] },
   b: { n: 'Barbe', pour: 'h', c: ['Sans', 'De 3 jours', 'Courte', 'Fournie', 'Longue', 'Bouc', 'Moustache', 'Collier'], v: ['aucune', 'troisjours', 'courte', 'pleine', 'longue', 'bouc', 'moustache', 'collier'] },
   f: { n: 'Coiffe', c: ['Sans', 'Casquette', 'Bonnet', 'Bob', 'Gavroche', 'Chapeau', 'Chapka'], v: ['', 'casquette', 'bonnet', 'bob', 'gavroche', 'chapeau', 'chapka'] },
@@ -59,12 +59,12 @@ export const REGLAGES = {
   G: { n: 'Mains', c: ['Nues', 'Gants marron', 'Gants noirs', 'Montre'] },
 };
 /** Deux réglages dans le même nombre : le 1er est le chiffre des unités (9 : comme le modèle), le 2e celui des dizaines, plus un (0 : comme le modèle).
- *  Pour g et t, qui ont 15 couleurs, on compte par 16 au lieu de 10 (15 : comme le modèle). « x » porte en plus le brassard : 50 s'il est mis.
+ *  Pour c, k, g et t, qui ont jusqu'à 15 choix, on compte par 16 au lieu de 10 (15 : comme le modèle). « x » porte en plus le brassard : 50 s'il est mis.
  *  r, f, j, y et v sont maintenant écrits avec un autre réglage, mais leur ancienne lettre se lit toujours.
  *  Ainsi les anciens textes restent valables, et le texte reste sous la limite de 90 signes. */
-const PAQUETS = { p: ['p', 'r'], m: ['m', 'y'], q: ['q', 'f'], h: ['h', 'j'], u: ['u', 'v'], g: ['g', 'H', 16], t: ['t', 'W', 16], w: ['w', 'A'], o: ['o', 'I'], c: ['c', 'L'], y: ['y', 'R'], s: ['s', 'T'], a: ['a', 'B'], b: ['b', 'P'], l: ['l', 'O'], i: ['i', 'V'], k: ['k', 'K'], n: ['N', 'S'], e: ['E', 'M'], d: ['D', 'C'], z: ['Z', 'Q'], x: ['X', 'G'] };
+const PAQUETS = { p: ['p', 'r'], m: ['m', 'y'], q: ['q', 'f'], h: ['h', 'j'], u: ['u', 'v'], g: ['g', 'H', 16], t: ['t', 'W', 16], w: ['w', 'A'], o: ['o', 'I'], c: ['c', 'L', 16], y: ['y', 'R'], s: ['s', 'T'], a: ['a', 'B'], b: ['b', 'P'], l: ['l', 'O'], i: ['i', 'V'], k: ['k', 'K', 16], n: ['N', 'S'], e: ['E', 'M'], d: ['D', 'C'], z: ['Z', 'Q'], x: ['X', 'G'] };
 /** Chez les femmes, la lettre « c » (coupe des hommes) sert au rouge à lèvres. */
-const paquet = (l, n) => l === 'c' && MODELES[n].sexe === 'f' ? ['U', 'L'] : PAQUETS[l];
+const paquet = (l, n) => l === 'c' && MODELES[n].sexe === 'f' ? ['U', 'L', 16] : PAQUETS[l];
 const LETTRES = Object.keys(REGLAGES).filter(k => k >= 'a' && !['r', 'f', 'j', 'v'].includes(k)).concat('n', 'e', 'd', 'z', 'x');
 const PANT = [null, '#5d6440', '#857850', '#b6a27a', '#6b4c30', '#4c5a55', T.camo(), T.bois()];
 
