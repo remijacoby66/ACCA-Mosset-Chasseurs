@@ -1393,7 +1393,9 @@ V2.push = async o => {
   const groups = new Map();
   subs.forEach(x => { const body = typeof o.body === 'function' ? o.body(x) : o.body; if (!groups.has(body)) groups.set(body, []); groups.get(body).push(x); });
   let sent = 0, failed = 0; const gone = [];
-  for (const [body, list] of groups) {
+  /* v531 : 30 téléphones au plus par demande (limite gratuite de Cloudflare : au-delà, les derniers ne recevaient rien) */
+  const lots = []; for (const [body, l] of groups) for (let i = 0; i < l.length; i += 30) lots.push([body, l.slice(i, i + 30)]);
+  for (const [body, list] of lots) {
     try {
       const payload = { title: o.title, body, tag: o.tag || 'acca', urgent: !!o.urgent };
       const r = keyed ? await fetch(c.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-key': c.key }, body: JSON.stringify({ subs: list.map(x => x.sub), payload }) })

@@ -212,7 +212,7 @@ V2.cabMuet = cid => !!(V2.cabPref().mu || {})[cid];
 V2.cabMuetSet = (cid, v) => { const mu = Object.assign({}, V2.cabPref().mu || {}); if (v) mu[cid] = true; else delete mu[cid]; V2.cabPrefSet({ mu }, true); V2.cabInfos(cid); };
 V2.cabPrefSet = (o, sansFeuille) => { const p = Object.assign(V2.cabPref(), o); try { localStorage.setItem('acca_cab_pref_' + ROOT_NAME, JSON.stringify(p)); } catch (e) {}
   // le serveur lit ce réglage pour ce téléphone (notifications appli fermée)
-  try { const did = String(getOrCreateDeviceId()); fbRef.child('cabanePrefs/' + V2.cleFb(did)).set({ n: p.notif, j: Number(p.jusqu) || 0, mu: p.mu || {}, t: Date.now() }).catch(() => {}); } catch (e) {}
+  try { const did = String(getOrCreateDeviceId()); fbRef.child('cabanePrefs/' + V2.cleFb(did)).set({ n: p.notif, j: Number(p.jusqu) || 0, mu: p.mu || {}, ev: p.ev || {}, t: Date.now() }).catch(() => {}); } catch (e) {}
   V2.cabBadge(); if (!sansFeuille) V2.cabReglages(true); if (typeof tab !== 'undefined' && tab === 'chat') V2.cabRendu(); };
 V2.cabReglages = maj => {
   const p = V2.cabPref(), e = V2.esc, sourd = Number(p.jusqu) > Date.now();
