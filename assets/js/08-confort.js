@@ -263,7 +263,7 @@ V2.selfCode = async code => {
     if (!V2.denied) return prev();
     const b = $('signup-state'), me = V2.pendMine(); if (!b) return; if (!me) return b.classList.add('hidden');
     const show = (txt, bg, col) => { if (b.textContent !== txt) b.textContent = txt; b.style.background = bg; b.style.color = col; b.classList.remove('hidden'); };
-    const e = V2._etat; if (e === 'attente' || !e) show('⏳ Votre demande est envoyée. Le chef de battue doit la valider avant votre première connexion.', '#fef3c7', '#7c2d12');
+    const e = V2._etat; if (e === 'attente' || !e) show(V2.pendTxt(me), '#fef3c7', '#7c2d12');
     else if (e === 'acceptee') show('✅ Votre demande est acceptée. Connectez-vous avec votre adresse mail et votre code PIN.', '#dcfce7', '#14532d');
     else show('Votre demande n’a pas été acceptée. Contactez le chef de battue.', '#fee2e2', '#7f1d1d');
     if (Date.now() - (V2._etatAt || 0) > 20000 && navigator.onLine) { V2._etatAt = Date.now(); V2.wcall('/demande-etat', { root: me.root || ROOT_NAME, id: me.id, email: me.email }).then(x => { if (x.etat) V2._etat = x.etat; }, () => {}); }
@@ -661,13 +661,13 @@ V2.adminOpen = async () => {
     $('modal').classList.remove('hidden'); return;
   }
   $('mc').innerHTML = head + '<div id="adm-list" class="text-xs text-slate-600">Lecture des communes…</div>'; $('modal').classList.remove('hidden');
-  let x; try { x = await V2.adminCall('/admin/communes', { s: V2.adminSess() }); } catch (e) { x = {}; }
+  let x; try { x = await V2.adminCall('/admin/communes', { s: V2.adminSess() }); for (let p = 1; p < 8 && x.ok && x.autres && x.autres.length; p++) { const y = await V2.adminCall('/admin/communes', { s: V2.adminSess(), page: p }); if (!y.ok || !y.communes.length || x.communes.some(c => c.root === y.communes[0].root)) break; x.communes = x.communes.concat(y.communes); x.autres = y.autres; } } catch (e) { x = x || {}; } /* v533 : toutes les équipes, par pages de 9 */
   const d = $('adm-list'); if (!d) return;
   if (x.status === 403) { V2.adminQuit(); return; }
   if (!x.ok) { d.textContent = 'Pas de réseau pour l’instant : vérifie ta connexion et réessaie.'; return; }
   const name = i => (COMMUNES_66.find(c => c[0] === i) || [])[1] || i, e = V2.esc;
   const rows = x.communes.map(c => ({ ...c, i: V2.adminInsee(c.root) })).filter(c => c.i).sort((a, b) => b.demandes - a.demandes || b.chasseurs - a.chasseurs);
-  d.innerHTML = '<div class="space-y-2 overflow-y-auto" style="max-height:48vh">' + rows.map(c => `<div class="sheet-alt flex items-center gap-2"><div class="flex-1 min-w-0"><b class="text-sm text-[#13251e]">${e(name(c.i))}</b>${c.e && c.e !== 'e1' || c.equipe ? ' · ' + e(c.equipe || ('Équipe ' + String(c.e).slice(1))) : ''}${c.root === ROOT_NAME ? ' <b class="text-[#15803d]">· ouverte</b>' : ''}<div>${Number(c.chasseurs)} chasseur${c.chasseurs > 1 ? 's' : ''}${c.demandes ? ` · <b class="text-[#9a3412]">${Number(c.demandes)} demande${c.demandes > 1 ? 's' : ''} en attente</b>` : ''}</div><div class="text-[11px]">Chef : ${e((c.chefs || []).join(', ') || 'aucun')}</div>${c.at ? `<div class="text-[11px]">Dernière activité : ${new Date(c.at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>` : ''}</div><button type="button" class="btn text-xs py-2 px-3" onclick="V2.adminGoRoot('${e(c.root)}')">Entrer</button></div>`).join('') + '</div>'
+  d.innerHTML = V2.adminChefsHtml(rows, name) + '<div class="space-y-2 overflow-y-auto" style="max-height:48vh">' + rows.map(c => `<div class="sheet-alt flex items-center gap-2"><div class="flex-1 min-w-0"><b class="text-sm text-[#13251e]">${e(name(c.i))}</b>${c.e && c.e !== 'e1' || c.equipe ? ' · ' + e(c.equipe || ('Équipe ' + String(c.e).slice(1))) : ''}${c.root === ROOT_NAME ? ' <b class="text-[#15803d]">· ouverte</b>' : ''}<div>${Number(c.chasseurs)} chasseur${c.chasseurs > 1 ? 's' : ''}${c.demandes ? ` · <b class="text-[#9a3412]">${Number(c.demandes)} demande${c.demandes > 1 ? 's' : ''} en attente</b>` : ''}</div><div class="text-[11px]">Chef : ${e((c.chefs || []).join(', ') || 'aucun')}</div>${c.at ? `<div class="text-[11px]">Dernière activité : ${new Date(c.at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>` : ''}</div><button type="button" class="btn text-xs py-2 px-3" onclick="V2.adminGoRoot('${e(c.root)}')">Entrer</button></div>`).join('') + '</div>'
     + (x.autres && x.autres.length ? `<div class="mt-2">Autres communes ouvertes : ${e(x.autres.map(r => name(V2.adminInsee(r))).join(', '))}</div>` : '')
     + `<label class="mt-3">Ouvrir une autre commune</label><select class="in text-sm" onchange="if(this.value)V2.adminGo(this.value)"><option value="">Choisir…</option>${communesOptions()}</select>`
     + (V2.lockHtml ? V2.lockHtml() : '') + '<button type="button" class="btn btn-danger w-full text-xs py-2.5 mt-3" onclick="V2.adminQuit()">Quitter le mode admin</button>';
@@ -683,10 +683,10 @@ V2.adminCard = () => { try { return localStorage.getItem(V2.adminFlag) ? '<div c
   };
   const out = logoutHunter; logoutHunter = function () { return V2.adminOn ? V2.adminQuit() : out.apply(this, arguments); };
 })();
-if (V2.adminSess()) { // retour après changement de commune : le serveur revérifie la session
+if (V2.adminSess()) setTimeout(() => { // v533 : une fois TOUTE l'appli chargée (avant, l'accueil était dessiné trop tôt et le reste ne se chargeait pas) ; retour après changement de commune : le serveur revérifie la session
   V2.adminStart();
   V2.adminCall('/admin/communes', { s: V2.adminSess() }).then(x => { if (x.status === 403) V2.adminQuit(); }, () => {});
-}
+}, 0);
 document.addEventListener('visibilitychange', V2.seenPing);
 V2.paint(); setTimeout(V2.heroMeteo, 1500); setInterval(() => { V2.heroMeteo(); V2.paint(); }, 5 * 60000); window.addEventListener('resize', () => setTimeout(V2.paint, 50)); document.addEventListener('visibilitychange', () => { if (!document.hidden) { V2.heroMeteo(); V2.paint(); } });
 // ===== v285 : mise en route à la première connexion (chasseur / chef), une seule fois par téléphone =====

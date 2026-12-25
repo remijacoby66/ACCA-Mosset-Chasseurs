@@ -7,12 +7,12 @@ V2.pendHtml = () => {
   const z = { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' };
   return `<div class="sheet space-y-2" style="border:2px solid #C2410C"><div class="font-display font-extrabold text-sm text-[#13251e]">🆕 Demandes d’inscription (${l.length})</div>
     <div class="text-[11px] text-slate-600">Ces personnes n’ont accès à rien tant que vous n’avez pas accepté.</div>
-    ${l.map(x => { const m = V2.pendMatch(x), chef = V2.chPremier(x), i = V2.esc(x.id); /* v521 : « accepter comme chef » seulement pour l'administrateur, dans une équipe encore vide */ return `<div class="sheet-alt space-y-1.5 text-xs">
+    ${l.map(x => { const m = V2.pendMatch(x), chef = V2.chDemande(x), i = V2.esc(x.id); return `<div class="sheet-alt space-y-1.5 text-xs">
       <div><b>${V2.esc(x.prenom)} ${V2.esc(x.nom)}</b> · demande un accès <b>${chef ? 'chef de battue' : 'chasseur'}</b></div>
       <div class="text-[11px] text-slate-600" style="overflow-wrap:anywhere">${V2.esc(x.email)} · Tél : ${V2.esc(x.telephone || 'non donné')} · ${new Date(Number(x.at) || 0).toLocaleString('fr-FR', z)}</div>
       ${m ? `<div class="text-[11px] font-bold text-[#9a3412]">Déjà dans l’équipe (tél. ${V2.esc(m.telephone || 'non renseigné')}) : accepter lui donne accès à cette fiche, sans doublon. Vérifiez que c’est bien cette personne.</div>` : ''}
-      <div class="flex gap-1.5"><button type="button" data-pend-ok="${i}" data-pend-role="chasseur" class="btn text-[11px] py-2 px-2 flex-1">✓ Accepter${chef ? ' comme chasseur' : ''}</button><button type="button" data-pend-no="${i}" class="btn btn-danger text-[11px] py-2 px-3">Refuser</button></div>
-      ${chef && !m ? `<button type="button" data-pend-ok="${i}" data-pend-role="chef" class="btn btn-soft w-full text-[11px] py-2">Accepter comme chef de battue (accès complet)</button>` : ''}</div>`; }).join('')}</div>`;
+      ${chef ? `<button type="button" data-pend-ok="${i}" data-pend-role="chef" class="btn w-full text-[11px] py-2">✓ Accepter comme chef de battue</button>` : ''}
+      <div class="flex gap-1.5"><button type="button" data-pend-ok="${i}" data-pend-role="chasseur" class="btn ${chef ? 'btn-soft ' : ''}text-[11px] py-2 px-2 flex-1">${chef ? 'Accepter comme chasseur' : '✓ Accepter'}</button><button type="button" data-pend-no="${i}" class="btn btn-danger text-[11px] py-2 px-3">Refuser</button></div></div>`; }).join('')}</div>`;
 };
 V2.pendPaint = () => {
   const l = V2.pendList(); let chief = false; try { chief = isChiefAuthenticated() && (!!getCurrentHunter() || V2.adminOn); } catch (e) {}
@@ -24,12 +24,12 @@ V2.pendPaint = () => {
   if (b.__h !== h) { b.innerHTML = h; b.__h = h; }
 };
 V2.pendAccept = async (id, asChief) => {
-  const x = V2._pend[id]; if (!x || !isChiefAuthenticated() || V2._pendBusy) return; if (!V2.chPremier(x)) asChief = false;
+  const x = V2._pend[id]; if (!x || !isChiefAuthenticated() || V2._pendBusy) return; if (!V2.chDemande(x)) asChief = false;
   const m = V2.pendMatch(x), who = x.prenom + ' ' + x.nom;
   if (!confirm(asChief ? 'Donner à ' + who + ' un accès CHEF DE BATTUE complet ?' : m ? 'Donner à ' + who + ' l’accès à la fiche déjà présente dans l’équipe ?' : 'Accepter ' + who + ' dans l’équipe ?')) return;
   V2._pendBusy = true;
   try {
-    if (m) { m.email = x.email; m.password = x.password; if (!m.telephone && x.telephone) m.telephone = x.telephone; }
+    if (m) { if (asChief) m.role = 'Chef de battue'; m.email = x.email; m.password = x.password; if (!m.telephone && x.telephone) m.telephone = x.telephone; }
     else {
       const base = (V2.slug(x.prenom) + '.' + V2.slug(x.nom)).replace(/^\.+|\.+$/g, '') || 'chasseur'; let login = base, n = 2;
       while ((s.hunters || []).some(h => h && stripAccents(getHunterLoginId(h)) === login)) login = base + n++;
@@ -38,7 +38,7 @@ V2.pendAccept = async (id, asChief) => {
     }
     const ok = await saveState({ immediate: true });
     if (!ok) { V2.toast('Pas de réseau : la demande reste affichée, réessayez'); return; }
-    if (asChief && !m) V2.chDroit(id, true);
+    if (asChief) V2.chDroit(m ? m.id : id, true);
     await fbRef.child('pendingSignups').child(id).remove();
     V2.toast('✓ ' + who + ' peut maintenant se connecter');
   } catch (e) { V2.toast('Ça n’a pas marché : vérifie le réseau et réessaie'); }
@@ -629,8 +629,8 @@ V2.teamSelPaint = () => {
 };
 V2.teamPick = (v, tab) => {
   const nw = $('reg-team-new-wrap');
-  if (v === '__new__') { if (nw) nw.classList.remove('hidden'); const r = $('reg-role'); if (r) r.value = 'Chef de battue'; if (V2.regRolePeint) V2.regRolePeint(); setTimeout(() => { const i = $('reg-team-new'); if (i) i.focus(); }, 30); return; }
-  if (nw) nw.classList.add('hidden'); { const r = $('reg-role'); if (r) r.value = 'Chasseur'; if (V2.regRolePeint) V2.regRolePeint(); }
+  if (v === '__new__') { if (nw) nw.classList.remove('hidden'); V2.regRole('chef', true); setTimeout(() => { const i = $('reg-team-new'); if (i) i.focus(); }, 30); return; }
+  if (nw) nw.classList.add('hidden'); if (V2.regRolePeint) V2.regRolePeint();
   if (v && v !== V2.curE) V2.teamSwitchTo(ACTIVE_INSEE, v, tab);
 };
 V2.teamSwitchTo = (insee, e, tab) => {

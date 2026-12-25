@@ -80,7 +80,7 @@ V2.AIDE = [
   ['Pas de réseau en montagne', 'Ta présence, ta signature et tes tirs partent dès que le téléphone capte. Pour voir la carte sans réseau, télécharge-la avant, en wifi : <b>Réglages › Mon téléphone › Carte hors réseau</b>.'],
   ['Mettre des photos sur mes prélèvements', 'Ouvre <b>Mon Carnet d’Or</b> et touche une prise, une sortie ou une journée de battue : tu peux y ajouter jusqu’à 6 photos, visibles par toi seul. Pour partager une photo avec toute l’équipe, va dans <b>Historique</b>, sous les commentaires de la journée.'],
   ['Qui voit Mon Carnet d’Or ?', 'Personne d’autre que toi. Ni le chef, ni les autres chasseurs, ni l’administrateur ne peuvent le lire.'],
-  ['Comment devenir chef de battue ?', 'Inscris-toi comme chasseur. Ensuite, un chef de ton équipe te donne le rôle : dans <b>Équipe</b>, il touche ton nom et change ton rôle. Pour une nouvelle équipe, c’est l’administrateur qui valide le premier chef.'],
+  ['Comment devenir chef de battue ?', 'Dans <b>Créer un compte</b>, choisis « Chef de battue ». L’administrateur, ou un chef de l’équipe, valide ta demande. Tu as déjà un compte chasseur ? Un chef de ton équipe te donne le rôle : dans <b>Équipe</b>, il touche ton nom et change ton rôle.'],
   ['Changer mon personnage', 'Touche <b>Mon compte</b>, en haut de l’écran, puis <b>Personnaliser mon personnage</b> : visage, tenue, carabine…'],
   ['Le local est long à s’ouvrir', 'La première fois, il se télécharge : ouvre-le en wifi. Les fois suivantes, c’est plus rapide.'],
   ['J’ai oublié mon code PIN', 'Sur l’écran de connexion, touche <b>Mot de passe oublié ?</b>. Sinon, demande à ton chef de battue de te donner un nouveau code.'],

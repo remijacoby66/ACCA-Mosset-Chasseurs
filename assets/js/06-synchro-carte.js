@@ -1594,7 +1594,7 @@ V2.signupDirect = handleUserSignup; // création immédiate : seulement pour le 
 handleUserSignup = async function (e) {
   e.preventDefault();
   const v = i => (($(i) && $(i).value) || '').trim(), err = $('reg-err'), say = x => { if (err) err.textContent = x; };
-  const role = 'Chasseur'; /* v521 : on entre toujours comme chasseur dans une équipe ; un chef peut ensuite nommer un chef */
+  const role = v('reg-role') === 'Chef de battue' ? 'Chef de battue' : 'Chasseur'; /* v533 : on peut demander à être chef ; l'administrateur ou un chef de l'équipe décide, la demande seule ne donne aucun droit */
   const q = { prenom: v('reg-pre').slice(0, 60), nom: v('reg-nom').toUpperCase().slice(0, 60), email: v('reg-email').toLowerCase().slice(0, 120), password: v('reg-pass').slice(0, 64), telephone: v('reg-tel').slice(0, 25), role };
   if (!q.prenom || !q.nom || !q.email || !/^\d{4,8}$/.test(q.password)) return say('Renseignez prénom, nom, adresse mail et un code PIN de 4 à 8 chiffres.');
   const btn = e.target && e.target.querySelector && e.target.querySelector('button[type="submit"]'); if (btn && btn.disabled) return; if (btn) btn.disabled = true;
@@ -1602,12 +1602,12 @@ handleUserSignup = async function (e) {
     say('⏳ Envoi de la demande…');
     if (navigator.onLine === false || (!V2.denied && !(await V2.fetchRemote().then(ok => ok || (window._fbConn === true && syReady))))) return say('Pas de connexion au serveur : réessayez avec du réseau.');
     const team = (s.hunters || []).filter(Boolean);
-    const nouvelle = !team.length; // v423 : équipe encore vide → c'est l'administrateur qui valide (plus d'entrée libre)
-    if (team.some(h => h.email && stripAccents(h.email) === stripAccents(q.email))) return say('Un compte existe déjà avec cette adresse mail. Allez dans « Se connecter », ou « Mot de passe oublié ».');
+    const nouvelle = !V2.denied && !team.length; // v423 : équipe encore vide → c'est l'administrateur qui valide (v533 : base fermée, la liste est illisible ici, le serveur vérifie lui-même)
+    if (team.some(h => h.email && stripAccents(h.email) === stripAccents(q.email))) return say('Un compte existe déjà avec cette adresse mail. Allez dans « Se connecter », ou « Mot de passe oublié ».' + (role === 'Chef de battue' ? ' Pour devenir chef de battue, demandez à un chef de l’équipe ou à l’administrateur.' : ''));
     if (Object.values(V2._pend).some(x => x && stripAccents(x.email) === stripAccents(q.email))) return say('Une demande est déjà en attente avec cette adresse mail.');
     const id = 'u_' + Date.now() + Math.random().toString(36).slice(2, 6);
     await Promise.race([fbRef.child('pendingSignups').child(id).set({ ...q, id, commune: s.commune || '', at: Date.now(), ...(nouvelle ? { nouvelle: true } : {}) }), new Promise((_, no) => setTimeout(() => no(new Error('t')), 9000))]);
-    try { localStorage.setItem(V2.pendKey, JSON.stringify({ id, root: ROOT_NAME, email: q.email, at: Date.now(), nouvelle })); } catch (x) {}
+    try { localStorage.setItem(V2.pendKey, JSON.stringify({ id, root: ROOT_NAME, email: q.email, at: Date.now(), nouvelle, chef: role === 'Chef de battue' })); } catch (x) {} V2._etat = '';
     // le serveur d'envoi prévient le chef, même écran verrouillé (sans effet tant que /signup n'y est pas installé)
     try { fetch(V2.WORKER_URL + '/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ root: ROOT_NAME, id }) }).catch(() => {}); } catch (x) {}
     say(''); if (e.target && e.target.reset) ['reg-pre', 'reg-nom', 'reg-email', 'reg-pass', 'reg-tel'].forEach(i => { if ($(i)) $(i).value = ''; });
@@ -1617,12 +1617,13 @@ handleUserSignup = async function (e) {
   finally { if (btn) btn.disabled = false; }
 };
 // téléphone du demandeur : où en est ma demande ?
+V2.pendTxt = me => me && me.chef ? '⏳ Votre demande de chef de battue est envoyée. L’administrateur ou un chef de l’équipe doit la valider avant votre première connexion.' : '⏳ Votre demande est envoyée. Le chef de battue doit la valider avant votre première connexion.';
 V2.signupPaint = () => {
   const b = $('signup-state'); if (!b) return; const me = V2.pendMine();
   const show = (txt, bg, col) => { if (b.textContent !== txt) b.textContent = txt; b.style.background = bg; b.style.color = col; b.classList.remove('hidden'); };
   if (!me || !V2._pendRead) return b.classList.add('hidden');
   if (getCurrentHunter()) { try { localStorage.removeItem(V2.pendKey); } catch (e) {} return b.classList.add('hidden'); }
-  if (V2._pend[me.id]) return show(me.nouvelle ? '⏳ Votre demande est envoyée. L’administrateur de Carnet d’Or doit valider la création de votre équipe avant votre première connexion.' : '⏳ Votre demande est envoyée. Le chef de battue doit la valider avant votre première connexion.', '#fef3c7', '#7c2d12');
+  if (V2._pend[me.id]) return show(me.nouvelle ? '⏳ Votre demande est envoyée. L’administrateur de Carnet d’Or doit valider la création de votre équipe avant votre première connexion.' : V2.pendTxt(me), '#fef3c7', '#7c2d12');
   if ((s.hunters || []).some(h => h && h.email && stripAccents(h.email) === stripAccents(me.email))) return show('✅ Votre demande est acceptée. Connectez-vous avec votre adresse mail et votre mot de passe.', '#dcfce7', '#14532d');
   if (syReady) show('Votre demande n’a pas été acceptée. Contactez le chef de battue.', '#fee2e2', '#7f1d1d');
 };

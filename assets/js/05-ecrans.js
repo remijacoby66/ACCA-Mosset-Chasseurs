@@ -1660,7 +1660,7 @@
 
 
             // 6. RÉGLAGES (écran commun, voir buildReglShared)
-            rPut($('v-reglages'), isChiefAuthenticated() ? '' : buildReglShared());
+            if (tab === 'reglages') rPut($('v-reglages'), isChiefAuthenticated() ? '' : buildReglShared()); /* v533 : seulement quand on les regarde (avant : refaits à chaque appui, sur tous les écrans) */
 
             if (tab === 'accueil') {
                 if (typeof renderHunterZonePreview === 'function') {
