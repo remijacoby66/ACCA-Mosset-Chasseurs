@@ -1,0 +1,6 @@
+Cerf, biche et chevreuil : d'après « Old Deer Male » et « Deer Female » de Čestmír Dammer (kelgar.org),
+licence CC0 (domaine public, aucune obligation de crédit) :
+https://opengameart.org/content/old-deer-male
+https://opengameart.org/content/deer-female
+Pelages, couleurs, poses, sangliers et tout le reste du local : créés pour le Carnet d'Or.
+three.js : licence MIT, voir vendor/LICENCE-three.txt

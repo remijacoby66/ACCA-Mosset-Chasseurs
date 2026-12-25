@@ -46,15 +46,20 @@ export class Personnages {
   modeler(n, q) { return forme(n, modeler(n, q)); }
   /** Une même forme ne se calcule qu'une fois ; elle est jetée quand plus personne ne la porte. */
   async creer(n, q = this.finesse) {
-    n = numero(n); const nu = sansArme(n), cle = nu + '/' + q; let f = this.formes.get(cle); if (!f) { f = { usages: 0, p: (RESERVE.has(cle) ? Promise.resolve(RESERVE.get(cle)) : this.ateliers.modeler(nu, q)).then(r => (f.f = forme(nu, garder(cle, r)))) }; this.formes.set(cle, f); } f.usages++; const F = await f.p;
+    n = numero(n); const { f, cle } = this._forme(n, q); f.usages++; const F = await f.p;
     return new Perso(F, () => { if (--f.usages <= 0) { F.g.dispose(); if (this.formes.get(cle) === f) this.formes.delete(cle); } }, this.tete, this.leve, n);
+  }
+  /** Commence à modeler avant qu'on en ait besoin, pendant que le décor se charge. */
+  preparer(n, q = this.finesse) { this._forme(numero(n), q).f.p.catch(() => {}); }
+  _forme(n, q) {
+    const nu = sansArme(n), cle = nu + '/' + q; let f = this.formes.get(cle); if (!f) { f = { usages: 0, p: (RESERVE.has(cle) ? Promise.resolve(RESERVE.get(cle)) : this.ateliers.modeler(nu, q)).then(r => (f.f = forme(nu, garder(cle, r)))) }; this.formes.set(cle, f); } return { f, cle };
   }
 
   /** Image fixe, fond transparent : tête et épaules, « buste », « visage » ou en pied. finesse : 1 = le plus détaillé. */
   async portrait(n, px = 256, pied = false, finesse = 1.8) {
-    n = numero(n); const buste = pied === 'buste', visage = pied === 'visage', f0 = await this.ateliers.modeler(sansArme(n), finesse); if (this.ateliers.ferme) return ''; if (buste || visage) pied = false;
-    const r = this.rendu, p = new Perso(forme(n, f0), () => p.mesh.geometry.dispose(), pied ? 1.2 : 1), q = px * (px > 200 ? 3 : 2), rt = new THREE.WebGLRenderTarget(q, q, { colorSpace: THREE.SRGBColorSpace }), s = new THREE.Scene(); if (pied && p.v.arme) await chargerGravure(), p.porterArme(forger(p.v.arme, .8), matiereArme()); p.figer(); p.groupe.rotation.y = pied ? -.25 : -.30; s.add(p.groupe);
-    const h = pied ? p.hauteur + .10 : buste ? .98 : visage ? .36 : .62, y = pied ? p.hauteur / 2 : visage ? HT[1] * (p.v.taille || 1) - .035 : p.hauteur + .018 - h / 2, c = new THREE.PerspectiveCamera(12, 1, .5, 30), d = h / 2 / Math.tan(6 * PI / 180); c.position.set(0, y + d * .06, d); c.lookAt(0, y, 0); s.updateMatrixWorld(true);
+    n = numero(n); const dos = pied === 'dos', pieds = pied === 'pieds', buste = pied === 'buste' || dos, visage = pied === 'visage', f0 = await this.ateliers.modeler(sansArme(n), finesse); if (this.ateliers.ferme) return ''; if (buste || visage || pieds) pied = false;
+    const r = this.rendu, p = new Perso(forme(n, f0), () => p.mesh.geometry.dispose(), pied ? 1.2 : 1), q = px * (px > 200 ? 3 : 2), rt = new THREE.WebGLRenderTarget(q, q, { colorSpace: THREE.SRGBColorSpace }), s = new THREE.Scene(); if (pied && p.v.arme) await chargerGravure(), p.porterArme(forger(p.v.arme, .8), matiereArme()); p.figer(); p.groupe.rotation.y = pied ? -.25 : dos ? 2.55 : pieds ? -.55 : -.30; s.add(p.groupe);
+    const h = pieds ? .46 : pied ? p.hauteur + .10 : buste ? .98 : visage ? .42 : .62, y = pieds ? .19 : pied ? p.hauteur / 2 : visage ? HT[1] * (p.v.taille || 1) - .035 : p.hauteur + .018 - h / 2, c = new THREE.PerspectiveCamera(12, 1, .5, 30), d = h / 2 / Math.tan(6 * PI / 180); const x0 = visage ? -.045 : 0; c.position.set(x0, y + d * .06, d); c.lookAt(x0, y, 0); s.updateMatrixWorld(true);
     const av = r.getRenderTarget(), coul = r.getClearColor(new THREE.Color()).clone(), al = r.getClearAlpha(); r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); const lu = LUMIERE.value.clone(); LUMIERE.value.set(1, 1, 1); r.render(s, c); LUMIERE.value.copy(lu); if (p.arme) { p.arme.geometry.dispose(); p.arme.material.dispose(); } const o = new Uint8Array(q * q * 4); r.readRenderTargetPixels(rt, 0, 0, q, q, o); r.setRenderTarget(av); r.setClearColor(coul, al); rt.dispose(); p.liberer();
     const g = document.createElement('canvas'), f = document.createElement('canvas'); g.width = g.height = q; f.width = f.height = px; g.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(o.buffer), q, q), 0, 0);
     const x = f.getContext('2d'); x.imageSmoothingQuality = 'high'; x.translate(0, px); x.scale(1, -1); x.drawImage(g, 0, 0, px, px); const u = f.toDataURL('image/webp', .88); return u.startsWith('data:image/webp') ? u : f.toDataURL('image/png');
