@@ -3819,7 +3819,7 @@
                         const postObj = getMyTodayPost(h.id, obj);
                         const cardToneClass = isGuestCard
                             ? '!border-2 !border-amber-400 !bg-amber-50/90'
-                            : (isMissing ? '!border-2 !border-[#dc2626] !bg-[#fff5f5]' : '');
+                            : '';
 
                         const ouv = window._npEq === String(h.id) || isEd || isExp, telH = String(h.telephone || '').replace(/[^+\d]/g, '');
                         return `<div class="sheet-alt np-m text-xs ${ouv ? 'ouv' : ''} ${cardToneClass}">

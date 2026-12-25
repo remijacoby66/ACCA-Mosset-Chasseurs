@@ -188,7 +188,6 @@ V2.bcDessin = () => { const o = document.getElementById('bc'); if (!o) return; c
     ${V2.npLigneB ? V2.npLigneB() : ''}
     <div class="bc-gr">
       <button type="button" class="bc-b bc-tir" onclick="V2.vibre();openHunterKillDeclaration()">🎯<span>Déclarer un tir</span></button>
-      <button type="button" class="bc-b" onclick="V2.vibre();V2.bsOpen&&V2.bsOpen()">🧭<span>Boussole</span></button>
       <button type="button" class="bc-b" onclick="V2.vibre();V2.bcFermer();[...document.querySelectorAll('#nav .nvb')].find(b=>b.title==='Carte')?.click()">🗺<span>Carte</span></button>
       <button type="button" class="bc-b ${I.ack ? '' : 'bc-warn'}" onclick="V2.vibre();signSafetyFromHunterApp()">📋<span>${I.ack ? 'Consignes ✓' : 'Signer les consignes'}</span></button>
       ${I.chefTel ? `<a class="bc-b bc-tel" href="tel:${e(I.chefTel)}" onclick="V2.vibre()">📞<span>Appeler le chef${I.chefNom ? '<small>' + e(I.chefNom) + '</small>' : ''}</span></a>` : ''}

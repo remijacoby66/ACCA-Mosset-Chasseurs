@@ -253,8 +253,8 @@
                 const max = Math.max(1, ...rows.map(r => r[1]));
                 const me = (typeof loggedHunterId !== 'undefined' && loggedHunterId) ? String(loggedHunterId) : '', mine = me ? K.filter(k => String(k.hunterId) === me).length : 0;
                 const tb = (id, l) => `<button type="button" onclick="gHistStatSet('${id}')" style="flex:1;min-width:0;padding:7px 4px;border-radius:12px;font-weight:800;font-size:12px;border:2px solid #153b2e;${tab === id ? 'background:#153b2e;color:#fff' : 'background:#fff;color:#153b2e'}">${l}</button>`;
-                return `<div class="sheet space-y-2.5" style="border:2px solid #C9A24A">
-                    <div style="display:flex;align-items:center;gap:8px;cursor:pointer" role="button" aria-expanded="${!!window._hstOuvert}" onclick="window._hstOuvert=!window._hstOuvert;renderAll()"><div style="flex:1;min-width:0"><div class="text-[10px] font-extrabold uppercase tracking-wider text-[#A8762A]">Saison ${E(s.seasonLabel || '')}</div><div class="font-display font-extrabold text-base text-[#13251e]">📊 Bilan de la saison</div></div>
+                return `<div class="np-c space-y-2.5">
+                    <div style="display:flex;align-items:center;gap:8px;cursor:pointer" role="button" aria-expanded="${!!window._hstOuvert}" onclick="window._hstOuvert=!window._hstOuvert;renderAll()"><div style="flex:1;min-width:0"><h2 style="font-size:21px">Bilan</h2></div>
                     <div style="text-align:right"><b style="font-size:24px;font-weight:800;color:#15803d;line-height:1">${K.length}</b><div style="font-size:10.5px;font-weight:800;color:#4B5B54">prélèvement${K.length > 1 ? 's' : ''} · ${jours.size} battue${jours.size > 1 ? 's' : ''}</div></div><span class="hst-chev" style="display:inline-flex;width:30px;height:30px;border-radius:99px;background:#FBF3DF;align-items:center;justify-content:center;color:#A8762A;font-weight:900;transition:transform .2s;${window._hstOuvert ? 'transform:rotate(180deg)' : ''}">⌄</span></div>
                     ${window._hstOuvert ? (() => `
                     ${me ? `<div style="font-size:12px;font-weight:800;color:#13251e;background:#FBF3DF;border-radius:12px;padding:6px 10px">Toi : ${mine} prélèvement${mine > 1 ? 's' : ''} cette saison</div>` : ''}
@@ -263,7 +263,7 @@
                     ${rows.length ? `<div style="display:flex;flex-direction:column;gap:5px">${rows.map(([n, v]) => `<div style="display:flex;align-items:center;gap:7px"><span style="flex:0 0 38%;max-width:38%;font-size:12px;font-weight:700;color:#13251e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(n)}</span><div style="flex:1;height:14px;border-radius:8px;background:rgba(0,0,0,.06);overflow:hidden"><div style="height:100%;width:${Math.round(v / max * 100)}%;background:#15803d;border-radius:8px"></div></div><b style="min-width:22px;text-align:right;font-size:13px">${v}</b></div>`).join('')}</div>` : `<div class="text-xs text-slate-500">Aucun prélèvement pour l’instant.</div>`}
                     <button type="button" onclick="V2.livret()" class="btn btn-soft w-full text-sm py-2">📖 Livret de la saison (à imprimer / PDF)</button>
                     <div style="font-size:11px;font-weight:600;color:#6b7a72">Le détail d’une date précise est juste en dessous.</div>
-                    `)() : '<div style="font-size:11.5px;font-weight:700;color:#6b7a72">Touche pour voir le bilan de la saison</div>'}
+                    `)() : ''}
                 </div>`;
             } catch (e) { return ''; }
         }
@@ -279,8 +279,8 @@
             const rows = tags.map(t => { const A = gAttr(t, sid), u = gUsed(t, sid, kills); return { t, A, R: Math.max(0, A - u) }; }).filter(o => o.A > 0 || (edit && window._resteEdit === o.t.c));
             rows.sort((a, b) => (b.R > 0) - (a.R > 0) || b.R - a.R);
             const totR = rows.reduce((n, o) => n + o.R, 0), totA = rows.reduce((n, o) => n + o.A, 0);
-            const card = o => { const ed = edit && window._resteEdit === o.t.c, cq = E(String(o.t.c || '')).replace(/'/g, '&#39;'), used = o.A - o.R + Math.max(0, gUsed(o.t, sid, kills) - o.A), nom = o.t.l || o.t.c || 'Bague', im = (typeof V2 !== 'undefined' && V2.cdoImg) ? V2.cdoImg(nom + ' ' + (o.t.c || '')) || V2.cdoImg(o.t.c || '') : '';
-                const fin = o.R === 0, bas = !fin && (o.R <= 1 || o.R / o.A <= 0.25), col = fin ? '#9ca3af' : bas ? '#c2410c' : '#15803d', bgc = fin ? '#f3f4f6' : bas ? '#fff7ed' : '#f0fdf4', pct = (o.A ? Math.round((o.A - o.R) / o.A * 100) : 0);
+            const card = o => { const ed = edit && window._resteEdit === o.t.c, cq = E(String(o.t.c || '')).replace(/'/g, '&#39;'), used = o.A - o.R + Math.max(0, gUsed(o.t, sid, kills) - o.A), nom = o.t.l || o.t.c || 'Bague', im = (typeof V2 !== 'undefined' && V2.cdoImg) ? V2.cdoImg(nom + ' ' + (o.t.c || '')) || V2.cdoImg(o.t.c || '') || (/jeune|cej/i.test(nom + o.t.c) ? 'images/animaux/daguet.webp' : '') : '';
+                const fin = o.R === 0, bas = !fin && (o.R <= 1 || o.R / o.A <= 0.25), col = fin ? '#9ca3af' : bas ? '#c2410c' : '#15803d', bgc = fin ? '#f3f4f6' : bas ? '#fff7ed' : '#f0fdf4', pct = (o.A ? Math.round(o.R / o.A * 100) : 0);
                 const bt = (lbl, v) => `<button type="button" onclick="event.stopPropagation();gResteAdj('${cq}','${E(sid)}',${v})" style="width:34px;height:34px;border-radius:10px;border:2px solid ${SP.fg};background:#fff;color:${SP.fg};font-weight:800;font-size:18px;line-height:1">${lbl}</button>`;
                 const edHtml = ed ? `<div onclick="event.stopPropagation()" style="border-top:1px dashed ${col};padding-top:6px;display:flex;flex-direction:column;gap:5px">
                     <div style="display:flex;align-items:center;gap:5px"><span style="flex:1;font-size:11px;font-weight:800;color:#4B5B54">Attribuées</span>${bt('−', o.A - 1)}<b style="min-width:24px;text-align:center;font-size:17px">${o.A}</b>${bt('+', o.A + 1)}</div>
@@ -289,7 +289,7 @@
                 return `<div ${edit ? `onclick="gResteEdit('${cq}')" ` : ''}style="${edit ? 'cursor:pointer;' : ''}${ed ? 'grid-column:1 / -1;box-shadow:0 0 0 3px ' + SP.fg + ';' : ''}min-width:0;overflow:hidden;background:${bgc};border:2px solid ${col};border-radius:16px;padding:9px;display:flex;flex-direction:column;gap:5px;${fin && !ed ? 'opacity:.75' : ''}">
                     <div style="display:flex;align-items:center;gap:6px"><div style="width:38px;height:30px;flex:none;display:flex;align-items:center;justify-content:center">${im ? `<img src="${im}" alt="" style="max-width:38px;max-height:30px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))">` : '🎯'}</div>
                     <div style="min-width:0;flex:1"><div style="font-weight:800;font-size:12.5px;color:#13251e;line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${E(nom)}</div>${o.t.l && o.t.c ? `<div style="font-size:10.5px;font-weight:700;color:#6b7a72">${E(o.t.c)}</div>` : ''}</div></div>
-                    <div style="display:flex;align-items:baseline;gap:5px"><b style="font-size:30px;line-height:1;font-weight:800;color:${col}">${o.R}</b><span style="font-size:11.5px;font-weight:800;color:${col}">${fin ? 'Complet' : 'restante' + (o.R > 1 ? 's' : '')}</span><span style="margin-left:auto;font-size:11px;font-weight:700;color:#6b7a72">/ ${o.A}</span></div>
+                    <div style="display:flex;align-items:baseline;gap:5px"><b style="font-size:30px;line-height:1;font-weight:800;color:${col}">${o.R}</b><span style="font-size:11.5px;font-weight:800;color:${col}">${fin ? 'Plus de bague' : 'restante' + (o.R > 1 ? 's' : '')}</span><span style="margin-left:auto;font-size:11px;font-weight:700;color:#6b7a72">/ ${o.A}</span></div>
                     <div style="height:7px;border-radius:9px;background:rgba(0,0,0,.08);overflow:hidden"><div style="height:100%;width:${pct}%;background:${col};border-radius:9px"></div></div>
                     ${edHtml}
                 </div>`; };
@@ -300,7 +300,7 @@
                 <div style="text-align:right"><b style="font-size:26px;font-weight:800;color:${totR ? '#15803d' : '#9ca3af'};line-height:1">${totR}</b><div style="font-size:10.5px;font-weight:800;color:#4B5B54">bague${totR > 1 ? 's' : ''} ${E(snom)} sur ${totA}</div></div></div>
                 ${btns}
                 ${rows.length ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;min-width:0">${rows.map(card).join('')}</div>` : `<div class="text-xs text-slate-500">Aucune bague ${E(snom)} attribuée.</div>`}
-                <div style="font-size:11px;font-weight:600;color:#6b7a72">Vert : il en reste · Orange : presque fini · Gris : complet.${edit ? ' Touche une espèce pour modifier.' : ''}</div>
+                <div style="font-size:11px;font-weight:600;color:#6b7a72">La barre se vide à chaque bague posée.${edit ? ' Touche une espèce pour modifier.' : ''}</div>
             </div>`;
         }
 
@@ -1228,61 +1228,12 @@
                             </div>
                         ` : ''}
 
-                        ${homeInteractiveMode === 'securite' ? `
-                            <button type="button" class="np-gros stop" onclick="V2.np112()">Urgence : 112, avec ma position</button>
-                            <div class="sheet space-y-2.5" style="border-top:4px solid #e11d48;border-color:#fda4af;background:linear-gradient(180deg,#ffffff 0%,#fff1f2 100%)">
-                                <div class="rubrique-hdr">
-                                    <div class="font-display font-extrabold text-base text-[#13251e]">🛡 Sécurité &amp; Consignes de battue</div>
-                                    <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
-                                </div>
-                                <div class="p-3 rounded-2xl bg-[#fff8f8] border-2 border-red-200 space-y-2">
-                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b91c1c]">⚠️ Consignes du chef de battue</div>
-                                    <div class="text-xs font-extrabold text-[#13251e] whitespace-pre-wrap">${E(safetyText)}</div>
-                                    ${me ? `<div class="pt-1.5 border-t border-red-200 flex items-center justify-between gap-2 flex-wrap">
-                                        <span class="text-xs font-extrabold ${ack ? 'text-[#153b2e]' : 'text-[#b91c1c]'}">${ack ? `✓ Émargé (${E(ack.at || '')})` : '✍ Émargement en attente'}</span>
-                                        <button type="button" onclick="signSafetyFromHunterApp()" class="btn text-xs py-1.5 px-3" style="background:${ack ? '#153b2e' : '#dc2626'}">${ack ? '✓ Consignes signées' : '✍ Émarger maintenant'}</button>
-                                    </div>` : ''}
-                                </div>
-                                <div class="p-3 rounded-2xl bg-white border-2 border-red-200 space-y-2">
-                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b91c1c]">🛡 Règles de sécurité en battue (signées à l’émargement)</div>
-                                    ${(typeof V2 !== 'undefined' && V2.reglesHtml) ? V2.reglesHtml() : ''}
-                                </div>
-                                <div class="sheet-alt space-y-1 text-xs">
-                                    <div class="font-extrabold text-[#153b2e]">📌 Règles &amp; avis ACCA</div>
-                                    <div class="text-slate-700 whitespace-pre-wrap">${E(accaText)}</div>
-                                </div>
-                            </div>
-                        ` : ''}
+                        ${homeInteractiveMode === 'securite' ? V2.pgSecu(safetyText, accaText, ack, me) : ''}
 
                         ${homeInteractiveMode === 'tableau' ? renderTableauDeChasseHtml() : ''}
 
                         ${homeInteractiveMode === 'equipe' ? `
-                            <div class="sheet space-y-2.5" style="border-top:4px solid #7c3aed;border-color:#c4b5fd;background:linear-gradient(180deg,#ffffff 0%,#f5f3ff 100%)">
-                                <div class="rubrique-hdr">
-                                    <div>
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#235946]">Listing d’information · ${E(s.commune || communeDefaut())}</div>
-                                        <div class="font-display font-extrabold text-base text-[#13251e]">👥 Équipe de la commune (${commTeamList.length})</div>
-                                    </div>
-                                    <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
-                                </div>
-                                <div class="space-y-1.5">
-                                    ${commTeamList.length ? commTeamList.map(m => {
-                                        const fullName = `${String(m.nom || '').trim().toUpperCase()} ${String(m.prenom || '').trim()}`.trim() || hn(m) || 'Membre';
-                                        const rawTel = String(m.telephone || m.tel || '').trim();
-                                        const cleanTel = rawTel.replace(/[^+\d]/g, '');
-                                        return `<div class="sheet-alt flex items-center justify-between gap-2 py-2.5 px-3">
-                                            <div class="min-w-0 flex items-center gap-2" role="button" tabindex="0" style="cursor:pointer" onclick="V2.pfFiche && V2.pfFiche('${E(String(m.id || ''))}')">
-                                                ${(typeof V2 !== 'undefined' && V2.pfAv) ? V2.pfAv(m.id, 36, hn(m)) : ''}<div class="min-w-0"><div class="font-extrabold text-xs sm:text-sm text-[#13251e] break-words">${E(fullName)}</div>
-                                                ${m.role ? `<div class="text-[10.5px] font-bold text-slate-500">${E(m.role)}</div>` : ''}${(typeof V2 !== 'undefined' && V2.pfRolesHtml) ? V2.pfRolesHtml(m.id) : ''}</div>
-                                            </div>
-                                            ${rawTel
-                                                ? `<a href="tel:${E(cleanTel)}" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-[#153b2e] shrink-0">📞 ${E(rawTel)}</a>`
-                                                : `<span class="text-[11px] font-bold text-slate-400 shrink-0">Non renseigné</span>`
-                                            }
-                                        </div>`;
-                                    }).join('') : '<div class="text-xs text-slate-400 py-4 text-center">Aucun membre répertorié sur cette commune.</div>'}
-                                </div>
-                            </div>
+                            <section class="np-c"><h2>${commTeamList.length} membre${commTeamList.length > 1 ? 's' : ''}</h2>${commTeamList.map(m => V2.npPers(m, E(m.role || 'Chasseur') + (m.telephone || m.tel ? ' · ' + E(m.telephone || m.tel) : '')).replace('<div><b>', `<div role="button" tabindex="0" onclick="V2.pfFiche && V2.pfFiche('${E(String(m.id || ''))}')"><b>`)).join('') || '<p>Personne pour le moment.</p>'}</section>
                         ` : ''}
             `;
             const tirsJourHtml = () => {

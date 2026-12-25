@@ -1,6 +1,6 @@
 // ---------- Boutons d'accès ----------
 // bouton rond sur la carte (chef et chasseur)
-setInterval(() => { try { const mp = document.getElementById('map'); if (!mp || document.getElementById('bs-fab')) return; const host = mp.parentElement; if (!host) return; const b = document.createElement('button'); b.id = 'bs-fab'; b.type = 'button'; b.setAttribute('aria-label', 'Boussole de sécurité'); b.title = 'Boussole de sécurité'; b.innerHTML = '🧭'; b.onclick = e => { e.stopPropagation(); V2.bsOpen(); }; host.appendChild(b); } catch (e) {} }, 2000);
+/* v528 : boussole et vue camera retirees de l'appli a la demande de Remi (25/12/2026) ; le code V2.bs / V2.ar reste, sans bouton */
 
 // v387 : petite icône en relief de la boussole, à côté de la date dans la rubrique de la journée
 V2.bsIco = () => `<button type="button" class="bs-ico" onclick="V2.bsOpen()" aria-label="Boussole de sécurité" title="Boussole de sécurité"><span class="bs-ico-f"><img src="images/icones/boussole.webp${typeof IMG_V !== 'undefined' ? IMG_V : ''}" alt="" draggable="false"></span><span class="bs-ico-t">Boussole</span></button>`;
