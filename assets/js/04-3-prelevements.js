@@ -180,7 +180,7 @@
             /* v504 : la fenêtre se ferme et on confirme ; avant, elle restait ouverte et on pouvait croire que rien n'était parti */
             if (fForm && fForm.closest && fForm.closest('#mc')) {
                 closeModal();
-                try { V2.toast('✓ ' + sp + (navigator.onLine === false || window._fbConn === false ? ' enregistré : partira dès le retour du réseau' : isChiefAuthenticated() ? ' enregistré' : ' envoyé au chef')); } catch (x) {}
+                try { V2.toast('✓ ' + sp + (br ? ', bague n° ' + br + ',' : '') + (navigator.onLine === false || window._fbConn === false ? ' enregistré : partira dès le retour du réseau' : isChiefAuthenticated() ? ' enregistré' : ' envoyé au chef')); } catch (x) {}
             }
         }
 

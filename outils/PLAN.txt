@@ -63,7 +63,7 @@ render, dessine
 == 04-5-console-f-traqueurs-cloture-comptes.js (646 lignes)
 renderChiefSessionKillsHtml, getSessionSummaryDetails, toggleExpandTeamHunter, toggleEditTeamHunter, saveTeamHunterEdit, syncCarnetDraftInputsToSession, addZoneTrackerFromPresent, removeTrackerFromSession, closeBattueSessionNow, duplicatePreviousBattue, toggleHistoSummary, deleteHistoSession, isOnActiveCommune, startEditChiefAccount, saveChiefAccountEdit, toggleChiefRoleOnCommune, createChiefAccountOnCommune
 
-== 05-1-apercu-carte-bagues-historique.js (817 lignes)
+== 05-1-apercu-carte-bagues-historique.js (818 lignes)
 renderChiefConsole, toggleAddHunterPanel, updateChefBottomNav, hunterPreviewMap, hunterPreviewLayer, hunterPreviewSig, renderHunterZonePreview, isHunterOnActiveCommune, getHunterBoarSeasonTotal, gResteTuile, gHistStatSet, gHistStatsHtml, gResteSet, gResteEdit, gResteAdj, gResteHtml, getHunterTagsBreakdown, deleteHunterBattueHistory, openEditHistoSessionModal, addKillFromHistoModal, deleteKillFromHistoModal, applyHistoFormFields, saveEditHistoSessionModal, killStripHtml, groupKillsBy, renderInteractiveBattueHistoryCard, getHunterBattueHistoryRows
 
 == 05-2-reglages.js (174 lignes)
@@ -180,7 +180,7 @@ V2.heroRemonter, seg, tir, V2.mdpCarte, V2.mdpEtat, V2.mdpEnregistrer, V2.mdpSup
 == 09-2-profil-jour-hors-reseau.js (128 lignes)
 V2.PF_COUL, V2.PF_FOND, V2.PF_ROLES, V2.pfInfo, V2.pfMaj, V2.pfRolesHtml, V2.pfFondAppliquer, V2.pfFiche, V2.pfPerso, ouv, sec, V2.pfRole, V2._crOuv, V2.crRub, V2.crBascule, V2.crPlacer, V2.pfFondHtml, V2._jour, V2.jourSuit, veille, V2.syncVite, V2.LOC_FICHIERS, V2.IMG_HORS, V2.LOC_MEMES, V2.locReprendre, V2.persoRanger, V2.rattrapeTirs, V2._rt, ref, V2.matinDure, V2.matinSuit, V2.bagueDeja, V2.PERSO_VIDE, V2._imKo, V2.persoRate, V2.persoRedemande
 
-== 09-3-codes-role-bilans.js (119 lignes)
+== 09-3-codes-role-bilans.js (124 lignes)
 V2._codes, V2.codesQui, V2.codesLire, lire, V2.codesAbsents, V2.roleVu, V2.BIL, V2.bilIso, V2.bilJ, V2.bilSaisons, V2.bilBornes, V2.bilEsp, V2.bilCalc, vus, per, srcs, codes, avecSg, det, bat, V2.bilPages, box, page, titre, plus, col, ligne, pal, V2.bilNom, V2.bilPolice, V2.bilPdf, V2.bilImprime, V2.bilVa, V2.bilMet, V2.bilOuvrir, V2.bilDessine, seg, V2.bilCarte, V2.oubli, vider
 
 == 09a-local.js (248 lignes)
@@ -222,6 +222,9 @@ V2.NV, V2.nvLire, V2.nvEcrire, V2.nvDire, V2.nvPartir, V2.nvJour, V2.nvOn, V2.nv
 == 09m-rapide.js (41 lignes)
 V2.cabMemCle, V2.cabAttend, V2.cabMemLire, V2._cabMemS, V2.cabMemGarder, V2.cabMemOublier, V2.CIBLE, V2.cibleVoir, V2._cache0, V2.reveil, V2.cabPhGuet, V2._phGuet
 
+== 09n-bagues.js (16 lignes)
+V2.rbSgl, V2.rbTri, V2.rbNums, V2.rbTout, V2.rbListe, V2.rbCherche, V2.rbPlans
+
 == Styles (assets/css)
 01-base.css (511 lignes)
 02-couleurs-cartes.css (303 lignes)
@@ -231,4 +234,4 @@ V2.cabMemCle, V2.cabAttend, V2.cabMemLire, V2._cabMemS, V2.cabMemGarder, V2.cabM
 06-personnages-local.css (108 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (123 lignes)
+09-carnet-dore-finitions.css (135 lignes)

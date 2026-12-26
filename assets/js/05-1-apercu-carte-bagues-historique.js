@@ -292,6 +292,7 @@
                     <div style="display:flex;align-items:baseline;gap:5px"><b style="font-size:30px;line-height:1;font-weight:800;color:${col}">${o.R}</b><span style="font-size:11.5px;font-weight:800;color:${col}">${!o.A ? 'Pas de bague' : fin ? 'Plus de bague' : 'restante' + (o.R > 1 ? 's' : '')}</span><span style="margin-left:auto;font-size:11px;font-weight:700;color:#6b7a72">/ ${o.A}</span></div>
                     <div style="height:7px;border-radius:9px;background:rgba(0,0,0,.08);overflow:hidden"><div style="height:100%;width:${pct}%;background:${col};border-radius:9px"></div></div>
                     ${(u => `<div style="font-size:11px;font-weight:700;line-height:1.3;color:${u > o.A ? '#b91c1c' : '#4B5B54'}">${o.A ? (u > o.A ? `${u} tirée${u > 1 ? 's' : ''} pour ${o.A} attribuée${o.A > 1 ? 's' : ''}` : u ? `${u} tirée${u > 1 ? 's' : ''} cette saison` : 'Aucune tirée') : u ? `${u} tirée${u > 1 ? 's' : ''}, aucune attribuée` : 'Aucune attribuée'}</div>`)(gUsed(o.t, sid, kills))}
+                    ${V2.rbNums(o.t, sid, kills)}
                     ${src.length > 1 ? src.filter(x => x.id !== sid && gAttr(o.t, x.id) > 0).map(x => { const A = gAttr(o.t, x.id), r = Math.max(0, A - gUsed(o.t, x.id, kills)); return `<div style="font-size:11px;font-weight:700;color:${gSrcPal(x.id).fg}">${E(x.nom)} : reste ${r} / ${A}</div>`; }).join('') : ''}
                     ${edHtml}
                 </div>`; };
