@@ -1,8 +1,8 @@
 /* ===== v496 : personnages et local de chasse en 3D =====
-   Le dossier assets/local3d-26 (décor, 40 personnages, three.js) est un module à part, chargé seulement quand on ouvre le local. Ses sources lisibles sont dans outils/local3d/src ; outils/local3d/construire.sh les regroupe.
+   Le dossier assets/local3d-27 (décor, 40 personnages, three.js) est un module à part, chargé seulement quand on ouvre le local. Ses sources lisibles sont dans outils/local3d/src ; outils/local3d/construire.sh les regroupe.
    Il ne lit ni n'écrit aucune donnée : c'est ce fichier-ci qui lui donne la liste des présents et qui remplit le carnet avec les fonctions habituelles du chef.
-   Si on modifie un fichier du dossier, renommer le dossier (local3d-27…) et V2.LOC_DIR : les téléphones gardent les fichiers en mémoire. */
-V2.LOC_DIR = 'assets/local3d-26/';
+   Si on modifie un fichier du dossier, renommer le dossier (local3d-28…) et V2.LOC_DIR : les téléphones gardent les fichiers en mémoire. */
+V2.LOC_DIR = 'assets/local3d-27/';
 V2.PERSO_F = [3, 13, 19, 21, 24, 26, 31, 37];
 V2.PERSO_RARES = [13, 22]; /* v535 : donnés d'office en dernier */
 V2.PERSO_RETIRES = [13, 21, 22, 26, 37]; /* v535 : plus proposés dans la grille, toujours valables pour ceux qui les ont */
@@ -25,7 +25,9 @@ V2.persoTous = () => { const M = V2._persoM, H = s.hunters || [], now = Date.now
 V2.persoN = id => (id == null ? 0 : V2.persoTous()[String(id)] || 0);
 V2.persoUrl = (n, d) => V2.LOC_DIR + d + '/' + String(n).padStart(2, '0') + '.webp';
 /* v506 : personnage personnalisé. « av » garde toujours le numéro de départ (1 à 40) ; « pv » ajoute les réglages, par exemple « 12-p3-b2 ». Un « pv » qui ne va pas avec « av » est ignoré. */
-V2.persoCle = id => { const i = V2.pfInfo(id), n = V2.persoOk(i.av), p = i.pv; return n && typeof p === 'string' && p.length < 90 && /^\d{1,2}(-[a-z]\d{1,2})+$/.test(p) && parseInt(p, 10) === n ? p : V2.persoN(id); };
+/* v544 : après un « ~ », les mesures du visage prises sur une photo : 6 signes pour la peau, 6 pour les cheveux, 24 mesures (outils/local3d/src/fin.js). */
+V2.PERSO_TXT = /^\d{1,2}(?=[-~])(-[a-z]\d{1,2})*(~[0-9a-z]{36})?$/;
+V2.persoCle = id => { const i = V2.pfInfo(id), n = V2.persoOk(i.av), p = i.pv; return n && typeof p === 'string' && p.length < 160 && V2.PERSO_TXT.test(p) && parseInt(p, 10) === n ? p : V2.persoN(id); };
 V2.persoVue = (id, d) => { const k = V2.persoCle(id), i = typeof k === 'string' ? V2.persoFab(k) : null; return i ? i[d] : V2.persoN(id) ? V2.persoUrl(V2.persoN(id), d) : ''; };
 V2.persoImg = id => V2.persoVue(id, 'portraits');
 V2.persoFig = id => V2.persoVue(id, 'figurines');
@@ -54,16 +56,25 @@ V2.persoGrille = () => { const me = V2.moi(); if (!me) return; const e = V2.esc,
   f.innerHTML = `<div class="lg-sheet pcx"><div class="pcx-h"><b>Mon personnage</b><button type="button" class="loc-x" onclick="this.closest('.lg-modal').remove()" aria-label="Fermer">✕</button></div><p>Il te représente dans l’équipe, sur la carte et au local. La personnalisation n’a pas pu s’ouvrir sur ce téléphone : choisis un de ceux-ci.</p><div class="pcx-g">${Array.from({ length: 40 }, (_, i) => i + 1).filter(n => n === moi || !V2.PERSO_RETIRES.includes(n)).map(n => `<button type="button" data-n="${n}" class="${n === moi ? 'on' : ''}"${pris[n] ? ' style="opacity:.62"' : ''} onclick="V2.persoPrendre(${n})" aria-label="Personnage ${n}${pris[n] ? ', déjà pris par ' + e(pris[n].prenom || 'un autre') + ', possible quand même' : ''}"><img src="${V2.persoUrl(n, 'portraits')}" alt="" loading="lazy">${pris[n] ? `<small>${e(pris[n].prenom || 'Pris')}</small>` : ''}</button>`).join('')}</div></div>`;
   f.onclick = ev => { if (ev.target === f) f.remove(); }; document.body.appendChild(f); };
 /* n : un numéro, ou le texte d'un personnage personnalisé */
-V2.persoPrendre = async n => { V2.persoFermer(); V2._persoM = null; const p = typeof n === 'string' && n.includes('-') ? n : ''; await V2.pfMaj({ av: parseInt(n, 10), pv: p }); V2._persoM = null; if (p) V2.persoFab(p); try { renderAll(); } catch (e) {} try { syncMapLayers(); } catch (e) {} V2.toast && V2.toast('✓ Personnage enregistré'); };
+V2.persoPrendre = async n => { V2.persoFermer(); V2._persoM = null; const p = typeof n === 'string' && V2.PERSO_TXT.test(n) ? n : ''; await V2.pfMaj({ av: parseInt(n, 10), pv: p }); V2._persoM = null; if (p) V2.persoFab(p); try { renderAll(); } catch (e) {} try { syncMapLayers(); } catch (e) {} V2.toast && V2.toast('✓ Personnage enregistré'); };
 V2.persoFermer = () => { const f = document.getElementById('perso-ch'), C = V2._crea; V2._crea = null; if (C) try { C.fermer(); } catch (e) {} if (f) f.remove(); };
 /* v506 : l'écran « Mon personnage ». Sans 3D sur le téléphone, on garde le simple choix parmi les 40. */
+/* v544 : « Créer depuis ma photo ». Le téléphone mesure le visage (assets/visage-1, 14 Mo, chargé seulement à ce moment-là), puis Flair IA reconnaît la coupe, la barbe et les lunettes. La photo n'est écrite nulle part ; seul le texte du personnage est enregistré.
+   Côté serveur, /ia-image doit connaître les modes « perso » et « perso2 ». Sans réponse de l'IA, le personnage garde les mesures et le chasseur choisit sa coupe lui-même. */
+V2.VISAGE_DIR = 'assets/visage-1/';
+/* v545 : la photo ne part que si le serveur sait s'en servir (serveur v318 ; « perso-ok » = simple question, sans photo). L'ancien serveur l'aurait lue comme une liste de chasseurs. */
+V2.persoSrv = async () => { const m = V2.mes(); if (V2._persoSrv || !m || !m.s) return !!V2._persoSrv; try { const r = await Promise.race([V2.wcall('/ia-image', { s: m.s, mode: 'perso-ok' }), new Promise(ok => setTimeout(() => ok(null), 4000))]); V2._persoSrv = !!(r && r.ok && r.perso); } catch (e) {} return !!V2._persoSrv; };
+V2.persoSelfie = () => ({ base: new URL(V2.VISAGE_DIR, document.baseURI).href,
+  note: (V2._persoSrv ? 'Ton téléphone mesure ton visage. La photo de ta tête est ensuite envoyée à Flair IA pour reconnaître ta coupe, ta barbe et tes lunettes. L’appli ne la garde pas et l’équipe ne la voit pas.' : (V2.mes() || {}).s ? 'Ton téléphone mesure ton visage, la photo n’est pas envoyée. Tu choisis ensuite toi-même ta coupe, ta barbe et tes lunettes.' : 'Ton téléphone mesure ton visage, la photo n’est pas envoyée. Pour que Flair IA reconnaisse aussi ta coupe, ta barbe et tes lunettes, connecte-toi avec ton adresse mail et ton code.') + ' La première fois, 14 Mo sont à charger : fais-le plutôt en wifi.',
+  demander: async (consigne, image, o) => { const m = V2.mes(); if (!m || !m.s) throw new Error('non connecté'); if (!(await V2.persoSrv())) throw new Error('serveur pas prêt'); const url = await new Promise((ok, ko) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ko(new Error('photo illisible')); f.readAsDataURL(image); });
+    const r = await Promise.race([V2.wcall('/ia-image', { s: m.s, mode: o.mode, sexe: o.sexe, etat: o.etat, image: url }), new Promise((_, ko) => setTimeout(() => ko(new Error('Flair IA trop lent')), 60000))]); if (!r || !r.ok) throw new Error((r && r.error) || 'serveur injoignable'); return r.texte; } });
 V2.persoChoisir = async () => { const me = V2.moi(); if (!me) return; V2.persoFermer(); const pris = {}; (s.hunters || []).forEach(h => { if (h && String(h.id) !== String(me.id)) { const n = V2.persoOk(V2.pfInfo(h.id).av); if (n) pris[n] = h.prenom || 'Pris'; } });
   const f = document.createElement('div'); f.className = 'lg-modal'; f.id = 'perso-ch'; f.style.zIndex = 3700; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', 'Mon personnage');
   f.innerHTML = '<div class="lg-sheet pcx pcx-s"><div class="pcx-h"><b>Mon personnage</b><button type="button" class="loc-x" aria-label="Fermer">✕</button></div><div class="pcx-z"><div class="pcx-at">Le personnage arrive…</div></div></div>';
   const fin = () => { if (V2._crea && V2._crea.change() && !confirm('Fermer sans enregistrer ton personnage ?')) return; V2.persoFermer(); }; f.querySelector('.loc-x').onclick = fin; f.onclick = ev => { if (ev.target === f) fin(); };
   ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(n => f.addEventListener(n, ev => ev.stopPropagation(), { passive: true })); /* sinon l'appli change d'onglet dessous */
   document.body.appendChild(f);
-  try { const M = await import(new URL(V2.LOC_DIR + 'createur.js', document.baseURI).href); if (!f.isConnected) return; const C = await M.creerCreateur(f.querySelector('.pcx-z'), { avatar: V2.persoCle(me.id), pris, onGarder: c => V2.persoPrendre(c), onPerdu: () => { V2.persoFermer(); V2.persoGrille(); } }); if (f.isConnected) V2._crea = C; else C.fermer();
+  try { const [M] = await Promise.all([import(new URL(V2.LOC_DIR + 'createur.js', document.baseURI).href), V2.persoSrv()]); if (!f.isConnected) return; const C = await M.creerCreateur(f.querySelector('.pcx-z'), { avatar: V2.persoCle(me.id), pris, selfie: V2.persoSelfie(), onGarder: c => V2.persoPrendre(c), onPerdu: () => { V2.persoFermer(); V2.persoGrille(); } }); if (f.isConnected) V2._crea = C; else C.fermer();
   } catch (e) { console.warn('personnage', e); if (f.isConnected) { f.remove(); V2.persoGrille(); } } };
 
 /* ---------- le local de chasse ---------- */
@@ -138,7 +149,7 @@ V2.tirageHtml = chef => { const L = V2.LOC, e = V2.esc, r = V2.tirageLu(), G = V
   const n = G.filter(x => !X[D + '/' + x.id]).length; return `${tete}<div class="loc-tb loc-av"><div class="loc-tj" aria-hidden="true">${V2.jeton('?')}${V2.jeton('?')}${V2.jeton('?')}</div><p>${n} numéro${n > 1 ? 's' : ''} dans le sac</p><button type="button" class="loc-tir loc-sac" ${n < 2 ? 'disabled ' : ''}onclick="V2.tirageLance()">Lancer le tirage</button></div><p class="loc-n">Tous les présents de la journée participent, invités compris. Décoche ceux qui ne prennent pas de part.</p>${G.map(x => { const o = !X[D + '/' + x.id]; return `<div class="loc-l${o ? '' : ' abs'}">${V2.pfAv(x.id, 40, x.nom)}<span><b>${e(x.nom)}</b><small>${x.invite ? 'Invité' : 'Équipe'}</small></span><button type="button" role="switch" aria-checked="${o}" aria-label="${e(x.nom)} participe au tirage" class="loc-sw${o ? ' on' : ''}" onclick="V2.tirageSans('${e(x.id)}')"></button></div>`; }).join('')}`; };
 V2.locTirs = () => (s.kills || []).filter(k => k && k.date === D && String(k.session || '1') === String(SESS));
 /* demande tous les morceaux d'un coup au lieu de les découvrir l'un après l'autre */
-V2.locPrecharger = () => { if (V2._locPre) return; V2._locPre = 1; try { ['local-chasse', 'm-chunk-JMCEC435', 'm-chunk-KWC376FS', 'm-chunk-ZILUYR3B'].forEach(f => { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = new URL(V2.LOC_DIR + f + '.js', document.baseURI).href; document.head.appendChild(l); }); } catch (e) {} };
+V2.locPrecharger = () => { if (V2._locPre) return; V2._locPre = 1; try { ['local-chasse', 'm-chunk-7IPAT5W3', 'm-chunk-G2WOFAKI', 'm-chunk-ZFRSKTCL'].forEach(f => { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = new URL(V2.LOC_DIR + f + '.js', document.baseURI).href; document.head.appendChild(l); }); } catch (e) {} };
 /* v533 : le local s'ouvre plus vite. Ses programmes sont lus à l'avance quand le téléphone ne fait rien, ou dès que le doigt touche le bouton. */
 V2.locChauffer = () => { if (V2._locCh) return; V2._locCh = 1; V2.locPrecharger(); import(new URL(V2.LOC_DIR + 'local-chasse.js', document.baseURI).href).catch(() => { V2._locCh = 0; }); };
 document.addEventListener('pointerdown', ev => { if (ev.target && ev.target.closest && ev.target.closest('.loc-tuile,.loc-bt')) V2.locChauffer(); }, { passive: true, capture: true });

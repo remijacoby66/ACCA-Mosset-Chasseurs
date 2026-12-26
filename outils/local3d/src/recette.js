@@ -1,6 +1,7 @@
 // Personnage personnalisé : un des 40, plus quelques changements, écrits en une courte ligne de texte.
 // Exemple : « 12-p3-b2-l1 » = le personnage 12, peau n° 3, barbe n° 2, lunettes n° 1. Un simple numéro reste valable.
 import { MODELES, tissus as T } from './modeles.js';
+import { ecrireFin, lireFin } from './fin.js';
 
 export const COUL_POIL = ['noir', 'brun', 'chatain', 'clair', 'blond', 'roux', 'gris', 'blanc'];
 const COUL_NOMS = ['Noir', 'Brun', 'Châtain', 'Châtain clair', 'Blond', 'Roux', 'Gris', 'Blanc'];
@@ -17,7 +18,7 @@ export const REGLAGES = {
   o: { n: 'Expression', c: ['Sourire', 'Grand sourire', 'En coin', 'Rieur', 'Sérieux'], v: ['sourire', 'dents', 'coin', 'rire', 'serieux'] },
   r: { n: 'Âge', c: ['Jeune', 'Adulte', 'Ancien'] },
   l: { n: 'Lunettes', c: ['Sans', 'Rondes', 'Carrées', 'Aviateur', 'De soleil'], v: ['', 'rondes', 'rectangle', 'aviateur', 'soleil'] },
-  c: { n: 'Coupe', pour: 'h', c: ['Courte', 'Mèche', 'En épis', 'Raie', 'Dégarnie', 'Rasée', 'Chauve', 'En brosse', 'En arrière', 'Bouclée', 'Crépue', 'Mi-longue', 'Catogan'], v: ['court', 'meche', 'epis', 'raie', 'degarni', 'ras', 'chauve', 'brosse', 'arriere', 'bouclettes', 'crepu', 'milong', 'catogan'] },
+  c: { n: 'Coupe', pour: 'h', c: ['Courte', 'Mèche', 'En épis', 'Raie', 'Dégarnie', 'Rasée', 'Chauve', 'En brosse', 'En arrière', 'Bouclée', 'Crépue', 'Mi-longue', 'Catogan', 'Petite frange', 'Longue ondulée'], v: ['court', 'meche', 'epis', 'raie', 'degarni', 'ras', 'chauve', 'brosse', 'arriere', 'bouclettes', 'crepu', 'milong', 'catogan', 'frangette', 'vagues'] },
   k: { n: 'Coupe', pour: 'f', c: ['Longue', 'Ondulée', 'Carré', 'Queue', 'Nattes', 'Bouclée', 'Chignon', 'À frange', 'Crépue', 'Petites tresses', 'Garçonne', 'Chignon bas', 'Natte de côté'], v: ['long', 'ondule', 'carre', 'queue', 'nattes', 'boucle', 'chignon', 'frange', 'afro', 'tresses', 'garconne', 'chignonbas', 'natte'] },
   q: { n: 'Couleur', c: ['Noir', 'Brun', 'Châtain', 'Châtain clair', 'Blond', 'Roux', 'Gris', 'Blanc'] },
   b: { n: 'Barbe', pour: 'h', c: ['Sans', 'De 3 jours', 'Courte', 'Fournie', 'Longue', 'Bouc', 'Moustache', 'Collier'], v: ['aucune', 'troisjours', 'courte', 'pleine', 'longue', 'bouc', 'moustache', 'collier'] },
@@ -70,13 +71,14 @@ const PANT = [null, '#5d6440', '#857850', '#b6a27a', '#6b4c30', '#4c5a55', T.cam
 
 /** Lit un choix : numéro ou texte → { n, r }, ou null s'il n'est pas valable. */
 export function lire(a) {
-  const M = String(a ?? '').split('-'), n = Number(M[0]); if (!Number.isInteger(n) || n < 1 || n > 40) return null; const r = {}, sexe = MODELES[n].sexe;
+  const [debut, fin] = String(a ?? '').split('~'), M = debut.split('-'), n = Number(M[0]); if (!Number.isInteger(n) || n < 1 || n > 40) return null; const r = {}, sexe = MODELES[n].sexe;
   const mettre = (k, i) => { const R = REGLAGES[k]; if (R && i >= 0 && i < R.c.length && (!R.pour || R.pour === sexe)) r[k] = i; };
   for (const x of M.slice(1)) { let i = Number(x.slice(1)); const l = x[0], D = paquet(l, n); if (x.length < 2 || !Number.isInteger(i) || i < 0 || i > 99 || !(l >= 'a' && l <= 'z')) continue; if (!D) { mettre(l, i); continue; } const b = D[2] || 10; if (l === 'x' && i >= 50) { mettre('F', 1); i -= 50; } if (i % b !== b - 1) mettre(D[0], i % b); mettre(D[1], Math.floor(i / b) - 1); }
+  const $ = lireFin(fin); if ($) r.$ = $; // les mesures prises sur une photo
   return { n, r };
 }
 /** Écrit toujours les réglages dans le même ordre : même personnage, même texte. */
-export const ecrire = (n, r) => { const t = LETTRES.map(k => { const D = paquet(k, n); if (!D) return r[k] == null ? '' : k + r[k]; const [A, B, z = 10] = D, a = k === 'y' ? null : r[A], b = r[B], f = k === 'x' && r.F ? 50 : 0; return a == null && b == null && !f ? '' : k + ((a ?? z - 1) + (b == null ? 0 : (b + 1) * z) + f); }).filter(Boolean); return t.length ? n + '-' + t.join('-') : n; };
+export const ecrire = (n, r) => { const t = LETTRES.map(k => { const D = paquet(k, n); if (!D) return r[k] == null ? '' : k + r[k]; const [A, B, z = 10] = D, a = k === 'y' ? null : r[A], b = r[B], f = k === 'x' && r.F ? 50 : 0; return a == null && b == null && !f ? '' : k + ((a ?? z - 1) + (b == null ? 0 : (b + 1) * z) + f); }).filter(Boolean), f = ecrireFin(r.$); return t.length || f ? [n, ...t].join('-') + f : n; };
 /** La clé d'un personnage : un numéro, ou le texte d'un personnage personnalisé. 0 si rien de valable. */
 export const cle = a => { const x = lire(a); return x ? ecrire(x.n, x.r) : 0; };
 /** Le même personnage sans sa carabine : elle se pose par-dessus, sans remodeler le corps. */
@@ -118,6 +120,7 @@ export function modele(a) {
   if (r.H != null && v.coiffe) { v.insigne = r.H === 1 ? 1 : 0; v.plume = r.H === 2 ? 1 : 0; v.decor = ['', '', '', 'bande', 'lampe'][r.H]; }
   if (r.A != null) v.pose = val('A'); if (r.L != null) v.ceinturon = r.L; if (r.F) v.brassard = 1; if (r.I != null) v.visage = r.I; if (r.U != null) v.rouge = val('U');
   if (r.R != null && v.chaussure !== 'botte') { v.revers = r.R === 1 ? 1 : 0; v.guetres = r.R > 1 ? r.R - 1 : 0; }
+  if (r.$) { const f = r.$; v.fin = f; v.cPeau = f.peau; v.cPoil = f.poil; v.menton = 0; }
   if (r.w) v.arme = { m: r.w - 1, b: r.u ?? ORIGINE[r.w][0], v: r.v ?? ORIGINE[r.w][1] };
   MEMOIRE.set(a, v); if (MEMOIRE.size > 120) MEMOIRE.delete(MEMOIRE.keys().next().value); return v;
 }

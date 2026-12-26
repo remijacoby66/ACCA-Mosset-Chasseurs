@@ -18,7 +18,7 @@ const B = Object.fromEntries(Object.entries(BORDS).map(([k, l]) => [k, courbe(l.
 const tour = a => { a = abs(a) % (2 * PI); return (a > PI ? 2 * PI - a : a) * 180 / PI; };
 
 function outils(m, v, V) {
-  const crane = V.crane, C = (a, p, e = 0) => { const d = dirige(a, p), t = sortie(crane, O, d); return add(O, d, t + e); };
+  const fi = v.fin, vol = fi ? 1 + .55 * fi.cv : 1, front = fi ? rad(9) * fi.cl : 0, crane = V.crane, C = (a, p, e = 0) => { const d = dirige(a, p), t = sortie(crane, O, d); return add(O, d, t + e); };
   const dir = p => nrm(add(p, O, -1)), sur = (d, e = 0) => { d = nrm(d); return add(O, d, sortie(crane, O, d) + e); }, deh = p => nrm([p[0] - HT[0], (p[1] - HT[1] - O[1]) * .9, p[2] - HT[2] - O[2]]);
   /** Une mèche ; de près, elle se divise en brins plus fins, de longueurs différentes. */
   const gerbe = (P, r, o, ns, nt) => {
@@ -28,11 +28,11 @@ function outils(m, v, V) {
   /** calotte qui suit le bord des cheveux */
   const calotte = (bord, ep, o = {}) => {
     const b = B[bord], nu = m.k(o.nu || 72, 28), nv = m.k(o.nv || 18, 9), s = o.sillons ?? 9, A = o.ampl ?? .0022;
-    m.surface(nu, nv, (u, w) => { const a = u * 2 * PI, P = b(tour(a)), q = 1 - (1 - w) ** 1.35, p = q * P, e0 = typeof ep === 'function' ? ep(a, p, q) : ep, k = pal(0, bord === 'homme' && m.q > .85 ? .26 : .13, 1 - q), g = A * (abs(sin(a * s + bruit(a * 1.4, q * 2) * 1.6)) - .5) * pal(.15, .5, q); return T(C(a, p, mel(-.004, max(.002, e0 + g), sqrtp(k)))); },
+    m.surface(nu, nv, (u, w) => { const a = u * 2 * PI, P = b(tour(a)) - front * pal(62, 30, tour(a)), q = 1 - (1 - w) ** 1.35, p = q * P, e0 = (typeof ep === 'function' ? ep(a, p, q) * vol : ep), k = pal(0, bord === 'homme' && m.q > .85 ? .26 : .13, 1 - q), g = A * (abs(sin(a * s + bruit(a * 1.4, q * 2) * 1.6)) - .5) * pal(.15, .5, q); return T(C(a, p, mel(-.004, max(.002, e0 + g), sqrtp(k)))); },
       { f: 1, r: 1, z: Z.cheveux, os: OS.tet, uv: (u, w) => [u * 34 + bruit(u * 9, w * 3) * .7, w * .8], ao: (u, w) => .86 + .14 * pal(0, .3, 1 - w) });
   };
   /** mèche balayée sur le crâne, de d0 vers d1 (directions), hauteur e0 → em → e1 */
-  const balaye = (d0, d1, e0, em, e1, l, o = {}) => { d0 = nrm(d0); d1 = nrm(d1); const P = []; for (let i = 0; i <= 6; i++) { const s = i / 6, d = nrm([0, 1, 2].map(k => mel(d0[k], d1[k], s) + (o.cote ? o.cote[k] * sin(s * PI) : 0))); P.push(T(sur(d, s < (o.pic || .5) ? mel(e0, em, pal(0, o.pic || .5, s)) : mel(em, e1, pal(o.pic || .5, 1, s))))); } if (o.bout) P[6] = add(P[6], o.bout);
+  const balaye = (d0, d1, e0, em, e1, l, o = {}) => { em *= vol; d0 = nrm(d0); d1 = nrm(d1); const P = []; for (let i = 0; i <= 6; i++) { const s = i / 6, d = nrm([0, 1, 2].map(k => mel(d0[k], d1[k], s) + (o.cote ? o.cote[k] * sin(s * PI) : 0))); P.push(T(sur(d, s < (o.pic || .5) ? mel(e0, em, pal(0, o.pic || .5, s)) : mel(em, e1, pal(o.pic || .5, 1, s))))); } if (o.bout) P[6] = add(P[6], o.bout);
     return gerbe(P, s => { const k = (o.pic ? sqrtp(min(1, s * 14 + .04)) : min(1, .45 + s * 2.2)) * sqrtp(1 - Math.pow(s, o.pt || 3.2)); const q = o.pic ? pal(-.06, .34, s) : 1; return [l * (o.pic ? .55 + .45 * q : 1) * k + .0008, (o.h || l * .55) * k * (.30 + .70 * q) + .0008]; }, { z: Z.cheveux, os: OS.tet, dehors: deh, uv: (u, w) => [cos(u * 2 * PI) * 1.1 + (o.g || 0), w * .8], ao: (u, w) => mel(.62, 1, pal(-.4, .6, -sin(u * 2 * PI))) }, o.ns || 9, 9); };
   /** mèche qui tombe : part du crâne en (a, p) puis descend librement */
   const tombe = (a, p, long, l, o = {}) => {
@@ -55,6 +55,8 @@ export const COUPES = {
   ras: ({ calotte, lisiere }, m, sous) => { calotte('homme', .0045, { ampl: 0 }); lisiere(sous, 0, .005); },
   // des nappes de longues mèches, du haut du crâne vers le front
   court: (o, m, sous) => { o.calotte('homme', sous ? .006 : (a, p, q) => .008 + .012 * (1 - pal(.40, .92, q))); if (!sous) nappes(o, m, 5, [[-.95, .62, 8], [-.50, .72, 9], [-.02, .80, 10], [.40, .80, 11]], { e: .026, l: .030, h: .013, dev: .16, vers: -.06, bout: .010 }); },
+  // cheveux courts couchés vers l'avant, avec une petite frange
+  frangette: (o, m, sous) => { o.calotte('homme', sous ? .006 : (a, p, q) => .010 + .014 * (1 - pal(.50, .95, q))); if (!sous) nappes(o, m, 21, [[-1.05, .10, 9], [-.62, .62, 10], [-.12, 1.12, 11], [.30, 1.42, 12]], { e: .030, l: .030, h: .013, dev: .20, vers: .05, bout: .009 }); },
   meche: (o, m, sous) => { o.calotte('homme', sous ? .006 : (a, p, q) => .008 + .012 * (1 - pal(.40, .92, q))); if (!sous) nappes(o, m, 8, [[.10, -1.25, 8], [.58, -.95, 9], [1.02, -.62, 11]], { e: .060, l: .034, h: .018, dev: .12, vers: -.34, bout: .012, cote: [-.10, .16, .06], pic: .30 }); },
   epis: (o, m, sous) => { o.calotte('homme', sous ? .006 : (a, p, q) => .008 + .012 * (1 - pal(.40, .92, q))); if (!sous) pointes(o, m, 3); },
   raie: (o, m, sous) => { o.calotte('homme', sous ? .006 : (a, p, q) => .008 + .012 * (1 - pal(.42, .92, q))); if (!sous) cote(o, m, 9); },
@@ -63,6 +65,8 @@ export const COUPES = {
   arriere: (o, m, sous) => { o.calotte('homme', sous ? .006 : (a, p, q) => .008 + .010 * (1 - pal(.40, .92, q))); if (!sous) enArriere(o, m, 11); },
   catogan: (o, m, sous) => { o.calotte('homme', sous ? .006 : (a, p, q) => .008 + .010 * (1 - pal(.40, .92, q))); if (!sous) enArriere(o, m, 13); const b = T(o.sur([0, -.30, -1], .010)); m.boule(add(b, [0, 0, -.004]), [.020, .017, .014], { z: Z.elast, os: OS.tet }); lobes(m, [b, add(b, [0, -.020, -.030]), add(b, [0, -.070, -.040]), add(b, [0, -.115, -.030])], .024); },
   milong: (o, m, sous) => longue(o, m, sous, { g: 9, n: 17, long: .185, dev: .165, l: .034, h: .015, ro: .02, ev: .010, av: .010, onde: .005, tours: 1.2 }),
+  // mi-longue et ondulée, un peu en bataille
+  vagues: (o, m, sous) => longue(o, m, sous, { g: 17, n: 21, long: .165, dev: .150, l: .036, h: .022, ro: .02, ev: .036, av: .022, onde: .017, tours: 1.5, e: .012 }),
   bouclettes: ({ calotte, C }, m, sous) => { calotte('homme', sous ? .006 : .012); if (!sous) spirales(m, C, 33, a => tour(a) < 50 ? 53 : tour(a) < 100 ? 66 : 92, .026, .0265); },
   crepu: ({ calotte }, m, sous) => calotte('homme', sous ? .006 : (a, p, q) => mousse(a, p, serre(m, a, p, mel(.008, .042, pal(rad(88), rad(46), p) * pal(1, .84, q)), .010), .0050), sous ? {} : { nu: 120, nv: 44, ampl: 0 }),
   degarni: ({ calotte }) => calotte('recul', (a, p, q) => mel(-.004, .012, pal(.35, .8, q)), { nv: 24 }),
