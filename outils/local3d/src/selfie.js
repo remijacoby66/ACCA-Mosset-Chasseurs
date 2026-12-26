@@ -2,7 +2,7 @@
 import { REGLAGES, COUL_PEAU, COUL_POIL } from './recette.js';
 import { MODELES, teintes } from './modeles.js';
 import { MESURES } from './fin.js';
-import { mesurer, doser, versLab, versHex } from './mesure.js';
+import { mesurer, doser, deviner, versLab, versHex } from './mesure.js';
 
 const borne = (x, a, b) => Math.min(b, Math.max(a, x)), sansAccent = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 /** Ce que l'IA doit reconnaître : [nom dans sa réponse, réglage, ce qu'il faut regarder]. */
@@ -10,7 +10,7 @@ const CHOIX = sexe => [
   ['peau', 'p', 'teint réel de la personne, sans te laisser tromper par une photo sombre ou un flash'],
   sexe === 'f' ? ['coupe', 'k', 'Longue = longs et lisses ; Ondulée = longs avec des vagues ; Carré = coupés à la mâchoire ; Queue, Chignon, Chignon bas = attachés ; À frange = frange sur le front ; Garçonne = très courts'] : ['coupe', 'c', 'Courte = courts et peignés ; Petite frange = courts, couchés vers l’avant sur le front ; Mèche = volume relevé au-dessus du front ; En épis = dressés en pointes ; Raie = raie nette sur le côté, coiffure classique ; Dégarnie = front et golfes très dégagés, cheveux sur les côtés ; Rasée = tondus très court ; Chauve = aucun cheveu ; En arrière = plaqués vers l’arrière ; Mi-longue = raides jusqu’à la mâchoire ; Longue ondulée = ondulés ou bouclés, jusqu’à la mâchoire, au cou ou plus ; Bouclée = courts et bouclés ; Crépue = courts et crépus'],
   ['cheveux', 'q', 'couleur dominante des cheveux ; poivre et sel = Gris'],
-  ...(sexe === 'f' ? [] : [['barbe', 'b', 'De 3 jours = ombre ou poils très courts ; Courte = barbe complète taillée ; Fournie = barbe complète épaisse ; Longue = dépasse nettement le menton ; Bouc = menton et moustache seulement ; Collier = sans moustache'], ['couleur_barbe', 'P', 'souvent plus grise ou plus rousse que les cheveux']]),
+  ...(sexe === 'f' ? [] : [['barbe', 'b', 'De 3 jours = ombre ou poils très courts ; Taillée = barbe courte et nette, plus sombre sous la mâchoire, on devine la peau ; Courte = barbe complète bien couvrante ; Fournie = barbe complète épaisse ; Longue = dépasse nettement le menton ; Bouc = menton et moustache seulement ; Collier = sans moustache'], ['couleur_barbe', 'P', 'souvent plus grise ou plus rousse que les cheveux']]),
   ['lunettes', 'l', 'Aviateur et De soleil ont des verres foncés'], ['couleur_lunettes', 'O', 'couleur de la monture'],
   ['coiffe', 'f', 'chapeau ou casquette porté sur la photo'], ['age', 'r', 'Jeune = moins de 30 ans ; Adulte = 30 à 55 ans, petites rides ; Ancien = plus de 55 ans, rides marquées'],
   ['yeux', 'y', 'couleur de l’iris'], ['particularites', 'M', 'seulement si c’est bien visible'], ['expression', 'o', 'Grand sourire = on voit les dents'], ['carrure', 's', 'd’après le visage, le cou et les épaules'],
@@ -55,7 +55,7 @@ export const DEPART = { h: 20, f: 3 };
 /** Mesures du téléphone + réponse de l'IA → { n, r }. La tenue choisie par le chasseur est gardée ; seule la tête change. */
 export function composer({ n, r }, sexe, mes, ia) {
   if (MODELES[n].sexe !== sexe) { n = DEPART[sexe]; r = Object.fromEntries(Object.entries(r).filter(([k]) => 'htgijWVDCRwuvZQXBLFGA'.includes(k))); }
-  const c = ia?.choix || {}, x = { ...r }, f = mes ? doser(mes.brut) : {}; if (sexe === 'f') for (const k of ['vm', 'vc', 'vh']) if (f[k] > 0) f[k] *= .4; /* v545 : une mâchoire forte ressort trop sur un personnage de femme */ for (const k of ['c', 'k', 'q', 'b', 'P', 'l', 'O', 'f', 'g', 'H', 'r', 'y', 'M', 'o', 'I', 'U', 'm', 'N', 'S', 'E', 'p']) delete x[k];
+  const vu = mes ? deviner(mes.signes, sexe, mes.poil, mes.peau) : {}, c = { ...vu, ...(ia?.choix || {}), ...(vu.y && mes.signes.sur ? { y: vu.y } : {}) }, x = { ...r }, f = mes ? doser(mes.brut) : {}; if (sexe === 'f') for (const k of ['vm', 'vc', 'vh']) if (f[k] > 0) f[k] *= .4; /* v545 : une mâchoire forte ressort trop sur un personnage de femme */ for (const k of ['c', 'k', 'q', 'b', 'P', 'l', 'O', 'f', 'g', 'H', 'r', 'y', 'M', 'o', 'I', 'U', 'm', 'N', 'S', 'E', 'p']) delete x[k];
   Object.assign(x, { a: 0, f: 0, l: 0, M: 0, r: 1, o: 0, y: 0 }, c); const cc = sexe === 'f' ? 'k' : 'c'; x[cc] ??= 0; if (sexe === 'h') x.b ??= 0; if (!x.l) delete x.O; if (!x.b || x.P === x.q) delete x.P;
   x.p ??= mes?.peau ? proche(mes.peau, COUL_PEAU, teintes.peau) : 2; x.q ??= mes?.poil ? proche(mes.poil, COUL_POIL, teintes.poil) : 1;
   Object.assign(f, ia?.mesures); if (mes?.sourcil && f.sc == null && mes.poil) f.sc = borne((mes.poil[0] - mes.sourcil[0]) / 40, -1, 1);
@@ -79,13 +79,13 @@ const jpeg = c => new Promise((ok, ko) => c.toBlob(b => (b ? ok(b) : ko(new Erro
  * Rend { n, r, visage: canvas de la tête, ia: true si l'IA a répondu, avis: remarque pour le chasseur }. Erreur « visage » si on n'en voit pas.
  */
 export async function ressembler(cv, o) {
-  o.etape('Je mesure ton visage…'); let mes = null, panne = false; try { mes = await mesurer(cv, o.base); } catch (e) { panne = true; console.warn('mesure', e); } if (!mes && !panne) throw new Error('visage');
+  o.etape('Je mesure ton visage…'); let mes = null, panne = false; try { mes = await mesurer(cv, o.base, o.selfie); } catch (e) { panne = true; console.warn('mesure', e); } if (!mes && !panne) throw new Error('visage');
   const cadre = mes?.cadre || [0, 0, Math.min(cv.width, cv.height)], visage = decouper(cv, cadre), avis = mes?.nb > 1 ? 'plusieurs' : mes?.tourne > 20 ? 'tourne' : '';
   o.etape('L’IA regarde ta coupe, ta barbe, tes lunettes…'); let ia = null, erreur = null; try { ia = lireReponse(await o.demander(consigne(o.sexe), await jpeg(visage), { mode: 'perso', sexe: o.sexe }), o.sexe); if (ia && !Object.keys(ia.choix).length) ia = null; } catch (e) { erreur = e; console.warn('ia', e); }
   if (!ia && !mes) throw erreur || new Error('ia'); let R = composer(o.depart, o.sexe, mes, ia); await o.montrer(R);
   if (ia) for (let tour = 0; tour < 2; tour++) { o.etape(tour ? 'Dernières retouches…' : 'L’IA compare avec ta photo…'); try {
     const im = new Image(); im.src = await o.portrait(R); await im.decode(); const c = document.createElement('canvas'); c.width = 1040; c.height = 520; const x = c.getContext('2d'); x.fillStyle = '#dfe6d6'; x.fillRect(0, 0, 1040, 520); x.drawImage(visage, 0, 0, 512, 520); x.drawImage(im, 528, 0, 512, 512);
-    const rep = lireReponse(await o.demander(consigneComparer(o.sexe, etat(R, o.sexe)), await jpeg(c), { mode: 'perso2', sexe: o.sexe, etat: etat(R, o.sexe) }), o.sexe); if (!rep || !Object.keys(rep.choix).length && !Object.keys(rep.mesures).length) break; if (tour) for (const k in rep.mesures) rep.mesures[k] *= .6; R = corriger(R, o.sexe, rep); await o.montrer(R); } catch (e) { console.warn('comparaison', e); break; } }
+    const rep = lireReponse(await o.demander(consigneComparer(o.sexe, etat(R, o.sexe)), await jpeg(c), { mode: 'perso2', sexe: o.sexe, etat: etat(R, o.sexe) }), o.sexe); if (!rep || !Object.keys(rep.choix).length && !Object.keys(rep.mesures).length) break; for (const k in rep.mesures) rep.mesures[k] *= tour ? .3 : .5; /* petites touches : le visage doit rester harmonieux */ R = corriger(R, o.sexe, rep); await o.montrer(R); } catch (e) { console.warn('comparaison', e); break; } }
   return { ...R, visage, ia: !!ia, mes: !!mes, erreur, avis };
 }
 /** Les valeurs permises pour chaque réglage, avec les mots de la question. Sert au serveur, qui refuse le reste. */

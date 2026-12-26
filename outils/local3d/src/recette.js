@@ -6,7 +6,7 @@ import { ecrireFin, lireFin } from './fin.js';
 export const COUL_POIL = ['noir', 'brun', 'chatain', 'clair', 'blond', 'roux', 'gris', 'blanc'];
 const COUL_NOMS = ['Noir', 'Brun', 'Châtain', 'Châtain clair', 'Blond', 'Roux', 'Gris', 'Blanc'];
 export const COUL_PEAU = ['clair', 'rose', 'beige', 'mat', 'brun', 'fonce', 'ebene'];
-export const COUL_YEUX = ['#5a3a24', '#7d6432', '#5b7a5a', '#4b7f9e', '#6f8fa3'];
+export const COUL_YEUX = ['#5a3a24', '#7d6432', '#5b7a5a', '#4b7f9e', '#6f8fa3', '#7c8a7c'];
 /** Couleurs et motifs des vêtements, dans l'ordre des boutons. */
 export const TISSUS = [['Olive', '#5d6d3f'], ['Sapin', '#375440'], ['Kaki', '#857850'], ['Sable', '#b6a27a'], ['Marron', '#6b4c30'], ['Bleu', '#35566b'], ['Gris', '#6f7472'], ['Noir', '#34363a'], ['Rouge', '#a63a30'], ['Orange', '#f6720f'], ['Camouflage', T.camo()], ['Roseaux', T.bois()], ['Carreaux rouges', T.buffle], ['Carreaux bruns', T.brunCar], ['Carreaux gris', T.grisCar]];
 
@@ -14,14 +14,14 @@ export const TISSUS = [['Olive', '#5d6d3f'], ['Sapin', '#375440'], ['Kaki', '#85
 export const REGLAGES = {
   p: { n: 'Peau', c: ['Très claire', 'Claire', 'Beige', 'Mate', 'Brune', 'Foncée', 'Très foncée'] },
   m: { n: 'Forme du visage', c: ['Ovale', 'Rond', 'Carré', 'Long', 'Fin'], v: ['ovale', 'rond', 'carre', 'long', 'fin'] },
-  y: { n: 'Yeux', c: ['Marron', 'Noisette', 'Verts', 'Bleus', 'Gris'] },
+  y: { n: 'Yeux', c: ['Marron', 'Noisette', 'Verts', 'Bleus', 'Gris', 'Gris-vert'] },
   o: { n: 'Expression', c: ['Sourire', 'Grand sourire', 'En coin', 'Rieur', 'Sérieux'], v: ['sourire', 'dents', 'coin', 'rire', 'serieux'] },
   r: { n: 'Âge', c: ['Jeune', 'Adulte', 'Ancien'] },
   l: { n: 'Lunettes', c: ['Sans', 'Rondes', 'Carrées', 'Aviateur', 'De soleil'], v: ['', 'rondes', 'rectangle', 'aviateur', 'soleil'] },
   c: { n: 'Coupe', pour: 'h', c: ['Courte', 'Mèche', 'En épis', 'Raie', 'Dégarnie', 'Rasée', 'Chauve', 'En brosse', 'En arrière', 'Bouclée', 'Crépue', 'Mi-longue', 'Catogan', 'Petite frange', 'Longue ondulée'], v: ['court', 'meche', 'epis', 'raie', 'degarni', 'ras', 'chauve', 'brosse', 'arriere', 'bouclettes', 'crepu', 'milong', 'catogan', 'frangette', 'vagues'] },
   k: { n: 'Coupe', pour: 'f', c: ['Longue', 'Ondulée', 'Carré', 'Queue', 'Nattes', 'Bouclée', 'Chignon', 'À frange', 'Crépue', 'Petites tresses', 'Garçonne', 'Chignon bas', 'Natte de côté'], v: ['long', 'ondule', 'carre', 'queue', 'nattes', 'boucle', 'chignon', 'frange', 'afro', 'tresses', 'garconne', 'chignonbas', 'natte'] },
   q: { n: 'Couleur', c: ['Noir', 'Brun', 'Châtain', 'Châtain clair', 'Blond', 'Roux', 'Gris', 'Blanc'] },
-  b: { n: 'Barbe', pour: 'h', c: ['Sans', 'De 3 jours', 'Courte', 'Fournie', 'Longue', 'Bouc', 'Moustache', 'Collier'], v: ['aucune', 'troisjours', 'courte', 'pleine', 'longue', 'bouc', 'moustache', 'collier'] },
+  b: { n: 'Barbe', pour: 'h', c: ['Sans', 'De 3 jours', 'Courte', 'Fournie', 'Longue', 'Bouc', 'Moustache', 'Collier', 'Taillée'], v: ['aucune', 'troisjours', 'courte', 'pleine', 'longue', 'bouc', 'moustache', 'collier', 'taillee'] },
   f: { n: 'Coiffe', c: ['Sans', 'Casquette', 'Bonnet', 'Bob', 'Gavroche', 'Chapeau', 'Chapka'], v: ['', 'casquette', 'bonnet', 'bob', 'gavroche', 'chapeau', 'chapka'] },
   g: { n: 'Couleur de la coiffe', c: TISSUS.map(t => t[0]) },
   a: { n: 'Casque antibruit', c: ['Sans', 'Vert', 'Orange'], v: ['', '#5b7050', '#e8622a'] },

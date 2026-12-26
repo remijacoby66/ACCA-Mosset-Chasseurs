@@ -10,6 +10,7 @@ const O = [0, .02, -.012], T = p => add(p, HT);
 const BORDS = {
   homme: [[0, 47], [22, 48], [40, 53], [54, 66], [66, 82], [74, 100], [82, 101], [90, 84], [104, 90], [122, 112], [150, 124], [180, 127]],
   recul: [[0, 40], [16, 38], [34, 32], [48, 52], [62, 80], [74, 99], [82, 100], [90, 84], [104, 90], [122, 112], [150, 124], [180, 127]],
+  golfes: [[0, 45], [14, 45], [27, 41], [38, 43], [50, 58], [62, 80], [72, 99], [82, 101], [90, 84], [104, 90], [122, 112], [150, 124], [180, 127]],
   femme: [[0, 49], [24, 50], [44, 57], [58, 72], [70, 92], [80, 104], [92, 108], [110, 114], [130, 120], [180, 130]],
   raie: [[0, 40], [24, 43], [44, 54], [58, 72], [70, 92], [80, 104], [92, 108], [110, 114], [130, 120], [180, 130]],
   frange: [[0, 62], [24, 63], [44, 67], [58, 76], [70, 94], [80, 104], [92, 108], [110, 114], [130, 120], [180, 130]],
@@ -28,7 +29,7 @@ function outils(m, v, V) {
   /** calotte qui suit le bord des cheveux */
   const calotte = (bord, ep, o = {}) => {
     const b = B[bord], nu = m.k(o.nu || 72, 28), nv = m.k(o.nv || 18, 9), s = o.sillons ?? 9, A = o.ampl ?? .0022;
-    m.surface(nu, nv, (u, w) => { const a = u * 2 * PI, P = b(tour(a)) - front * pal(62, 30, tour(a)), q = 1 - (1 - w) ** 1.35, p = q * P, e0 = (typeof ep === 'function' ? ep(a, p, q) * vol : ep), k = pal(0, bord === 'homme' && m.q > .85 ? .26 : .13, 1 - q), g = A * (abs(sin(a * s + bruit(a * 1.4, q * 2) * 1.6)) - .5) * pal(.15, .5, q); return T(C(a, p, mel(-.004, max(.002, e0 + g), sqrtp(k)))); },
+    m.surface(nu, nv, (u, w) => { const a = u * 2 * PI, P = b(tour(a)) - front * pal(62, 30, tour(a)), q = 1 - (1 - w) ** 1.35, p = q * P, e0 = (typeof ep === 'function' ? ep(a, p, q) * vol : ep), k = pal(0, (bord === 'homme' || bord === 'golfes') && m.q > .85 ? .26 : .13, 1 - q), g = A * (abs(sin(a * s + bruit(a * 1.4, q * 2) * 1.6)) - .5) * pal(.15, .5, q); return T(C(a, p, mel(-.004, max(.002, e0 + g), sqrtp(k)))); },
       { f: 1, r: 1, z: Z.cheveux, os: OS.tet, uv: (u, w) => [u * 34 + bruit(u * 9, w * 3) * .7, w * .8], ao: (u, w) => .86 + .14 * pal(0, .3, 1 - w) });
   };
   /** mèche balayée sur le crâne, de d0 vers d1 (directions), hauteur e0 → em → e1 */
@@ -60,6 +61,8 @@ export const COUPES = {
   meche: (o, m, sous) => { o.calotte('homme', sous ? .006 : (a, p, q) => .008 + .012 * (1 - pal(.40, .92, q))); if (!sous) nappes(o, m, 8, [[.10, -1.25, 8], [.58, -.95, 9], [1.02, -.62, 11]], { e: .060, l: .034, h: .018, dev: .12, vers: -.34, bout: .012, cote: [-.10, .16, .06], pic: .30 }); },
   epis: (o, m, sous) => { o.calotte('homme', sous ? .006 : (a, p, q) => .008 + .012 * (1 - pal(.40, .92, q))); if (!sous) pointes(o, m, 3); },
   raie: (o, m, sous) => { o.calotte('homme', sous ? .006 : (a, p, q) => .008 + .012 * (1 - pal(.42, .92, q))); if (!sous) cote(o, m, 9); },
+  // courts sur les côtés, plus longs dessus et peignés vers le côté, tempes dégagées (personnage fait d'après une photo)
+  peigne: (o, m, sous) => { o.calotte('golfes', sous ? .006 : (a, p, q) => .005 + .010 * (1 - pal(.40, .90, q)), { sillons: 26, ampl: .0012 }); if (!sous) peignes(o, m, 23); },
   // les cheveux dressés, coupés à plat sur le dessus
   brosse: ({ calotte }, m, sous) => calotte('homme', sous ? .006 : (a, p, q) => serre(m, a, p, mel(.008, min(.050, .016 + .21 * (1 / max(.5, cos(p)) - 1)) + .0010 * sin(a * 40 + p * 9) * pal(.1, .5, p), pal(rad(72), rad(42), p) * pal(1, .86, q)), .012), sous ? {} : { nu: 110, nv: 40, ampl: .001 }),
   arriere: (o, m, sous) => { o.calotte('homme', sous ? .006 : (a, p, q) => .008 + .010 * (1 - pal(.40, .92, q))); if (!sous) enArriere(o, m, 11); },
@@ -100,6 +103,13 @@ function cote({ balaye }, m, g, long = 0) {
     balaye([.52, .90, z - .10], [-.86 + .16 * av + (h() - .5) * .10, mel(.52, .60, av) - long * .14 * av + (h() - .5) * .08, z * .86 - .06 + .16 * av], -.002, .030 + .016 * av + h() * .005, .007, l, { g: h() * 9, h: fi > 2 ? .008 + h() * .004 : .015, cote: [0, .16, .05 + .12 * av], pt: 3, ns: 15, pic: .34 });
     if (i % 2 === 0 && t < .86) balaye([.50, .91, z - .08], [.95, .30 - .10 * h(), z * .80 - .06], -.002, .009, .001, l * .9, { g: h() * 9, h: .007, pt: 2.6, ns: 9, pic: .30 }); }
 }
+/** Fines mèches qui partent du front, montent un peu, puis se couchent vers le côté et l'arrière. */
+function peignes({ balaye }, m, g) {
+  const fi = m.q > .85 ? 2.4 : m.q > .6 ? 1.5 : 1, h = hasard(g);
+  for (const [za, zb, n0, e, dx] of [[-.50, -1.75, 8, .016, -.10], [.20, -1.20, 9, .022, -.30], [.62, -.72, 10, .028, -.46], [.97, -.30, 11, .033, -.60]]) { const n = Math.round(n0 * fi), l = .034 / fi ** .72;
+    for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) / ((n - 1) / 2) + (h() - .5) * .05, b = (1 - .50 * x * x) * (1 - .22 * x), xs = x * .60 + .03, x1 = xs * .72 + dx + (h() - .5) * .10;
+      balaye([xs, .84 - .22 * x * x, za - .24 * x * x], [x1, .78 - .30 * x1 * x1 + (h() - .5) * .05, zb + (h() - .5) * .20], -.004, e * b * (.85 + h() * .3), .004, l * (.75 + h() * .45), { g: h() * 9, h: fi > 2 ? .0066 + h() * .004 : .012, cote: [-.04, .10, .05], pt: 2.8, ns: 15, pic: .26 + h() * .06 }); } }
+}
 /** Peignés vers l'arrière, du front à la nuque. */
 function enArriere({ balaye }, m, g) {
   const fi = m.q > .85 ? 2.6 : m.q > .6 ? 1.5 : 1, h = hasard(g); for (const [za, zb, n0, e] of [[-.45, -1.7, 9, .020], [.25, -1.15, 10, .027], [.98, -.45, 11, .038]]) { const n = Math.round(n0 * fi), l = .033 / fi ** .7; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) / ((n - 1) / 2), b = 1 - .55 * x * x; balaye([x * .62, .84 - .20 * x * x, za - .20 * x * x], [x * .72 + (h() - .5) * .08, .80 - .22 * x * x, zb + (h() - .5) * .18], -.004, e * b * (.9 + h() * .2), .005, l * (.85 + h() * .3), { g: h() * 9, h: fi > 2 ? .007 + h() * .004 : .013, cote: [0, .08, .02], pt: 3, ns: 15, pic: .28 }); } }
@@ -132,7 +142,7 @@ function longue({ calotte, tombe, balaye }, m, sous, c) {
   if (c.frange && !sous) for (let i = 0; i < 9; i++) { const x = (i - 4) / 4; balaye([x * .5, 1, .35], [x * .92, .42 - .06 * h() + .05 * x * x, 1], .012, .030, .012, .027, { g: h() * 9, h: .012, pt: 8 }); }
 }
 
-export function cheveux(m, v, V, sous) { const o = outils(m, v, V); (COUPES[v.coupe] || COUPES.court)(o, m, sous); }
+export function cheveux(m, v, V, sous) { const o = outils(m, v, V); (v.fin && v.coupe === 'raie' ? COUPES.peigne : COUPES[v.coupe] || COUPES.court)(o, m, sous); }
 
 /* ------------------------------------------------------------------ coiffes */
 export const COIFFES = {

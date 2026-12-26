@@ -23,7 +23,7 @@ export function volumes(v) {
   const zs = (g => (x, y) => { let t = .32; for (let i = 0; i < 40; i++) { const e = g(x, y, t); if (abs(e) < 2e-5) break; t -= e * .9; if (t < 0) return 0; } return t; });
   const sf = zs(f), sb = zs((x, y, z) => { let d = crane(x, y, z); x = abs(x); return unir(d, ell(x - .080 * F.l, y + .064, z - .086, .046 * jo, .042, .046), .06); });
   const nf = (p, g = f) => { const e = .0012; return nrm([g(p[0] + e, p[1], p[2]) - g(p[0] - e, p[1], p[2]), g(p[0], p[1] + e, p[2]) - g(p[0], p[1] - e, p[2]), g(p[0], p[1], p[2] + e) - g(p[0], p[1], p[2] - e)]); };
-  const r = RO * (v.fin ? .85 + .16 * fi.yt : v.grandsYeux || 1.05) * 1.09; return { F, f, crane, face: sf, normale: nf, yn, zn, oeil: { x: XO, y: YO, z: sb(XO, YO) - r + .0065, r } };
+  const r = RO * (v.fin ? .84 + .20 * fi.yt : v.grandsYeux || 1.05) * 1.09; return { F, f, crane, face: sf, normale: nf, yn, zn, oeil: { x: XO, y: YO, z: sb(XO, YO) - r + .0065, r } };
 }
 export const dirige = (a, p) => [sin(p) * sin(a), cos(p), sin(p) * cos(a)];
 const T = p => add(p, HT), peauUV = (u, v, p) => p[2] > HT[2] ? [p[0], p[1] - HT[1]] : [9, 9];
@@ -64,7 +64,7 @@ function yeux(m, v, V) {
 
 function sourcils(m, v, V) {
   const f0 = v.fin, s = f0 ? { ep: 1 + .58 * f0.se, arc: 1 + 1.0 * f0.sa, inc: (v.sexe === 'f' ? .05 : .30) + .60 * f0.si, y: -.010 + .013 * f0.sh } : v.sourcil || {}, fin = m.q > .85, e = (s.ep ?? 1) * (fin ? .0092 : .0108), y0 = V.oeil.y + .0605 + (s.y || 0), arc = s.arc ?? 1, inc = (s.inc ?? 0) - .32, x0 = s.x0 ?? .024, x1 = .108;
-  m.paire(() => m.surface(m.k(16, 7), m.k(10, 6), (u, w) => { const x = mel(x0, x1, u), k = sin(Math.pow(mel(.045, 1, u), .66) * PI) ** .5 * mel(1, .50, u), y = y0 + arc * (.013 * sin(Math.pow(u, 1.25) * PI * .92) - .010 * u * u) + inc * (u - .4) * .03, z = V.face(x, y), n = V.normale([x, y, z]), t = w * 2 * PI, up = nrm([-n[0] * n[1], 1 - n[1] * n[1], -n[2] * n[1]]); return T(add(add([x, y, z], up, cos(t) * e * k), n, (sin(t) * (fin ? .0040 : .0058) + .0010) * k)); }, { z: Z.sourcil, os: OS.tet, r: 1, uv: (u, w) => [w * .9 + u * .6, u * .5], mv: u => [0, 1.5 - 1.3 * u] }));
+  m.paire(() => m.surface(m.k(16, 7), m.k(10, 6), (u, w) => { const x = mel(x0, x1, u), k = sin(Math.pow(mel(f0 ? .012 : .045, 1, u), f0 ? .80 : .66) * PI) ** .5 * mel(1, f0 ? .42 : .50, u), y = y0 + arc * (.013 * sin(Math.pow(u, 1.25) * PI * .92) - .010 * u * u) + inc * (u - .4) * .03, z = V.face(x, y), n = V.normale([x, y, z]), t = w * 2 * PI, up = nrm([-n[0] * n[1], 1 - n[1] * n[1], -n[2] * n[1]]); return T(add(add([x, y, z], up, cos(t) * e * k), n, (sin(t) * (fin ? .0040 : .0058) + .0010) * k)); }, { z: Z.sourcil, os: OS.tet, r: 1, uv: (u, w) => [w * .9 + u * .6, u * .5], mv: u => [0, 1.5 - 1.3 * u] }));
   if (fin) m.paire(() => { const n = 44, al = hasard(7); for (let i = 0; i < n; i++) { const u = .01 + i / (n - 1) * .84, ha = mel(-.62, .34, al()), mo = .34 + al() * .22, L = [0, .5, 1].map(t => { const q = u + t * (.17 - .04 * u), x = mel(x0, x1, q), y = y0 + arc * (.013 * sin(Math.pow(min(1, q), 1.25) * PI * .92) - .010 * q * q) + inc * (q - .4) * .03 + e * (ha + mo * t) * mel(1, .42, q), z = V.face(x, y), o = V.normale([x, y, z]); return T(add([x, y, z], o, fin ? .0044 - t * .0014 : .005)); }); m.boudin(L, s => [.00125 * (1 - s * .85), .0011 * (1 - s * .85)], { z: Z.sourcil, os: OS.tet, dehors: p => V.normale([p[0], p[1] - HT[1], p[2] - HT[2]]), uv: (a, w) => [i * .31 + a * .2, w * .4], mv: () => [0, 1.5 - 1.3 * u] }, 5, 5); } });
 }
 
@@ -87,7 +87,7 @@ const sqrtp = x => Math.sqrt(max(0, x));
 
 export const BARBES = ['aucune', 'troisjours', 'courte', 'pleine', 'longue', 'bouc', 'moustache', 'collier'];
 export function barbe(m, v, V) {
-  const g = v.barbe; if (!g || g === 'aucune' || g === 'troisjours') return; const os = OS.tet, B = boucheDe(v), ym = V.yn - .053 * V.F.h + hautBouche(v) - B.o * .4 + B.s * .3, uv = (u, w) => [u * 9, w * 1.4];
+  const g = v.barbe; if (!g || g === 'aucune' || g === 'troisjours' || g === 'taillee') return; const os = OS.tet, B = boucheDe(v), ym = V.yn - .053 * V.F.h + hautBouche(v) - B.o * .4 + B.s * .3, uv = (u, w) => [u * 9, w * 1.4];
   if (g === 'moustache' || g === 'bouc') m.paire(() => m.boudin([[-.004, V.yn - .030], [.018, V.yn - .029], [.038, V.yn - .036], [.057, V.yn - .050 + B.s * .5], [.068, V.yn - .056 + B.s]].map(([x, y]) => { const z = V.face(x, y); return T(add([x, y, z], V.normale([x, y, z]), .003)); }), s => { const k = Math.sqrt(borne(1.02 - s)) * mel(.8, 1, borne(s * 4)); return [.0135 * k, .0072 * k]; }, { z: Z.barbe, os, dehors: p => V.normale([p[0], p[1] - HT[1], p[2] - HT[2]]), uv: (u, w) => [u * 1.6, w * .5] }, 14, 10));
   if (g === 'pleine' || g === 'longue' || g === 'courte') { const f = g === 'courte' ? .74 : .94; m.paire(() => m.boudin([[-.003, V.yn - .029], [.018, V.yn - .029], [.038, V.yn - .036], [B.w + .010, V.yn - .050 + B.s * .5], [B.w + .024, V.yn - .070 + B.s * .5], [B.w + .028, V.yn - .092]].map(([x, y]) => { const z = V.face(x, y); return T(add([x, y, z], V.normale([x, y, z]), .0015)); }), s => { const k = Math.sqrt(borne(1.02 - s * .55)) * mel(.8, 1, borne(s * 4)); return [.0150 * k * f, .0066 * k * f]; }, { z: Z.barbe, os, dehors: p => V.normale([p[0], p[1] - HT[1], p[2] - HT[2]]), uv: (u, w) => [u * 1.6, w * .5] }, 16, 10)); }
   if (g === 'moustache') return;
