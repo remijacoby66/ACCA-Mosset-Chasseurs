@@ -224,24 +224,31 @@
         function gSrcSous(id) { const x = gSrc(id); return x && x.sous ? String(x.sous) : 'Plan de chasse'; }
         function gSrcPal(id) { if (id === 'A') return SRC_PAL[0]; if (id === 'O') return SRC_PAL[1]; const i = gSources().filter(x => x.id !== 'A' && x.id !== 'O').findIndex(x => x.id === id); return SRC_PAL[2 + (Math.max(0, i) % 4)]; }
         function gSrcId(v) { const u = String(v || '').trim(), U = u.toUpperCase(); if (U === 'ACCA') return 'A'; if (U === 'ONF') return 'O'; return u; }
-        function gKillSrc(k) { const l = gSources(), def = l.length ? l[0].id : 'A', raw = String((k && k.src) || def), U = raw.toUpperCase(), id = U === 'O' ? 'O' : U === 'A' ? 'A' : raw; return (l.some(x => x.id === id) || (IS_MOSSET_ROOT && (id === 'A' || id === 'O'))) ? id : def; }
+        function gKillSrc(k) { const l = gSources(), def = l.length ? l[0].id : 'A', raw = gSrcId((k && k.src) || def), U = raw.toUpperCase(), id = U === 'O' ? 'O' : U === 'A' ? 'A' : raw; return (l.some(x => x.id === id) || (IS_MOSSET_ROOT && (id === 'A' || id === 'O'))) ? id : def; }
         function gAttr(t, id) { if (!t) return 0; return id === 'A' ? (Number(t.q) || 0) : id === 'O' ? (Number(t.o) || 0) : (Number((t.att || {})[id]) || 0); }
         function gSetAttr(t, id, v) { v = Math.max(0, parseInt(v, 10) || 0); if (id === 'A') t.q = v; else if (id === 'O') t.o = v; else t.att = { ...(t.att && typeof t.att === 'object' ? t.att : {}), [id]: v }; }
         function gUsed(t, id, kills) { return (kills || []).filter(k => k && k.code === t.c && k.sp !== 'Sanglier' && gKillSrc(k) === id).length; }
+        /* v540 : les tirs qui comptent pour les bagues = ceux de la saison en cours, partout (avant, la page du plan de chasse comptait aussi les saisons passées : « 0 » à tort) */
+        function gKillsSaison() { const a = s.season || '1900-01-01', z = s.seasonEnd || '2999-12-31'; return (s.kills || []).filter(k => k && k.date >= a && k.date <= z); }
+        /* l'animal d'une ligne du plan : d'abord le code officiel, sinon le nom écrit par le chef */
+        const ANI_CLE = { CEM: 'Cerf', CEF: 'Biche', CEJ: 'Jeune', CEI: 'Cerf indéterminé', CHI: 'Chevreuil' };
+        function aniNomCle(n) { const x = stripAccents(String(n || '')).toLowerCase(); if (/jeune/.test(x)) return 'Jeune'; if (/indiff|indeterm/.test(x)) return 'Cerf indéterminé'; const m = x.match(/brocard|chevrette|chevrillard/); return m ? m[0][0].toUpperCase() + m[0].slice(1) : V2.apFam(n); }
+        function aniCle(t) { const n = V2.bagNom(t), k = aniNomCle(n), c = ANI_CLE[String(t.c || '').toUpperCase()]; return c && !(c === 'Chevreuil' && /^(Brocard|Chevrette|Chevrillard)$/.test(k)) ? c : k; }
+        function gTot(t) { return gSources().reduce((n, x) => n + gAttr(t, x.id), 0); }
         /* v539 : espèces proposées = la liste de base + celles que le chef a ajoutées à son plan de chasse, avec le code de bague de SON plan */
-        function aniFam(t) { const n = String((t && t.l) || (typeof V2 !== 'undefined' && V2.bagNom ? V2.bagNom(t) : '') || (t && t.c) || ''); return /jeune/i.test(n) ? 'Jeune' : typeof V2 !== 'undefined' && V2.apFam ? V2.apFam(n) : n; }
         function aniListe(garde) {
-            const T = (s.tags || []).filter(t => t && t.c), tot = t => gSources().reduce((n, x) => n + gAttr(t, x.id), 0), pris = new Set();
+            const T = (s.tags || []).filter(t => t && t.c), pris = new Set();
             const l = ANI.map(([n, c]) => {
                 if (!c) return [n, c];
-                const f = c === 'CEJ' ? ['Jeune', 'Daguet', 'Faon'] : [aniFam({ l: n })], m = T.find(t => t.c === c);
-                let t = m; if (!t || !tot(t)) t = T.find(x => (c !== 'CEJ' || aniFam(x) === 'Jeune' || aniFam(x) === n) && f.includes(aniFam(x)) && tot(x) > 0) || m || T.find(x => (c !== 'CEJ' || aniFam(x) === 'Jeune' || aniFam(x) === n) && f.includes(aniFam(x)));
-                if (t) pris.add(t.c); return [n, t ? t.c : c];
+                const cles = [...new Set([aniNomCle(n), ANI_CLE[c]])], L = cles.flatMap(k => T.filter(t => aniCle(t) === k).sort((x, y) => (y.c === c) - (x.c === c)));
+                const t = L.find(x => gTot(x) > 0) || L[0]; if (t) pris.add(t.c); return [n, t ? String(t.c) : c];
             });
-            T.forEach(t => { if (pris.has(t.c)) return; const b = String(t.l || (typeof V2 !== 'undefined' && V2.bagNom ? V2.bagNom(t) : t.c)); l.push([l.some(x => x[0] === b) ? b + ' ' + t.c : b, String(t.c)]); });
+            T.forEach(t => { if (pris.has(t.c)) return; const b = V2.bagNom(t); l.push([l.some(x => x[0] === b) ? b + ' ' + t.c : b, String(t.c)]); });
             if (garde && garde.sp && !l.some(x => x[0] === garde.sp)) l.push([String(garde.sp), String(garde.code || '')]);
             return l;
         }
+        /* même animal écrit deux fois avec deux codes (ex. CEM et CERF) */
+        function aniDoubles() { const m = new Map(); (s.tags || []).filter(t => t && t.c).forEach(t => { const k = aniCle(t); m.set(k, [...(m.get(k) || []), t]); }); return [...m.values()].filter(l => l.length > 1); }
         function gSrcList(sep) { return gSources().map(x => x.nom).join(sep || ' / '); }
         function gSrcSave() { if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false); saveState({ immediate: true }); try { if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render) ChiefConsole.render(); } catch (e) {} try { renderAll(); } catch (e) {} }
         function gSrcRename(id, nom) { nom = String(nom || '').replace(/[<>]/g, '').trim().slice(0, 24); if (!nom) return gSrcSave(); const l = gSources().map(x => ({ ...x })); if (l.some(x => x.id !== id && stripAccents(x.nom) === stripAccents(nom))) { alert('Un autre statut porte déjà ce nom.'); return gSrcSave(); } const x = l.find(y => y.id === id); if (!x) return; x.nom = nom; s.gibierSources = l; gSrcSave(); }

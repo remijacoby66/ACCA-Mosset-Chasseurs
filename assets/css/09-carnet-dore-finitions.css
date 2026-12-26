@@ -110,6 +110,7 @@ body.big-ui #zp-fab{bottom:calc(env(safe-area-inset-bottom,0px) + 48px)}body.np.
 .es-g{display:grid;grid-template-columns:1fr;gap:8px}
 .es-n{display:flex!important;align-items:center;justify-content:space-between;gap:10px;margin:0!important;text-transform:none!important;letter-spacing:0!important}
 .es-n span{display:flex;align-items:center;gap:8px;min-width:0;font-size:15px;font-weight:800;color:#13251e;overflow-wrap:anywhere}
+.es-n span b small{display:block;font-size:12px;font-weight:700;color:#4B5B54;margin-top:2px}
 .es-n span i{width:10px;height:10px;border-radius:50%;flex:none}
 .es-n input.in{width:110px!important;flex:none;text-align:center;font-size:20px;font-weight:800;min-height:48px}
 #reste-chef{scroll-margin-top:150px}

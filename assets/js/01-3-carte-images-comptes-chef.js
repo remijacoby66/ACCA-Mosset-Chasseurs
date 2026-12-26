@@ -48,7 +48,7 @@
             } catch (e) {}
         }
         function goToGibierSource(srcMode) {
-            window._gibierSourceView = gSrcId(srcMode);
+            window._gibierSourceView = window._resteSrc = gSrcId(srcMode);
             window._homeReturnFromSub = 'gibier';
             if (typeof ChiefConsole !== 'undefined' && ChiefConsole.setTab) {
                 ChiefConsole.setTab('gibier');

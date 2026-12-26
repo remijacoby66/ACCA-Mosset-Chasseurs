@@ -231,7 +231,7 @@
             return Number.isFinite(manualTotal) && manualTotal > 0 ? Math.max(manualTotal, boarKillsCount) : boarKillsCount;
         }
 
-        function gResteTuile() { const tags = (s.tags || []).filter(Boolean), kills = (s.kills || []).filter(Boolean), src = gSources(); let R = 0, A = 0; tags.forEach(t => src.forEach(x => { const a = gAttr(t, x.id); A += a; R += Math.max(0, a - gUsed(t, x.id, kills)); })); if (!A) return ''; const col = R === 0 ? '#6b7280' : (R / A <= 0.25 ? '#c2410c' : '#15803d'); return `<span class="pc-reste" style="background:${col}"><b>${R}</b> ${R > 1 ? 'restantes' : 'restante'}</span>`; }
+        function gResteTuile() { const tags = (s.tags || []).filter(Boolean), kills = gKillsSaison(), src = gSources(); let R = 0, A = 0; tags.forEach(t => src.forEach(x => { const a = gAttr(t, x.id); A += a; R += Math.max(0, a - gUsed(t, x.id, kills)); })); if (!A) return ''; const col = R === 0 ? '#6b7280' : (R / A <= 0.25 ? '#c2410c' : '#15803d'); return `<span class="pc-reste" style="background:${col}"><b>${R}</b> ${R > 1 ? 'restantes' : 'restante'}</span>`; }
         // v346 : « Ce qu'il reste » — le plan de chasse en un coup d'œil (chef et chasseur)
         // v358 : statistiques de saison au-dessus de l'historique (chef et chasseur)
         function gHistStatSet(t) { window._hstTab = t; renderAll(); }
@@ -272,7 +272,7 @@
         function gResteEdit(c) { window._resteEdit = window._resteEdit === c ? null : c; renderAll(); }
         function gResteAdj(c, sid, v) { const t = (s.tags || []).find(x => x && x.c === c); if (!t || typeof ChiefConsole === 'undefined') return; ChiefConsole.setQuota(c, sid, Math.max(0, v)); }
         function gResteHtml(edit) {
-            const tags = (s.tags || []).filter(Boolean), src = gSources(), kills = (s.kills || []).filter(Boolean);
+            const tags = (s.tags || []).filter(Boolean), src = gSources(), kills = gKillsSaison();
             if (!tags.length || !src.length) return '';
             let sid = gSrcId(window._resteSrc); if (!src.some(x => x.id === sid)) sid = src[0].id;
             const SP = gSrcPal(sid), snom = gSrcName(sid);
@@ -291,6 +291,8 @@
                     <div style="min-width:0;flex:1"><div style="font-weight:800;font-size:12.5px;color:#13251e;line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${E(nom)}</div>${o.t.l && o.t.c ? `<div style="font-size:10.5px;font-weight:700;color:#6b7a72">${E(o.t.c)}</div>` : ''}</div></div>
                     <div style="display:flex;align-items:baseline;gap:5px"><b style="font-size:30px;line-height:1;font-weight:800;color:${col}">${o.R}</b><span style="font-size:11.5px;font-weight:800;color:${col}">${!o.A ? 'Pas de bague' : fin ? 'Plus de bague' : 'restante' + (o.R > 1 ? 's' : '')}</span><span style="margin-left:auto;font-size:11px;font-weight:700;color:#6b7a72">/ ${o.A}</span></div>
                     <div style="height:7px;border-radius:9px;background:rgba(0,0,0,.08);overflow:hidden"><div style="height:100%;width:${pct}%;background:${col};border-radius:9px"></div></div>
+                    ${(u => `<div style="font-size:11px;font-weight:700;line-height:1.3;color:${u > o.A ? '#b91c1c' : '#4B5B54'}">${o.A ? (u > o.A ? `${u} tirée${u > 1 ? 's' : ''} pour ${o.A} attribuée${o.A > 1 ? 's' : ''}` : u ? `${u} tirée${u > 1 ? 's' : ''} cette saison` : 'Aucune tirée') : u ? `${u} tirée${u > 1 ? 's' : ''}, aucune attribuée` : 'Aucune attribuée'}</div>`)(gUsed(o.t, sid, kills))}
+                    ${src.length > 1 ? src.filter(x => x.id !== sid && gAttr(o.t, x.id) > 0).map(x => { const A = gAttr(o.t, x.id), r = Math.max(0, A - gUsed(o.t, x.id, kills)); return `<div style="font-size:11px;font-weight:700;color:${gSrcPal(x.id).fg}">${E(x.nom)} : reste ${r} / ${A}</div>`; }).join('') : ''}
                     ${edHtml}
                 </div>`; };
             const btns = src.length > 1 ? `<div style="display:grid;grid-template-columns:repeat(${src.length},minmax(0,1fr));gap:6px">${src.map(x => { const P = gSrcPal(x.id), on = x.id === sid, r = tags.reduce((n, t) => n + Math.max(0, gAttr(t, x.id) - gUsed(t, x.id, kills)), 0);
@@ -300,13 +302,15 @@
                 <div style="text-align:right"><b style="font-size:26px;font-weight:800;color:${totR ? '#15803d' : '#9ca3af'};line-height:1">${totR}</b><div style="font-size:10.5px;font-weight:800;color:#4B5B54">bague${totR > 1 ? 's' : ''} ${E(snom)} sur ${totA}</div></div></div>
                 ${btns}
                 ${rows.length ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;min-width:0">${rows.map(card).join('')}</div>` : `<div class="text-xs text-slate-500">Aucune bague ${E(snom)} attribuée.</div>`}
+                ${(L => L.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span style="font-size:12px;font-weight:700;color:#4B5B54">Seulement dans un autre plan :</span>${L.map(([t, x]) => `<button type="button" onclick="gResteSet('${E(x.id)}')" style="min-height:34px;padding:5px 10px;border-radius:99px;border:2px solid ${gSrcPal(x.id).fg};background:#fff;color:${gSrcPal(x.id).fg};font-size:12px;font-weight:800">${E(V2.bagNom(t))} · ${E(x.nom)} : reste ${Math.max(0, gAttr(t, x.id) - gUsed(t, x.id, kills))}</button>`).join('')}</div>` : '')(tags.filter(t => !rows.some(o => o.t === t)).flatMap(t => src.filter(x => x.id !== sid && gAttr(t, x.id) > 0).map(x => [t, x])))}
+                ${edit ? aniDoubles().map(l => `<div style="border:2px solid #C2410C;background:#fff7ed;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px"><div style="font-size:13px;font-weight:700;color:#7c2d12;line-height:1.35"><b>${E(V2.bagNom(l[0]))} est écrit ${l.length} fois</b> (${l.map(t => E(t.c)).join(' et ')}). Le compte peut être faux.</div><button type="button" class="btn btn-accent text-sm py-2" onclick="ChiefConsole.especeReunir('${E(l[0].c)}')">Réunir en une seule ligne</button></div>`).join('') : ''}
                 <div style="font-size:11px;font-weight:600;color:#6b7a72">La barre se vide à chaque bague posée.${edit ? ' Touche une espèce pour modifier.' : ''}</div>
             </div>`;
         }
 
         function getHunterTagsBreakdown(sourceMode = 'ACCA') {
             const sid = gSrcId(sourceMode) || 'A';
-            const killsAll = Array.isArray(s.kills) ? s.kills.filter(Boolean) : [];
+            const killsAll = gKillsSaison();
             const tagsList = Array.isArray(s.tags) ? s.tags.filter(Boolean) : [];
             return tagsList.map(t => {
                 const code = String(t.c || '').trim();
