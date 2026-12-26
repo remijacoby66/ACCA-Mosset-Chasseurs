@@ -58,7 +58,7 @@ export function composer({ n, r }, sexe, mes, ia) {
   const vu = mes ? deviner(mes.signes, sexe, mes.poil, mes.peau) : {}, c = { ...vu, ...(ia?.choix || {}), ...(vu.y && mes.signes.sur ? { y: vu.y } : {}) }, x = { ...r }, f = mes ? doser(mes.brut) : {}; if (sexe === 'f') for (const k of ['vm', 'vc', 'vh']) if (f[k] > 0) f[k] *= .4; /* v545 : une mâchoire forte ressort trop sur un personnage de femme */ for (const k of ['c', 'k', 'q', 'b', 'P', 'l', 'O', 'f', 'g', 'H', 'r', 'y', 'M', 'o', 'I', 'U', 'm', 'N', 'S', 'E', 'p']) delete x[k];
   Object.assign(x, { a: 0, f: 0, l: 0, M: 0, r: 1, o: 0, y: 0 }, c); const cc = sexe === 'f' ? 'k' : 'c'; x[cc] ??= 0; if (sexe === 'h') x.b ??= 0; if (!x.l) delete x.O; if (!x.b || x.P === x.q) delete x.P;
   x.p ??= mes?.peau ? proche(mes.peau, COUL_PEAU, teintes.peau) : 2; x.q ??= mes?.poil ? proche(mes.poil, COUL_POIL, teintes.poil) : 1;
-  Object.assign(f, ia?.mesures); if (mes?.sourcil && f.sc == null && mes.poil) f.sc = borne((mes.poil[0] - mes.sourcil[0]) / 40, -1, 1);
+  Object.assign(f, ia?.mesures); if (mes?.sourcil && f.sc == null && mes.poil) f.sc = borne((mes.poil[0] - mes.sourcil[0]) / 75, -1, 1);
   f.peau = accorder(mes?.peau, teintes.peau[COUL_PEAU[x.p]], .55); f.poil = accorder(mes?.poil, teintes.poil[COUL_POIL[x.q]], x.f || x[cc] === 6 && sexe === 'h' ? 0 : .60); x.$ = f; return { n, r: x };
 }
 /** Applique les corrections demandées par l'IA après comparaison. */

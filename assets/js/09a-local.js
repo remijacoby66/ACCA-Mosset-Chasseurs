@@ -1,8 +1,8 @@
 /* ===== v496 : personnages et local de chasse en 3D =====
-   Le dossier assets/local3d-28 (décor, 40 personnages, three.js) est un module à part, chargé seulement quand on ouvre le local. Ses sources lisibles sont dans outils/local3d/src ; outils/local3d/construire.sh les regroupe.
+   Le dossier assets/local3d-29 (décor, 40 personnages, three.js) est un module à part, chargé seulement quand on ouvre le local. Ses sources lisibles sont dans outils/local3d/src ; outils/local3d/construire.sh les regroupe.
    Il ne lit ni n'écrit aucune donnée : c'est ce fichier-ci qui lui donne la liste des présents et qui remplit le carnet avec les fonctions habituelles du chef.
-   Si on modifie un fichier du dossier, renommer le dossier (local3d-28…) et V2.LOC_DIR : les téléphones gardent les fichiers en mémoire. */
-V2.LOC_DIR = 'assets/local3d-28/';
+   Si on modifie un fichier du dossier, renommer le dossier (local3d-29…) et V2.LOC_DIR : les téléphones gardent les fichiers en mémoire. */
+V2.LOC_DIR = 'assets/local3d-29/';
 V2.PERSO_F = [3, 13, 19, 21, 24, 26, 31, 37];
 V2.PERSO_RARES = [13, 22]; /* v535 : donnés d'office en dernier */
 V2.PERSO_RETIRES = [13, 21, 22, 26, 37]; /* v535 : plus proposés dans la grille, toujours valables pour ceux qui les ont */
@@ -34,7 +34,7 @@ V2.persoFig = id => V2.persoVue(id, 'figurines');
 /* Portrait et figurine d'un personnage personnalisé : chaque téléphone les dessine une seule fois, puis les garde. En attendant, on voit le personnage de départ. Rien n'est envoyé. */
 V2._pfb = {}; V2._pfa = new Set();
 V2.persoFab = k => { const i = V2._pfb[k]; if (i) return i.portraits ? i : null; if (!V2._pfa.has(k)) { V2._pfa.add(k); clearTimeout(V2._pft); V2._pft = setTimeout(V2.persoFabriquer, 900); } return null; };
-V2.PERSO_CACHE = 'acca-persos-15'; /* v546 : personnages d’après photo refaits. */ /* v535 : têtes plus réalistes. v534 : coiffures refaites et 12 nouvelles coupes. v533 : 8 nouveaux réglages. v532 : silhouettes, habits et visages refaits, nouveaux réglages. v522 : personnages refaits, visages plus ronds et tenues cousues. v522 : la carabine se voit sur la figurine ; nouveau modelage des personnages (V 1.45) : les images déjà dessinées sont refaites */
+V2.PERSO_CACHE = 'acca-persos-16'; /* v546 : personnages d’après photo refaits. */ /* v535 : têtes plus réalistes. v534 : coiffures refaites et 12 nouvelles coupes. v533 : 8 nouveaux réglages. v532 : silhouettes, habits et visages refaits, nouveaux réglages. v522 : personnages refaits, visages plus ronds et tenues cousues. v522 : la carabine se voit sur la figurine ; nouveau modelage des personnages (V 1.45) : les images déjà dessinées sont refaites */
 V2.persoAdr = (k, d) => new URL('assets/_perso/' + k + '-' + d, document.baseURI).href;
 V2.persoPose = (k, a, b) => { V2._pfb[k] = { portraits: URL.createObjectURL(a) + '#portraits', figurines: URL.createObjectURL(b) + '#figurines' }; V2._pfa.delete(k); clearTimeout(V2._pfr); V2._pfr = setTimeout(() => { V2._persoM = null; try { renderAll(); } catch (e) {} try { syncMapLayers(); } catch (e) {} if (V2.LOC && V2.LOC.on) V2.locMaj(true); }, 250); };
 V2.persoFabriquer = async () => { if (V2._pfz) return; V2._pfz = 1; try {
@@ -149,7 +149,7 @@ V2.tirageHtml = chef => { const L = V2.LOC, e = V2.esc, r = V2.tirageLu(), G = V
   const n = G.filter(x => !X[D + '/' + x.id]).length; return `${tete}<div class="loc-tb loc-av"><div class="loc-tj" aria-hidden="true">${V2.jeton('?')}${V2.jeton('?')}${V2.jeton('?')}</div><p>${n} numéro${n > 1 ? 's' : ''} dans le sac</p><button type="button" class="loc-tir loc-sac" ${n < 2 ? 'disabled ' : ''}onclick="V2.tirageLance()">Lancer le tirage</button></div><p class="loc-n">Tous les présents de la journée participent, invités compris. Décoche ceux qui ne prennent pas de part.</p>${G.map(x => { const o = !X[D + '/' + x.id]; return `<div class="loc-l${o ? '' : ' abs'}">${V2.pfAv(x.id, 40, x.nom)}<span><b>${e(x.nom)}</b><small>${x.invite ? 'Invité' : 'Équipe'}</small></span><button type="button" role="switch" aria-checked="${o}" aria-label="${e(x.nom)} participe au tirage" class="loc-sw${o ? ' on' : ''}" onclick="V2.tirageSans('${e(x.id)}')"></button></div>`; }).join('')}`; };
 V2.locTirs = () => (s.kills || []).filter(k => k && k.date === D && String(k.session || '1') === String(SESS));
 /* demande tous les morceaux d'un coup au lieu de les découvrir l'un après l'autre */
-V2.locPrecharger = () => { if (V2._locPre) return; V2._locPre = 1; try { ['local-chasse', 'm-chunk-FN2NAWEN', 'm-chunk-G2WOFAKI', 'm-chunk-PGKOLMXP'].forEach(f => { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = new URL(V2.LOC_DIR + f + '.js', document.baseURI).href; document.head.appendChild(l); }); } catch (e) {} };
+V2.locPrecharger = () => { if (V2._locPre) return; V2._locPre = 1; try { ['local-chasse', 'm-chunk-BLTS4MMB', 'm-chunk-G2WOFAKI', 'm-chunk-QWDZBHSQ'].forEach(f => { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = new URL(V2.LOC_DIR + f + '.js', document.baseURI).href; document.head.appendChild(l); }); } catch (e) {} };
 /* v533 : le local s'ouvre plus vite. Ses programmes sont lus à l'avance quand le téléphone ne fait rien, ou dès que le doigt touche le bouton. */
 V2.locChauffer = () => { if (V2._locCh) return; V2._locCh = 1; V2.locPrecharger(); import(new URL(V2.LOC_DIR + 'local-chasse.js', document.baseURI).href).catch(() => { V2._locCh = 0; }); };
 document.addEventListener('pointerdown', ev => { if (ev.target && ev.target.closest && ev.target.closest('.loc-tuile,.loc-bt')) V2.locChauffer(); }, { passive: true, capture: true });
