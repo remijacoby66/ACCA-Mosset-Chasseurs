@@ -8,7 +8,7 @@ V2.cabEcouteConv = cid => {
   try { if (E0 && E0.q) E0.q.off(); } catch (e) {}
   const lim = V2.CAB.lim[cid] || 100, ref = fbRef.child(V2.cabP(cid, 'm')), q = ref.orderByKey ? ref.orderByKey().limitToLast(lim) : ref;
   V2.CAB.ecoute[cid] = { lim, q };
-  q.on('value', x => { V2.CAB.msgs[cid] = x.val() || {}; V2.CAB.plein = V2.CAB.plein || {}; V2.CAB.plein[cid] = Object.keys(V2.CAB.msgs[cid]).length >= lim; V2.cabMaj(); V2.cabBadge(); }, () => { V2.CAB.ecoute[cid] = null; });
+  q.on('value', x => { if (V2.CAB.ecoute[cid]) V2.CAB.ecoute[cid].recu = 1; V2.CAB.msgs[cid] = x.val() || {}; V2.CAB.plein = V2.CAB.plein || {}; V2.CAB.plein[cid] = Object.keys(V2.CAB.msgs[cid]).length >= lim; V2.cabMaj(); V2.cabBadge(); }, () => { V2.CAB.ecoute[cid] = null; });
   if (!E0) {
     fbRef.child(V2.cabP(cid, 're')).on('value', x => { V2.CAB.re[cid] = x.val() || {}; V2.cabMaj(); }, () => {});
     fbRef.child(V2.cabP(cid, 'vo')).on('value', x => { V2.CAB.vo[cid] = x.val() || {}; V2.cabMaj(); }, () => {});
@@ -131,9 +131,14 @@ setInterval(() => { try { const mp = document.getElementById('map'); if (!mp) re
   b.onclick = () => { try { ChiefConsole.setTab('zones'); } catch (e) {} }; host.appendChild(b); } catch (e) {} }, 1500);
 
 // v407 : toucher une notification du chat ouvre la bonne discussion
-V2.cabAller = cid => { cid = String(cid || 'equipe').replace(/[^\w]/g, '') || 'equipe'; let n = 0; const essai = () => { n++; if (!V2.moi()) return n < 40 && setTimeout(essai, 500); try { if (typeof tab === 'undefined' || tab !== 'chat') go('chat'); } catch (e) {} if (cid === V2.CAB_EQ || V2.CAB.conv[cid]) V2.cabOuvrir(cid); else if (n < 20) setTimeout(essai, 500); }; essai(); };
-try { navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.type === 'chat') V2.cabAller(ev.data.cid); }); } catch (e) {}
-(() => { try { const u = new URL(location.href), c = u.searchParams.get('chat'); if (c) { u.searchParams.delete('chat'); history.replaceState(null, '', u.toString()); setTimeout(() => V2.cabAller(c), 800); } } catch (e) {} })();
+V2.cabAller = cid => { cid = String(cid || 'equipe').replace(/[^\w]/g, '') || 'equipe'; const t0 = Date.now(), n = V2._cabAll = (V2._cabAll || 0) + 1;
+  const essai = () => { if (n !== V2._cabAll) return; const age = Date.now() - t0; if (!V2.moi()) return age < 20000 && setTimeout(essai, 150); V2.cabEcoute();
+    if (cid === V2.CAB_EQ || V2.CAB.conv[cid]) { V2.CAB._va = ''; V2.CAB.vue = cid; try { if (typeof tab === 'undefined' || tab !== 'chat') go('chat'); } catch (e) {} return V2.cabOuvrir(cid); }
+    if (V2.CAB._va !== cid) { V2.CAB._va = cid; V2.CAB.vue = 'accueil'; try { if (typeof tab === 'undefined' || tab !== 'chat') go('chat'); else V2.cabRendu(); } catch (e) {} }
+    if (typeof tab !== 'undefined' && tab !== 'chat' || V2.CAB.vue !== 'accueil') { V2.CAB._va = ''; return; } /* le chasseur est parti ailleurs : on ne le ramène pas de force */
+    if (age < 45000) setTimeout(essai, 120); else V2.CAB._va = ''; };
+  essai(); };
+try { navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.type === 'chat') { V2.cibleFaite(); V2.cabAller(ev.data.cid); } }); } catch (e) {}
 
 // v407 : historique des photos, liens et sondages (par discussion, ou de toutes mes discussions)
 V2.cabMedias = (cid, onglet) => {
@@ -151,7 +156,7 @@ V2.cabMedias = (cid, onglet) => {
   const d = V2.ocrFeuille(html); d.firstElementChild.style.maxHeight = '88dvh'; d.firstElementChild.style.overflowY = 'auto'; V2._cabMedOuvert = [cid, og];
 };
 V2.cabMediaVoir = (c, id, k) => { const l = V2.CAB.ph[id] || []; if (!l[k]) return; const d = document.createElement('div'); d.className = 'cab-plein'; d.innerHTML = `<img src="${l[k]}" alt="Photo"><button type="button" aria-label="Fermer">✕</button><button type="button" class="cab-pva">Voir dans la discussion</button>`; d.onclick = ev => { d.remove(); if (ev.target.classList.contains('cab-pva')) { const f = document.getElementById('ocr-f'); if (f) f.remove(); V2.cabAllerMsg(c, id); } }; document.body.appendChild(d); };
-V2.cabAllerMsg = (c, id) => { try { if (typeof tab === 'undefined' || tab !== 'chat') go('chat'); } catch (e) {} V2.cabOuvrir(c); setTimeout(() => { const b = [...document.querySelectorAll('#cab-msgs .cab-b')].find(x => (x.getAttribute('onclick') || '').indexOf("'" + id + "'") >= 0); if (b) { b.scrollIntoView({ block: 'center' }); b.classList.add('cab-flash'); setTimeout(() => b.classList.remove('cab-flash'), 1600); } }, 200); };
+V2.cabAllerMsg = (c, id) => { try { if (typeof tab === 'undefined' || tab !== 'chat') go('chat'); } catch (e) {} V2.cabOuvrir(c); setTimeout(() => { const b = [...document.querySelectorAll('#cab-msgs .cab-b')].find(x => x.dataset.mi === id); if (b) { b.scrollIntoView({ block: 'center' }); b.classList.add('cab-flash'); setTimeout(() => b.classList.remove('cab-flash'), 1600); } }, 200); };
 // les photos arrivent après l'ouverture de la feuille : on la met à jour
 (() => { const m0 = V2.cabMaj; V2.cabMaj = () => { m0(); clearTimeout(V2._cabMedT); V2._cabMedT = setTimeout(() => { const f = document.getElementById('ocr-f'); if (f && V2._cabMedOuvert && f.querySelector('.cab-mt')) { const y = f.firstElementChild.scrollTop; V2.cabMedias(V2._cabMedOuvert[0], V2._cabMedOuvert[1]); const g = document.getElementById('ocr-f'); if (g) g.firstElementChild.scrollTop = y; } }, 200); }; })();
 // accès : fiche d'une discussion, et réglages du chat (tous les médias)

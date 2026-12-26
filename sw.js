@@ -33,6 +33,8 @@ self.addEventListener('notificationclick', e => {
   /* v531 : réponse à un sondage, nouveau groupe, photo ou commentaire de battue : on ouvre le bon endroit */
   try { const q = new URL(url, self.location.href).searchParams; if (!chat2) chat2 = q.get('chat') || ''; jour = q.get('jour') || ''; } catch (x) {}
   if (chat2) url = './?chat=' + encodeURIComponent(chat2);
+  /* v541 : l'endroit à ouvrir est aussi noté dans le téléphone, au cas où l'appli devrait redémarrer */
+  if (chat2 || jour) e.waitUntil(caches.open('acca-cible').then(c => c.put('./__cible', new Response(JSON.stringify({ chat: chat2, jour, t: Date.now() })))).catch(() => {}));
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     for (const c of list) { if ('focus' in c) { if (chat2 || jour) try { c.postMessage(chat2 ? { type: 'chat', cid: chat2 } : { type: 'jour', d: jour }); } catch (x) {} return c.focus(); } }
     return self.clients.openWindow(url);

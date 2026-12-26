@@ -204,7 +204,7 @@
                 renderAll();
                 return;
             }
-            fbRef.once('value').then(snap => {
+            syLire().then(snap => {
                 const remote = snap.val();
                 if (remote && typeof remote === 'object') {
                     const isChiefNow = (typeof isChiefAuthenticated === 'function') ? isChiefAuthenticated() : false;

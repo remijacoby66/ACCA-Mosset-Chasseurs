@@ -116,3 +116,7 @@ body.big-ui #zp-fab{bottom:calc(env(safe-area-inset-bottom,0px) + 48px)}body.np.
 #reste-chef{scroll-margin-top:150px}
 #es-form .kf-sp button{padding:6px 3px;min-width:0}
 @media(max-width:360px){#es-form .kf-sp button{font-size:12px}#es-form .kf-sp{gap:6px}}
+/* v541 : messages du chat en route */
+.cab-chg{display:flex;flex-direction:column;align-items:center;gap:12px}
+.cab-chg i{width:26px;height:26px;border-radius:50%;border:3px solid #d9d1c1;border-top-color:#235946;animation:cabTr .8s linear infinite}
+@keyframes cabTr{to{transform:rotate(360deg)}}

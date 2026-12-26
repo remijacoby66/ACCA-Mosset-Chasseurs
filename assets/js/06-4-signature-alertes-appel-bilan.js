@@ -3,7 +3,7 @@ V2.fetchRemote = () => new Promise(res => {
   const done = ok => { clearTimeout(tm); res(ok); };
   const tm = setTimeout(() => res(false), 7000);
   try {
-    const p = (typeof fbRef.once === 'function') ? fbRef.once('value').then(snap => snap.val()) : fbRef.transaction(c => undefined, undefined, false).then(r => r.snapshot.val());
+    const p = syLire().then(snap => snap.val());
     Promise.resolve(p).then(raw => {
       const val = syKeys(raw, syDec), remote = syPick(val);
       if (!val) return done(false);

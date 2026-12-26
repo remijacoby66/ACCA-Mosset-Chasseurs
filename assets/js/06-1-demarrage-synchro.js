@@ -61,7 +61,7 @@
         populateCommuneSelects();
         try { if (sessionStorage.getItem('acca_reopen_tab') === 'signup') { sessionStorage.removeItem('acca_reopen_tab'); setAuthScreenTab('signup'); } else sessionStorage.removeItem('acca_reopen_tab'); } catch (e) {}
         const startTab = (hunterPrefs.defaultStartTab === 'territoire') ? 'territoire' : 'accueil'; // v296 : même choix pour le chef et le chasseur
-        try { go(startTab); } catch (e) { setTimeout(() => { try { go(startTab); } catch (e2) { try { V2.jrNote('Démarrage : ' + String(e2 && e2.message || e2), 'demarrage'); } catch (e3) {} } }, 0); } /* v475 : un affichage trop tôt ne doit jamais arrêter le chargement de l'appli */
+        try { go(startTab); } catch (e) { setTimeout(() => { if (tab === 'chat') return; /* v541 : une notification a déjà ouvert le chat */ try { go(startTab); } catch (e2) { try { V2.jrNote('Démarrage : ' + String(e2 && e2.message || e2), 'demarrage'); } catch (e3) {} } }, 0); } /* v475 : un affichage trop tôt ne doit jamais arrêter le chargement de l'appli */
         if (typeof refreshAppCacheOnNewBuild === 'function') {
             refreshAppCacheOnNewBuild().then(reloading => {
                 if (!reloading && typeof silentSyncAllFromServer === 'function') {
@@ -232,6 +232,21 @@ function syDocsApres(keep) {
   });
   if (window._docsAPurger && moi) { window._docsAPurger = false; setTimeout(() => { try { V2.docsPurge(moi); } catch (e) {} }, 1500); }
 }
+// v541 : avant, l'appli écoutait TOUTE l'équipe d'un bloc, donc retéléchargeait à chaque ouverture les photos et vocaux du chat de toute l'année.
+// Maintenant : une écoute par rubrique partagée ; dès que toutes sont arrivées, on les présente ensemble, comme une seule réponse du serveur.
+// « updatedAt » en fait partie : il dit si l'équipe existe déjà sur le serveur, même quand toutes ses rubriques sont vides.
+const SY_ECOUTE = [...ALL_SHARED_FB_KEYS, 'updatedAt'];
+const syEnsemble = V => ({ val: () => { const o = {}; SY_ECOUTE.forEach(k => { const x = V[k] ? V[k].val() : null; if (x !== null && x !== undefined) o[k] = x; }); return Object.keys(o).length ? o : null; }, child: k => V[k] || null });
+function syEcoute(cb) {
+  const V = {}; let der = 0, att = 0;
+  const dire = () => { att = 0; der = Date.now(); cb(syEnsemble(V)); };
+  SY_ECOUTE.forEach(k => fbRef.child(k).on('value', sn => {
+    V[k] = sn; if (att || !SY_ECOUTE.every(x => V[x])) return;
+    if (k === 'updatedAt' && der) return; /* simple horodatage : rien à relire */
+    if (Date.now() - der > 120) dire(); else att = setTimeout(dire, 60);
+  }, () => {}));
+}
+const syLire = () => Promise.all(SY_ECOUTE.map(k => fbRef.child(k).once('value'))).then(l => syEnsemble(Object.fromEntries(l.map((x, i) => [SY_ECOUTE[i], x]))));
 let syDirty = false;
 window._lastTouch = 0;
 ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'wheel'].forEach(ev => document.addEventListener(ev, () => { window._lastTouch = Date.now(); }, { capture: true, passive: true }));
@@ -364,7 +379,7 @@ flushOfflineQueueNow = manual => syncNow().then(ok => { if (manual) alert(ok ? '
 [...ALL_SHARED_FB_KEYS].forEach(k => fbRef.child(k).off());
 SY_DB.then(d => new Promise(res => { if (!d) return res(); const q = d.transaction('b').objectStore('b').get(SY_BASE_KEY); q.onsuccess = () => res(q.result); q.onerror = () => res(); })).then(saved => {
   if (saved && !window._noLocalState) syBase = JSON.parse(saved);
-  fbRef.on('value', snap => {
+  syEcoute(snap => {
     const val = syKeys(snap.val(), syDec), remote = syPick(val);
     try { syDocsDepuis(val && val.hunters); } catch (e) {}
     try { boarMigre(val); } catch (e) {}

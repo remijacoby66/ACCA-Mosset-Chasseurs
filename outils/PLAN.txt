@@ -72,8 +72,8 @@ buildReglShared
 == 05-3-dessin-des-ecrans.js (694 lignes)
 rPut, renderAll
 
-== 06-1-demarrage-synchro.js (413 lignes)
-startTab, obj, idOf, pack, unpack, same, PRES, merge, hasTs, SY_DB, SY_NB, SYN.OPS, SYN.garde, SYN.fini, SYN.etiq, SYN.deja, syNb, syFusion, boarListe, boarCalc, _bmT, boarMigre, _bmV, SY_DOCS, syHasDocs, syNoDoc1, syNoDocs, syPick, SY_BASE_KEY, syKeep, syKeepRefs, byId, out, syApply, keep, syDocsDepuis, moi, list, syDocsApres, chef, syDirty, _syDern, syRender, syRenderUn, syKeys, syEnc, syDec, syStatus, syHeal, dec, walk, syncNow, base, changed, SYN.vol, clamp, pause, envoiTotal, sendKey, res, fail, remote, loc, etat, parti, val, SYN.recu, state, key, recupererPrelevements, known, scan
+== 06-1-demarrage-synchro.js (428 lignes)
+startTab, obj, idOf, pack, unpack, same, PRES, merge, hasTs, SY_DB, SY_NB, SYN.OPS, SYN.garde, SYN.fini, SYN.etiq, SYN.deja, syNb, syFusion, boarListe, boarCalc, _bmT, boarMigre, _bmV, SY_DOCS, syHasDocs, syNoDoc1, syNoDocs, syPick, SY_BASE_KEY, syKeep, syKeepRefs, byId, out, syApply, keep, syDocsDepuis, moi, list, syDocsApres, chef, SY_ECOUTE, syEnsemble, syEcoute, dire, syLire, syDirty, _syDern, syRender, syRenderUn, syKeys, syEnc, syDec, syStatus, syHeal, dec, walk, syncNow, base, changed, SYN.vol, clamp, pause, envoiTotal, sendKey, res, fail, remote, loc, etat, parti, val, SYN.recu, state, key, recupererPrelevements, known, scan
 
 == 06-2-memoire-hors-reseau-position.js (301 lignes)
 V2.esc, V2.hhmm, V2.DEF, V2.sess, V2.flush, V2.storage, V2.storageBanner, V2.shrink, orig, sig, now, V2.lastSig, importFusion, addById, delK, boars, V2.IMG, V2.deepStrip, walk, V2.memHtml, pct, V2.stripAll, V2.purgeLocalCopies, keys, raw, V2.purgeFirebase, V2.autoPurgeOnce, V2.TILE_CACHE, V2.tileXY, V2.areaBox, pts, V2.tileUrls, V2._off, V2.offDownload, zmax, cache, worker, V2.offClear, V2.offHtml, V2.offPaint, V2.liveKey, V2.liveOn, V2.liveRef, V2.liveSet, V2.liveHtml, V2.liveCard, V2._lw, V2.liveStop, V2.liveStart, moved, V2._ll, V2._chiefLive, V2.liveChiefBtn, V2.liveChiefToggle, V2.liveChiefRefreshBtn, V2.liveChiefDraw, age, col, ini, html, txt, L_icon
@@ -144,11 +144,11 @@ V2.PF, V2.pfCle, V2._pfRam, V2.pfMem, V2.pfGarde, V2.pfPhoto, V2.pfSurnom, V2.pf
 == 08a-4-lecture-bague-voix.js (197 lignes)
 V2.OCR_SEL, V2.ocrUrl, V2.ocrPret, V2.ocrScript, V2.ocrWorker, V2.ocrPrepare, V2.ocrCandidats, V2.ocrFeuille, V2.ocrRemplir, V2.ocrLire, txt, V2.OCR_ICO, V2.ocrBoutons, V2.vxNorm, V2.VX_NB, V2.vxChiffres, V2.vxAnalyse, sps, V2.vxResume, V2.vxDispo, V2.vxIco, V2.vxOuvrir, V2._vx, V2.vxMaj, V2.vxStop, V2.vxEcoute, rec, base, V2.vxRemplir, V2.vxBattue, sel, V2.vxCarnet, V2.vxBoutons, box, V2.bsIncl, V2.bsOpen, V2.bsClose, V2.BS_ICO, V2.bsDistTxt, V2.bsAr, FOV, beta, reg, vis, dans, V2.arOuvrir, V2.zoneDessiner
 
-== 08b-1-messagerie.js (241 lignes)
-V2.CAB, V2.CAB_REAC, V2.CAB_EQ, V2.cabMoi, V2.cabP, V2.cabH, V2.cabAppli, V2.cabEnLigne, V2.cabVuTxt, V2.cabPresence, V2.cabVuCle, V2.cabVu, V2.cabMarquer, V2.cabNonLusDe, V2.cabNonLus, V2.cabBadge, V2.cabEcoute, V2.cabMaj, V2.cabConvs, V2.cabAutre, V2.cabNom, V2.cabMembres, V2.cabAvConv, V2.cabOuvrir, V2.cabRetour, V2.cabUrls, V2.cabLien, carte, V2.cabLire, V2.cabTexte, V2.cabQuand, V2.cabJour, V2._cabPhOk, V2.cabPhotos, V2.cabChargerPh, V2.cabVoirPh, V2.cabPhChoisir, V2.cabReduire, V2.cabReacHtml, V2.cabReagir, V2.cabMenu, V2.cabCopier, V2.cabSuppr, V2.cabRepondre, V2.cabSondHtml, par, V2.cabVoter, V2.cabSondFin, V2.cabSondCreer, html, V2.cabSondModele, V2.cabSondAjout, V2.cabSondEnvoyer, V2.cabChoixChasseurs, V2._cabFin, V2.cabNouveau, V2.cabGroupeCreer, cid, V2.cabPriveId, V2.cabPrive, V2.cabInfos, ligne, V2.cabRenommer, V2.cabAjouter, V2.cabRetirer, V2.cabQuitter, V2.cabSupprConv, V2.cabCompo, V2.cabPlus, V2.cabBulle, liens, V2.CAB_GEAR, V2.cabAccueilHtml, lignes, enl, V2.cabConvHtml, sous, V2.cabRendu, box0, garde, V2.cabPref, V2.cabSourd, V2.cabMuet, V2.cabMuetSet, V2.cabPrefSet, V2.cabReglages, opt, inter, V2.cabMenage
+== 08b-1-messagerie.js (245 lignes)
+V2.CAB, V2.CAB_REAC, V2.CAB_EQ, V2.cabMoi, V2.cabP, V2.cabH, V2.cabAppli, V2.cabEnLigne, V2.cabVuTxt, V2.cabPresence, V2.cabVuCle, V2.cabVu, V2.cabMarquer, V2.cabNonLusDe, V2.cabNonLus, V2.cabBadge, V2.cabEcoute, V2.cabMaj, V2.cabConvs, V2.cabAutre, V2.cabNom, V2.cabMembres, V2.cabAvConv, V2.cabOuvrir, V2.cabRetour, V2.cabUrls, V2.cabLien, carte, V2.cabLire, V2.cabTexte, V2.cabQuand, V2.cabJour, V2._cabPhOk, V2.cabPhotos, V2.cabChargerPh, V2.cabVoirPh, V2.cabPhChoisir, V2.cabReduire, V2.cabReacHtml, V2.cabReagir, V2.cabMenu, V2.cabCopier, V2.cabSuppr, V2.cabRepondre, V2.cabSondHtml, par, V2.cabVoter, V2.cabSondFin, V2.cabSondCreer, html, V2.cabSondModele, V2.cabSondAjout, V2.cabSondEnvoyer, V2.cabChoixChasseurs, V2._cabFin, V2.cabNouveau, V2.cabGroupeCreer, cid, V2.cabPriveId, V2.cabPrive, V2.cabInfos, ligne, V2.cabRenommer, V2.cabAjouter, V2.cabRetirer, V2.cabQuitter, V2.cabSupprConv, V2.cabCompo, V2.cabPlus, V2.cabBulle, liens, V2.CAB_GEAR, V2.cabAccueilHtml, lignes, enl, V2.cabConvHtml, sous, V2.cabRendu, box0, garde, sel, V2.cabPref, V2.cabSourd, V2.cabMuet, V2.cabMuetSet, V2.cabPrefSet, V2.cabReglages, opt, inter, V2.cabMenage
 
-== 08b-2-messagerie-suite.js (292 lignes)
-V2.CAB.lim, V2.cabP2, V2.cabPAu, V2.cabEcouteConv, lim, V2.cabPlusAnciens, V2.cabEcritOn, V2.cabEcritMaj, V2.cabTape, V2.cabTapeFin, V2.cabVuPar, V2.cabEnvoyer, txt, msg, men, ecrits, V2.cabModifier, V2.cabModifierOk, V2.cabPeutEpingler, V2.cabEpingler, V2.cabDesepingler, V2.cabMenSugg, V2.cabMenChoisir, V2.cabVocal, type, rec, V2.cabProchaineBattue, V2.cabPartage, etat, V2.cabAller, V2.cabMedias, items, photos, qui, corps, tabs, html, V2.cabMediaVoir, V2.cabAllerMsg, V2.cabPlein, V2.cabOnglets, V2.cabCachees, V2.cabCacher, V2.cabActions, row, largeur, fermer, sourd, barre, ico, fin, maj, nom, go2, hdr, pose, V2.hdrMontre, mes, sur, majMode, demarre, ban
+== 08b-2-messagerie-suite.js (297 lignes)
+V2.CAB.lim, V2.cabP2, V2.cabPAu, V2.cabEcouteConv, lim, V2.cabPlusAnciens, V2.cabEcritOn, V2.cabEcritMaj, V2.cabTape, V2.cabTapeFin, V2.cabVuPar, V2.cabEnvoyer, txt, msg, men, ecrits, V2.cabModifier, V2.cabModifierOk, V2.cabPeutEpingler, V2.cabEpingler, V2.cabDesepingler, V2.cabMenSugg, V2.cabMenChoisir, V2.cabVocal, type, rec, V2.cabProchaineBattue, V2.cabPartage, etat, V2.cabAller, essai, V2.cabMedias, items, photos, qui, corps, tabs, html, V2.cabMediaVoir, V2.cabAllerMsg, V2.cabPlein, V2.cabOnglets, V2.cabCachees, V2.cabCacher, V2.cabActions, row, largeur, fermer, sourd, barre, ico, fin, maj, nom, go2, hdr, pose, V2.hdrMontre, mes, sur, majMode, demarre, ban
 
 == 08b-3-vocaux-couleurs.js (214 lignes)
 MAXS, relache, micLibere, V2.micLibere, micPrend, garde, vib, mmss, V2.cabVocDown, btn, zone, fin, cancel, opts, nettoie, dessine, now, type, rec, blob, VIT, V2.cabAuHtml, barres, V2.cabVitesse, peint, V2.cabJouer, dur, total, V2.apOpen, V2.apClose, loggue, abonne, reg, V2.pushAuto, demande, auToucher, V2.notifBandeau, sup, txt, V2.adminAbonne, V2.CAB_COUL, V2.cabCoul, V2.cabCoulSet, V2.cabCoulApplique, V2.pfStatut, V2.pfStatutEdit, TIK, V2.cabDestinataires, vus, tik, sec, V2.CAB_NCOL, V2.cabNomCoul, suite
@@ -219,6 +219,9 @@ V2.LV, V2.LV_S, V2.LV_C, V2.lvSaisons, V2.lvY, V2.lvConf, V2.lvMet, V2.lvSec, V2
 == 09l-nouvelles.js (40 lignes)
 V2.NV, V2.nvLire, V2.nvEcrire, V2.nvDire, V2.nvPartir, V2.nvJour, V2.nvOn, V2.nvMet, V2.nvCarte, V2.depCentre
 
+== 09m-rapide.js (41 lignes)
+V2.cabMemCle, V2.cabAttend, V2.cabMemLire, V2._cabMemS, V2.cabMemGarder, V2.cabMemOublier, V2.CIBLE, V2.cibleVoir, V2._cache0, V2.reveil, V2.cabPhGuet, V2._phGuet
+
 == Styles (assets/css)
 01-base.css (511 lignes)
 02-couleurs-cartes.css (303 lignes)
@@ -228,4 +231,4 @@ V2.NV, V2.nvLire, V2.nvEcrire, V2.nvDire, V2.nvPartir, V2.nvJour, V2.nvOn, V2.nv
 06-personnages-local.css (108 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (119 lignes)
+09-carnet-dore-finitions.css (123 lignes)
