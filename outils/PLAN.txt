@@ -6,8 +6,8 @@ Les « 04-5-console-a … f » forment un seul bloc (ChiefConsole, l'espace du c
 == 01-1-depart-communes.js (75 lignes)
 firebaseConfig, COMMUNES_66, IGN_WMTS, IGN_PLAN_URL, IGN_ORTHO_URL, ACTIVE_COMMUNE_KEY, MOSSET_INSEE, DEPS, depDe, _communeLabel, findCommuneByLabel, ACTIVE_INSEE, ACTIVE_DEP, ACTIVE_TEAM_KEY, ACTIVE_TEAM, IS_MOSSET_PLACE, IS_MOSSET_ROOT, communeDefaut, accaDefaut, ROOT_NAME, fbRef, APP_VERSION_KEY, STORAGE_KEY, SESSION_HUNTER_KEY, BIOMETRIC_CREDS_KEY, DISMISSED_ALERTS_KEY, READ_NOTIFS_KEY, DELETED_NOTIFS_KEY, stripAccents, MOS
 
-== 01-2-etat-session.js (252 lignes)
-ANI, DAY_NAMES_FR, now, pad2, toIsoLocal, parseIsoLocal, getTimeBasedSession, SESS, tab, subTabs, homeOpenSection, homeInteractiveMode, hunterHistDate, hunterHistSess, hunterHistWho, hunterRegOpen, selectHomeRubrique, toggleHunterRegSection, hunterCompteOpen, toggleHunterCompteSection, selectedZoneFilter, eqFilter, eqScope, bilanFilter, bilanHunterId, photoData, permitPhotoDraft, assuranceDocDraft, validationDocDraft, loggedHunterId, loggedHunterLogin, loggedHunterName, activeRoleMode, chiefSubTab, chiefDraftZonePts, chiefDrawingZone, addHunterOpen, miniMap, _weatherCache, _hadLoginLink, _isStandalonePwa, _forceLoginFromLink, readCookieSessionFallback, isActiveCommuneNonMosset, getHeaderCommuneName, getActiveChefHeaderLabel, SRC_DEF, SRC_PAL, gSources, gSrcDejaUtilises, gSrc, gSrcName, gSrcSous, gSrcPal, gSrcId, gKillSrc, gAttr, gSetAttr, gUsed, gSrcList, gSrcSave, gSrcRename, gSrcAdd, gSrcDel, gSrcManageHtml
+== 01-2-etat-session.js (266 lignes)
+ANI, DAY_NAMES_FR, now, pad2, toIsoLocal, parseIsoLocal, getTimeBasedSession, SESS, tab, subTabs, homeOpenSection, homeInteractiveMode, hunterHistDate, hunterHistSess, hunterHistWho, hunterRegOpen, selectHomeRubrique, toggleHunterRegSection, hunterCompteOpen, toggleHunterCompteSection, selectedZoneFilter, eqFilter, eqScope, bilanFilter, bilanHunterId, photoData, permitPhotoDraft, assuranceDocDraft, validationDocDraft, loggedHunterId, loggedHunterLogin, loggedHunterName, activeRoleMode, chiefSubTab, chiefDraftZonePts, chiefDrawingZone, addHunterOpen, miniMap, _weatherCache, _hadLoginLink, _isStandalonePwa, _forceLoginFromLink, readCookieSessionFallback, isActiveCommuneNonMosset, getHeaderCommuneName, getActiveChefHeaderLabel, SRC_DEF, SRC_PAL, gSources, gSrcDejaUtilises, gSrc, gSrcName, gSrcSous, gSrcPal, gSrcId, gKillSrc, gAttr, gSetAttr, gUsed, aniFam, aniListe, gSrcList, gSrcSave, gSrcRename, gSrcAdd, gSrcDel, gSrcManageHtml
 
 == 01-3-carte-images-comptes-chef.js (451 lignes)
 IMG_V, MAP_IMG, hnCourt, posteCourt, pmxHtml, localMarkerHtml, hasLocal, pmxZoomSize, killImg, drawKillMarkers, goToGibierSource, goToHomeBoars, goToHomeTeam, _permitScanDraft, openTopAccount, setSubTab, HUNTER_PREFS_KEY, hunterPrefs, saveHunterPrefs, livePreviewChiefHeader, deleteChiefAccountById, addChiefAccountFromSettings, saveChiefAccountById, updateChiefIdentity, resetHunterPrefs
@@ -48,8 +48,8 @@ chiefMapPickMode, chiefEditingZoneId, chiefPendingPostCoords, chiefOpenRegSectio
 == 04-5-console-a-battue-zones.js (758 lignes)
 ChiefConsole, sess, admins, setTabSilent, setTab, setTerrSub, setRegSec, setCarnetSection, startNewFreshBattueSession, setCarnetTimeNow, setSess, setZone, draftCarnetField, saveCarnet, toggleAck, ackAllPresent, sendAckRequest, addIncident, delIncident, exportCsv, addZone, renameZone, delZone, editZoneColor, recenterZoneOnMap, openZonePointsModal, addZonePointRow, saveZonePointsModal
 
-== 04-5-console-b-postes-chasseurs.js (492 lignes)
-addPost, togglePostZone, autoZonesTous, setPostZone, toggleCarnetOnlyFreePosts, toggleCarnetEmargement, assignPost, delPost, openGuestModal, saveGuest, toggleAddHunterPanel, addHunter, togglePresence, setHunterAbsent, setAllPresence, deleteBattueHistory, delHunter, setBoarSeasonManual, adjustBoar, setQuota, addSpeciesQuota, delSpeciesQuota, addAdmin, delAdmin
+== 04-5-console-b-postes-chasseurs.js (519 lignes)
+addPost, togglePostZone, autoZonesTous, setPostZone, toggleCarnetOnlyFreePosts, toggleCarnetEmargement, assignPost, delPost, openGuestModal, saveGuest, toggleAddHunterPanel, addHunter, togglePresence, setHunterAbsent, setAllPresence, deleteBattueHistory, delHunter, setBoarSeasonManual, adjustBoar, setQuota, especeChoix, especePick, especeFormHtml, addSpeciesQuota, delSpeciesQuota, addAdmin, delAdmin
 
 == 04-5-console-c-ecran-carnet.js (506 lignes)
 render, dessine
@@ -57,7 +57,7 @@ render, dessine
 == 04-5-console-d-ecran-territoire-equipe.js (315 lignes)
 
 
-== 04-5-console-e-ecran-gibier-histo-reglages.js (653 lignes)
+== 04-5-console-e-ecran-gibier-histo-reglages.js (639 lignes)
 
 
 == 04-5-console-f-traqueurs-cloture-comptes.js (646 lignes)
@@ -228,4 +228,4 @@ V2.NV, V2.nvLire, V2.nvEcrire, V2.nvDire, V2.nvPartir, V2.nvJour, V2.nvOn, V2.nv
 06-personnages-local.css (108 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (109 lignes)
+09-carnet-dore-finitions.css (118 lignes)

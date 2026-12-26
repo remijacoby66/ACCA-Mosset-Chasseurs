@@ -629,7 +629,7 @@ return {
                 syncCarnetDraftInputsToSession, addZoneTrackerFromPresent, removeTrackerFromSession,
                 toggleEditTeamHunter, saveTeamHunterEdit,
                 toggleHistoSummary, deleteHistoSession, toggleCarnetOnlyFreePosts, toggleCarnetEmargement,
-                setTab, setTabSilent, changeZoneColor: chiefChangeZoneColor, setHunterAbsent, addSpeciesQuota, delSpeciesQuota,
+                setTab, setTabSilent, changeZoneColor: chiefChangeZoneColor, setHunterAbsent, especePick, addSpeciesQuota, delSpeciesQuota,
                      getTab: () => (cTab === 'territoire' ? terrSub : cTab), setTerrSub, setRegSec,
                 setSess, setZone, draftCarnetField, saveCarnet, toggleAck, ackAllPresent, sendAckRequest,
                 addIncident, delIncident, exportCsv, addZone, renameZone, delZone, editZoneColor, recenterZoneOnMap, openZonePointsModal, addZonePointRow, saveZonePointsModal,

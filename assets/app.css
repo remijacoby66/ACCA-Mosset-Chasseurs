@@ -2232,3 +2232,12 @@ body.big-ui #ter-panel-map>.absolute.top-2\.5{flex-wrap:wrap;justify-content:fle
 body.big-ui #zp-fab{bottom:calc(env(safe-area-inset-bottom,0px) + 48px)}body.np.big-ui #ter-panel-map:has(.zp-fab) #map-ctx-badge{bottom:112px!important}
 /* v538 : « Commandement » en entier sur les plus petits écrans (320 points) */
 @media (max-width:345px){.np-act.mb .ac-tir2{font-size:13px!important;gap:4px!important;padding:4px 5px!important}.np-act.mb svg{width:17px;height:17px;flex:none}}
+/* v539 : ajouter une espèce au plan de chasse */
+.es-g{display:grid;grid-template-columns:1fr;gap:8px}
+.es-n{display:flex!important;align-items:center;justify-content:space-between;gap:10px;margin:0!important;text-transform:none!important;letter-spacing:0!important}
+.es-n span{display:flex;align-items:center;gap:8px;min-width:0;font-size:15px;font-weight:800;color:#13251e;overflow-wrap:anywhere}
+.es-n span i{width:10px;height:10px;border-radius:50%;flex:none}
+.es-n input.in{width:110px!important;flex:none;text-align:center;font-size:20px;font-weight:800;min-height:48px}
+#reste-chef{scroll-margin-top:150px}
+#es-form .kf-sp button{padding:6px 3px;min-width:0}
+@media(max-width:360px){#es-form .kf-sp button{font-size:12px}#es-form .kf-sp{gap:6px}}

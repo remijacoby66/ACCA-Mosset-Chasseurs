@@ -439,28 +439,55 @@
                 render();
             }
 
+            /* v539 : on touche l'animal (le bon code de bague se met tout seul), puis on écrit le nombre de bagues de chaque plan */
+            const ESP_BASE = [['Cerf', 'CEM'], ['Biche', 'CEF'], ['Jeune cervidé', 'CEJ'], ['Cerf indéterminé', 'CEI'], ['Chevreuil', 'CHI'], ['Isard', 'ISA'], ['Mouflon', 'MOI'], ['Daim', 'DAI']];
+            function especeChoix() {
+                const T = (s.tags || []).filter(t => t && t.c), l = T.map(t => ({ c: String(t.c), l: V2.bagNom(t), t }));
+                ESP_BASE.forEach(([n, c]) => { if (!l.some(x => x.c.toUpperCase() === c || aniFam({ l: x.l }) === aniFam({ l: n }))) l.push({ c, l: n, t: null }); });
+                return l;
+            }
+            function especePick(c) { window._esOuv = true; window._esF = window._esF && window._esF.c === c ? null : { c, v: {} }; render(); const g = document.querySelector('#es-form .es-g'); if (g) g.scrollIntoView({ block: 'center' }); }
+            function especeFormHtml() {
+                const F = window._esF, L = especeChoix(), src = gSources(), x = F && F.c !== '+' ? L.find(y => y.c === F.c) : null, act = F && (F.c === '+' || x);
+                const nb = (id, nom, a, P) => `<label class="es-n"><span><i style="background:${P.fg}"></i>${E(nom)}</span><input id="c-sp-src-${E(id)}" type="number" inputmode="numeric" min="0" class="in" value="${E(F.v[id] != null ? F.v[id] : a || '')}" placeholder="0" oninput="window._esF.v['${E(id)}']=this.value" aria-label="Bagues ${E(nom)}"></label>`;
+                return `<details class="sheet !p-2.5" id="es-form" style="border-top:3px solid #153b2e" ${window._esOuv ? 'open' : ''} ontoggle="window._esOuv=this.open">
+                    <summary class="font-display font-extrabold text-xs text-[#13251e] cursor-pointer list-none flex items-center justify-between gap-2"><span>➕ Ajouter une espèce et ses bagues</span><span class="text-[11px] font-extrabold text-[#235946]">+</span></summary>
+                    <div class="pt-2 space-y-2.5">
+                        <div class="kf-lab">1 · Touche l’animal</div>
+                        <div class="kf-sp">${L.map(y => { const im = V2.bagImg({ c: y.c, l: y.l }), n = y.t ? src.reduce((z, q) => z + gAttr(y.t, q.id), 0) : 0; return `<button type="button" data-es="${E(y.c)}" class="${F && F.c === y.c ? 'on' : ''}" onclick="ChiefConsole.especePick('${E(y.c)}')">${im ? `<img class="ani" src="${im}" alt="">` : ''}${E(y.l)}<small>${y.t ? (n ? n + ' bague' + (n > 1 ? 's' : '') : 'pas de bague') : 'à ajouter'}</small></button>`; }).join('')}<button type="button" data-es="+" class="${F && F.c === '+' ? 'on' : ''}" onclick="ChiefConsole.especePick('+')">Autre<small>espèce</small></button></div>
+                        ${act ? `${F.c === '+' ? `<div class="grid grid-cols-2 gap-2"><div><label>Nom de l’espèce</label><input id="c-sp-label" class="in" value="${E(F.nom || '')}" oninput="window._esF.nom=this.value" placeholder="ex. Chamois"></div><div><label>Code de la bague</label><input id="c-sp-code" class="in uppercase" value="${E(F.code || '')}" oninput="window._esF.code=this.value" placeholder="facultatif"></div></div>` : !x.t ? `<div><label>Code écrit sur la bague</label><input id="c-sp-code" class="in uppercase" value="${E(F.code != null ? F.code : x.c)}" oninput="window._esF.code=this.value"></div>` : ''}
+                        <div class="kf-lab">2 · Nombre de bagues attribuées</div>
+                        ${src.length ? '' : `<div><label>Nom du plan de chasse</label><input id="c-sp-plan" class="in" maxlength="24" value="${E(F.plan != null ? F.plan : 'ACCA')}" oninput="window._esF.plan=this.value"></div>`}
+                        <div class="es-g">${src.length ? src.map(q => nb(q.id, q.nom, x && x.t ? gAttr(x.t, q.id) : 0, gSrcPal(q.id))).join('') : nb('A', 'Bagues', 0, { fg: '#153b2e' })}</div>
+                        <button type="button" onclick="ChiefConsole.addSpeciesQuota()" class="btn w-full text-sm py-2.5">✓ ${x && x.t ? 'Enregistrer' : 'Ajouter au plan de chasse'}</button>` : ''}
+                    </div></details>`;
+            }
             function addSpeciesQuota() {
-                const rawCode = ($('c-sp-code')?.value || '').trim().toUpperCase();
-                const rawLabel = ($('c-sp-label')?.value || '').trim();
-                const vals = gSources().map(x => [x.id, Math.max(0, parseInt($('c-sp-src-' + x.id)?.value || '0', 10) || 0)]);
-                const code = rawCode || rawLabel.slice(0, 4).toUpperCase().replace(/[^A-Z0-9]+/g, '') || ('ESP' + ((s.tags || []).length + 1));
-                const label = rawLabel || code;
+                const F = window._esF; if (!F) return;
+                const x = F.c === '+' ? null : especeChoix().find(y => y.c === F.c), val = id => $(id) ? String($(id).value || '').trim() : '';
+                const label = (x ? x.l : val('c-sp-label')).replace(/[<>]/g, '').slice(0, 40); if (!label) return alert('Écris le nom de l’espèce.');
                 if (!Array.isArray(s.tags)) s.tags = [];
-                const existing = s.tags.find(x => x && stripAccents(x.c) === stripAccents(code));
-                if (existing) {
-                    existing.l = label;
-                    vals.forEach(([id, v]) => gSetAttr(existing, id, v));
-                } else {
-                    const nt = { c: code, l: label, q: 0, o: 0 }; vals.forEach(([id, v]) => gSetAttr(nt, id, v)); s.tags.push(nt);
-                }
+                const net = c => stripAccents(c).toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 8);
+                let t = x && x.t; const code = t ? t.c : net(val('c-sp-code')) || (x ? x.c : net(label).slice(0, 4)) || 'ESP' + (s.tags.length + 1);
+                if (!t) { const d = s.tags.find(y => y && net(y.c) === code); if (d) { if (net(V2.bagNom(d)) !== net(label)) return alert('Le code ' + code + ' sert déjà pour « ' + V2.bagNom(d) + ' ». Choisis un autre code.'); t = d; } }
+                const plan = gSources().length ? '' : val('c-sp-plan').replace(/[<>]/g, '').slice(0, 24) || 'ACCA', ids = plan ? ['A'] : gSources().map(q => q.id);
+                const V = ids.map(id => [id, val('c-sp-src-' + id)]).filter(q => q[1] !== '');
+                if (!t && !V.some(q => parseInt(q[1], 10) > 0)) return alert('Écris le nombre de bagues attribuées.');
+                if (plan) s.gibierSources = [{ id: 'A', nom: plan, sous: 'Plan de chasse' }];
+                if (!t) { t = { c: code, l: label, q: 0, o: 0 }; s.tags.push(t); }
+                V.forEach(([id, v]) => gSetAttr(t, id, v)); /* une case laissée vide ne change rien */
+                const vu = gSrcId(window._resteSrc), la = ids.filter(id => gAttr(t, id) > 0); if (la.length && !la.includes(ids.includes(vu) ? vu : ids[0])) window._resteSrc = la[0]; /* on montre le plan où elle vient d'être ajoutée */
+                window._esF = null; window._esOuv = false;
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 saveState({ immediate: true });
                 render();
+                V2.toast && V2.toast('✓ ' + label + ' : ' + (ids.filter(id => gAttr(t, id) > 0).map(id => gAttr(t, id) + ' ' + gSrcName(id)).join(', ') || 'pas de bague'));
+                const h = document.getElementById('reste-chef'); if (h) h.scrollIntoView({ block: 'start' });
             }
 
             function delSpeciesQuota(code) {
                 if (!Array.isArray(s.tags)) return;
-                { const t0 = s.tags.find(x => x && String(x.c) === String(code)); if (!confirm('Supprimer l’espèce « ' + ((t0 && (t0.l || t0.c)) || code) + ' » du plan de chasse ?\n\nSes bagues attribuées (ACCA et ONF) seront retirées. Les tirs déjà déclarés restent dans l’historique.')) return; } // v369
+                { const t0 = s.tags.find(x => x && String(x.c) === String(code)); if (!confirm('Supprimer l’espèce « ' + ((t0 && (t0.l || t0.c)) || code) + ' » du plan de chasse ?\n\nSes bagues attribuées seront retirées. Les tirs déjà déclarés restent dans l’historique.')) return; } // v369
                 s.tags = s.tags.filter(x => x && String(x.c) !== String(code));
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 saveState({ immediate: true });

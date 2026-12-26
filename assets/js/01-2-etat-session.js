@@ -228,6 +228,20 @@
         function gAttr(t, id) { if (!t) return 0; return id === 'A' ? (Number(t.q) || 0) : id === 'O' ? (Number(t.o) || 0) : (Number((t.att || {})[id]) || 0); }
         function gSetAttr(t, id, v) { v = Math.max(0, parseInt(v, 10) || 0); if (id === 'A') t.q = v; else if (id === 'O') t.o = v; else t.att = { ...(t.att && typeof t.att === 'object' ? t.att : {}), [id]: v }; }
         function gUsed(t, id, kills) { return (kills || []).filter(k => k && k.code === t.c && k.sp !== 'Sanglier' && gKillSrc(k) === id).length; }
+        /* v539 : espèces proposées = la liste de base + celles que le chef a ajoutées à son plan de chasse, avec le code de bague de SON plan */
+        function aniFam(t) { const n = String((t && t.l) || (typeof V2 !== 'undefined' && V2.bagNom ? V2.bagNom(t) : '') || (t && t.c) || ''); return /jeune/i.test(n) ? 'Jeune' : typeof V2 !== 'undefined' && V2.apFam ? V2.apFam(n) : n; }
+        function aniListe(garde) {
+            const T = (s.tags || []).filter(t => t && t.c), tot = t => gSources().reduce((n, x) => n + gAttr(t, x.id), 0), pris = new Set();
+            const l = ANI.map(([n, c]) => {
+                if (!c) return [n, c];
+                const f = c === 'CEJ' ? ['Jeune', 'Daguet', 'Faon'] : [aniFam({ l: n })], m = T.find(t => t.c === c);
+                let t = m; if (!t || !tot(t)) t = T.find(x => (c !== 'CEJ' || aniFam(x) === 'Jeune' || aniFam(x) === n) && f.includes(aniFam(x)) && tot(x) > 0) || m || T.find(x => (c !== 'CEJ' || aniFam(x) === 'Jeune' || aniFam(x) === n) && f.includes(aniFam(x)));
+                if (t) pris.add(t.c); return [n, t ? t.c : c];
+            });
+            T.forEach(t => { if (pris.has(t.c)) return; const b = String(t.l || (typeof V2 !== 'undefined' && V2.bagNom ? V2.bagNom(t) : t.c)); l.push([l.some(x => x[0] === b) ? b + ' ' + t.c : b, String(t.c)]); });
+            if (garde && garde.sp && !l.some(x => x[0] === garde.sp)) l.push([String(garde.sp), String(garde.code || '')]);
+            return l;
+        }
         function gSrcList(sep) { return gSources().map(x => x.nom).join(sep || ' / '); }
         function gSrcSave() { if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false); saveState({ immediate: true }); try { if (typeof ChiefConsole !== 'undefined' && ChiefConsole.render) ChiefConsole.render(); } catch (e) {} try { renderAll(); } catch (e) {} }
         function gSrcRename(id, nom) { nom = String(nom || '').replace(/[<>]/g, '').trim().slice(0, 24); if (!nom) return gSrcSave(); const l = gSources().map(x => ({ ...x })); if (l.some(x => x.id !== id && stripAccents(x.nom) === stripAccents(nom))) { alert('Un autre statut porte déjà ce nom.'); return gSrcSave(); } const x = l.find(y => y.id === id); if (!x) return; x.nom = nom; s.gibierSources = l; gSrcSave(); }

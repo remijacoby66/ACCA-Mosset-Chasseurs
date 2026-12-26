@@ -276,7 +276,7 @@
             if (!tags.length || !src.length) return '';
             let sid = gSrcId(window._resteSrc); if (!src.some(x => x.id === sid)) sid = src[0].id;
             const SP = gSrcPal(sid), snom = gSrcName(sid);
-            const rows = tags.map(t => { const A = gAttr(t, sid), u = gUsed(t, sid, kills); return { t, A, R: Math.max(0, A - u) }; }).filter(o => o.A > 0 || (edit && window._resteEdit === o.t.c));
+            const rows = tags.map(t => { const A = gAttr(t, sid), u = gUsed(t, sid, kills); return { t, A, R: Math.max(0, A - u) }; }).filter(o => o.A > 0 || (edit && (window._resteEdit === o.t.c || !src.some(x => gAttr(o.t, x.id) > 0))));
             rows.sort((a, b) => (b.R > 0) - (a.R > 0) || b.R - a.R);
             const totR = rows.reduce((n, o) => n + o.R, 0), totA = rows.reduce((n, o) => n + o.A, 0);
             const card = o => { const ed = edit && window._resteEdit === o.t.c, cq = E(String(o.t.c || '')).replace(/'/g, '&#39;'), used = o.A - o.R + Math.max(0, gUsed(o.t, sid, kills) - o.A), nom = o.t.l || o.t.c || 'Bague', im = (typeof V2 !== 'undefined' && V2.cdoImg) ? V2.cdoImg(nom + ' ' + (o.t.c || '')) || V2.cdoImg(o.t.c || '') || (/jeune|cej/i.test(nom + o.t.c) ? 'images/animaux/daguet.webp' : '') : '';
@@ -289,7 +289,7 @@
                 return `<div ${edit ? `onclick="gResteEdit('${cq}')" ` : ''}style="${edit ? 'cursor:pointer;' : ''}${ed ? 'grid-column:1 / -1;box-shadow:0 0 0 3px ' + SP.fg + ';' : ''}min-width:0;overflow:hidden;background:${bgc};border:2px solid ${col};border-radius:16px;padding:9px;display:flex;flex-direction:column;gap:5px;${fin && !ed ? 'opacity:.75' : ''}">
                     <div style="display:flex;align-items:center;gap:6px"><div style="width:38px;height:30px;flex:none;display:flex;align-items:center;justify-content:center">${im ? `<img src="${im}" alt="" style="max-width:38px;max-height:30px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))">` : '🎯'}</div>
                     <div style="min-width:0;flex:1"><div style="font-weight:800;font-size:12.5px;color:#13251e;line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${E(nom)}</div>${o.t.l && o.t.c ? `<div style="font-size:10.5px;font-weight:700;color:#6b7a72">${E(o.t.c)}</div>` : ''}</div></div>
-                    <div style="display:flex;align-items:baseline;gap:5px"><b style="font-size:30px;line-height:1;font-weight:800;color:${col}">${o.R}</b><span style="font-size:11.5px;font-weight:800;color:${col}">${fin ? 'Plus de bague' : 'restante' + (o.R > 1 ? 's' : '')}</span><span style="margin-left:auto;font-size:11px;font-weight:700;color:#6b7a72">/ ${o.A}</span></div>
+                    <div style="display:flex;align-items:baseline;gap:5px"><b style="font-size:30px;line-height:1;font-weight:800;color:${col}">${o.R}</b><span style="font-size:11.5px;font-weight:800;color:${col}">${!o.A ? 'Pas de bague' : fin ? 'Plus de bague' : 'restante' + (o.R > 1 ? 's' : '')}</span><span style="margin-left:auto;font-size:11px;font-weight:700;color:#6b7a72">/ ${o.A}</span></div>
                     <div style="height:7px;border-radius:9px;background:rgba(0,0,0,.08);overflow:hidden"><div style="height:100%;width:${pct}%;background:${col};border-radius:9px"></div></div>
                     ${edHtml}
                 </div>`; };
@@ -476,7 +476,7 @@
                         <div class="space-y-1 max-h-52 overflow-y-auto">${killsRowsHtml || '<div class="text-[11px] text-slate-400">Aucun prélèvement sur cette séance.</div>'}</div>
                         <div class="pt-1.5 border-t border-dashed border-[#d9d1c1] grid grid-cols-2 gap-1.5">
                             <select id="he-new-sp" class="in !py-1 !px-2 text-xs font-bold">
-                                ${ANI.map(([sp, code]) => `<option value="${E(sp)}|${E(code)}">${E(sp)}${code ? ' (' + E(code) + ')' : ''}</option>`).join('')}
+                                ${aniListe().map(([sp, code]) => `<option value="${E(sp)}|${E(code)}">${E(sp)}${code ? ' (' + E(code) + ')' : ''}</option>`).join('')}
                             </select>
                             <select id="he-new-tireur" class="in !py-1 !px-2 text-xs">
                                 <option value="">— Tireur —</option>

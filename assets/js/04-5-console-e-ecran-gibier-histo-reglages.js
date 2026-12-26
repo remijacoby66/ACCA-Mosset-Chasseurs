@@ -35,7 +35,7 @@
 
                     body = `
                         <div class="space-y-3">
-                            ${gResteHtml(true)}
+                            <div id="reste-chef">${gResteHtml(true)}</div>
 
                             <div class="rubrique-card rubrique-accent-boar min-w-0 overflow-hidden space-y-2.5">
                                 <div class="rubrique-card-top min-w-0">
@@ -54,22 +54,8 @@
                             </div>
 
                             <button type="button" onclick="window._gibierSourceView=${gibierSource === 'TABLEAU' ? (srcList.length ? `'${E(srcList[0].id)}'` : `'TABLEAU'`) : `'TABLEAU'`};ChiefConsole.render();" class="w-full p-2.5 rounded-2xl font-extrabold text-sm cursor-pointer border-2 border-[#153b2e] ${gibierSource === 'TABLEAU' ? 'bg-[#153b2e] text-white' : 'bg-white text-[#153b2e]'}">🏆 ${gibierSource === 'TABLEAU' ? 'Fermer le tableau de chasse' : 'Tableau de chasse'}</button>
+                            ${especeFormHtml()}
                             ${gSrcManageHtml()}
-
-                            <details class="sheet !p-2.5" style="border-top:3px solid #153b2e">
-                                <summary class="font-display font-extrabold text-xs text-[#13251e] cursor-pointer list-none flex items-center justify-between gap-2">
-                                    <span>➕ Attribution de bagues / espèce</span>
-                                    <span class="text-[11px] font-extrabold text-[#235946]">+</span>
-                                </summary>
-                                <div class="pt-2 space-y-1.5">
-                                    <div class="grid grid-cols-2 gap-1.5 text-xs">
-                                        <input id="c-sp-code" class="in !py-1 !px-2 text-xs font-extrabold uppercase" placeholder="Code (CERF)">
-                                        <input id="c-sp-label" class="in !py-1 !px-2 text-xs" placeholder="Espèce">
-                                        ${srcList.map(x => `<input id="c-sp-src-${E(x.id)}" type="number" min="0" class="in !py-1 !px-2 text-xs font-bold text-center" placeholder="${E(x.nom)}" title="Attribution ${E(x.nom)}">`).join('')}
-                                    </div>
-                                    <button type="button" onclick="ChiefConsole.addSpeciesQuota()" class="btn w-full text-xs py-1.5">✓ Ajouter</button>
-                                </div>
-                            </details>
 
                             ${gibierSource === 'TABLEAU' ? renderTableauDeChasseHtml(false) : ''}
                         </div>
