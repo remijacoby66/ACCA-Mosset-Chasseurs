@@ -2275,3 +2275,27 @@ body.big-ui #zp-fab{bottom:calc(env(safe-area-inset-bottom,0px) + 48px)}body.np.
 @keyframes ecVo{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
 @keyframes ecIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#ec-b,.ec-pts i,.ec-vo i{animation:none;opacity:.8}}
+/* v544 : recherche dans le chat, glisser pour répondre */
+#cab-msgs .cab-l{touch-action:pan-y}
+.cab-rpi.ok{background:#153b2e;color:#fff}
+.cab-rep[role=button]{cursor:pointer}
+.cab-top.conv .cab-lo svg{width:17px;height:17px}
+#cab-ast{flex-shrink:0;display:flex;align-items:center;gap:8px;margin:4px 12px;padding:4px 4px 4px 12px;border-radius:16px;background:rgba(250,247,240,.95);color:#13251e;font-size:13px;box-shadow:0 1px 4px rgba(19,37,30,.18)}
+#cab-ast b{flex:1;min-width:0;font-weight:700;line-height:1.25}#cab-ast button{width:40px;height:40px;border:0;background:none;color:#4B5B54;font-size:15px;flex-shrink:0}
+.ch-bas{flex-shrink:0;align-self:center;margin:4px auto;min-height:42px;padding:0 18px;border-radius:99px;border:0;background:#153b2e;color:#fff;font-weight:800;font-size:14px;box-shadow:0 2px 8px rgba(19,37,30,.3)}
+body.ch-on #main-hdr,body.ch-on #nav,body.ch-on #nav-poignee,body.ch-on main{visibility:hidden!important}
+#cab-ch{position:fixed;inset:0;z-index:2400;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top,0px) + 8px);max-width:760px;margin:0 auto}
+.ch-top{flex-shrink:0;display:flex;align-items:center;gap:4px;margin:0 12px;padding:4px 6px 4px 4px;border-radius:999px;background:rgba(250,247,240,.96);border:1px solid #E3DCC8;box-shadow:0 2px 8px rgba(19,37,30,.12)}
+#ch-q{flex:1;min-width:0;height:42px;border:0;background:none;font:inherit;font-size:16px;font-weight:600;color:#13251e;outline:none;-webkit-appearance:none;appearance:none}
+#ch-q::-webkit-search-cancel-button{display:none}#ch-q::placeholder{color:#5d6b64;font-weight:500}
+.ch-x{width:40px;height:40px;border:0;background:none;color:#4B5B54;font-size:15px;flex-shrink:0}
+.ch-ou{flex-shrink:0;align-self:flex-start;margin:8px 16px 0;padding:4px 12px;border-radius:99px;background:rgba(30,40,30,.78);color:#fff;font-size:12.5px;font-weight:700}
+#ch-l{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 12px 46vh}
+.ch-v{padding:14px 16px;border-radius:18px;background:rgba(250,247,240,.96);color:#13251e;font-size:14.5px;line-height:1.45}
+.ch-n{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px;padding:7px 14px;border-radius:14px;background:rgba(250,247,240,.96);color:#13251e;font-size:13.5px;font-weight:800}
+.ch-n span{font-weight:600;color:#4B5B54}.ch-n button{border:0;background:none;color:#9a470e;font-weight:800;text-decoration:underline;padding:6px 2px}
+.ch-r{display:flex;align-items:flex-start;gap:10px;width:100%;margin-bottom:7px;padding:10px 12px;border:1px solid #E3DCC8;border-radius:18px;background:#fff;color:#13251e;text-align:left;box-shadow:0 1px 4px rgba(19,37,30,.1)}
+.ch-av{width:36px;height:36px;flex-shrink:0}.ch-t{flex:1;min-width:0;display:block}.ch-h{display:flex;align-items:baseline;gap:8px;justify-content:space-between}
+.ch-h b{font-size:14px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.ch-h small{font-size:12px;color:#4B5B54;font-weight:600;white-space:nowrap}
+.ch-c{display:block;font-size:12px;font-weight:700;color:#166534}.ch-e{display:block;margin-top:2px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.ch-e mark{background:#FCE3A6;color:#13251e;border-radius:4px;padding:0 1px}
