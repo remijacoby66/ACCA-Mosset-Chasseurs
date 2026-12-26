@@ -2258,3 +2258,20 @@ body.big-ui #zp-fab{bottom:calc(env(safe-area-inset-bottom,0px) + 48px)}body.np.
 .rb-r em{display:block;font-style:normal;font-size:13px;color:#4b5b54;overflow-wrap:anywhere}
 .rb-r strong{flex:none;max-width:42%;font-size:15px;font-weight:800;color:#153b2e;background:#eef3ec;border-radius:12px;padding:6px 10px;text-align:center;overflow-wrap:anywhere}.rb-r strong.non{background:#fdf0e3;color:#9a470e;font-size:13px}.rb-r strong small{display:block;font-size:11px;color:#b91c1c}
 .rb-p{min-height:44px;border-radius:14px;border:1px solid #d9d1c1;background:#fff;font-size:14px;font-weight:800;color:#153b2e}
+/* v543 : « est en train d'écrire » en direct */
+#cab-ecr{display:none!important}
+#ec-b{display:flex;align-items:flex-end;gap:6px;margin-top:10px;animation:ecIn .22s ease-out}
+.ec-av{display:flex;flex-shrink:0}.ec-av>span{display:block;width:34px;height:34px}.ec-av>span+span{margin-left:-16px}
+.ec-bu{display:inline-flex;flex-direction:column;gap:3px;background:#FBF8F1;color:#13251e;border-radius:22px 22px 22px 8px;padding:8px 14px 10px;box-shadow:0 1px 3px rgba(19,37,30,.15)}
+.ec-bu b{font-size:12.5px;font-weight:800;color:#9a470e;line-height:1.2}
+.ec-pts{display:flex;align-items:center;gap:5px;height:16px}
+.ec-pts i{width:8px;height:8px;border-radius:50%;background:#235946;opacity:.35;animation:ecPt 1.2s infinite ease-in-out}
+.ec-pts i:nth-child(2){animation-delay:.16s}.ec-pts i:nth-child(3){animation-delay:.32s}
+.ec-vo{display:flex;align-items:center;gap:3px;height:18px;color:#9a470e}.ec-vo svg{margin-right:3px}
+.ec-vo i{width:3px;height:16px;border-radius:2px;background:#235946;transform:scaleY(.3);animation:ecVo .9s infinite ease-in-out}
+.ec-vo i:nth-of-type(2){animation-delay:.15s}.ec-vo i:nth-of-type(3){animation-delay:.3s}.ec-vo i:nth-of-type(4){animation-delay:.45s}.ec-vo i:nth-of-type(5){animation-delay:.6s}
+.cab-cva.ec-on,.cab-top.conv .cab-tt2 small.ec-on{color:#166534!important;font-weight:800!important}
+@keyframes ecPt{0%,60%,100%{transform:none;opacity:.35}30%{transform:translateY(-5px);opacity:1}}
+@keyframes ecVo{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+@keyframes ecIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#ec-b,.ec-pts i,.ec-vo i{animation:none;opacity:.8}}
