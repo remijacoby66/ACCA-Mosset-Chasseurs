@@ -7,7 +7,7 @@ V2.npReb = t => t.dans == null ? V2.esc(t.t) : `traque dans <span class="np-reb"
 V2.npBat = () => { if (document.hidden) return; document.querySelectorAll('[data-fin]').forEach(x => { const f = Number(x.dataset.fin), t = V2.npRebTxt(f); if (x.textContent !== t) x.textContent = t; const c = f - Date.now() < 600000; if (x.classList.contains('vite') !== c) x.classList.toggle('vite', c); }); };
 setInterval(V2.npBat, 1000); (() => { const a0 = V2.npAccueil; V2.npAccueil = c => { setTimeout(V2.npBat, 0); return a0(c); }; })();
 /* la même ligne dans le Mode battue */
-V2.bcReb = () => { try { const t = V2.npTraque(getSessionData(D, SESS) || {}); if (t.k === 'stop') return ''; return `<div class="bc-reb ${t.k === 'cours' ? 'feu' : ''}">${t.dans != null ? '<small>Traque dans</small><b data-fin="' + V2.npFinReb(t.dans) + '">' + V2.esc(t.t.replace('traque dans ', '')) + '</b>' : '<b>' + V2.esc(t.t.charAt(0).toUpperCase() + t.t.slice(1)) + '</b>'}</div>`; } catch (e) { return ''; } };
+V2.bcReb = () => { try { const t = V2.npTraque(getSessionData(D, SESS) || {}); if (t.k === 'stop') return ''; return `<div class="bc-reb ${t.k === 'cours' ? 'feu' : ''}">${t.dans != null ? '<small>Traque dans</small><b data-fin="' + V2.npFinReb(t.dans) + '">' + V2.esc(t.t.replace('traque dans ', '')) + '</b>' : (m => (m ? '<small>' + V2.esc(m[1].charAt(0).toUpperCase() + m[1].slice(1)) + '</small><b class="h">' + V2.esc(m[2]) + '</b>' : '<b>' + V2.esc(t.t.charAt(0).toUpperCase() + t.t.slice(1)) + '</b>'))(t.t.match(/^(.* (?:jusqu’à|à)) (\d.*)$/))}</div>`; } catch (e) { return ''; } };
 (() => { const d0 = V2.bcDessin; V2.bcDessin = () => { d0(); V2.npBat(); }; })();
 
 /* ===== météo heure par heure ===== */

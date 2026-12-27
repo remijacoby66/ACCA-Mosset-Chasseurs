@@ -228,12 +228,8 @@
                         ${homeInteractiveMode === 'historique' ? (() => { if (!hunterHistDate && getHunterBattueHistoryRows().some(r => r.dateIso === D)) { hunterHistDate = D; hunterHistSess = SESS; } return gHistStatsHtml() + renderInteractiveBattueHistoryCard('overview'); })() : ''}
 
                         ${homeInteractiveMode === 'meteo' ? `
-                            <div class="sheet space-y-2" style="border-top:4px solid #0284c7;border-color:#7dd3fc;background:linear-gradient(180deg,#ffffff 0%,#f0f9ff 100%)">
-                                <div class="rubrique-hdr">
-                                    <div class="font-display font-extrabold text-base text-[#13251e]">🌤️ Météo terrain · ${E(s.weatherCityLabel || communeDefaut())}</div>
-                                    <button type="button" onclick="homeInteractiveMode='overview';renderAll()" class="btn btn-soft text-xs py-1 px-2.5">← Retour accueil</button>
-                                </div>
-                                <div id="home-weather-box" class="sheet-alt"></div>
+                            <div class="mt-p space-y-3">
+                                <div id="home-weather-box" class="mt"></div>
                             </div>
                         ` : ''}
 
@@ -347,39 +343,26 @@
             `);
 
             rPut($('act-panel-sec'), `
-                <div class="sheet !border-[#dc2626] !bg-[#fff8f8] space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-display font-extrabold text-base text-[#b91c1c]">⚠️ Consignes &amp; Émargement</span>
-                        <span class="text-xs font-extrabold text-[#b91c1c]">${fd(D)}</span>
-                    </div>
-                    <div class="p-3 rounded-xl bg-white border border-[#dc2626]/35 font-extrabold text-sm text-[#13251e]">${E(safetyText)}</div>
-                    <div class="p-3 rounded-2xl bg-[#fee2e2] border-2 border-[#dc2626] space-y-2">
-                        <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <div class="text-xs font-extrabold text-[#991b1b]">✍ Signature électronique &amp; présence</div>
-                            ${ack
-                                ? `<span class="px-2.5 py-0.5 rounded-full bg-[#153b2e] text-white text-[11px] font-extrabold">✓ Signé &amp; Présent (${E(ack.at || '')})</span>`
-                                : `<span class="px-2.5 py-0.5 rounded-full bg-[#dc2626] text-white text-[11px] font-extrabold">À signer</span>`
-                            }
-                        </div>
-                        <div class="text-xs font-bold text-[#7f1d1d]">
-                            ${me
+                <div class="np-c sec-c">
+                    <div class="sec-h"><h2>Consignes &amp; Émargement</h2><span>${fd(D)}</span></div>
+                    <div class="em-j"><p>${E(safetyText)}</p></div>
+                    <div class="sec-s ${ack ? 'ok' : ''}">
+                        <div class="sec-t"><h3>Signature électronique &amp; présence</h3>${ack ? `<b class="ok">✓ Signé &amp; Présent (${E(ack.at || '')})</b>` : '<b>À signer</b>'}</div>
+                        <p>${me
                                 ? (ack
                                     ? `Consignes validées et émargées par <b>${E(hn(me))}</b> (${E(ack.at || '')}) · Statut : <b>Présent</b>.`
                                     : `En appuyant ci-dessous, votre signature électronique est validée et vous passez <b>Présent</b> pour le ${fd(D)}.`)
                                 : 'Connectez-vous pour émarger.'
-                            }
-                        </div>
-                        ${me ? `<div class="space-y-2">
-                            <button type="button" onclick="declarePresenceFromHunterApp()" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-xs shadow cursor-pointer border-2 ${isMePresent ? 'bg-emerald-50 text-[#153b2e] border-emerald-600' : 'bg-[#153b2e] text-white border-[#153b2e]'}">${isMePresent ? '✓ Déclaré présent pour le ' + fd(D) + ' (Appuyer pour passer absent)' : '🙋 Se déclarer présent pour le ' + fd(D)}</button>
-                            <button type="button" onclick="signSafetyFromHunterApp()" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-xs text-white shadow cursor-pointer" style="background:${ack ? '#235946' : '#dc2626'}">${ack ? '✓ Consignes émargées (Signature valide)' : '✍ Émarger / Signer les consignes'}</button>
-                        </div>` : ''}
+                            }</p>
+                        ${me ? `<button type="button" onclick="declarePresenceFromHunterApp()" class="np-gros ${isMePresent ? 'clair' : ''}">${isMePresent ? '✓ Déclaré présent pour le ' + fd(D) + ' (Appuyer pour passer absent)' : 'Se déclarer présent pour le ' + fd(D)}</button>
+                            <button type="button" onclick="signSafetyFromHunterApp()" class="np-gros ${ack ? '' : 'cu'}">${ack ? '✓ Consignes émargées (Signature valide)' : 'Émarger / Signer les consignes'}</button>` : ''}
                     </div>
-                    <div class="sheet-alt text-xs text-slate-700 space-y-1">
-                        <div class="font-extrabold text-[#153b2e]">Règles fondamentales de sécurité en battue (SDGC ${ACTIVE_DEP})</div>
-                        <div>• <b>Angle des 30° :</b> aucun tir dans un cône de 30° de part et d'autre de la ligne des voisins, ni vers routes, chemins ou habitations.</div>
-                        <div>• <b>Tir fichant &amp; identification :</b> identifier formellement le gibier et s'assurer d'un tir fichant (jamais sur une crête ou vers la traque).</div>
-                        <div>• <b>Tenue, arme &amp; postes :</b> gilet/vêtement fluo visible, arme ouverte/déchargée hors poste et déplacements, signalisation des voies d'accès, maintien au poste jusqu'au signal de fin de battue.</div>
-                    </div>
+                    <h3 class="sec-r">Règles fondamentales de sécurité en battue (SDGC ${ACTIVE_DEP})</h3>
+                    <ul class="ri-l">
+                        <li>${V2.regleDessin('angle')}<span><b>Angle des 30° :</b> aucun tir dans un cône de 30° de part et d'autre de la ligne des voisins, ni vers routes, chemins ou habitations.</span></li>
+                        <li>${V2.regleDessin('fichant')}<span><b>Tir fichant &amp; identification :</b> identifier formellement le gibier et s'assurer d'un tir fichant (jamais sur une crête ou vers la traque).</span></li>
+                        <li>${V2.regleDessin('gilet', 'ouverte')}<span><b>Tenue, arme &amp; postes :</b> gilet/vêtement fluo visible, arme ouverte/déchargée hors poste et déplacements, signalisation des voies d'accès, maintien au poste jusqu'au signal de fin de battue.</span></li>
+                    </ul>
                     <div class="flex flex-wrap gap-1.5 pt-0.5">
                         <a href="tel:112" class="btn btn-danger text-xs py-1.5 px-2.5">Urgences 112</a>
                         ${chiefPhone ? `<a href="tel:${E(chiefPhone)}" class="btn btn-soft text-xs py-1.5 px-2.5">Appeler Chef</a>` : ''}
@@ -483,35 +466,12 @@
                 const bioEnabled = hasBiometricForHunter(me.id);
 
                 rPut($('v-compte'), `
-                    <div class="sheet space-y-2" style="border-top:4px solid #153b2e">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <div class="font-display font-extrabold text-base text-[#13251e]">👤 ${E((me.nom || '').toUpperCase())} ${E(me.prenom || '')}</div>
-                                <div class="text-xs font-bold text-[#235946]">${E(me.role || 'Chasseur')} · ${isMePresent ? '✓ Présent (' + fd(D) + ')' : '○ Absent (' + fd(D) + ')'}</div>
-                            </div>
-                            <div class="flex flex-wrap items-center justify-end gap-1.5 min-w-0">
-                                <button type="button" onclick="logoutHunter()" class="btn btn-soft text-xs py-1.5 px-2.5">🚪 Déconnexion</button>
-                            </div>
-                        </div>
-                        <div class="sheet-alt text-xs grid grid-cols-2 gap-2">
-                            <div><b>Identifiant :</b> ${E(myLogin || '—')}</div>
-                            <div class="col-span-2"><b>Code PIN :</b> ${myPin ? `<span id="pin-moi">${window._pinVu ? E(myPin) : '••••'}</span> <button type="button" class="pin-oeil" onclick="window._pinVu=!window._pinVu;renderAll();clearTimeout(window._pinT);if(window._pinVu)window._pinT=setTimeout(()=>{window._pinVu=false;renderAll()},15000)">${window._pinVu ? 'Cacher' : 'Voir'}</button>` : 'Non défini'}</div>
-                            <div class="col-span-2" style="overflow-wrap:anywhere"><b>Adresse mail :</b> ${E(me.email || '—')}</div>
-                            <div><b>Battues :</b> ${myBattues.length}</div>
-                            <div><b>Prélèvements :</b> ${myKills.length}</div>
-                        </div>
-                        <div class="text-[11px] font-bold text-slate-500">Touchez une rubrique ci-dessous pour l’ouvrir et effectuer vos modifications.</div>
-                    </div>
+                    ${V2.cptAcces(me, myLogin, myPin)}
 
+                    <div class="cpt-l">
                     <!-- Rubrique 1 : Identifiant & Profil -->
-                    <div id="compte-sec-identifiant" class="sheet space-y-2" style="border-top:4px solid #153b2e">
-                        <button type="button" onclick="toggleHunterCompteSection('identifiant')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
-                            <div>
-                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Identité</div>
-                                <div class="font-display font-extrabold text-sm text-[#13251e]">✏ Mes informations d’identifiant</div>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.identifiant ? '▲ Fermer' : ''}</span>
-                        </button>
+                    <div id="compte-sec-identifiant" class="cpt-r">
+                        ${V2.cptTete("toggleHunterCompteSection('identifiant')", '✏', 'Mes informations d’identifiant', 'Nom, prénom, identifiant, code PIN', '', hunterCompteOpen.identifiant)}
                         ${hunterCompteOpen.identifiant ? `
                             <form onsubmit="updateChiefIdentity(event)" class="space-y-2 pt-2 border-t border-dashed border-[#d9d1c1]">
                                 <div class="grid grid-cols-2 gap-2">
@@ -541,14 +501,8 @@
                     </div>
 
                     <!-- Rubrique 2 : Permis de chasser -->
-                    <div id="compte-sec-permis" class="sheet space-y-2" style="border-top:4px solid #b85d19">
-                        <button type="button" onclick="toggleHunterCompteSection('permis')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
-                            <div>
-                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#9a470e]">Document officiel</div>
-                                <div class="font-display font-extrabold text-sm text-[#13251e]">🪪 Permis de chasser</div>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.permis ? '▲ Fermer' : ''}</span>
-                        </button>
+                    <div id="compte-sec-permis" class="cpt-r">
+                        ${V2.cptTete("toggleHunterCompteSection('permis')", '🪪', 'Permis de chasser', permit.numero ? 'N° ' + permit.numero : '', permit.numero ? '' : 'Numéro à renseigner', hunterCompteOpen.permis)}
                         ${hunterCompteOpen.permis ? `
                             <form onsubmit="savePermitOnce(event)" class="space-y-2 pt-2 border-t border-dashed border-[#d9d1c1]">
                                 <div class="text-xs text-slate-500">Modifiez votre numéro de permis ou sa date à tout moment.</div>
@@ -563,14 +517,8 @@
                     </div>
 
                     <!-- Rubrique 3 : Adresse, assurance, timbre & coordonnées -->
-                    <div id="compte-sec-coordonnees" class="sheet space-y-2" style="border-top:4px solid #235946">
-                        <button type="button" onclick="toggleHunterCompteSection('coordonnees')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
-                            <div>
-                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Dossier &amp; Contacts</div>
-                                <div class="font-display font-extrabold text-sm text-[#13251e]">📋 Adresse, assurance, timbre &amp; coordonnées</div>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.coordonnees ? '▲ Fermer' : ''}</span>
-                        </button>
+                    <div id="compte-sec-coordonnees" class="cpt-r">
+                        ${V2.cptTete("toggleHunterCompteSection('coordonnees')", '📋', 'Adresse, assurance, timbre et coordonnées', '', V2.cptManque(me), hunterCompteOpen.coordonnees)}
                         ${hunterCompteOpen.coordonnees ? `
                             <form onsubmit="saveAccountExtras(event)" class="space-y-2.5 pt-2 border-t border-dashed border-[#d9d1c1]">
                                 <label>Adresse</label>
@@ -639,14 +587,8 @@
                     </div>
 
                     <!-- Rubrique 4 : Face ID / Empreinte -->
-                    <div id="compte-sec-securite" class="sheet space-y-2" style="border-top:4px solid #64748b">
-                        <button type="button" onclick="toggleHunterCompteSection('securite')" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
-                            <div>
-                                <div class="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">Accès rapide</div>
-                                <div class="font-display font-extrabold text-sm text-[#13251e]">🔐 Face ID / Empreinte</div>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e] shrink-0">${hunterCompteOpen.securite ? '▲ Fermer' : ''}</span>
-                        </button>
+                    <div id="compte-sec-securite" class="cpt-r">
+                        ${V2.cptTete("toggleHunterCompteSection('securite')", '🔐', 'Face ID / Empreinte', bioEnabled ? 'Activé sur cet appareil' : 'Non activé', '', hunterCompteOpen.securite)}
                         ${hunterCompteOpen.securite ? `
                             <div class="space-y-2 pt-2 border-t border-dashed border-[#d9d1c1] text-xs">
                                 <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -657,6 +599,9 @@
                         ` : ''}
                     </div>
 
+
+                    </div>
+                    <button type="button" onclick="logoutHunter()" class="cpt-out">🚪 Déconnexion</button>
 
                     <!-- Supprimer mon compte : à part, tout en bas -->
                     <div class="sheet cpt-sup"><div><b>Supprimer mon compte</b><span>Une confirmation te sera demandée avant.</span></div>

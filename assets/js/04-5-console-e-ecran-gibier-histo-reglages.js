@@ -35,22 +35,17 @@
 
                     body = `
                         <div class="space-y-3">
+                            ${V2.npHero('Plan de chasse', 'Saison ' + E(s.seasonLabel || ''))}
                             <div id="reste-chef">${gResteHtml(true)}</div>
 
-                            <div class="rubrique-card rubrique-accent-boar min-w-0 overflow-hidden space-y-2.5">
-                                <div class="rubrique-card-top min-w-0">
-                                    <div class="min-w-0 flex-1">
-                                        <div class="rubrique-kicker" style="color:#9a470e">Sangliers · Saison</div>
-                                        <span class="rubrique-title block">🐗 Sangliers (saison)</span>
-                                    </div>
-                                    <span class="status-pill pill-amber shrink-0">Déclarés : <strong id="c-boar-declared-val">${boarKillsCount}</strong></span>
+                            <div class="sgl">
+                                <div class="sgl-h"><img src="images/bagues/sanglier.webp${IMG_V}" alt=""><div><h2>Sangliers (saison)</h2><p>Déclarés : <strong id="c-boar-declared-val">${boarKillsCount}</strong></p></div></div>
+                                <div class="sgl-r">
+                                    <button type="button" onclick="ChiefConsole.adjustBoar(-1)" aria-label="Enlever un sanglier">−1</button>
+                                    <input id="c-boar-season-input" type="number" min="0" inputmode="numeric" aria-label="Nombre de sangliers de la saison" value="${boarCount}" oninput="ChiefConsole.setBoarSeasonManual(this.value, { skipRender: true })" onchange="ChiefConsole.setBoarSeasonManual(this.value)" >
+                                    <button type="button" onclick="ChiefConsole.adjustBoar(1)" aria-label="Ajouter un sanglier">+1</button>
                                 </div>
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <button type="button" onclick="ChiefConsole.adjustBoar(-1)" class="btn btn-soft px-3 py-2 text-sm font-extrabold shrink-0">−1</button>
-                                    <input id="c-boar-season-input" type="number" min="0" inputmode="numeric" aria-label="Nombre de sangliers de la saison" value="${boarCount}" oninput="ChiefConsole.setBoarSeasonManual(this.value, { skipRender: true })" onchange="ChiefConsole.setBoarSeasonManual(this.value)" class="min-w-0 flex-1 text-center font-display text-2xl font-extrabold text-[#13251e] bg-white border-2 border-[#d5c3a8] rounded-2xl py-1.5 px-2 tabular-nums">
-                                    <button type="button" onclick="ChiefConsole.adjustBoar(1)" class="btn btn-accent px-3 py-2 text-sm font-extrabold shrink-0">+1</button>
-                                </div>
-                                ${typeof s.boarReport === 'number' ? `<div class="text-xs text-slate-600 leading-snug">${boarListe(s)} dans la liste des tirs + ${s.boarReport} comptés à la main. Chaque sanglier déclaré s’ajoute tout seul.</div>` : ''}
+                                ${typeof s.boarReport === 'number' ? `<small>${boarListe(s)} dans la liste des tirs + ${s.boarReport} comptés à la main. Chaque sanglier déclaré s’ajoute tout seul.</small>` : ''}
                             </div>
 
                             <button type="button" onclick="window._gibierSourceView=${gibierSource === 'TABLEAU' ? (srcList.length ? `'${E(srcList[0].id)}'` : `'TABLEAU'`) : `'TABLEAU'`};ChiefConsole.render();" class="w-full p-2.5 rounded-2xl font-extrabold text-sm cursor-pointer border-2 border-[#153b2e] ${gibierSource === 'TABLEAU' ? 'bg-[#153b2e] text-white' : 'bg-white text-[#153b2e]'}">🏆 ${gibierSource === 'TABLEAU' ? 'Fermer le tableau de chasse' : 'Tableau de chasse'}</button>

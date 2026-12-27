@@ -508,53 +508,27 @@
                         const wDir = windDegToDir(hourly.wind_direction_10m?.[i]);
                         const pProb = hourly.precipitation_probability?.[i] != null ? Math.round(hourly.precipitation_probability[i]) : null;
                         const cTxt = describeWeatherCode(hourly.weather_code?.[i]).split(' ')[0];
-                        nextSlots.push(`<div class="p-2 rounded-xl bg-white border border-[#d9d1c1] text-center min-w-[76px]">
-                            <div class="text-[11px] font-extrabold text-[#153b2e]">${E(hh)}</div>
-                            <div class="text-sm my-0.5">${E(cTxt)} <b>${E(tVal)}°</b></div>
-                            <div class="text-[10px] font-bold text-slate-600">💨 ${E(wVal)} km/h ${E(wDir)}</div>
-                            ${pProb != null ? `<div class="text-[10px] font-bold text-sky-700 mt-0.5">💧 ${E(pProb)}%</div>` : ''}
+                        nextSlots.push(`<div class="mt-s">
+                            <b>${E(hh)}</b><i>${E(cTxt)}</i><strong>${E(tVal)}°</strong>
+                            <span>${E(wVal)} km/h ${E(wDir)}</span>
+                            ${pProb != null ? `<span class="pl">Pluie ${E(pProb)}%</span>` : ''}
                         </div>`);
                     }
                 }
 
+                const autreJour = dateIso !== (new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }).slice(0, 10));
+                const ligne = (ic, t, v, sous) => `<div class="mt-r"><i>${ic}</i><span>${t}${sous ? `<small>${sous}</small>` : ''}</span><b>${v}</b></div>`;
                 box.innerHTML = `
-                    <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <div>
-                            <div class="text-xs font-extrabold text-[#153b2e]">${E(s.weatherCityLabel || communeDefaut())} ${s.weatherElevation != null ? '(' + E(s.weatherElevation) + ' m)' : ''} · ${fd(dateIso)}</div>
-                            <div class="text-[11px] font-semibold text-slate-500">📍 ${data.__coords ? E(data.__coords[0].toFixed(4) + ', ' + data.__coords[1].toFixed(4)) : ''} · relevé de ${E(String(cur.time || '').split('T')[1] ? String(cur.time).split('T')[1].slice(0, 5) : '--:--')}${dateIso !== (new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }).slice(0, 10)) ? ' (température actuelle du jour, pas de la date choisie)' : ''}</div>
-                            <div class="text-[11px] font-semibold text-slate-500">🔀 Mix ${E((data.__models || []).join(' + ') || 'modèle unique')}${(data.__spread || 0) > 4 ? ' · <b class="text-[#b85d19]">prévision incertaine (écart ' + data.__spread.toFixed(1) + '°)</b>' : ''}</div>
-                            <div class="text-base font-extrabold text-[#13251e] mt-0.5">${E(condText)} · <b>${E(curTemp)}°C</b> <span class="text-xs font-bold text-slate-600">(Ressenti ${E(feelsLike)}° · Min ${E(minT)}° / Max ${E(maxT)}°)</span></div>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" class="btn btn-soft text-[11px] py-1 px-2.5" onclick="delete _weatherCache['${E(cacheKey)}'];loadMossetWeather('${E(targetId)}','${E(dateIso)}')">Actualiser</button>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2 text-xs">
-                        <div class="sheet-alt">
-                            <div class="text-[10px] font-bold text-slate-500">💨 Vent &amp; rafales</div>
-                            <div class="font-extrabold text-[#13251e] mt-0.5">${E(windSpd)} km/h ${E(windDir)}</div>
-                            <div class="text-[10px] text-slate-600">Rafales ${E(windGust)} · Max ${E(maxGust)} km/h</div>
-                        </div>
-                        <div class="sheet-alt">
-                            <div class="text-[10px] font-bold text-slate-500">💧 Pluie &amp; humidité</div>
-                            <div class="font-extrabold text-[#13251e] mt-0.5">${rainProbMax != null ? `${E(rainProbMax)}% · ` : ''}${E(rainSum)} mm</div>
-                            <div class="text-[10px] text-slate-600">Humidité ${E(humidity)}% · ${E(pressure)} hPa</div>
-                        </div>
-                        <div class="sheet-alt">
-                            <div class="text-[10px] font-bold text-slate-500">🌅 Lever du soleil</div>
-                            <div class="font-extrabold text-[#b85d19] mt-0.5">${E(sunriseStr)}</div>
-                            <div class="text-[10px] text-slate-600">Clarté du jour</div>
-                        </div>
-                        <div class="sheet-alt">
-                            <div class="text-[10px] font-bold text-slate-500">🌇 Coucher du soleil</div>
-                            <div class="font-extrabold text-[#b85d19] mt-0.5">${E(sunsetStr)}</div>
-                            <div class="text-[10px] text-slate-600">Fin de journée</div>
-                        </div>
-                    </div>
-                    ${nextSlots.length ? `<div class="mt-2">
-                        <div class="text-[11px] font-extrabold text-[#153b2e] mb-1">Évolution à venir (toutes les 2 h)</div>
-                        <div class="flex gap-1.5 overflow-x-auto pb-1">${nextSlots.join('')}</div>
-                    </div>` : ''}
+                    ${nextSlots.length ? `<section class="np-c mt-c"><h2>Évolution à venir (toutes les 2 h)</h2><div class="mt-hs">${nextSlots.join('')}</div></section>` : ''}
+                    <section class="np-c mt-c"><div class="mt-t"><h2>${E(s.weatherCityLabel || communeDefaut())}<small>${s.weatherElevation != null ? E(s.weatherElevation) + ' m · ' : ''}${fd(dateIso)}</small></h2>
+                        <button type="button" class="mt-a" onclick="delete _weatherCache['${E(cacheKey)}'];loadMossetWeather('${E(targetId)}','${E(dateIso)}')">Actualiser</button></div>
+                        ${ligne(E(condText.split(' ')[0]), E(condText.split(' ').slice(1).join(' ')), E(curTemp) + '°C', 'Ressenti ' + E(feelsLike) + '° · Min ' + E(minT) + '° / Max ' + E(maxT) + '°')}
+                        ${ligne('💨', 'Vent &amp; rafales', E(windSpd) + ' km/h ' + E(windDir), 'Rafales ' + E(windGust) + ' · Max ' + E(maxGust) + ' km/h')}
+                        ${ligne('💧', 'Pluie &amp; humidité', (rainProbMax != null ? E(rainProbMax) + '% · ' : '') + E(rainSum) + ' mm', 'Humidité ' + E(humidity) + '% · ' + E(pressure) + ' hPa')}
+                        ${ligne('🌅', 'Lever du soleil', E(sunriseStr), '')}
+                        ${ligne('🌇', 'Coucher du soleil', E(sunsetStr), '')}
+                        <p class="mt-x">Relevé de ${E(String(cur.time || '').split('T')[1] ? String(cur.time).split('T')[1].slice(0, 5) : '--:--')}${autreJour ? ' (température actuelle du jour, pas de la date choisie)' : ''}${data.__coords ? ' · ' + E(data.__coords[0].toFixed(4) + ', ' + data.__coords[1].toFixed(4)) : ''}<br>Mix ${E((data.__models || []).join(' + ') || 'modèle unique')}${(data.__spread || 0) > 4 ? ' · <b>prévision incertaine (écart ' + data.__spread.toFixed(1) + '°)</b>' : ''}</p>
+                    </section>
                 `;
             };
 

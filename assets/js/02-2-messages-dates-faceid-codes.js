@@ -126,24 +126,22 @@
             updateCollectiveAndNotifUi(me);
 
             $('mc').innerHTML = `
-                <div class="flex items-start justify-between gap-2">
+                <div class="nt-h">
                     <div>
-                        <h3 class="font-display font-extrabold text-lg text-[#13251e]">🔔 Mes notifications</h3>
-                        <div class="text-xs font-bold text-[#235946]">${E(hn(me))} · Poste, zones &amp; alertes</div>
+                        <h3>Mes notifications</h3>
+                        <p>${E(hn(me))} · Poste, zones &amp; alertes</p>
                     </div>
-                    <button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button>
+                    <button type="button" class="btn btn-soft nt-f" onclick="closeModal()">Fermer</button>
                 </div>
-                <div class="space-y-2 max-h-80 overflow-y-auto pt-1">
+                <div class="nt-l">
                     ${list.length ? list.map(n => `
-                        <div class="sheet-alt space-y-1 text-xs">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-extrabold text-[#153b2e]">${E(n.dateFr || '')}${n.createdAt ? ` (${E(n.createdAt)})` : ''}</span>
-                                <button type="button" onclick="deletePersonalNotif('${E(n.id)}')" class="px-2 py-0.5 rounded-lg bg-white border border-[#d9d1c1] text-[11px] font-extrabold text-[#b91c1c]">Supprimer</button>
-                            </div>
-                            ${n.post ? `<div><b>Mon poste :</b> <span class="text-[#153b2e] font-extrabold">${E(n.post)}</span></div>` : ''}
-                            ${n.zone ? `<div><b>Zone chassée :</b> <span class="font-extrabold">${E(n.zone)}</span></div>` : ''}
-                            ${n.message ? `<div class="pt-1 text-slate-700 whitespace-pre-wrap">${E(n.message)}</div>` : ''}
-                        </div>
+                        <article class="nt">
+                            <p class="nt-d">${E(n.dateFr || '')}${n.createdAt ? ` (${E(n.createdAt)})` : ''}</p>
+                            ${n.post ? `<h4 aria-label="Mon poste : ${E(n.post)}">${E(n.post)}</h4>` : ''}
+                            ${n.zone ? `<p class="nt-z">Zone chassée : <b>${E(n.zone)}</b></p>` : ''}
+                            ${n.message ? `<p class="nt-m">${E(n.message)}</p>` : ''}
+                            <button type="button" onclick="deletePersonalNotif('${E(n.id)}')">Supprimer</button>
+                        </article>
                     `).join('') : '<div class="text-xs text-slate-400 py-4 text-center">Aucune notification personnelle.</div>'}
                 </div>
             `;

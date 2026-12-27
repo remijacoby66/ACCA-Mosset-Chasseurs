@@ -42,16 +42,18 @@ signSafetyFromHunterApp = function () {
   const txt = o.consignes || s.defaultConsigneText || V2.DEF;
   const done = o.consignesAck[me.id];
   document.getElementById('mc').innerHTML = `
-    <div class="font-display font-extrabold text-lg text-[#153b2e]">✍ Émargement · ${V2.esc(fd(D))} · ${V2.esc(sessLabel(SESS))}</div>
-    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b91c1c] mt-2">🛡 Règles de sécurité en battue</div>
-    <div class="rounded-xl p-3 overflow-y-auto" style="background:#fff;border:2px solid #fca5a5;max-height:42vh">${V2.reglesHtml ? V2.reglesHtml(true) : ''}</div>
-    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#b91c1c]">⚠️ Consignes du jour du chef de battue</div>
-    <div class="rounded-xl p-3 text-sm font-bold" style="background:#fef2f2;border:2px solid #dc2626;color:#7f1d1d;white-space:pre-wrap">${V2.esc(txt)}</div>
-    ${done ? `<div class="text-xs font-bold text-emerald-700">✓ Déjà signé à ${V2.esc(done.at || '')}</div>` : ''}
-    <label class="flex items-start gap-2 text-sm font-bold text-[#13251e] cursor-pointer"><input type="checkbox" id="v2-lu" class="mt-1 w-5 h-5" onchange="document.getElementById('v2-sign').disabled=!this.checked"> <span>J’ai lu et compris les consignes de sécurité, je m’engage à les respecter.</span></label>
-    <div class="text-[11px] text-slate-500">${V2.esc(hn(me))} · ${V2.esc(V2.hhmm())}</div>
-    <button id="v2-sign" disabled onclick="V2.doSign()" class="btn btn-accent w-full py-3" style="opacity:1">✍ Je signe</button>
-    <button onclick="closeModal()" class="btn btn-soft w-full py-2 text-xs">Annuler</button>`;
+    <div class="em">
+    <h2>Émargement</h2><p class="em-d">${V2.esc(fd(D))} · ${V2.esc(sessLabel(SESS))}</p>
+    ${done ? `<div class="pg-ok">✓ Déjà signé à ${V2.esc(V2.npH(done.at || ''))}</div>` : ''}
+    <section class="em-j"><h3>Consignes du jour du chef de battue</h3><p>${V2.esc(txt)}</p></section>
+    <h3 class="em-t">Règles de sécurité en battue</h3>
+    ${V2.REGLES.map(([t, l], i) => `<section class="em-r"><h3>${V2.esc(t)}</h3>${V2.reglesListe(i, l)}</section>`).join('')}
+    <div class="em-s">
+      <label><input type="checkbox" id="v2-lu" onchange="document.getElementById('v2-sign').disabled=!this.checked"><span>J’ai lu et compris les consignes de sécurité, je m’engage à les respecter.</span></label>
+      <button type="button" id="v2-sign" disabled onclick="V2.doSign()" class="np-gros cu">Je signe</button>
+      <div class="em-b"><span>${V2.esc(hn(me))} · ${V2.esc(V2.npH(V2.hhmm()))}</span><button type="button" onclick="closeModal()">Annuler</button></div>
+    </div></div>`;
+  document.getElementById('mc').scrollTop = 0;
   document.getElementById('modal').classList.remove('hidden');
 };
 V2.doSign = async function () {
@@ -90,9 +92,12 @@ V2.showAlert = al => {
   let ov = document.getElementById('v2-alert');
   if (!ov) { ov = document.createElement('div'); ov.id = 'v2-alert'; document.body.appendChild(ov); }
   ov.dataset.al = String(al.id); ov.dataset.t = Date.now();
-  const col = al.level === 'stop' ? '#b91c1c' : al.level === 'fin' ? '#15803d' : '#c2410c';
-  ov.style.cssText = 'position:fixed;inset:0;z-index:4000;background:' + col + ';color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:18px;font-family:"Plus Jakarta Sans",sans-serif';
-  ov.innerHTML = `<div style="font-size:64px">${al.level === 'fin' ? '✅' : '🚨'}</div><div style="font-size:34px;font-weight:900;line-height:1.1">${V2.esc(al.title || 'ALERTE')}</div><div style="font-size:18px;font-weight:700;white-space:pre-wrap">${V2.esc(al.message || '')}</div><div style="font-size:12px;opacity:.85">Envoyé à ${V2.esc(al.sentAt || '')} par le chef de battue</div><button onclick="V2.ackAlert('${V2.esc(al.id)}')" style="background:#fff;color:#111;font-weight:900;font-size:20px;border-radius:18px;padding:16px 34px">✓ J’ai reçu</button>`;
+  /* v548 : un écran par ordre, reconnu d'un coup d'œil : panneau STOP, trompe de chasse, coche */
+  const niv = ['stop', 'traque', 'fin'].includes(al.level) ? al.level : 'libre', titre = String(al.title || 'ALERTE'), mots = titre.split(' ');
+  ov.className = 'al al-' + niv; ov.style.cssText = ''; ov.setAttribute('role', 'alertdialog'); ov.setAttribute('aria-label', titre);
+  const signe = niv === 'stop' ? `<div class="al-oct"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 2h40l28 28v40L70 98H30L2 70V30z" fill="#fff"/><path d="M31.7 6h36.6L94 31.7v36.6L68.3 94H31.7L6 68.3V31.7z" fill="#c4161c"/></svg><h1><b>${V2.esc(mots[0])}</b>${mots.length > 1 ? `<b>${V2.esc(mots.slice(1).join(' '))}</b>` : ''}</h1></div>`
+    : `<div class="al-med">${niv === 'fin' ? V2.npI('<path d="m5 12.5 4.5 4.5L19 7.5"/>') : `<img src="images/icones/${niv === 'traque' ? 'battue' : 'consignes'}.webp${IMG_V}" alt="">`}</div><h1>${V2.esc(titre)}</h1>`;
+  ov.innerHTML = `<div class="al-c">${signe}<p>${V2.esc(al.message || '')}</p><small>Envoyé à ${V2.esc(V2.npH(al.sentAt || ''))} par le chef de battue</small></div><button type="button" onclick="V2.ackAlert('${V2.esc(al.id)}')">✓ J’ai reçu</button>`;
   try { navigator.vibrate && navigator.vibrate([400, 150, 400, 150, 600]); } catch (e) {} V2.beep();
 };
 V2.ackAlert = async function (id) {

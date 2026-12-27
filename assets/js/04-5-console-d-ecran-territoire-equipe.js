@@ -105,6 +105,7 @@
                     const isGuestItem = h => Boolean(h && (h.isGuest === true || String(h.id || '').startsWith('inv_')));
                     const regularMembersAll = (s.hunters || []).filter(h => !isGuestItem(h));
                     const guestMembersAll = (s.hunters || []).filter(h => isGuestItem(h));
+                    const presNb = regularMembersAll.filter(h => isHunterPresentForDate(h, D, SESS)).length;
                     const missingOnly = eqScope === 'missing';
                     const missingTotal = regularMembersAll.filter(hasMissingDoc).length;
                     const matchesFilter = h => {
@@ -139,13 +140,10 @@
                         const isExp = expandedTeamHunterId === String(h.id);
                         const isEd = editingTeamHunterId === String(h.id);
                         const postObj = getMyTodayPost(h.id, obj);
-                        const cardToneClass = isGuestCard
-                            ? '!border-2 !border-amber-400 !bg-amber-50/90'
-                            : '';
 
                         const ouv = window._npEq === String(h.id) || isEd || isExp, telH = String(h.telephone || '').replace(/[^+\d]/g, '');
-                        return `<div class="sheet-alt np-m text-xs ${ouv ? 'ouv' : ''} ${cardToneClass}">
-                            <div class="np-ml"><button type="button" class="np-mn" aria-expanded="${ouv}" onclick="V2.npFiche('${E(h.id)}')">${V2.pfAv ? V2.pfAv(h.id, 42, hn(h)) : ''}<span><b>${E(hn(h))}</b><small class="${isMissing ? 'ko' : ''}">${isGuestCard ? 'Invité' : isMissing ? E(missingReasons.join(' · ')) : E(h.role || 'Posté')}${postObj ? ' · poste ' + E(V2.npNum(postObj)) : ''}${ack ? ' · signé' : ''}</small></span></button><button type="button" data-pres-btn="${E(h.id)}" onclick="ChiefConsole.togglePresence('${E(h.id)}')" class="np-mp ${pres ? 'on' : ''}" aria-pressed="${pres}">${pres ? '✓ Présent' : 'Absent'}</button></div>
+                        return `<div class="np-m eqc-m text-xs ${ouv ? 'ouv' : ''}">
+                            <div class="np-ml"><button type="button" class="np-mn" aria-expanded="${ouv}" onclick="V2.npFiche('${E(h.id)}')">${V2.pfAv ? V2.pfAv(h.id, 42, hn(h)) : ''}<span><b>${E(hn(h))}</b><small>${isGuestCard ? 'Invité' : E(h.role || 'Posté')}${postObj ? ' · poste ' + E(V2.npNum(postObj)) : ''}${ack ? ' · signé' : ''}</small>${isMissing ? `<small class="ko">${E(missingReasons.join(' · '))}</small>` : ''}</span></button><button type="button" data-pres-btn="${E(h.id)}" onclick="ChiefConsole.togglePresence('${E(h.id)}')" class="np-mp ${pres ? 'on' : ''}" aria-pressed="${pres}">${pres ? '✓ Présent' : 'Absent'}</button></div>
                             ${ouv ? `<div class="space-y-1.5">
                                     <div class="text-[11px] text-slate-600">ID : <b>${E(getHunterLoginId(h) || '—')}</b> · Permis : <b>${E(pInfo.numero || (pInfo.photoJointe ? 'Photo jointe' : 'Manquant'))}</b> · Tél : <b>${E(h.telephone || 'Manquant')}</b>${ack ? ` · <b class="text-[#153b2e]">Émargé ${E(ack.at)}</b>` : ''}</div>
                                     ${(typeof V2 !== 'undefined' && V2 && V2.seenHtml) ? V2.seenHtml(h.id) : ''}
@@ -213,10 +211,11 @@
 
                     body = `
                         <div data-pend-list>${(typeof V2 !== 'undefined' && V2 && V2.pendHtml) ? V2.pendHtml() : ''}</div>
-                        <div class="sheet space-y-2.5">
-                            <button type="button" onclick="toggleAddHunterPanel()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer py-0.5">
-                                <span class="font-display font-extrabold text-sm text-[#13251e]">➕ Ajouter un chasseur</span>
-                                <span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-[#153b2e] text-[11px] font-extrabold"><span id="c-add-hunter-badge">${window.addHunterOpen ? '▲ Fermer' : '▼ Ouvrir'}</span></span>
+                        ${V2.npHero('L’équipe', `${presNb} présent${presNb > 1 ? 's' : ''} sur ${regularMembersAll.length} · ${SESS === '2' ? 'après-midi' : 'matin'}`)}
+                        <div class="np-c eqc-aj">
+                            <button type="button" onclick="toggleAddHunterPanel()" class="eqc-ajb">
+                                <i>${V2.npI('<path d="M12 5v14M5 12h14"/>')}</i><h2>Ajouter un chasseur</h2>
+                                <span class="eqc-ouv"><span id="c-add-hunter-badge">${window.addHunterOpen ? '▲ Fermer' : '▼ Ouvrir'}</span></span>
                             </button>
                             <div id="c-add-hunter-drawer" class="${window.addHunterOpen ? '' : 'hidden'} pt-2 border-t border-[#d9d1c1]" style="will-change:transform">
                             <form onsubmit="ChiefConsole.addHunter(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -280,35 +279,26 @@
                             </form>
                             </div>
                         </div>
-                        <div class="sheet space-y-2">
-                            <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <div class="flex items-center gap-2">
-                                    <div class="font-display font-extrabold text-sm text-[#13251e]">Équipe (${list.length} / ${regularMembersAll.length})</div>
-                                </div>
-                                <div class="flex gap-1 flex-wrap">
-                                    <button type="button" onclick="eqScope=(eqScope==='missing'?'all':'missing');ChiefConsole.render()" class="btn ${missingOnly ? 'btn-danger' : 'btn-soft'} text-[11px] py-1 px-2">⚠️ Incomplets (${missingTotal})</button>
-                                    <button type="button" onclick="ChiefConsole.setAllPresence(true)" class="btn btn-soft text-[11px] py-1 px-2">Tous présents</button>
-                                    <button type="button" onclick="ChiefConsole.setAllPresence(false)" class="btn btn-soft text-[11px] py-1 px-2">Tous absents</button>
-                                </div>
+                        <div class="np-c eqc">
+                            <div class="np-tt"><h2>Équipe</h2><span class="eqc-nb">${list.length === regularMembersAll.length ? list.length + ' chasseur' + (list.length > 1 ? 's' : '') : list.length + ' sur ' + regularMembersAll.length}</span></div>
+                            <div class="eqc-act">
+                                <button type="button" onclick="ChiefConsole.setAllPresence(true)">Tous présents</button>
+                                <button type="button" onclick="ChiefConsole.setAllPresence(false)">Tous absents</button>
+                                <button type="button" onclick="eqScope=(eqScope==='missing'?'all':'missing');ChiefConsole.render()" class="ko" aria-pressed="${missingOnly}">Incomplets <b>${missingTotal}</b></button>
                             </div>
                             ${(typeof V2 !== 'undefined' && V2 && V2.notifTotalHtml) ? V2.notifTotalHtml() : ''}
-                            <input type="search" class="in text-xs" value="${E(eqQ)}" placeholder="Rechercher un chasseur, téléphone ou n° permis..." oninput="ChiefConsole.setEqQ(this.value)">
-                            <div class="space-y-1.5">
+                            <input type="search" class="in eqc-q" value="${E(eqQ)}" placeholder="Rechercher un chasseur, téléphone ou n° permis..." oninput="ChiefConsole.setEqQ(this.value)">
+                            <div class="eqc-l">
                                 ${list.length ? list.map(h => renderMemberCardHtml(h, false)).join('') : '<div class="text-xs text-slate-400">Aucun chasseur trouvé avec ce filtre.</div>'}
                                 ${(typeof V2 !== 'undefined' && V2.nsMasquesHtml) ? V2.nsMasquesHtml() : ''}
                             </div>
                         </div>
 
-                        <div class="sheet space-y-2" style="border-top:4px solid #d97706;background:#fffbeb">
-                            <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <div>
-                                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#b45309]">Listing à part · Hors équipe régulière</div>
-                                    <div class="font-display font-extrabold text-sm text-[#78350f]">🎟 Invités (${guestFilteredList.length} / ${guestMembersAll.length})</div>
-                                </div>
-                                <button type="button" onclick="ChiefConsole.openGuestModal()" class="btn btn-accent text-[11px] py-1 px-2.5">+ Invité</button>
-                            </div>
-                            <div class="space-y-1.5">
-                                ${guestFilteredList.length ? guestFilteredList.map(h => renderMemberCardHtml(h, true)).join('') : '<div class="text-xs text-amber-800/70">Aucun invité enregistré.</div>'}
+                        <div class="np-c eqc">
+                            <div class="np-tt"><h2>Invités</h2><span class="eqc-nb">${guestFilteredList.length === guestMembersAll.length ? guestMembersAll.length || '' : guestFilteredList.length + ' sur ' + guestMembersAll.length}</span><button type="button" onclick="ChiefConsole.openGuestModal()" class="np-pt">+ Invité</button></div>
+                            <p>Listing à part, hors équipe régulière.</p>
+                            <div class="eqc-l">
+                                ${guestFilteredList.length ? guestFilteredList.map(h => renderMemberCardHtml(h, true)).join('') : '<p class="eqc-vide">Aucun invité enregistré.</p>'}
                             </div>
                         </div>
                     `;

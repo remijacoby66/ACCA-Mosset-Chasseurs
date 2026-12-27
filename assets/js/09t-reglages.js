@@ -1,0 +1,2 @@
+/* 09t-reglages.js — essai : Réglages allégés. Les quatre groupes prennent les images de l'appli ; les rubriques, les boutons et les données ne changent pas (style dans 09-carnet-dore-finitions.css). */
+(() => { const im = { equipe: 'equipe', tel: 'zones', donnees: 'acces', aide: 'carnet' }; V2.RG.forEach(g => { if (im[g[0]]) g[1] = `<img src="images/icones/${im[g[0]]}.webp${IMG_V}" alt="" draggable="false">`; }); })();

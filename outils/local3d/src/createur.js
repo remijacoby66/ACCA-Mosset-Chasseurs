@@ -114,6 +114,12 @@ export async function creerCreateur(boite, o) { dispatchEvent(new Event('lc-rang
   return { fermer() { if (mort) return; mort = true; if (o.selfie) ranger(); cancelAnimationFrame(raf); clearTimeout(attente); ro.disconnect(); perso?.liberer(); gArme?.dispose(); mArme.dispose(); P.vider(); lacherMotifs(); rendu.dispose(); rendu.forceContextLoss(); el.remove(); }, change: () => ecrire(n, r) !== ini, get choix() { return ecrire(n, r); }, voir, image: px => P.portrait(ecrire(n, r), px, false, 1.4) };
 }
 
+/** v548 : le même personnage qui réagit : [content, en place], en images prêtes. */
+export async function gestes(c, px = 360) { const k = cle(c); if (!k) return null; dispatchEvent(new Event('lc-ranger'));
+  await chargerMotifs(ICI); const cv = document.createElement('canvas'), rendu = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: true, powerPreference: 'low-power' }); rendu.toneMapping = THREE.NoToneMapping; LUMIERE.value.set(1, 1, 1); const P = new Personnages(ICI, rendu);
+  try { const L = []; for (const g of ['content', 'place']) L.push(await P.portrait(k, px, true, MODESTE ? .95 : 1.4, g)); if (rendu.getContext().isContextLost()) throw new Error('3D perdue'); return L; } finally { P.vider(); lacherMotifs(); rendu.dispose(); rendu.forceContextLoss(); }
+}
+
 /** Portrait et figurine d'un personnage personnalisé, pour la carte et les listes : [[portrait, figurine], …] en images prêtes. */
 export async function fabriquer(cles, onFait) { dispatchEvent(new Event('lc-ranger'));
   await chargerMotifs(ICI); const cv = document.createElement('canvas'), rendu = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: true, powerPreference: 'low-power' }); rendu.toneMapping = THREE.NoToneMapping; LUMIERE.value.set(1, 1, 1); const P = new Personnages(ICI, rendu);

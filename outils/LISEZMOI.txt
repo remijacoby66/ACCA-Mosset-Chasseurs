@@ -21,3 +21,8 @@ Livraison faite avec l'ancien découpage (04-chef.js, app.css entier…) :
   2. réunir les changements
   3. node outils/decouper.mjs        recoupe
   4. ./outils/assembler.sh
+
+Allègement (V 1.83)
+assembler.sh compacte aussi les styles (outils/styles.js) et retire l'indentation des gabarits (outils/compacter.js).
+Une fois sur l'ordinateur :  npm i acorn esbuild   (à faire hors du dossier de l'appli, par exemple dans /tmp/t).
+Sans ces deux outils tout marche pareil, les fichiers sont seulement un peu plus lourds.

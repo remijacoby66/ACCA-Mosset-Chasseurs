@@ -176,16 +176,15 @@ V2.bcInfos = () => { const me = getCurrentHunter(); if (!me) return null; const 
 V2.bcOuvrir = () => { V2.vibre(); let o = document.getElementById('bc'); if (!o) { o = document.createElement('div'); o.id = 'bc'; document.body.appendChild(o); } V2._bcOn = true; V2.bcDessin(); requestAnimationFrame(() => o.classList.add('on')); };
 V2.bcFermer = () => { V2._bcOn = false; V2._bcVu = D + SESS; const o = document.getElementById('bc'); if (o) { o.classList.remove('on'); setTimeout(() => o.remove(), 260); } };
 V2.bcDessin = () => { const o = document.getElementById('bc'); if (!o) return; const I = V2.bcInfos(); if (!I) { V2.bcFermer(); return; } const e = V2.esc, w = I.w;
-  const al = I.al, alCol = al ? (al.level === 'stop' ? '#b91c1c' : al.level === 'fin' ? '#15803d' : '#c2410c') : '';
-  const fl = w && w.wind_direction_10m != null ? `<svg viewBox="0 0 24 24" class="bc-fl" style="transform:rotate(${Number(w.wind_direction_10m) % 360}deg)"><path d="M12 3v18M12 21l-6-6M12 21l6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>` : '';
+  const al = I.al;
+  const fl = w && w.wind_direction_10m != null ? `<i class="bc-fl"><svg viewBox="0 0 24 24" style="transform:rotate(${Number(w.wind_direction_10m) % 360}deg)" aria-hidden="true"><path d="M12 22 4 12.5h4.700V2.5h6.600v10H20z" fill="currentColor"/></svg></i>` : '';
   const h = `<div class="bc-in">
     <div class="bc-top"><span class="bc-live">● Battue en cours</span><span class="bc-ses">${e(sessLabel(SESS))}${I.z ? ' · ' + e(I.z.nom) : ''}</span></div>
-    ${al ? `<div class="bc-al" style="background:${alCol}"><b>${e(al.title || 'Message du chef')}</b><span>${e(al.sentAt || '')}</span></div>` : ''}
+    ${al ? `<div class="bc-al ${al.level === 'stop' ? 'stop' : al.level === 'fin' ? 'fin' : ''}"><b>${e(al.title || 'Message du chef')}</b><span>${e(al.sentAt || '')}</span></div>` : ''}
     ${V2.bcReb ? V2.bcReb() : ''}
-    <div class="bc-poste">${I.p ? `<div class="bc-k">Ton poste</div><div class="bc-num">${e(I.p.numero)}</div><div class="bc-det">${[I.p.nom ? e(I.p.nom) : '', V2.altTxt(I.p).replace(/^ · /, '') ? '⛰ ' + e(V2.altTxt(I.p).replace(/^ · /, '')) : '', I.ligne ? e(I.ligne) + (I.chefLigne ? ' · chef de ligne : ' + e(I.chefLigne) : '') : ''].filter(Boolean).join('<br>')}</div>` : I.trq ? `<div class="bc-k">Aujourd’hui</div><div class="bc-num bc-num-t">Traqueur</div>` : `<div class="bc-k">Ton poste</div><div class="bc-num bc-num-t">Pas encore attribué</div>`}
-      ${I.p ? `<button type="button" class="bc-place ${I.place && I.place.on ? 'on' : ''}" onclick="V2.vibre();V2.setPlace(${I.place && I.place.on ? 'false' : 'true'}).then(()=>V2.bcDessin())">${I.place && I.place.on ? '✓ En place depuis ' + e(I.place.at || '') : '📍 Je suis en place'}</button>` : ''}</div>
-    <div class="bc-vent">${w ? `${fl}<div><b>${Math.round(w.wind_speed_10m)} km/h</b> · vent de ${e(windDegToDir(w.wind_direction_10m))}${w.wind_gusts_10m != null ? '<br><small>rafales ' + Math.round(w.wind_gusts_10m) + ' km/h · ton odeur part dans le sens de la flèche</small>' : ''}</div>` : '<div><small>Vent : ouvre la météo une fois avec du réseau</small></div>'}</div>
-    ${V2.npLigneB ? V2.npLigneB() : ''}
+    <div class="bc-poste${I.p ? ' num' : ''}">${I.p ? `<div class="bc-k">Ton poste</div><div class="bc-num${String(I.p.numero).length > 3 ? ' bc-num-t' : ''}">${e(I.p.numero)}</div><div class="bc-det">${[I.p.nom ? e(I.p.nom) : '', V2.altTxt(I.p).replace(/^ · /, '') ? '⛰ ' + e(V2.altTxt(I.p).replace(/^ · /, '')) : '', I.ligne ? e(I.ligne) + (I.chefLigne ? ' · chef de ligne : ' + e(I.chefLigne) : '') : ''].filter(Boolean).join('<br>')}</div>` : I.trq ? `<div class="bc-k">Aujourd’hui</div><div class="bc-num bc-num-t">Traqueur</div>` : `<div class="bc-k">Ton poste</div><div class="bc-num bc-num-t">Pas encore attribué</div>`}
+      ${I.p ? `<button type="button" class="bc-place ${I.place && I.place.on ? 'on' : ''}" onclick="V2.vibre();V2.setPlace(${I.place && I.place.on ? 'false' : 'true'}).then(()=>V2.bcDessin())">${I.place && I.place.on ? '✓ En place depuis ' + e(V2.npH(I.place.at || '')) : '📍 Je suis en place'}</button>` : ''}</div>
+    <div class="bc-vent">${w ? `${fl}<div><b>${Math.round(w.wind_speed_10m)} <u>km/h</u></b><span>vent de ${e(windDegToDir(w.wind_direction_10m))}</span>${w.wind_gusts_10m != null ? '<span>rafales ' + Math.round(w.wind_gusts_10m) + ' km/h</span>' : ''}</div><small>Ton odeur part dans le sens de la flèche</small>` : '<div><small>Vent : ouvre la météo une fois avec du réseau</small></div>'}</div>
     <div class="bc-gr">
       <button type="button" class="bc-b bc-tir" onclick="V2.vibre();openHunterKillDeclaration()">🎯<span>Déclarer un tir</span></button>
       <button type="button" class="bc-b" onclick="V2.vibre();V2.bcFermer();[...document.querySelectorAll('#nav .nvb')].find(b=>b.title==='Carte')?.click()">🗺<span>Carte</span></button>
@@ -194,6 +193,7 @@ V2.bcDessin = () => { const o = document.getElementById('bc'); if (!o) return; c
       <button type="button" class="bc-b${I.chefTel ? ' bc-l2' : ''}" onclick="V2.vibre();V2.iaOuvrir(true)">✨<span>Parler à Flair IA</span></button>
       <button type="button" class="bc-b bc-l2 bc-112" onclick="V2.np112()"><b>112</b><span>Urgence<small>Appeler, avec ta position</small></span></button>
     </div>
+    ${V2.npLigneB ? V2.npLigneB() : ''}
     <button type="button" class="bc-ret" onclick="V2.vibre();V2.bcFermer()">← Revenir à l’application</button></div>`;
   if (o._h !== h) { o.innerHTML = h; o._h = h; } };
 setInterval(() => { try { if (V2._bcOn && document.getElementById('bc')) V2.bcDessin(); } catch (e) {} }, 5000);

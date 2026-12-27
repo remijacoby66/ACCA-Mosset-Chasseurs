@@ -15,10 +15,10 @@ IMG_V, MAP_IMG, hnCourt, posteCourt, pmxHtml, localMarkerHtml, hasLocal, pmxZoom
 == 01-4-exports-sauvegardes.js (584 lignes)
 normalizeImportedBackup, triggerDownloadFile, exportStatsByCategoryFile, exportStatsCombinedFile, csvEscapeCell, getPostDisplayTitle, getOccupiedPostIdsForDateSession, buildSatelliteZonesMapHtml, satLayer, labelsLayer, boundsPts, coordsLatLng, col, poly, lat, lng, titre, isOcc, hName, pillLabel, zTxt, hTxt, downloadSatelliteZonesMap, downloadAllZonesSatelliteMapsSeparately, downloadZonePostsListCsv, openSatelliteZoneExportModal, exportSatelliteZonesMapHtml, buildCarnetFicheHtml, downloadCarnetFicheHtml
 
-== 02-1-impressions-mises-a-jour-meteo.js (599 lignes)
+== 02-1-impressions-mises-a-jour-meteo.js (573 lignes)
 printCarnetFicheNow, openCarnetPrintExportModal, exportEssentialChiefDataFile, backupFromOtherCommune, importAdminJsonBackup, exportHunterJsonBackup, forceSyncFromServer, _remoteVersionCheckInFlight, _lastRemoteVersionCheckAt, checkRemoteHtmlBuildAndAutoReload, rangerVersionHtml, refreshAppCacheOnNewBuild, silentSyncAllFromServer, triggerManualAppUpdate, V2hdr, applyVisualPreferences, describeWeatherCode, windDegToDir, mixWeatherModels, loadMossetWeather
 
-== 02-2-messages-dates-faceid-codes.js (485 lignes)
+== 02-2-messages-dates-faceid-codes.js (483 lignes)
 readHunterScopedSet, writeHunterScopedSet, getMyPersonalNotifications, updateCollectiveAndNotifUi, dismissCollectiveBanner, deletePersonalNotif, openPersonalNotifModal, DEVICE_ID_KEY, getOrCreateDeviceId, persistHunterSession, setActiveSessionChoice, syncSessionForDate, getEasterSunday, isFrenchHoliday, getHuntDayInfo, getUpcomingHuntDays, getBiometricStore, saveBiometricEntry, hasBiometricForHunter, isWebAuthnAvailable, enrollBiometricForCurrentHunter, handleBiometricLogin, refreshBiometricButtonVisibility, getHunterPin, getHunterLoginId, getHunterCandidatesForId
 
 == 02-3-fusion-memoire.js (976 lignes)
@@ -54,10 +54,10 @@ addPost, togglePostZone, autoZonesTous, setPostZone, toggleCarnetOnlyFreePosts, 
 == 04-5-console-c-ecran-carnet.js (506 lignes)
 render, dessine
 
-== 04-5-console-d-ecran-territoire-equipe.js (315 lignes)
+== 04-5-console-d-ecran-territoire-equipe.js (305 lignes)
 
 
-== 04-5-console-e-ecran-gibier-histo-reglages.js (639 lignes)
+== 04-5-console-e-ecran-gibier-histo-reglages.js (634 lignes)
 
 
 == 04-5-console-f-traqueurs-cloture-comptes.js (646 lignes)
@@ -69,7 +69,7 @@ renderChiefConsole, toggleAddHunterPanel, updateChefBottomNav, hunterPreviewMap,
 == 05-2-reglages.js (174 lignes)
 buildReglShared
 
-== 05-3-dessin-des-ecrans.js (694 lignes)
+== 05-3-dessin-des-ecrans.js (639 lignes)
 rPut, renderAll
 
 == 06-1-demarrage-synchro.js (428 lignes)
@@ -81,8 +81,8 @@ V2.esc, V2.hhmm, V2.DEF, V2.sess, V2.flush, V2.storage, V2.storageBanner, V2.shr
 == 06-3-carte-3d.js (250 lignes)
 V2.DEM_URL, V2.ML_VER, V2.loadML, base, V2.m3, V2.close3d, V2.e3, V2.weak, V2.e3pref, V2.e3webgl, V2.e3visible, V2.e3circle, V2.e3collect, fills, ring, V2.e3dotCol, V2.e3draw, sig, V2.e3dom, want, nView, zMin, inView, have, inner, off, V2.declut, rank, box, hit, kept, V2.e3declut, V2.declut2d, V2.e3style, V2.e3on, host, V2.e3gps, V2.e3off, V2.e3layer, V2.e3btn, V2.e3toggle, V2.pv, V2.pvdraw, V2.pvfit, V2.pvscale, V2.pvbtn, V2.pvoff, V2.pvdestroy, V2.pvon, V2.pvtoggle, vis
 
-== 06-4-signature-alertes-appel-bilan.js (285 lignes)
-V2.fetchRemote, done, val, base, orig, err, V2.me, txt, V2.doSign, V2.toast, V2.setPlace, now, V2.myPlace, V2.seenKey, V2.sonPret, V2.sonDort, V2.beep, V2.showAlert, col, V2.ackAlert, V2.alVus, V2.alVu, V2.alAVoir, etat, V2.watchAlerts, V2.sendAlert, V2.renderAppel, rows, noAck, lastAl, ready, lastK, posts, taken, free, card, lab, names, chip, line, V2.openAppel, V2.bilanText, pres, lines, inc, V2.shareBilan, old, chief, busy, tryAuto, idEl, V2.monBilan, norm, mine, seen, add, lieu, cur, ring, hero, bar, esp, last, mois, carte, sec, leg, prev
+== 06-4-signature-alertes-appel-bilan.js (290 lignes)
+V2.fetchRemote, done, val, base, orig, err, V2.me, txt, V2.doSign, V2.toast, V2.setPlace, now, V2.myPlace, V2.seenKey, V2.sonPret, V2.sonDort, V2.beep, V2.showAlert, niv, signe, V2.ackAlert, V2.alVus, V2.alVu, V2.alAVoir, etat, V2.watchAlerts, V2.sendAlert, V2.renderAppel, rows, noAck, lastAl, ready, lastK, posts, taken, free, card, lab, names, chip, line, V2.openAppel, V2.bilanText, pres, lines, inc, V2.shareBilan, old, chief, busy, tryAuto, idEl, V2.monBilan, norm, mine, seen, add, lieu, cur, ring, hero, bar, esp, last, mois, carte, sec, leg, prev
 
 == 06-5-notifications.js (229 lignes)
 V2.WORKER_URL, V2.pushTplKey, V2.pushTplDefault, V2.pushTpls, V2.pushTplSet, V2.pushCustom, old, draw, tpls, val, audience, lab, V2.PUSH_PUB, V2.pushCfgKey, V2.pushCfg, V2.pushSupported, V2.pushReg, V2.pushSave, chief, V2.pushEnable, perm, reg, sub, V2.pushDisable, V2.pushIsOn, V2._pushHtml, V2.pushHtmlFor, ios, V2.pushPaint, html, box, V2.pushCard, chefPart, V2.pushSaveCfg, url, cfg, V2.pushTest, V2.club, V2.pushAuth, V2.pushReady, V2.pushStale, V2.pushGone, V2.pushClean, V2.pushDropHunter, V2.push, subs, groups, sent, lots, payload, V2.pushCarnet, posteDe, base, V2.pushBilan, pres, body, V2.killSeenKey, V2.pushKill, V2._cron, V2.cronAlive, V2.pushScanKills, first, add, V2.pushBoot
@@ -177,7 +177,7 @@ V2.promEquipe, V2.promHtml, V2.modeKey, tete, V2.PROM, V2.promOuvrir, V2.promFer
 == 09-1-mot-de-passe-promeneur-relief.js (275 lignes)
 V2.heroRemonter, seg, tir, V2.mdpCarte, V2.mdpEtat, V2.mdpEnregistrer, V2.mdpSupprimer, V2.loginAbc, V2.APR, V2.aprRecents, V2.aprHeure, V2.aprTxt, V2.aprEcoute, V2.aprPeindre, acc, V2.bcPromPeindre, V2.aprEnvoyer, pos, V2.AR, V2.arCleAlt, V2.arAltitudes, pts, trouve, aDemander, mine, V2.arOnO, V2.bs.onO, V2.arFov, V2.bsAr, V2.arBoucle, V2.arScene, V2.arImage, msg, now, beta, rin, dans, pied, V2.arCaler, V2.arBoutons, V2.ocrPhoto, V2.ocrResultat, especes, V2.iaSavoirTxt, V2.iaSavoirCarte, V2.iaSavoirEnr, V2.iaSavoirPhoto, V2.iaSavoirPlacer, V2.DEM_IGN_Z, V2.demIgn, cache, vide, V2.demProto, V2.E3_EXAG, V2.nomsCase, V2.nomsVoir, cacher, lim, tous, pris, V2.nomsBrancher, V2.accDuo, cdo
 
-== 09-2-profil-jour-hors-reseau.js (131 lignes)
+== 09-2-profil-jour-hors-reseau.js (132 lignes)
 V2.PF_COUL, V2.PF_FOND, V2.PF_ROLES, V2.pfInfo, V2.pfMaj, court, V2.pfRolesHtml, V2.pfFondAppliquer, V2.pfFiche, V2.pfPerso, ouv, sec, V2.pfRole, V2._crOuv, V2.crRub, V2.crBascule, V2.crPlacer, V2.pfFondHtml, V2._jour, V2.jourSuit, veille, V2.syncVite, V2.LOC_FICHIERS, V2.IMG_HORS, V2.LOC_MEMES, V2.locReprendre, V2.persoRanger, V2.rattrapeTirs, V2._rt, ref, V2.matinDure, V2.matinSuit, V2.bagueDeja, V2.PERSO_VIDE, V2._imKo, V2.persoRate, V2.persoRedemande
 
 == 09-3-codes-role-bilans.js (124 lignes)
@@ -234,6 +234,18 @@ V2.CH, V2.CAB.fen, V2.chVieux, V2.chTous, V2.chNorm, V2.chTexte, V2.chTrouve, V2
 == 09q-economie.js (38 lignes)
 V2.MED, V2.medCle, V2.medPoser, V2.medOter, V2.medLire, V2.medVider, V2.medRanger, parti, total, V2.medVieux, V2.PH_LIGNE, V2.phEnLigne, V2.phAllegeK, V2.phAllege
 
+== 09q-regles-images.js (58 lignes)
+V2.RI, hom, cro, fus, ouv, car, oui, non, barre, sol, txt, img, piq, mais, pan, livre, talk, V2.REGLES_IMG, V2.regleImg, V2.reglesListe, V2.regleDessin
+
+== 09r-reactions.js (27 lignes)
+V2._pfg, V2.persoGeste, V2.gesteMoi, V2.gesteFaire, V2.reagir
+
+== 09s-compte.js (23 lignes)
+V2.cptTete, V2.cptManque, V2.cptAcces, V2.cptHaut, V2.crRub
+
+== 09t-reglages.js (3 lignes)
+
+
 == Styles (assets/css)
 01-base.css (511 lignes)
 02-couleurs-cartes.css (303 lignes)
@@ -243,4 +255,4 @@ V2.MED, V2.medCle, V2.medPoser, V2.medOter, V2.medLire, V2.medVider, V2.medRange
 06-personnages-local.css (139 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (176 lignes)
+09-carnet-dore-finitions.css (517 lignes)
