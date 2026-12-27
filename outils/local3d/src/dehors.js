@@ -4,6 +4,7 @@ import { ambiant } from './ambiance.js';
 import { Bati } from './bati.js';
 import { BUISSONS, herbes, fleurs, buisson, conifere, pierre } from './nature.js';
 import { SOLEIL } from './soleil.js';
+import { foyer, FOYER } from './atmosphere.js';
 
 const FIXE = 1, Z = 4.1, X = 4.7, V = (x, y, z) => new THREE.Vector3(x, y, z), T2 = Math.PI * 2;
 const hasard = g => () => (g = (g * 16807) % 2147483647) / 2147483647;
@@ -27,6 +28,7 @@ function jardin(b) {
   b.boite([-1.15, .24, 8.15, 0, -.55, 0], [1.25, .09, .36], '#a87443'); for (const k of [-.45, .45]) b.tube([-1.15 + Math.cos(.55) * k, .04, 8.15 + Math.sin(.55) * k], .11, .11, .32, bois, 7);
   // tas de bois et brouette contre la terrasse
   for (let l = 0; l < 3; l++) for (let i = 0; i < 5 - l; i++) { const x = -2.15 + i * .25 + l * .125, y = .02 + l * .21; b.tube([x, y, 4.72, Math.PI / 2, 0, 0], .118, .118, .62, '#7c5231', 12, { v: .05 }); b.poser(new THREE.CircleGeometry(.10, 12), [x, y, 5.035], '#dcb27b', { v: .08 }); }
+  foyer(b);
   // champignons
   for (const [x, z] of [[-.95, 7.05], [-.78, 7.2], [-5.6, 6.6], [-5.42, 6.72]]) { b.tube([x, -.05, z], .025, .03, .12, '#f0e4cc', 6); b.poser(new THREE.SphereGeometry(.075, 8, 4, 0, T2, 0, 1.6), [x, 0, z], '#c0522d'); }
 }
@@ -87,11 +89,13 @@ export class Dehors {
   constructor(scene, matiere, tOmb) {
     this.s = scene; this.t = 0; this.mat = matiere({ side: THREE.DoubleSide }); const b = new Bati(); jardin(b); this._fixe(b);
     // eau : reflets qui bougent doucement, sans rien recalculer
-    const g = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2).scale(MARE.a * .99, 1, MARE.b * .99); this.eau = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, jour: ambiant.uDehors, gel: ambiant.uNeige, lampes: ambiant.uLampes, jet: ambiant.uJet, vers: { value: SOLEIL } }, vertexShader: 'varying vec2 p; varying vec3 W; void main() { p = position.xz; vec4 q = modelMatrix * vec4(position, 1.); W = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }',
-      fragmentShader: `uniform float t, gel, lampes, jet; uniform vec3 jour, vers; varying vec2 p; varying vec3 W;
+    const g = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2).scale(MARE.a * .99, 1, MARE.b * .99); this.eau = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, jour: ambiant.uDehors, gel: ambiant.uNeige, lampes: ambiant.uLampes, jet: ambiant.uJet, vers: { value: SOLEIL }, pluie: { value: 0 }, feu: { value: 0 } }, vertexShader: 'varying vec2 p; varying vec3 W; void main() { p = position.xz; vec4 q = modelMatrix * vec4(position, 1.); W = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }',
+      fragmentShader: `uniform float t, gel, lampes, jet, pluie, feu; uniform vec3 jour, vers; varying vec2 p; varying vec3 W;
       float h1(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5); } float bru(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); }
       float onde(vec2 q) { return bru(q * 2.3 + vec2(t * .22, -t * .16)) + .50 * bru(q * 5.1 + vec2(-t * .31, t * .27)) + .14 * bru(q * 12. + t * .5); }
-      void main() { float r = length(p / vec2(${MARE.a}, ${MARE.b})), e = .035, a = onde(p), f = 1. - gel; vec3 n = normalize(vec3((a - onde(p + vec2(e, 0.))) * f * .62, 1., (a - onde(p + vec2(0., e))) * f * .62)), V = normalize(cameraPosition - W), R = reflect(-V, n);
+      // ronds de pluie : une goutte par case, à un endroit et un moment différents à chaque fois
+      vec3 gouttes(vec2 q) { vec3 s = vec3(0.); for (int k = 0; k < 2; k++) { vec2 g = q * (k == 0 ? 2.6 : 3.7) + float(k) * 7.3, i = floor(g); float h = h1(i + float(k) * 13.), c = t * (.85 + .5 * h) + h * 9., u = fract(c); vec2 o = .32 + .36 * vec2(h1(i + floor(c)), h1(i + floor(c) + 5.7)), d = fract(g) - o; float l = length(d), w = l - u * .34, v = smoothstep(.055, 0., abs(w)) * (1. - u); s += vec3(d / max(l, .01) * sin(w * 70.) * v, v); } return s; }
+      void main() { float r = length(p / vec2(${MARE.a}, ${MARE.b})), e = .035, a = onde(p), f = 1. - gel; vec3 G = pluie > .01 ? gouttes(p) * pluie * f : vec3(0.); vec3 n = normalize(vec3((a - onde(p + vec2(e, 0.))) * f * .62 + G.x * .8, 1., (a - onde(p + vec2(0., e))) * f * .62 + G.y * .8)), V = normalize(cameraPosition - W), R = reflect(-V, n);
         // le fond : galets et vase, puis l'eau qui devient plus sombre au milieu
         vec2 g = p + n.xz * .10; float ga = bru(g * 9.) * .6 + bru(g * 21.) * .4, prof = smoothstep(1.02, .30, r); vec3 fond = mix(vec3(.20, .16, .09), vec3(.34, .31, .22), ga) * vec3(.75, 1., .92), c = mix(fond, vec3(.012, .085, .105), .30 + .66 * prof);
         float ca = pow(1. - abs(2. * fract(a * 1.15) - 1.), 5.); c += vec3(.20, .30, .22) * ca * (1. - prof * .75) * jet * .55;   // filets de lumière au fond
@@ -100,6 +104,7 @@ export class Dehors {
         float F = .10 + .90 * pow(1. - max(0., dot(V, n)), 3.2); c = mix(c, ciel, min(1., F * 1.25)); c *= jour;
         c += vec3(1., .93, .78) * jet * pow(max(0., dot(R, normalize(vers + vec3(-.25, .25, -.55)))), 260.) * 1.6 + min(1., lampes) * vec3(.7, .8, 1.) * step(.9965, h1(floor((R.xz / max(.3, R.y)) * 34.))) * .5;   // éclats de soleil, ou de lune
         c += lampes * vec3(1.25, .62, .20) * smoothstep(-.05, -.75, R.z) * smoothstep(.85, .40, R.y) * (.05 + .42 * smoothstep(.50, .85, a * .60));   // le local éclairé se reflète le soir
+        c += feu * (.35 + .65 * min(1., lampes)) * vec3(1.3, .50, .12) * pow(max(0., dot(R, normalize(vec3(${FOYER.x}, .55, ${FOYER.z}) - W * vec3(1., 0., 1.)))), 14.) * (.55 + .45 * sin(t * 8. + a * 6.)) * .8 + G.z * vec3(.55, .62, .66) * jour * .55;   // le feu de camp se reflète, les gouttes accrochent la lumière
         c = mix(c, (vec3(.60, .74, .83) + .10 * bru(p * 5.) + .12 * step(.93, bru(p * vec2(3., 11.)))) * jour, gel * .88); c *= mix(.55, 1., smoothstep(1.02, .90, r)); c += vec3(.55, .62, .60) * jour * smoothstep(.022, .0, abs(r - .955 - .012 * sin(a * 9.))) * .35 * f; gl_FragColor = vec4(c, 1.);
       #include <colorspace_fragment>
       }` })); this.eau.position.set(MARE.x, -.095, MARE.z); scene.add(this.eau);
@@ -127,10 +132,10 @@ export class Dehors {
   /** neige : 0 à 1. Rend vrai si le bonhomme vient d'apparaître ou de fondre. */
   temps(neige, pluie) { this.froid = neige > .5; this.sec = !(neige > .1 || pluie > .1); const v = neige > .5; if (v === this.neige.visible) return false; this.neige.visible = v; this._clairsemer(); return true; }
   animer(dt, px, nuit) {
-    const t = this.t = (this.t + dt) % 3600; this.eau.material.uniforms.t.value = t; const L = this.lum.material.uniforms; L.t.value = t; L.px.value = px;
+    const t = this.t = (this.t + dt) % 3600; { const E = this.eau.material.uniforms; E.t.value = t; E.pluie.value = this.eauPluie || 0; E.feu.value = this.eauFeu || 0; } const L = this.lum.material.uniforms; L.t.value = t; L.px.value = px;
     for (const c of this.canards) { const a = c.a + t * .16, k = .56 + .12 * Math.sin(t * .23 + c.i * 2), x = Math.cos(a) * MARE.a * k, z = Math.sin(a) * MARE.b * k; c.o.visible = !this.froid; c.o.position.set(MARE.x + x, -.085 + .008 * Math.sin(t * 2.2 + c.i), MARE.z + z); c.o.rotation.set(0, -a - Math.PI / 2 * 1.0, .04 * Math.sin(t * 1.7 + c.i)); }
     // le lapin : quelques bonds, puis il s'arrête et regarde autour de lui
-    const l = this.lap; if (l.s > 0) { l.s -= dt; const v = Math.min(dt, .1) * .95; l.x += Math.cos(l.cap) * v; l.z -= Math.sin(l.cap) * v; if (l.s <= 0) { l.s = 0; l.att = 1.5 + Math.random() * 5; } } else if ((l.att -= dt) < 0) { const bx = -2.4 + Math.random() * 5.6, bz = [5.3 + Math.random() * .5, 8 + Math.random() * .9][+(Math.random() < .5)], d = Math.hypot(bx - l.x, bz - l.z); l.cap = Math.atan2(-(bz - l.z), bx - l.x); l.s = Math.min(1.6, d / .95); const fx = l.x + Math.cos(l.cap) * l.s * .95, fz = l.z - Math.sin(l.cap) * l.s * .95; if (Math.hypot(fx, fz - 7) < 1.15 || Math.hypot((fx - MARE.x) / (MARE.a + .4), (fz - MARE.z) / (MARE.b + .4)) < 1 || Math.hypot(fx + 1.15, fz - 8.15) < .8) { l.s = 0; l.att = .05; } }
+    const l = this.lap; if (l.s > 0) { l.s -= dt; const v = Math.min(dt, .1) * .95; l.x += Math.cos(l.cap) * v; l.z -= Math.sin(l.cap) * v; if (l.s <= 0) { l.s = 0; l.att = 1.5 + Math.random() * 5; } } else if ((l.att -= dt) < 0) { const bx = -2.4 + Math.random() * 5.6, bz = [5.3 + Math.random() * .5, 8 + Math.random() * .9][+(Math.random() < .5)], d = Math.hypot(bx - l.x, bz - l.z); l.cap = Math.atan2(-(bz - l.z), bx - l.x); l.s = Math.min(1.6, d / .95); const fx = l.x + Math.cos(l.cap) * l.s * .95, fz = l.z - Math.sin(l.cap) * l.s * .95; if (Math.hypot(fx, fz - 7) < 1.15 || Math.hypot((fx - MARE.x) / (MARE.a + .4), (fz - MARE.z) / (MARE.b + .4)) < 1 || Math.hypot(fx + 1.15, fz - 8.15) < .8 || Math.hypot(fx - FOYER.x, fz - FOYER.z) < 1.35) { l.s = 0; l.att = .05; } }
     const s = l.s > 0 ? Math.abs(Math.sin(l.s * 7.5)) : 0; this.lapin.position.set(l.x, -.12 + s * .16, l.z); this.lapin.rotation.set(0, l.cap + (l.s ? 0 : .25 * Math.sin(t * .8)), l.s ? .25 * Math.cos(l.s * 7.5) : 0); this.omb.position.set(l.x, -.105, l.z);
     // un vol d'oiseaux passe de temps en temps, le jour et par temps sec
     if (this.vol.visible) { const k = this.k += dt / 11; if (k > 1) { this.vol.visible = false; this.prochainVol = 25 + Math.random() * 40; } else { const m = this._m || (this._m = new THREE.Matrix4()), a = this.dv, E = this._e || (this._e = V(.85, .85, .85)); for (let i = 0; i < 7; i++) { const r = Math.ceil(i / 2), c = i % 2 ? 1 : -1, x = -15 + 30 * k - r * .42, z = c * r * .36; m.makeRotationY(Math.PI / 2 - a).scale(E); m.setPosition(x * Math.cos(a) - z * Math.sin(a), 2.6, -7.2 + x * Math.sin(a) + z * Math.cos(a)); this.vol.setMatrixAt(i, m); } this.vol.instanceMatrix.needsUpdate = true; this.vol.material.uniforms.t.value = t; } } else if (this.sec && nuit < .9 && (this.prochainVol -= dt) < 0) { this.vol.visible = true; this.k = 0; this.dv = -.35 + Math.random() * .5; }

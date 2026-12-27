@@ -110,12 +110,12 @@
                 map.on('resize', frame); map.whenReady(() => setTimeout(frame, 300)); window._frameCommune = frame;
             }
             L.control.zoom({ position: 'bottomright' }).addTo(map);
-            /* v475 : plus de tuiles Google (accès direct non autorisé) ; satellite Esri, comme le reste de l'appli */
-            const esriSat = () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, attribution: '© Esri' });
+            /* v553 : photos aériennes de l'IGN à la place d'Esri (usage sans compte non prévu) ; la photo IGN va jusqu'au zoom 19, les noms jusqu'à 18 (agrandis, ils gênent) */
+            const photoIgn = () => L.tileLayer(IGN_ORTHO_URL, { maxZoom: 20, maxNativeZoom: 19, attribution: SRC_IGN });
             BL = {
-                hyb: L.layerGroup([esriSat(), L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, opacity: 0.85 })]),
-                sat: esriSat(),
-                topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenTopoMap' }),
+                hyb: L.layerGroup([photoIgn(), L.tileLayer(IGN_NOMS_URL, { maxZoom: 18, attribution: SRC_IGN })]),
+                sat: photoIgn(),
+                topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenTopoMap (CC-BY-SA), ' + SRC_OSM }),
                 ign: L.tileLayer(IGN_PLAN_URL, { maxZoom: 20, maxNativeZoom: 18, attribution: '© IGN' }),
                 ignsat: L.tileLayer(IGN_ORTHO_URL, { maxZoom: 20, maxNativeZoom: 18, attribution: '© IGN' })
             };

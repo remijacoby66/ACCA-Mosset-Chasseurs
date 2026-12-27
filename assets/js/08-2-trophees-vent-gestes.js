@@ -65,7 +65,7 @@ V2.ventOuvrir = async () => { if (typeof L === 'undefined') return alert('La car
     <div id="vent-map" style="flex:1;min-height:0"></div><div style="background:#F6F2E8;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 12px)"><div id="vent-info" style="font-size:13px;color:#13251e">Recherche de ta position…</div><button type="button" data-vent="corriger" style="margin-top:8px;border:0;background:none;color:#153b2e;font-weight:800;font-size:12.5px;text-decoration:underline;padding:0">Corriger la direction à la main</button><div id="vent-corr"></div></div>`;
   document.body.appendChild(d);
   const c0 = (typeof map !== 'undefined' && map.getCenter) ? map.getCenter() : { lat: 42.67, lng: 2.35 };
-  V.m = L.map('vent-map', { zoomControl: false, attributionControl: false }).setView([c0.lat, c0.lng], 15); L.tileLayer(IGN_ORTHO_URL, { maxZoom: 18 }).addTo(V.m);
+  V.m = L.map('vent-map', { zoomControl: false, attributionControl: false }).setView([c0.lat, c0.lng], 15); sourceCarte(V.m); L.tileLayer(IGN_ORTHO_URL, { maxZoom: 18, attribution: SRC_IGN }).addTo(V.m);
   let first = true; const ok = p => { V.pos = [p.coords.latitude, p.coords.longitude]; if (first) { first = false; V.m.setView(V.pos, 15); V2.ventMaj(); } else V2.ventDraw(); };
   const ko = () => { if (V.pos) return; V.pos = [c0.lat, c0.lng]; const i = document.getElementById('vent-info'); if (i) i.textContent = 'Position GPS indisponible : le cône part du centre de la carte.'; V2.ventMaj(); };
   if (navigator.geolocation) { try { V.watch = navigator.geolocation.watchPosition(ok, ko, { enableHighAccuracy: true, maximumAge: 15000, timeout: 12000 }); } catch (e) { ko(); } } else ko();

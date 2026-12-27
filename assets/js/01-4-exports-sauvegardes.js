@@ -268,8 +268,8 @@ html,body{height:100%;margin:0;background:#f4f0e6;color:#13251e;font-family:syst
 </div>
 <script>
 const m = L.map('satmap', { zoomControl: true }).setView([42.675, 2.31], 14);
-const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Satellite' }).addTo(m);
-const labelsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, opacity: 0.72 }).addTo(m);
+const satLayer = L.tileLayer('${IGN_ORTHO_URL}', { maxZoom: 19, attribution: '${SRC_IGN}' }).addTo(m);
+const labelsLayer = L.tileLayer('${IGN_NOMS_URL}', { maxZoom: 18, attribution: '${SRC_IGN}' }).addTo(m);
 L.control.layers({ 'Hybride': L.layerGroup([satLayer, labelsLayer]), 'Satellite seul': satLayer }).addTo(m);
 const gj = ${JSON.stringify(geojsonData)};
 const boundsPts = [];

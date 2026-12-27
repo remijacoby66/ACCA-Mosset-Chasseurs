@@ -15,7 +15,7 @@ const TEMPS = {
   pluie: { ciel: ['#62737f', '#93a2aa', '#b4bfc1', '#94a2a3'], dehors: [.62, .69, .72], dedans: [.95, .94, .93], lampes: .45, ombre: 0, voile: '#a3b0b4', force: .62, debut: 6 },
   neige: { ciel: ['#9fb3c4', '#cfdae2', '#edf1f3', '#e2e9ed'], dehors: [.94, .98, 1.05], dedans: [.99, .98, .97], lampes: .3, ombre: .30, voile: '#e4ebef', force: .62, debut: 6.5 },
 };
-const U = { uDehors: { value: v3(1, 1, 1) }, uDedans: { value: v3(1, 1, 1) }, uVoile: { value: new THREE.Vector4(1, 1, 1, 0) }, uDebut: { value: 9 }, uLampes: { value: 0 }, uNeige: { value: 0 }, uSaison: { value: new THREE.Vector4(1, 1, 1, 0) }, uFeu: { value: 0 }, uSoleil: { value: v3(0, 0, 0) }, uBrume: { value: 0 }, uVert: { value: 0 }, uGivre: { value: 0 }, uGazon: { value: null }, uOmbre: { value: null }, uVers: { value: new THREE.Matrix4() }, uJet: { value: 0 }, uPli: { value: new THREE.Vector4(0, 0, 999, 0) }, uSens: { value: new THREE.Vector2(0, -1) } };
+const U = { uDehors: { value: v3(1, 1, 1) }, uDedans: { value: v3(1, 1, 1) }, uVoile: { value: new THREE.Vector4(1, 1, 1, 0) }, uDebut: { value: 9 }, uLampes: { value: 0 }, uNeige: { value: 0 }, uPluie: { value: 0 }, uSaison: { value: new THREE.Vector4(1, 1, 1, 0) }, uFeu: { value: 0 }, uSoleil: { value: v3(0, 0, 0) }, uBrume: { value: 0 }, uVert: { value: 0 }, uGivre: { value: 0 }, uGazon: { value: null }, uOmbre: { value: null }, uVers: { value: new THREE.Matrix4() }, uJet: { value: 0 }, uPli: { value: new THREE.Vector4(0, 0, 999, 0) }, uSens: { value: new THREE.Vector2(0, -1) } };
 /** Le soleil entre par la fenêtre du bureau : centre, demi-taille, et pente du rayon par mètre parcouru vers la gauche. */
 export const JOUR = { x: 4.62, y: 1.56, z: -1.22, h: .47, l: .42, py: .58, pz: -.22 };
 /** Teinte des personnages, partagée par tous. */
@@ -56,6 +56,13 @@ const N = v => v.toFixed(3), FRAG = `
   #ifdef PEUT_NEIGER
   if (uNeige > .01) { vec3 nM = normalize(cross(dFdx(vMonde), dFdy(vMonde))); float s = smoothstep(.12, .92, abs(nM.y) + .10 * sin(vMonde.x * 5.1) * sin(vMonde.z * 4.3 + vMonde.y * 3.)); aB = mix(aB, vec3(.80, .86, .93) * (.72 + .45 * min(1., dot(aB, vec3(1.1)))), s * uNeige * (1. - dd) * .93); }
   #endif
+  // sous la pluie, tout ce qui est dehors fonce ; l'eau se ramasse en flaques dans les creux de la pelouse
+  float flaque = 0.; if (uPluie > .01 && dd < .99) { aB *= mix(vec3(1.), vec3(.60, .66, .70), uPluie * (1. - dd));
+    #ifdef HERBE
+    vec2 p = vMonde.xz; vec2 q = p + .16 * vec2(sin(p.y * 3.1 + 1.3 * sin(p.x * 2.3)), sin(p.x * 2.7 + 1.1 * sin(p.y * 3.7))) + .035 * vec2(sin(p.y * 13. + p.x * 4.), sin(p.x * 11. - p.y * 5.)); float c = sin(q.x * 1.25 + sin(q.y * .83 + .6) * 1.7) * sin(q.y * 1.62 + sin(q.x * .71 + 2.) * 1.5) * .72 + .28 * sin(q.x * .47 + 2.1) * sin(q.y * .59 + .4), v = smoothstep(16., 11., length(p)) * uPluie * (1. - dd);
+    flaque = smoothstep(.60, .645, c) * v; aB = mix(aB, aB * vec3(.58, .47, .37), smoothstep(.44, .60, c) * v);
+    #endif
+  }
   if (uSaison.a > .01) { float ve = smoothstep(.0, .5, (aB.g - max(aB.r * .92, aB.b)) / max(.02, aB.g)) * (1. - dd) * uSaison.a; aB = mix(aB, uSaison.rgb * aB.g * 1.05, ve); }
   vec3 aL = mix(uDehors, uDedans, dd);
   #ifdef OMBRES
@@ -73,7 +80,9 @@ const N = v => v.toFixed(3), FRAG = `
   if (dd > .01) { float d = ${N(JOUR.x)} - vMonde.x, s = .010 + .011 * d; vec2 q = vec2(vMonde.z + d * ${N(JOUR.pz)} - (${N(JOUR.z)}), vMonde.y + d * ${N(JOUR.py)} - ${N(JOUR.y)}), a = abs(q);
     aL += uSoleil * dd * step(.22, d) * smoothstep(${N(JOUR.l)} + s, ${N(JOUR.l)} - s, a.x) * smoothstep(${N(JOUR.h)} + s, ${N(JOUR.h)} - s, a.y) * (1. - .8 * smoothstep(.030 + s * .5, .008, a.x)) * (1. - .8 * smoothstep(.030 + s * .5, .008, abs(q.y - .04))); }
   if (uFeu > .01) { vec3 p = vMonde - vec3(3.5, .5, 2.7); aL += uFeu * dd * vec3(.36, .15, .03) * exp(-dot(p, p) * .13); }
-  outgoingLight = mix(aB * aL, uVoile.rgb, uVoile.a * (1. - dd) * smoothstep(uDebut, uDebut + 19., length(vMonde.xz)));
+  vec3 aF = aB * aL;
+  if (flaque > .01) { vec3 v = normalize(vMonde - cameraPosition); vec2 p = vMonde.xz; float f = .30 + .70 * pow(1. - min(1., -v.y), 2.), o = .5 + .5 * sin(p.x * 2.1 + sin(p.y * 3.3)) * sin(p.y * 1.7 + 2. * sin(p.x * 1.1)); vec3 ciel = uVoile.rgb * mix(vec3(.13, .18, .22), vec3(.40, .50, .58), smoothstep(.25, .95, o)); float l = exp(-max(0., vMonde.z - 4.5) * .55) * smoothstep(5.6, 3.4, abs(p.x)) * step(4.2, p.y); ciel += uLampes * vec3(1., .62, .27) * l * smoothstep(.55, 1., o) * .30; aF = mix(aF, mix(aF * .35, ciel, .55 + .45 * f), flaque * .94); }
+  outgoingLight = mix(aF, uVoile.rgb, uVoile.a * (1. - dd) * smoothstep(uDebut, uDebut + 19., length(vMonde.xz)));
   outgoingLight = mix(outgoingLight, uVoile.rgb, uBrume * (1. - dd) * smoothstep(26., 105., length(vMonde.xz)) * exp(-max(0., vMonde.y - 6.) * .05));
   { float l = dot(outgoingLight, vec3(.25, .65, .10)); outgoingLight = max(vec3(0.), mix(vec3(l), outgoingLight, 1.12)); outgoingLight = mix(outgoingLight, outgoingLight * outgoingLight * (3. - 2. * min(outgoingLight, vec3(1.))) , .28 * step(l, .98)); }
   #include <opaque_fragment>`;
@@ -89,7 +98,7 @@ export const ambiant = {
   brancher(s, neige, verni, genre) {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', 'varying vec3 vMonde; uniform vec4 uPli; uniform vec2 uSens;' + (genre === 1 ? ' varying vec4 vPoli;' : '') + '\n#include <common>').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 mW = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nmW = instanceMatrix * mW;\n#endif\nvMonde = (modelMatrix * mW).xyz;' + PLI + (genre === 1 ? POLI : ''));
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', (ambiant.avecOmbres ? '#define OMBRES\n' : '') + (neige ? '#define PEUT_NEIGER\n' : '') + (verni ? '#define VERNI\n' : '') + (genre === 1 ? '#define POLI\nvarying vec4 vPoli;\n' : genre === 2 ? '#define FEUILLAGE\n' : genre === 3 ? '#define HERBE\n' : '') + 'varying vec3 vMonde; uniform vec3 uDehors, uDedans, uSoleil; uniform vec4 uVoile, uSaison; uniform float uDebut, uLampes, uNeige, uFeu, uBrume, uVert, uGivre, uJet; uniform sampler2D uGazon;\n#ifdef OMBRES\nuniform highp sampler2DShadow uOmbre; uniform highp mat4 uVers;\n#endif\n#include <common>').replace('#include <opaque_fragment>', FRAG);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', (ambiant.avecOmbres ? '#define OMBRES\n' : '') + (neige ? '#define PEUT_NEIGER\n' : '') + (verni ? '#define VERNI\n' : '') + (genre === 1 ? '#define POLI\nvarying vec4 vPoli;\n' : genre === 2 ? '#define FEUILLAGE\n' : genre === 3 ? '#define HERBE\n' : '') + 'varying vec3 vMonde; uniform vec3 uDehors, uDedans, uSoleil; uniform vec4 uVoile, uSaison; uniform float uDebut, uLampes, uNeige, uPluie, uFeu, uBrume, uVert, uGivre, uJet; uniform sampler2D uGazon;\n#ifdef OMBRES\nuniform highp sampler2DShadow uOmbre; uniform highp mat4 uVers;\n#endif\n#include <common>').replace('#include <opaque_fragment>', FRAG);
   },
 };
 
@@ -109,14 +118,15 @@ function cible({ moment, temps }) {
 
 /** Gouttes ou flocons : un seul objet, animé par la carte graphique, jamais au-dessus de la pièce. */
 function chute(neige) {
-  const n = neige ? 1100 : 1000, P = [], A = []; let g = 11; const h = () => (g = (g * 16807) % 2147483647) / 2147483647, dans = (x, z) => Math.abs(x) < 5.1 && Math.abs(z) < 4.5;
-  while (P.length / 3 < n * (neige ? 1 : 2)) { const x = (h() - .5) * 34, z = (h() - .5) * 34; if (dans(x, z)) continue; let H = 10; for (let e = 0; e < 14; e += .4) if (dans(x + .41 * e, z - .91 * e)) { H = Math.min(10, e * .55); break; } if (H < .8) continue; const p = h(), k = h(); for (let i = 0; i < (neige ? 1 : 2); i++) { P.push(x, H, z); A.push(p, k, i); } }
+  const n = neige ? 1100 : 1300, P = [], A = []; let g = 11; const h = () => (g = (g * 16807) % 2147483647) / 2147483647, dans = (x, z) => Math.abs(x) < 5.1 && Math.abs(z) < 4.5;
+  while (P.length / 3 < n * (neige ? 1 : 4)) { const x = (h() - .5) * 34, z = (h() - .5) * 34; if (dans(x, z)) continue; let H = 10; for (let e = 0; e < 14; e += .4) if (dans(x + .41 * e, z - .91 * e)) { H = Math.min(10, e * .55); break; } if (H < .8) continue; const p = h(), k = h(); for (let i = 0; i < (neige ? 1 : 4); i++) { P.push(x, H, z); A.push(p, k, i); } }
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('sort', new THREE.Float32BufferAttribute(A, 3));
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, force: { value: 0 }, px: { value: 1 }, teinte: LUMIERE },
+  if (!neige) { const I = []; for (let i = 0; i < P.length / 3; i += 4) I.push(i, i + 1, i + 3, i, i + 3, i + 2); G.setIndex(I); }
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, force: { value: 0 }, px: { value: 1 }, teinte: LUMIERE },
     vertexShader: neige ? `attribute vec3 sort; uniform float t, px; varying float a; void main() { float H = position.y, y = H * fract(sort.x - t * (.75 + .5 * sort.y) / H); vec3 p = vec3(position.x + sin(t * .9 + sort.y * 40.) * .35, y - .1, position.z + cos(t * .7 + sort.x * 40.) * .3); a = smoothstep(0., .4, y) * smoothstep(H, H - .5, y); vec4 q = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * q; gl_PointSize = px * (.05 + .05 * sort.y) / -q.z; }`
-      : `attribute vec3 sort; uniform float t; varying float a; void main() { float H = position.y, y = H * fract(sort.x - t * (11. + 3. * sort.y) / H) + sort.z * .55; a = sort.z * smoothstep(H + .5, H - .2, y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x + y * .10, y - .1, position.z, 1.); }`,
-    fragmentShader: neige ? `uniform float force; varying float a; void main() { float d = length(gl_PointCoord - .5); gl_FragColor = vec4(vec3(1.), force * a * .95 * smoothstep(.5, .25, d)); }` : `uniform float force; varying float a; void main() { gl_FragColor = vec4(.86, .92, .97, force * a * .55); }` });
-  const o = neige ? new THREE.Points(G, m) : new THREE.LineSegments(G, m); o.frustumCulled = false; o.renderOrder = 4; o.visible = false; return o;
+      : `attribute vec3 sort; uniform float t; varying float a; varying float c; void main() { float haut = floor(sort.z * .5), cote = mod(sort.z, 2.) * 2. - 1., H = position.y, y = H * fract(sort.x - t * (10. + 4. * sort.y) / H) + haut * (.40 + 1.05 * sort.y * sort.y); a = (1. - haut) * smoothstep(H + .5, H - .2, y); c = cote; vec4 q = modelViewMatrix * vec4(position.x + y * .10, y - .1, position.z, 1.); q.x += cote * (.0060 + .0085 * sort.y * sort.y); gl_Position = projectionMatrix * q; }`,
+    fragmentShader: neige ? `uniform float force; varying float a; void main() { float d = length(gl_PointCoord - .5); gl_FragColor = vec4(vec3(1.), force * a * .95 * smoothstep(.5, .25, d)); }` : `uniform float force; varying float a, c; void main() { gl_FragColor = vec4(.90, .95, .99, force * a * a * (1. - c * c) * .80); }` });
+  const o = neige ? new THREE.Points(G, m) : new THREE.Mesh(G, m); o.frustumCulled = false; o.renderOrder = 4; o.visible = false; return o;
 }
 
 /** Le rayon visible dans la pièce, et la poussière qui y flotte. Force : part de « soleil ». */
@@ -145,7 +155,7 @@ export class Ambiance {
   regler(a, direct) { const l = lireAmbiance(a), cle = l.moment + '/' + l.temps; if (cle === this.cle) return; this.cle = cle; this.ch = l; this.but = cible(l); this.k = 0; if (direct || !this.ici) { this.ici = cible(l); this.k = 1; this.poser(); } }
   poser() {
     const i = this.ici, x = this.toile.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128), c = new THREE.Color(); [0, .3, .5, 1].forEach((p, k) => g.addColorStop(p, c.setRGB(...i.ciel[k]).getStyle())); x.fillStyle = g; x.fillRect(0, 0, 4, 128); this.fond.needsUpdate = true;
-    U.uSoleil.value.copy(i.soleil); U.uDehors.value.copy(i.dehors); U.uDedans.value.copy(i.dedans); U.uVoile.value.set(...i.voile, i.force); U.uDebut.value = i.debut; U.uJet.value = this.ombres ? i.jet : 0; U.uBrume.value = i.brume; { const { o, l } = this.nuit; o.visible = l.visible = i.etoiles > .02; o.material.uniforms.force.value = i.etoiles; l.material.opacity = Math.max(0, i.etoiles * 2 - 1); } U.uLampes.value = ambiant.lampes = i.lampes; U.uNeige.value = i.neige; LUMIERE.value.copy(i.perso); for (const [o, f] of [[this.pluie, i.pluie], [this.neige, i.neige]]) { o.visible = f > .01; o.material.uniforms.force.value = f; }
+    U.uSoleil.value.copy(i.soleil); U.uDehors.value.copy(i.dehors); U.uDedans.value.copy(i.dedans); U.uVoile.value.set(...i.voile, i.force); U.uDebut.value = i.debut; U.uJet.value = this.ombres ? i.jet : 0; U.uBrume.value = i.brume; { const { o, l } = this.nuit; o.visible = l.visible = i.etoiles > .02; o.material.uniforms.force.value = i.etoiles; l.material.opacity = Math.max(0, i.etoiles * 2 - 1); } U.uLampes.value = ambiant.lampes = i.lampes; U.uNeige.value = i.neige; U.uPluie.value = i.pluie; LUMIERE.value.copy(i.perso); for (const [o, f] of [[this.pluie, i.pluie], [this.neige, i.neige]]) { o.visible = f > .01; o.material.uniforms.force.value = f; }
   }
   /** px : hauteur de l'image en pixels, pour la taille des flocons */
   animer(dt, px) {

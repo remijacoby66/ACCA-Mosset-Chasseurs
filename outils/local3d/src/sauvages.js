@@ -1,4 +1,5 @@
 // Quand il n'y a pas de chasse, les animaux prennent la place. Chacun a sa petite vie, écrite comme une suite d'actions (function*) ; ils se remarquent, s'évitent, et filent dès qu'un chasseur arrive.
+import { FOYER } from './atmosphere.js';
 import * as THREE from './vendor/three.module.min.js';
 import { Bete, Oiseau, chargerBetes } from './betes.js';
 import { COIN, PAS, NX, NZ, RELIEF, PLEIN } from './terrain.js';
@@ -15,6 +16,7 @@ const RAYON = { laie: .42, marcassin: .20, renard: .26, blaireau: .28, chevreuil
 class Terrain {
   constructor() {
     const o = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)); this.rel = o(RELIEF); const p = o(PLEIN), n = NX * NZ, D = this.jeu = new Float32Array(n); for (let i = 0; i < n; i++) D[i] = p[i >> 3] >> (7 - (i & 7)) & 1 ? 0 : 99;
+    for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) if (hypot(COIN[0] + (x + .5) * PAS - FOYER.x, COIN[1] + (z + .5) * PAS - FOYER.z) < .72) D[z * NX + x] = 0;   // personne ne marche dans le feu de camp
     // distance au plus proche obstacle, en deux passes
     const f = (i, j, k, d) => { if (D[j] + d < D[i]) D[i] = D[j] + d; }; for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) { const i = z * NX + x; if (x) f(i, i - 1, 0, 1); if (z) { f(i, i - NX, 0, 1); if (x) f(i, i - NX - 1, 0, 1.41); if (x < NX - 1) f(i, i - NX + 1, 0, 1.41); } } for (let z = NZ - 1; z >= 0; z--) for (let x = NX - 1; x >= 0; x--) { const i = z * NX + x; if (x < NX - 1) f(i, i + 1, 0, 1); if (z < NZ - 1) { f(i, i + NX, 0, 1); if (x) f(i, i + NX - 1, 0, 1.41); if (x < NX - 1) f(i, i + NX + 1, 0, 1.41); } }
   }

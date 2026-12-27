@@ -4,6 +4,7 @@ import { chargerMotifs, lacherMotifs } from './matiere.js';
 import { construireLocal, degonfler, lireLots, matiere, FIXE, SALLE, PORTE, CENTRE } from './decor.js';
 import { Personnages } from './personnages.js';
 import { Ambiance } from './ambiance.js';
+import { Atmosphere } from './atmosphere.js';
 import { Cliche } from './cliche.js';
 import { Lampes } from './lampes.js';
 import { Soleil, ombrePersonne } from './soleil.js';
@@ -95,7 +96,7 @@ class Local {
     this.dprMax = Math.min(window.devicePixelRatio || 1, [2, 2, 1.5][this.niveau]); this.dpr = this.dprMax; /* un peu moins de points quand la vue bouge, toute la netteté dès qu'elle s'arrête */ this.dprB = Math.min(this.dpr, this.niveau > 1 ? 1.25 : this.niveau ? 1.5 : 2); r.setPixelRatio(this.dpr); r.domElement.setAttribute('aria-hidden', 'true');
     this.couche = Object.assign(document.createElement('div'), { className: 'lc-c' }); el.append(r.domElement, this.couche, this.attente);
     const s = this.s = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(26, 1, 2, 240);
-    ambiant.avecOmbres = this.niveau < 2; this.amb = new Ambiance(s); this.amb.regler(this.o.ambiance, true);
+    ambiant.avecOmbres = this.niveau < 2; this.amb = new Ambiance(s); this.amb.regler(this.o.ambiance, true); this.air = new Atmosphere(s, this.niveau);
     this.P = new Personnages(this.o.base, r); this.P.tete = 1.22; this.P.leve = .17; this.P.fin = this.niveau ? .7 : 1.15; this.cl = new Cliche(r, s, this.niveau > 1 ? 2 : 4, this.niveau < 2); r.domElement.addEventListener('webglcontextrestored', () => { this.cl._jeter(); this.cl.repos = 3; this.soleil?.perimer(); });   /* retour d'arrière-plan : le téléphone a pu tout effacer */ { const L = this.o.chasseurs, p = attribuerPersonnages(L); this._finesse(L); for (const h of L) if (h.present) this.P.preparer(p[h.id]); } const [d] = await Promise.all([construireLocal(this.o.base, String(this.o.enseigne || '').trim(), this.o.saison, this.niveau), chargerMotifs(this.o.base), chargerGravure()]); this.d = d; s.add(d.scene);
     d.alleger(this.niveau); d.change = () => { if (this.mort) return; this.cl.perimer(); this.soleil?.perimer(); this.vif = performance.now() + 800; }; this.lampes = new Lampes(s, d.carte); d.dehors.saison(this.o.saison); if (this.niveau < 2) { this.soleil = new Soleil(r, s, FIXE, ambiant.ombre, this.niveau ? 1536 : 2048); this.amb.ombres = true; this.amb.poser(); }
     // ombres et anneaux au sol
@@ -389,7 +390,7 @@ class Local {
     /* batterie : 60 images par seconde quand on touche ou que la vue bouge, 30 quand on regarde seulement (avant : jusqu'à 100 dès qu'un personnage marchait) */ const bouge = !!(this.doigts?.size || this.tir.bouge || this.intro > 0 || n < (this.vif || 0)) || Object.keys(this.vise).some(c => Math.abs(this.vise[c] - (this.pose[c] ?? this.vise[c])) > .002); if (!bouge && dt < 1 / 32) return; this.der = n; dt = Math.max(0, Math.min(dt, .1));
     if (bouge && this.bougeait && this.fait > 25) { this.moy = (this.moy ?? 16) * .95 + Math.min(80, dt * 1000) * .05; if (this.fait % 45 === 0 && this.moy > 23 && !this.pasMin) this._alleger(); } this.bougeait = bouge;
     this._nettete(dt); const ech = this.r.getPixelRatio(); this.t += dt; this.fait++; this._vivre(dt); for (const h of [...this.h.values()]) if (h.p || h.frais) { if (h.montre && h.p) { h.p.groupe.visible = true; h.montre = false; h.nait = 0; } if (h.p) this._pas(h, dt); }
-    this._separer(); this.tir.animer(dt); this.meute?.animer(dt, this.o.animer); this.bande?.animer(dt); this.d.animer(this.t); this.lampes.animer(dt, this.u * ech, ech); if (this.d.dehors.temps(this.amb.ici.neige, this.amb.ici.pluie)) { this.cl.perimer(); this.soleil?.perimer(); } this.son.animer(dt, this.amb.ici, ambiant.uFeu.value); this.d.dehors.animer(dt, this.u * ech, this.amb.ici.lampes); this.amb.animer(dt, this.hh * ech); if ((this.quart = (this.quart ?? 60) - dt) < 0) { this.quart = 60; this.amb.regler(this.o.ambiance); }
+    this._separer(); this.tir.animer(dt); this.meute?.animer(dt, this.o.animer); this.bande?.animer(dt); this.d.animer(this.t); this.lampes.animer(dt, this.u * ech, ech); if (this.d.dehors.temps(this.amb.ici.neige, this.amb.ici.pluie)) { this.cl.perimer(); this.soleil?.perimer(); } this.son.animer(dt, this.amb.ici, ambiant.uFeu.value); this.d.dehors.animer(dt, this.u * ech, this.amb.ici.lampes); this.amb.animer(dt, this.hh * ech); { const D = this.d.dehors, c = this.amb.ch || {}; this.air.animer(dt, this.amb.ici, c.moment, c.temps, D.n, this.hh * ech); D.eauPluie = this.air.pluie.value; D.eauFeu = this.air.feu.value; } if ((this.quart = (this.quart ?? 60) - dt) < 0) { this.quart = 60; this.amb.regler(this.o.ambiance); }
     // caméra
     if (this.intro > 0) { this.intro -= dt; if (this.doigts?.size || this.sel) this.intro = 0; }
     if (this.sel && !this.libre) this.vise = { az: borne(this.pose0.az * .6 + this.sel.cap * .25, -.75, .1), inc: .30, zoom: 2.35, x: this.sel.x, y: 1.0, z: this.sel.z };

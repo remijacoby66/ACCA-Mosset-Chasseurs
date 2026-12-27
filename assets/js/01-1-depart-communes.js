@@ -23,6 +23,10 @@
         const IGN_WMTS = 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
         const IGN_PLAN_URL = IGN_WMTS + '&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&FORMAT=image%2Fpng';
         const IGN_ORTHO_URL = IGN_WMTS + '&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&FORMAT=image%2Fjpeg';
+        // v553 : noms des lieux par-dessus la photo (fond « Hybride »), et source des cartes à afficher partout
+        const IGN_NOMS_URL = IGN_WMTS + '&LAYER=GEOGRAPHICALNAMES.NAMES&FORMAT=image%2Fpng';
+        const SRC_IGN = '© IGN', SRC_OSM = '© les contributeurs d’OpenStreetMap', SRC_RELIEF = 'Relief : Mapzen, EU-DEM, SRTM';
+        const sourceCarte = m => { L.control.attribution({ prefix: false }).addTo(m); return m; };
         const ACTIVE_COMMUNE_KEY = 'acca_active_commune_v1';
         const MOSSET_INSEE = '66119';
         /* v532 : l'Aude (11), 433 communes. La liste garde son ancien nom (COMMUNES_66) car elle sert partout ; le département = les 2 premiers chiffres du code INSEE. */

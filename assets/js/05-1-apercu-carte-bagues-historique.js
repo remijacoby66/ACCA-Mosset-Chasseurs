@@ -87,17 +87,9 @@
                     keyboard: false,
                     tap: true
                 });
-                if (navigator.onLine === false) {
-                    L.tileLayer(IGN_ORTHO_URL, { maxZoom: 19, maxNativeZoom: 18 }).addTo(hunterPreviewMap);
-                } else {
-                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-                    maxZoom: 19
-                }).addTo(hunterPreviewMap);
-                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
-                    maxZoom: 19,
-                    opacity: 0.72
-                }).addTo(hunterPreviewMap);
-                }
+                sourceCarte(hunterPreviewMap); // v553 : photo IGN avec ou sans réseau (sans réseau : zoom 18 au plus, celui qui est gardé)
+                L.tileLayer(IGN_ORTHO_URL, { maxZoom: 19, maxNativeZoom: navigator.onLine === false ? 18 : 19, attribution: SRC_IGN }).addTo(hunterPreviewMap);
+                if (navigator.onLine !== false) L.tileLayer(IGN_NOMS_URL, { maxZoom: 18, attribution: SRC_IGN }).addTo(hunterPreviewMap);
                 hunterPreviewLayer = L.layerGroup().addTo(hunterPreviewMap);
             }
             hunterPreviewLayer.clearLayers();

@@ -111,7 +111,7 @@ V2.declut2d = () => { const ct = document.getElementById('map'); if (!ct || !ct.
 V2.e3style = () => ({ version: 8, sources: {
   ortho: { type: 'raster', tiles: [IGN_ORTHO_URL], tileSize: 256, maxzoom: 18, attribution: '© IGN' },
   plan: { type: 'raster', tiles: [IGN_PLAN_URL], tileSize: 256, maxzoom: 18, attribution: '© IGN' },
-  dem: { type: 'raster-dem', tiles: [V2.DEM_URL], tileSize: 256, maxzoom: 14, encoding: 'terrarium', attribution: 'Relief : Mapzen/AWS' },
+  dem: { type: 'raster-dem', tiles: [V2.DEM_URL], tileSize: 256, maxzoom: 14, encoding: 'terrarium', attribution: SRC_RELIEF },
   'o-fill': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   'o-line': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   'o-pt': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
@@ -217,7 +217,7 @@ V2.pvon = async () => {
     P.lmap = lm;
     const el = document.createElement('div'); el.style.cssText = 'position:absolute;inset:0;z-index:1000;display:none'; host.appendChild(el); P.el = el;
     const c = lm.getCenter();
-    try { P.m = new maplibregl.Map({ container: el, style: V2.e3style(), center: [c.lng, c.lat], zoom: Math.max(1, lm.getZoom() - 1), pitch: 55, bearing: 0, maxPitch: 80, attributionControl: false, pixelRatio: Math.min(window.devicePixelRatio || 1, 2), fadeDuration: 0, maxTileCacheSize: 80, refreshExpiredTiles: false }); }
+    try { P.m = new maplibregl.Map({ container: el, style: V2.e3style(), center: [c.lng, c.lat], zoom: Math.max(1, lm.getZoom() - 1), pitch: 55, bearing: 0, maxPitch: 80, attributionControl: { compact: false }, pixelRatio: Math.min(window.devicePixelRatio || 1, 2), fadeDuration: 0, maxTileCacheSize: 80, refreshExpiredTiles: false }); }
     catch (e) { P.fail = true; el.remove(); P.m = null; return; }
     P.m.on('zoomend', () => V2.pvscale());
     lm.on('moveend', () => { if (!P.on || P.busy || !P.m) return; P.busy = true; try { const ce = lm.getCenter(); P.m.jumpTo({ center: [ce.lng, ce.lat], zoom: Math.max(1, lm.getZoom() - 1) }); } catch (e) {} setTimeout(() => { P.busy = false; }, 50); });

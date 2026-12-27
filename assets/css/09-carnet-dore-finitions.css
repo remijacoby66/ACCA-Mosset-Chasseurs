@@ -575,3 +575,75 @@ body.np.theme-dark .np-pas .np-liens button{background:#22362c;border-color:#3f5
 body.theme-dark .cpt-seg{background:#17261f;border-color:#3a5547}body.theme-dark .cpt-seg button{color:#c3d2ca}body.theme-dark .cpt-seg button[aria-pressed="true"]{background:#2b6b53;color:#fff}
 #cpt-aide{position:fixed;z-index:2400;display:flex;flex-direction:column;align-items:flex-start;gap:3px;max-width:270px;padding:14px 16px 12px;border:1.5px solid #d9b869;border-radius:18px;background:#153b2e;color:#fff;text-align:left;box-shadow:0 12px 34px rgba(0,0,0,.5)}#cpt-aide::before{content:"";position:absolute;top:-9px;right:var(--px,60px);width:16px;height:16px;background:#153b2e;border:solid #d9b869;border-width:1.5px 0 0 1.5px;transform:rotate(45deg)}#cpt-aide b{font-size:17px}#cpt-aide span{font-size:15px;color:#e5ebdf}#cpt-aide em{margin-top:7px;font-size:15px;font-weight:800;font-style:normal;color:#f6d58e}
 body #nav .nav-lbl{white-space:nowrap}@media(max-width:345px){body #nav .nav-lbl{font-size:10px!important;letter-spacing:-.02em}}
+/* ===== v554 : le paysage suit le temps qu'il fait (09w-temps.js). Rien que transform et opacity. ===== */
+#cdo-fond>.tp{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity 1.2s}#cdo-fond>.tp.on{opacity:1}
+.tp i,.tp b{position:absolute;display:block;background-repeat:no-repeat;background-size:100% 100%;pointer-events:none}
+.tp-sc{position:absolute}.tp-mv,.tp .tp-im,.tp .tp-nu,.tp .tp-av{position:absolute;inset:0}
+.tp-nu.aube{background:rgba(120,70,110,.16)}.tp-nu.soir{background:rgba(150,60,20,.20)}.tp-nu.nuit{background:rgba(4,10,28,.62)}.tp-nuit .tp-nu{display:none}
+/* pluie */
+.tp-pl{position:absolute;inset:var(--tp-y,-30px) var(--tp-x,-70px);transform:rotate(var(--tp-a,8deg))}
+.tp .tp-pl>i{left:0;right:0;bottom:0;background-repeat:repeat;will-change:transform}
+.tp-pl>.p1{top:-400px;background-image:url("../paysages/temps/pluie-1.webp");background-size:256px 400px!important;animation:tpP1 .74s linear infinite}
+.tp-pl>.p2{top:-520px;background-image:url("../paysages/temps/pluie-2.webp");background-size:333px 520px!important;animation:tpP2 .58s linear infinite}
+.tp-pl>.p3{top:-640px;background-image:url("../paysages/temps/pluie-3.webp");background-size:358px 640px!important;animation:tpP3 .46s linear infinite}
+.tp.f0 .p1{opacity:.7}.tp.f0 .p2{opacity:.35}.tp.f2 .p1{animation-duration:.5s}.tp.f2 .p2{animation-duration:.42s}
+@keyframes tpP1{to{transform:translate3d(0,400px,0)}}@keyframes tpP2{to{transform:translate3d(0,520px,0)}}@keyframes tpP3{to{transform:translate3d(0,640px,0)}}
+.tp .tp-rond{width:58px;height:21px;margin:-10px 0 0 -29px;background-image:url("../paysages/temps/rond.webp");opacity:0;animation:tpRo 1.3s linear infinite}
+.tp .tp-gte{width:32px;height:24px;margin:-22px 0 0 -16px;transform-origin:50% 100%;background-image:url("../paysages/temps/goutte.webp");opacity:0;animation:tpGo .9s linear infinite}
+@keyframes tpRo{0%{transform:scale(.12);opacity:0}10%{opacity:1}55%{opacity:.75}100%{transform:scale(1);opacity:0}}@keyframes tpGo{0%{transform:scale(.3);opacity:0}8%{opacity:.95}42%{transform:scale(1);opacity:0}100%{transform:scale(1);opacity:0}}
+/* la nuit, la pluie et la brume prennent la lumière de la nuit */
+.tp-n:not(.tp-nuit) .tp-mv .tp-b{opacity:.16}.tp-n .tp-pl{opacity:.55}.tp-n .tp-ng{opacity:.7}
+/* orage : deux éclairs espacés, jamais plus de deux lueurs à la suite */
+.tp .tp-ec{top:0;opacity:0}.tp .tp-fl{inset:0;opacity:0;background:radial-gradient(ellipse 90% 60% at 50% 6%,rgba(196,210,255,.75),rgba(150,170,230,.28) 55%,rgba(120,140,210,.10))}
+.tp-ec1{animation:tpE1 13s linear infinite -10.500s}.tp-ec2{animation:tpE1 19s linear infinite -5s}
+@keyframes tpE1{0%,3%{opacity:0}3.400%{opacity:1}4.600%{opacity:.25}6.200%{opacity:.25}6.700%{opacity:.8}10%,100%{opacity:0}}
+/* neige */
+.tp-ng{position:absolute;inset:0 -30px}.tp-ng>div{position:absolute;inset:0;animation:tpBa 7s ease-in-out infinite alternate}.tp-ng>.s2{animation-duration:5.200s;animation-direction:alternate-reverse}
+.tp .tp-ng i{left:0;right:0;bottom:0;background-repeat:repeat;will-change:transform}
+.tp .n1{top:-420px;background-image:url("../paysages/temps/neige-1.webp");background-size:336px 420px!important;animation:tpN1 11s linear infinite}.tp .n2{top:-420px;background-image:url("../paysages/temps/neige-2.webp");background-size:310px 420px!important;animation:tpN1 6.800s linear infinite}
+@keyframes tpN1{to{transform:translate3d(0,420px,0)}}@keyframes tpBa{from{transform:translate3d(-16px,0,0)}to{transform:translate3d(16px,0,0)}}
+.tp-ng>b{top:-26px;width:var(--t);height:var(--t);border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.85) 20%,rgba(255,255,255,0) 70%);animation:tpN3 9s linear infinite}
+@keyframes tpN3{0%{transform:translate3d(0,0,0)}25%{transform:translate3d(24px,30vh,0)}50%{transform:translate3d(-6px,58vh,0)}75%{transform:translate3d(26px,86vh,0)}100%{transform:translate3d(4px,112vh,0)}}
+/* brume */
+.tp .tp-b{left:-35%;width:170%;height:27%;will-change:transform;animation:tpBr 34s ease-in-out infinite alternate}.tp-b1{top:18%;height:34%!important;opacity:.6}.tp-b2{top:32%;height:30%!important;animation-duration:27s!important}.tp-b3{top:47%;animation-duration:41s!important;animation-direction:alternate-reverse!important}
+@keyframes tpBr{from{transform:translate3d(-17%,0,0)}to{transform:translate3d(17%,0,0)}}
+.tp-av{background-size:100% 100%}
+/* nuit et beau temps */
+.tp .tp-et,.tp .tp-re{width:15px;height:15px;margin:-7px 0 0 -7px;background-image:url("../paysages/temps/eclat.webp");opacity:0;animation:tpEt 5s ease-in-out infinite}.tp .tp-re{width:17px;height:12px}.tp .tp-re.or{width:22px;height:15px}
+@keyframes tpEt{0%,100%{opacity:0;transform:scale(.5)}50%{opacity:.9;transform:scale(1)}}
+.tp .tp-fi{left:58%;top:2%;width:90px;height:2px;border-radius:2px;background:linear-gradient(90deg,#fff,rgba(255,255,255,0));opacity:0;animation:tpFi 37s linear infinite -30s}@keyframes tpFi{0%,96%{opacity:0;transform:rotate(-24deg) translate3d(0,0,0)}97%{opacity:.9}100%{opacity:0;transform:rotate(-24deg) translate3d(-260px,0,0)}}
+.tp .tp-so{height:34%;background-image:url("../paysages/temps/rayons.webp");animation:tpSo 9s ease-in-out infinite alternate}.tp-jour .tp-so{height:30%}@keyframes tpSo{from{opacity:.30}to{opacity:.85}}
+.tp .tp-fe{top:-30px;width:20px;height:20px;animation:tpF1 20s linear infinite}.tp-fe>i{inset:0;background-image:url("../paysages/temps/feuille-1.webp");animation:tpF2 3.400s ease-in-out infinite alternate}.tp-fe.f1>i{background-image:url("../paysages/temps/feuille-2.webp");animation-duration:4.300s}
+@keyframes tpF1{0%{transform:translate3d(0,0,0)}22%{transform:translate3d(-46px,26vh,0)}46%{transform:translate3d(18px,52vh,0)}70%{transform:translate3d(-38px,80vh,0)}92%,100%{transform:translate3d(6px,112vh,0)}}@keyframes tpF2{from{transform:rotate(-50deg) rotateY(10deg)}to{transform:rotate(70deg) rotateY(68deg)}}
+/* le haut reste assez sombre pour lire les titres blancs, même sur la neige et la brume */
+body.np.cdo-vallee #cdo-fond[data-t=neige]:not(.nuit)::after,body.np.cdo-vallee #cdo-fond[data-t=brume]:not(.nuit)::after{background:linear-gradient(rgba(8,24,18,.60),rgba(8,24,18,.46) 28%,rgba(8,24,18,.10) 52%)}
+body.np.cdo-vallee #cdo-fond[data-t=pluie]:not(.nuit)::after,body.np.cdo-vallee #cdo-fond[data-t=orage]:not(.nuit)::after{background:linear-gradient(rgba(8,24,18,.40),rgba(8,24,18,.28) 26%,rgba(8,24,18,0) 48%)}
+#cdo-fond.tp-p .tp *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){#cdo-fond .tp *{animation:none!important}.tp-pl>.p2,.tp-pl>.p3,.tp-ng>b,.tp-fe{display:none!important}}
+/* météo heure par heure : la même pluie et la même neige */
+.mh-s[data-w=pluie] .mh-tb{inset:-400px -30px 0;opacity:.95;background:url("../paysages/temps/pluie-1.webp") 0 0/256px 400px;animation:tpP1 .62s linear infinite}.mh-s[data-w=neige] .mh-tb{inset:-420px 0 0;opacity:.95;background:url("../paysages/temps/neige-1.webp") 0 0/336px 420px;animation:tpN1 11s linear infinite}
+@media(orientation:landscape){.tp-brume .tp-b{height:52%!important;opacity:.6}.tp-brume .tp-b3{opacity:.4}}
+/* v555 : un fond d'écran pour chaque discussion */
+#cdo-fond>.cf{position:absolute;inset:0;z-index:1;background-size:cover;background-repeat:no-repeat;opacity:0;transition:opacity .4s}#cdo-fond>.cf.on{opacity:1}
+#cdo-fond>.cf::after{content:"";position:absolute;inset:0;background:#06140e;opacity:.16;transition:opacity .3s}#cdo-fond>.cf[data-c="0"]::after{opacity:0}#cdo-fond>.cf[data-c="2"]::after{opacity:.46}#cdo-fond.nuit>.cf::after{opacity:.40}#cdo-fond.nuit>.cf[data-c="0"]::after{opacity:.18}#cdo-fond.nuit>.cf[data-c="2"]::after{opacity:.62}
+#ocr-f.cf-f{background:rgba(8,20,14,.18)!important}#ocr-f.cf-f>div{max-height:64dvh;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 -10px 34px rgba(0,0,0,.34)}
+.cf-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}.cf-h>div{flex:1;min-width:0}.cf-h b{display:block;font-size:21px;color:#13251e}.cf-h small{display:block;font-size:14px;font-weight:600;color:#4b5b54;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.cf-h .btn{min-width:46px;min-height:46px;border-radius:99px}
+.cf-g{display:grid;align-items:start;grid-template-columns:repeat(3,1fr);gap:12px 10px}.cf-t{display:flex;flex-direction:column;justify-content:flex-start;min-width:0;padding:0;border:0;background:none;color:#13251e;text-align:center}.cf-t>b{display:block;margin-top:6px;font-size:13.5px;line-height:1.2;font-weight:700}
+.cf-v{position:relative;display:block;width:100%;aspect-ratio:25/34;overflow:hidden;border-radius:16px;box-shadow:0 0 0 1px rgba(21,59,46,.22),0 3px 9px rgba(9,28,21,.2)}.cf-t.on .cf-v{box-shadow:0 0 0 2.5px #f6f2e8,0 0 0 5.5px #153b2e,0 5px 14px rgba(9,28,21,.3)}.cf-t.on>b{color:#153b2e;font-weight:800}.cf-t.on .cf-v::after{content:"✓";position:absolute;top:6px;right:6px;width:25px;height:25px;border-radius:50%;background:#153b2e;color:#f6d58e;font:800 15px/25px system-ui,sans-serif}
+.cf-v>i{position:absolute;height:13%;border-radius:8px}.cf-b1{left:9%;bottom:28%;width:55%;background:#fdf9ee}.cf-b2{right:9%;bottom:9%;width:46%;background:#dcefe3}
+.cf-ph .cf-v{display:grid;place-items:center;border:2px dashed #b99a55;box-shadow:none;background:#efe7d3;color:#153b2e}
+.cf-l{display:flex;gap:6px;margin-top:16px;padding:5px;border-radius:18px;background:#e9e1cc}.cf-l button{flex:1;min-height:46px;border:0;border-radius:14px;background:none;color:#24382f;font-size:15px;font-weight:700}.cf-l button.on{background:#153b2e;color:#fdf6e2}
+.cf-p{margin-top:12px;min-height:50px;font-size:15px!important}.cf-n{margin:10px 4px 0;font-size:13.5px;line-height:1.4;color:#4b5b54;text-align:center}
+@media(max-width:345px){.cf-g{gap:10px 7px}.cf-t>b{font-size:12.5px}.cf-p{font-size:14px!important}}@media(orientation:landscape){.cf-g{grid-template-columns:repeat(6,1fr)}}
+/* v555 : des matières plus vraies : cuir cousu, podium en métal brossé, animaux posés sur le sol, haut de page net quand on défile */
+body.np .sa-h,body.np .cpt-h{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(0,0,0,0) 38%,rgba(0,0,0,.30)),url("../images/matieres/cuir-vert.webp") 0 0/210px,#153b2e;border-color:#d3b06a;box-shadow:inset 0 0 0 4px rgba(6,24,17,.45),inset 0 2px 5px rgba(255,255,255,.12),0 10px 24px rgba(0,0,0,.34)}
+body.np .sa-h::after,body.np .cpt-h::after{content:"";position:absolute;inset:7px;border:1.5px dashed rgba(226,190,112,.62);border-radius:14px;pointer-events:none}
+body.np .sa-h>img{filter:drop-shadow(0 7px 6px rgba(0,0,0,.5))}body.np .sa-ht b{text-shadow:0 2px 3px rgba(0,0,0,.45)}
+body.np .sa-pod .sa-p i{position:relative;border-radius:7px 7px 0 0;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -14px 18px rgba(0,0,0,.20),inset 9px 0 12px -8px rgba(0,0,0,.35),inset -9px 0 12px -8px rgba(0,0,0,.35)}
+body.np .sa-pod .sa-p i::before{content:"";position:absolute;left:12%;right:12%;top:-6px;height:11px;border-radius:50%;background:radial-gradient(closest-side,rgba(20,12,2,.55),rgba(20,12,2,0))}
+body.np .sa-pod .sa-p i b{text-shadow:0 1px 0 rgba(255,255,255,.28),0 2px 4px rgba(0,0,0,.45)}
+body.np .sa-pod .p1 i{background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,.05) 1px 3px),linear-gradient(100deg,#8d6417,#c79a3a 24%,#a87a22 48%,#c4983c 70%,#805a14)}
+body.np .sa-pod .p2 i{background:repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 1px,rgba(0,0,0,.05) 1px 3px),linear-gradient(100deg,#5d676f,#8e99a2 26%,#737e87 50%,#909ba4 72%,#566068)}
+body.np .sa-pod .p3 i{background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,.05) 1px 3px),linear-gradient(100deg,#6d3c1c,#a5663b 26%,#87502a 50%,#a3653b 72%,#643617)}
+body.np #v-saison .sa-e button:not([aria-pressed=true]){background-image:radial-gradient(ellipse 36px 6px at 50% 63px,rgba(52,34,12,.30),rgba(52,34,12,0))}
+#main-hdr::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0c2019,#102a21);border-bottom:1px solid rgba(217,184,105,.5);box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;pointer-events:none}body.np.hd-n #main-hdr::before{opacity:1}
