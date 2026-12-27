@@ -125,7 +125,7 @@ body.theme-dark:not(#z) #apr-bandeau,body.theme-dark:not(#z) .bc-prom-al{backgro
 #v-accueil .ac-duo>button.ac-duo-cdo>span:first-child{flex:none}
 #v-accueil .ac-duo>button.ac-duo-cdo img{width:32px!important;height:32px!important}
 #v-accueil .ac-duo>button.ac-duo-cdo>span:nth-child(2)>span:nth-child(n+2),#v-accueil .ac-duo>button.ac-duo-cdo>span:last-child{display:none!important}
-#v-accueil .ac-duo>button.ac-duo-cdo>span:nth-child(2)>span:first-child{font-size:14px!important;line-height:1.15;font-family:'Plus Jakarta Sans','DM Sans',sans-serif!important;font-weight:800!important}
+#v-accueil .ac-duo>button.ac-duo-cdo>span:nth-child(2)>span:first-child{font-size:14px!important;line-height:1.15;font-family:'Plus Jakarta Sans',sans-serif!important;font-weight:800!important}
 #v-accueil .ac-duo .ia-home .ia-ico{width:32px;height:32px;flex:none}
 #v-accueil .ac-duo .ia-home b{font-size:14px}
 #v-accueil .ac-duo .ia-home small{display:none!important}

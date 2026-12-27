@@ -17,10 +17,10 @@ V2.lvPhotos = L => { const vu = new Set(), r = []; L.slice().sort((a, b) => (V2.
 /* ----- images et polices ----- */
 V2.lvImage = u => new Promise(ok => { const i = new Image(); if (/^https/.test(u) && !u.startsWith(location.origin)) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; });
 V2.lvIm = async k => { const M = V2.LV.im; if (M.has(k)) { const v = M.get(k); M.delete(k); M.set(k, v); return v; } let u = k; if (k.startsWith('ph_')) u = await V2.pzPleine({ id: k, v: (V2.PH.l.find(o => o.id === k) || {}).v }); else if (k.startsWith('v:')) u = (V2.ap.list.find(x => x.id === k.slice(2)) || {}).photo || ''; const i = u ? await V2.lvImage(u) : null; M.set(k, i); const ph = [...M.keys()].filter(z => /^(ph_|v:)/.test(z)); if (ph.length > 6) M.delete(ph[0]); return i; };
-V2.lvPolices = async () => { try { await Promise.all(['600 40px LivreG', 'italic 500 40px LivreG', '700 40px "DM Sans"', '500 40px "DM Sans"'].map(f => document.fonts.load(f, 'Éàœ’ 0123'))); } catch (e) {} };
+V2.lvPolices = async () => { try { await Promise.all(['600 40px LivreG', 'italic 500 40px LivreG', '700 40px "Plus Jakarta Sans"', '500 40px "Plus Jakarta Sans"'].map(f => document.fonts.load(f, 'Éàœ’ 0123'))); } catch (e) {} };
 
 /* ----- le crayon : tout est en dixièmes de millimètre ----- */
-V2.lvCrayon = g => { const G = "LivreG,'EB Garamond',Georgia,serif", S = "'DM Sans','Plus Jakarta Sans',system-ui,sans-serif", K = { g };
+V2.lvCrayon = g => { const G = "LivreG,'EB Garamond',Georgia,serif", S = "'Plus Jakarta Sans',system-ui,sans-serif", K = { g };
   K.f = (px, w, fam, it) => { g.font = (it ? 'italic ' : '') + (w || 500) + ' ' + px + 'px ' + (fam === 'g' ? G : S); };
   K.or = (x0, x1) => { const d = g.createLinearGradient(x0, 0, x1, 60); [[0, '#b98a3a'], [.28, '#f8e3a3'], [.52, '#d2a24a'], [.72, '#fff0c2'], [1, '#b98a3a']].forEach(z => d.addColorStop(z[0], z[1])); return d; };
   K.t = (s0, x, y, o = {}) => { let px = o.s || 40; const s1 = String(s0); do { K.f(px, o.w, o.f, o.it); if (!o.m || g.measureText(s1).width <= o.m) break; px -= 2; } while (px > 18); g.textAlign = o.a || 'left'; g.textBaseline = 'alphabetic'; const w = g.measureText(s1).width, x0 = o.a === 'center' ? x - w / 2 : o.a === 'right' ? x - w : x; g.fillStyle = o.or ? K.or(x0, x0 + w) : o.c || '#13251e'; if (o.or) { g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowOffsetY = 3 * K.k; g.shadowBlur = 4 * K.k; } g.fillText(s1, x, y); if (o.or) g.restore(); return w; };

@@ -86,7 +86,7 @@ body.theme-dark #nav .nvb:not(.on):not(.is-active-map){color:#98AFA5!important}b
 @keyframes cdoB{to{background-position:0 0,100% 0,-100% 0}}
 @media (prefers-reduced-motion:reduce){.fx-pluie,.fx-neige,.fx-brume{animation:none}}
 .cdo-hero .tx{position:relative;padding:18px 18px 0;text-shadow:0 1px 8px rgba(0,0,0,.45)}
-.cdo-hero .bj{font:800 25px/1.15 'Plus Jakarta Sans','DM Sans',sans-serif;letter-spacing:-.01em}
+.cdo-hero .bj{font:800 25px/1.15 'Plus Jakarta Sans',sans-serif;letter-spacing:-.01em}
 .cdo-hero .dt{font-size:14px;font-weight:700;margin-top:3px}
 .cdo-hero .ch{position:relative;margin:12px 14px 14px;display:flex;gap:8px}
 .cdo-hero .ch>*{flex:1;min-width:0;background:rgba(9,28,21,.72);border:1px solid rgba(246,213,142,.45);border-radius:15px;padding:8px 11px;font-size:12px;font-weight:700;line-height:1.3;text-align:left;color:#fff}
@@ -111,8 +111,8 @@ body.cdo-vallee .sheet-alt{background:rgba(251,248,241,.74)!important;-webkit-ba
 body.cdo-vallee #nav{background:rgba(255,253,248,.66)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 body.cdo-vallee .home-mega-tab .mega-sub{color:#3f4d46!important}
 /* police des titres, plus élégante */
-body.cdo-vallee{--cdo-titre:'EB Garamond'}
-body.cdo-vallee .font-display,body.cdo-vallee h1,body.cdo-vallee h2,body.cdo-vallee h3,body.cdo-vallee #ttl,body.cdo-vallee .cdo-hero .bj{font-family:var(--cdo-titre),'DM Sans','Plus Jakarta Sans',Georgia,serif!important;font-weight:600!important;letter-spacing:-.005em!important}
+body.cdo-vallee{--cdo-titre:'Plus Jakarta Sans'}
+body.cdo-vallee .font-display,body.cdo-vallee h1,body.cdo-vallee h2,body.cdo-vallee h3,body.cdo-vallee #ttl,body.cdo-vallee .cdo-hero .bj{font-family:var(--cdo-titre),'Plus Jakarta Sans',system-ui,sans-serif!important;font-weight:600!important;letter-spacing:-.005em!important}
 body.cdo-vallee #ttl{font-size:22px!important}
 body.cdo-vallee .cdo-hero .bj{font-size:30px!important;font-weight:600!important}
 /* style aéré : plus d'espace, moins de traits, typographie plus légère */
@@ -247,7 +247,7 @@ body.bs-ouvert{overflow:hidden}
 .rg-h{width:100%;display:flex;align-items:center;gap:12px;padding:14px 14px;text-align:left;background:none;border:0;cursor:pointer}
 .rg-ic{width:44px;height:44px;border-radius:14px;background:linear-gradient(160deg,#fffaf0,#efe3c8);border:1px solid #e6d7b6;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;box-shadow:inset 0 -2px 4px rgba(120,90,40,.15)}
 .rg-t{flex:1;min-width:0;display:flex;flex-direction:column}
-.rg-t b{font:700 17px/1.2 'EB Garamond','DM Sans','Plus Jakarta Sans',Georgia,serif;color:#13251e}
+.rg-t b{font:700 17px/1.2 'Plus Jakarta Sans','Plus Jakarta Sans',system-ui,sans-serif;color:#13251e}
 .rg-t small{font-size:11.5px;color:#5b6472;line-height:1.35;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .rg-ch{font-size:26px;font-weight:800;color:#9a470e;transition:transform .15s}
 .rg-grp.op .rg-ch{transform:rotate(90deg)}

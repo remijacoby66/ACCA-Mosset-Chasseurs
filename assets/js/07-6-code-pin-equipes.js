@@ -42,7 +42,7 @@ document.addEventListener('keydown', e => { const i = V2.pad.inp; if (!i) return
 #cdo-pad .pad-sheet{width:100%;max-width:420px;background:rgba(250,247,240,.97);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:22px 22px 0 0;padding:14px 18px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.18);transform:translateY(30px);transition:transform .2s}
 #cdo-pad.open .pad-sheet{transform:none}
 #cdo-pad .pad-top{display:flex;align-items:center;justify-content:space-between}
-#cdo-pad .pad-lbl{font-family:'EB Garamond',Georgia,serif;font-size:19px;color:#13251e;font-weight:600}
+#cdo-pad .pad-lbl{font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:19px;color:#13251e;font-weight:600}
 #cdo-pad .pad-x{width:34px;height:34px;border-radius:50%;color:#5b6b63;font-size:15px}
 #cdo-pad .pad-dots{height:34px;display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 10px}
 #cdo-pad .pad-dots i{width:12px;height:12px;border-radius:50%;background:#13251e}
@@ -116,10 +116,10 @@ V2.teamsOpen = choose => {
   const d = document.createElement('div'); d.id = 'cdo-teams';
   d.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(10,20,16,.35);display:flex;align-items:flex-end;justify-content:center';
   const row = (x, i) => { const cur = logged && x.root === ROOT_NAME; return `<button type="button" data-i="${i}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px;margin-bottom:8px;background:${cur ? '#153b2e' : '#fff'};color:${cur ? '#fff' : '#13251e'};border:1px solid ${cur ? '#153b2e' : 'rgba(19,37,30,.1)'}">
-      <span style="flex:1;min-width:0"><span style="display:block;font-family:'EB Garamond',Georgia,serif;font-size:19px;font-weight:600;line-height:1.15">${V2.esc(V2.communeName(x.insee))}</span><span style="display:block;font-size:12.5px;font-weight:700;opacity:.8;margin-top:2px">${V2.esc(x.nom || (x.e === 'e1' ? 'Équipe principale' : 'Équipe ' + String(x.e).slice(1)))}</span></span>
+      <span style="flex:1;min-width:0"><span style="display:block;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:19px;font-weight:600;line-height:1.15">${V2.esc(V2.communeName(x.insee))}</span><span style="display:block;font-size:12.5px;font-weight:700;opacity:.8;margin-top:2px">${V2.esc(x.nom || (x.e === 'e1' ? 'Équipe principale' : 'Équipe ' + String(x.e).slice(1)))}</span></span>
       <span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;background:${x.chef ? '#b85d19' : (cur ? 'rgba(255,255,255,.18)' : '#eef2ef')};color:${x.chef ? '#fff' : (cur ? '#fff' : '#355447')}">${x.chef ? 'Chef de battue' : 'Chasseur'}</span>${cur ? '<span style="font-size:11px;font-weight:800;color:#F6D58E">actuelle</span>' : ''}</button>`; };
   d.innerHTML = `<div style="width:100%;max-width:460px;max-height:86dvh;overflow:auto;background:rgba(250,247,240,.98);border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.2)">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><div style="font-family:'EB Garamond',Georgia,serif;font-size:24px;font-weight:600;color:#13251e">Mes équipes</div><button type="button" data-x="1" aria-label="Fermer" style="width:36px;height:36px;border-radius:50%;color:#5b6b63">✕</button></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:24px;font-weight:600;color:#13251e">Mes équipes</div><button type="button" data-x="1" aria-label="Fermer" style="width:36px;height:36px;border-radius:50%;color:#5b6b63">✕</button></div>
     <div style="font-size:12.5px;color:#5b6b63;margin-bottom:12px">${choose ? 'Choisissez où vous chassez aujourd’hui.' : 'Touchez une équipe pour y aller. Le code n’est pas redemandé.'}</div>
     ${l.length ? l.map(row).join('') : '<div style="font-size:13px;color:#5b6b63;padding:8px 0 14px">Connectez-vous une fois avec votre <b>adresse mail</b> et votre code PIN : toutes vos équipes apparaîtront ici.</div>'}
     <div id="teams-msg" style="font-size:12px;font-weight:700;color:#b85d19;min-height:16px;margin:4px 0"></div>

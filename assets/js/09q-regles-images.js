@@ -13,7 +13,7 @@ V2.RI = (() => {
   const non = (x, y) => g(`translate(${x} ${y})`, '<circle r="12" fill="#c4161c" stroke="#fff" stroke-width="2.5"/><path d="M-4.5-4.5l9 9m0-9-9 9" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>');
   const barre = '<circle cx="48" cy="48" r="40" fill="none" stroke="#c4161c" stroke-width="7"/><path d="M20 20 76 76" stroke="#c4161c" stroke-width="7"/>';
   const sol = '<path d="M0 74q24-7 48-3t48-2v27H0z" fill="#b9cf9e"/>', sol2 = '<path d="M0 78q24-6 48-3t48-2v23H0z" fill="#93b57a"/>', S = sol + sol2;
-  const txt = (x, y, t, k, c) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="'DM Sans','Plus Jakarta Sans',sans-serif" font-weight="800" font-size="${k}" fill="${c || '#13251e'}">${t}</text>`;
+  const txt = (x, y, t, k, c) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-weight="800" font-size="${k}" fill="${c || '#13251e'}">${t}</text>`;
   const img = (f, x, y, w, h, m) => `<image href="images/${f}.webp" x="${x}" y="${y}" width="${w}" height="${h}"${m ? ` transform="${m}"` : ''}/>`;
   const piq = (x, y, n) => `<path d="M${x - 2} ${y - 34}h4V${y}h-4z" fill="#8a5227"/><rect x="${x - 10}" y="${y - 44}" width="20" height="17" rx="3" fill="#fff" stroke="#153b2e" stroke-width="2.5"/>${txt(x, y - 30.5, n, 14)}`;
   const mais = (x, y, k) => g(`translate(${x} ${y}) scale(${k || 1})`, '<path d="M-15-18h30V0h-30z" fill="#f3e3c3"/><path d="M-19-17 0-33l19 16z" fill="#a8480f"/><path d="M-4-11h8V0h-8z" fill="#7a4a22"/><path d="M-12-13h5v5h-5zM7-13h5v5H7z" fill="#6fa8c9"/>');
