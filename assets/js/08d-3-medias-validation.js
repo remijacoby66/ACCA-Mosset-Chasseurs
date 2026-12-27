@@ -18,7 +18,7 @@ V2.vidCompresse = (f, prog) => new Promise(async (ok, ko) => {
     URL.revokeObjectURL(u); return ko(new Error('Ce téléphone ne sait pas réduire les vidéos : choisis une vidéo plus courte (moins de ' + V2.VID_MAX_S + ' s).')); }
   const flux = c.captureStream(24); let actx = null;
   try { const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); const src = actx.createMediaElementSource(v), dst = actx.createMediaStreamDestination(); src.connect(dst); dst.stream.getAudioTracks().forEach(t => flux.addTrack(t)); } catch (e) { v.muted = true; }
-  const rec = new MediaRecorder(flux, { mimeType: mt, videoBitsPerSecond: 650000, audioBitsPerSecond: 64000 }), parts = []; rec.ondataavailable = ev => { if (ev.data && ev.data.size) parts.push(ev.data); };
+  const rec = new MediaRecorder(flux, { mimeType: mt, videoBitsPerSecond: 520000, audioBitsPerSecond: 48000 }), parts = []; rec.ondataavailable = ev => { if (ev.data && ev.data.size) parts.push(ev.data); };
   let pst = '', fini = false, raf = 0; const dessine = () => { if (fini) return; try { g.drawImage(v, 0, 0, W, H); } catch (e) {} if (!pst && v.currentTime > 0.3) pst = poster(); if (prog) prog(Math.min(1, v.currentTime / (dur || 1))); if (v.currentTime >= dur - 0.05 || v.ended) return stop(); raf = requestAnimationFrame(dessine); };
   const stop = () => { if (fini) return; fini = true; cancelAnimationFrame(raf); try { v.pause(); } catch (e) {} try { rec.stop(); } catch (e) {} };
   rec.onstop = async () => { try { actx && actx.close(); } catch (e) {} URL.revokeObjectURL(u); const b = new Blob(parts, { type: mt.split(';')[0] }); if (!b.size) return ko(new Error('La vidéo n’a pas pu être préparée.')); if (b.size > V2.VID_MAX_OCTETS) return ko(new Error('Vidéo encore trop lourde après réduction : coupe-la plus court.'));
@@ -31,7 +31,7 @@ V2.cabEnvoyerMedia = async (meta, data, cid) => { const me = V2.cabMoi(); cid = 
   const msg = { a: me.k, n: me.n, t: Date.now(), txt, ...meta }; if (V2.CAB.rep) msg.rep = V2.CAB.rep; const ecrits = [];
   if (cid !== V2.CAB_EQ && !V2.CAB.conv[cid] && V2.CAB._brouillon && V2.CAB._brouillonId === cid) { const c = V2.CAB._brouillon; V2.CAB.conv[cid] = c; V2.CAB._brouillon = null; ecrits.push(fbRef.child('cabane/c/' + cid).set(c)); try { V2.cabEcouteConv(cid); } catch (e) {} }
   ecrits.push(fbRef.child(V2.cabPMe(cid) + '/' + id).set(data)); ecrits.push(fbRef.child(V2.cabP(cid, 'm') + '/' + id).set(msg));
-  V2.CAB.att[id] = 1; V2.CAB.me[id] = data; if (t) { t.value = ''; t.style.height = ''; } V2.CAB.rep = null;
+  V2.CAB.att[id] = 1; V2.CAB.me[id] = data; V2.medPoser(V2.cabPMe(cid) + '/' + id, data); if (t) { t.value = ''; t.style.height = ''; } V2.CAB.rep = null;
   V2.CAB.msgs[cid] = V2.CAB.msgs[cid] || {}; V2.CAB.msgs[cid][id] = msg; try { V2.cabTapeFin(); V2.cabMarquer(cid); } catch (e) {} V2.cabRendu(true);
   Promise.all(ecrits).then(() => { delete V2.CAB.att[id]; V2.cabMaj(); try { const m = V2.mes && V2.mes(); if (m && m.s && V2.WORKER_URL) fetch(V2.WORKER_URL + '/cabane', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ root: ROOT_NAME, s: m.s, id, c: cid }) }).catch(() => {}); } catch (e) {} }).catch(() => { V2.CAB.att[id] = 'err'; V2.cabMaj(); }); };
 V2.cabMediaEtat = h => { let d = document.getElementById('cab-med'); if (!h) { if (d) d.remove(); return; } if (!d) { d = document.createElement('div'); d.id = 'cab-med'; d.className = 'cab-med'; const z = document.getElementById('cab-joint') || (document.getElementById('cab-txt') || {}).parentNode; if (z && z.parentNode) z.parentNode.insertBefore(d, z); else document.body.appendChild(d); } d.innerHTML = h; };
@@ -61,7 +61,7 @@ V2.cabUrlBlob = d => { const [t, b] = d.split(','), mt = (t.match(/data:([^;]+)/
 V2.cabMedOuvrir = async (cid, id) => { const x = (V2.CAB.msgs[cid] || {})[id]; if (!x) return; let d = V2.CAB.me[id];
   const ov = document.createElement('div'); ov.className = 'cab-plein cab-medv'; ov.innerHTML = '<div class="cab-med-att">Chargement…</div><button type="button" class="cab-med-x" aria-label="Fermer">✕</button>'; document.body.appendChild(ov); let url = '';
   const fermer = () => { try { const vv = ov.querySelector('video'); vv && vv.pause(); } catch (e) {} ov.remove(); if (url) setTimeout(() => URL.revokeObjectURL(url), 60000); }; ov.querySelector('.cab-med-x').onclick = fermer;
-  if (!d) { try { d = (await fbRef.child(V2.cabPMe(cid) + '/' + id).once('value')).val(); } catch (e) {} if (typeof d !== 'string') { ov.querySelector('.cab-med-att').textContent = 'Fichier introuvable (pas de réseau ?).'; return; } V2.CAB.me[id] = d; }
+  if (!d) { try { d = await V2.medLire(V2.cabPMe(cid) + '/' + id); } catch (e) {} if (typeof d !== 'string') { ov.querySelector('.cab-med-att').textContent = V2.medVieux(id) && x.vid ? 'Les vidéos sont effacées au bout de 3 mois, pour ne pas remplir la mémoire de l’équipe.' : 'Fichier introuvable (pas de réseau ?).'; return; } V2.CAB.me[id] = d; }
   url = V2.cabUrlBlob(d);
   if (x.vid) { ov.querySelector('.cab-med-att').outerHTML = `<video src="${url}" controls autoplay playsinline></video>`; return; }
   const nom = (x.doc && x.doc.nom) || 'document.pdf';

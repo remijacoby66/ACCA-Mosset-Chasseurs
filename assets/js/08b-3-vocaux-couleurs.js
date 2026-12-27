@@ -84,7 +84,7 @@
   V2.cabJouer = async (cid, id, el, depart) => {
     try { if (V2._cabAudio) { const memeId = V2._cabAudioId === id; if (!V2._cabAudio.paused) { V2._cabAudio.pause(); if (memeId && depart == null) return; } else if (memeId && depart == null && V2._cabAudio.currentTime > 0 && !V2._cabAudio.ended) { V2._cabAudio.play(); return; } } } catch (e) {}
     const p = el.querySelector('.cab-au-p'); let d = V2.CAB.au[id];
-    if (!d) { p.textContent = '…'; try { d = (await fbRef.child(V2.cabPAu(cid) + '/' + id).once('value')).val(); } catch (e) {} if (typeof d !== 'string') { p.textContent = '▶'; return alert('Message vocal introuvable (pas de réseau ?).'); } V2.CAB.au[id] = d; }
+    if (!d) { p.textContent = '…'; try { d = await V2.medLire(V2.cabPAu(cid) + '/' + id); } catch (e) {} if (typeof d !== 'string') { p.textContent = '▶'; return alert(V2.medVieux(id) ? 'Les messages vocaux sont effacés au bout de 3 mois, pour ne pas remplir la mémoire de l’équipe.' : 'Message vocal introuvable (pas de réseau ?).'); } V2.CAB.au[id] = d; }
     const a = new Audio(d); V2._cabAudio = a; V2._cabAudioId = id; a.playbackRate = vitesse(); p.textContent = '❚❚';
     const dur = () => (a.duration && isFinite(a.duration)) ? a.duration : (Number(el.querySelector('.wa-dur') && 0) || 0);
     const total = () => dur() || (Number((V2.CAB.m && 0)) || 0);

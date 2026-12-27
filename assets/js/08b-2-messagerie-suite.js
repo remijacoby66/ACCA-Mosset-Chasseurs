@@ -40,7 +40,7 @@ V2.cabEnvoyer = async (extra) => {
   if (ph.length) ecrits.push(fbRef.child(V2.cabP(cid, 'ph') + '/' + id).set(ph));
   if (extra && extra.audio) ecrits.push(fbRef.child(V2.cabPAu(cid) + '/' + id).set(extra.audio));
   ecrits.push(fbRef.child(V2.cabP(cid, 'm') + '/' + id).set(msg));
-  V2.CAB.att[id] = 1; V2.CAB.ph[id] = ph; if (extra && extra.audio) V2.CAB.au[id] = extra.audio;
+  V2.CAB.att[id] = 1; V2.CAB.ph[id] = ph; if (extra && extra.audio) { V2.CAB.au[id] = extra.audio; V2.medPoser(V2.cabPAu(cid) + '/' + id, extra.audio); } if (ph.length) V2.medPoser(V2.cabP(cid, 'ph') + '/' + id, ph);
   if (t && !extra) { t.value = ''; t.style.height = ''; } if (!extra) { V2.CAB.envoi = []; V2.CAB.rep = null; V2.CAB.men = {}; }
   V2.CAB.msgs[cid] = V2.CAB.msgs[cid] || {}; V2.CAB.msgs[cid][id] = msg; V2.cabTapeFin(); V2.cabMarquer(cid); V2.cabRendu(true);
   Promise.all(ecrits).then(() => {

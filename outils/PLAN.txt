@@ -231,6 +231,9 @@ V2.EC, V2.EC_DUREE, V2.cabEcritOn, V2.ecEcoute, V2.ecListe, V2.ecTexte, V2.cabEc
 == 09p-recherche.js (63 lignes)
 V2.CH, V2.CAB.fen, V2.chVieux, V2.chTous, V2.chNorm, V2.chTexte, V2.chTrouve, V2.chExtrait, V2.chQuand, V2.CH_LOUPE, V2.chOuvrir, V2.chFermer, V2.chTape, V2.chLire, V2.chListe, mots, V2.chAller, V2.cabTranche, V2.fenPose, V2.fenFerme, V2.fenPlus, V2.cabFlash, V2.cabAllerMsg, tous
 
+== 09q-economie.js (38 lignes)
+V2.MED, V2.medCle, V2.medPoser, V2.medOter, V2.medLire, V2.medVider, V2.medRanger, parti, total, V2.medVieux, V2.PH_LIGNE, V2.phEnLigne, V2.phAllegeK, V2.phAllege
+
 == Styles (assets/css)
 01-base.css (511 lignes)
 02-couleurs-cartes.css (303 lignes)
