@@ -33,7 +33,7 @@
             const hasZoneDefined = Boolean(zObj || (sd.secteur && sd.secteur.trim()));
             const zoneLabel = zObj ? zObj.nom : (sd.secteur || 'Zone non définie');
             const safetyText = sd.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
-            const accaText = (sd.avisAcca && sd.avisAcca.trim()) || (s.avisAcca && s.avisAcca.trim()) || 'Consignes et avis de l’ACCA à respecter (règlement intérieur de battue, jours autorisés mercredis, samedis, dimanches et jours fériés, marquage/bagues et compte rendu au chef de battue).';
+            const accaText = (sd.avisAcca && sd.avisAcca.trim()) || (s.avisAcca && s.avisAcca.trim()) || 'Consignes et avis de l’équipe à respecter (règlement intérieur de battue, jours autorisés mercredis, samedis, dimanches et jours fériés, marquage/bagues et compte rendu au chef de battue).';
             const myPost = me ? getMyTodayPost(me.id, sd) : null;
             const isTrackerToday = me ? (sd.trackers || []).some(t => String(t.hunterId) === String(me.id)) : false;
             const dayInfo = getHuntDayInfo(D);
@@ -371,9 +371,9 @@
                 </div>
 
                 <div class="sheet space-y-2">
-                    <div class="font-display font-extrabold text-sm text-[#13251e]">🏛 Avis de l’ACCA &amp; ${V2.FDC.court}</div>
+                    <div class="font-display font-extrabold text-sm text-[#13251e]">🏛 Avis de l’équipe &amp; ${V2.FDC.court}</div>
                     <div class="sheet-alt text-xs space-y-1">
-                        <div class="font-extrabold text-[#153b2e]">Avis / consignes de l’ACCA</div>
+                        <div class="font-extrabold text-[#153b2e]">Avis / consignes de l’équipe</div>
                         <div class="text-slate-700">${E(accaText)}</div>
                     </div>
                     <div class="sheet-alt text-xs space-y-1">

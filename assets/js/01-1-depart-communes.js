@@ -26,6 +26,8 @@
         // v553 : noms des lieux par-dessus la photo (fond « Hybride »), et source des cartes à afficher partout
         const IGN_NOMS_URL = IGN_WMTS + '&LAYER=GEOGRAPHICALNAMES.NAMES&FORMAT=image%2Fpng';
         const SRC_IGN = '© IGN', SRC_OSM = '© les contributeurs d’OpenStreetMap', SRC_RELIEF = 'Relief : Mapzen, EU-DEM, SRTM';
+        /* v556 : une carte fermée pendant un zoom finissait son mouvement après coup (erreur « _leaflet_pos ») */
+        if (typeof L !== 'undefined' && L.Map) { const fin0 = L.Map.prototype.remove; L.Map.prototype.remove = function () { this._animatingZoom = false; clearTimeout(this._transitionEndTimer); return fin0.apply(this, arguments); }; }
         const sourceCarte = m => { L.control.attribution({ prefix: false }).addTo(m); return m; };
         const ACTIVE_COMMUNE_KEY = 'acca_active_commune_v1';
         const MOSSET_INSEE = '66119';

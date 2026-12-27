@@ -29,29 +29,7 @@
             const nextPresent = (typeof forcePresent === 'boolean') ? forcePresent : !curPresent;
             if (nextPresent) reviveDeletedDay(D, SESS);
 
-            const prevDates = (s.hunters[hIdx].presentByDate && typeof s.hunters[hIdx].presentByDate === 'object')
-                ? s.hunters[hIdx].presentByDate
-                : {};
-            const prevSess = (s.hunters[hIdx].presentBySession && typeof s.hunters[hIdx].presentBySession === 'object')
-                ? s.hunters[hIdx].presentBySession
-                : {};
-            const prevAbs = (s.hunters[hIdx].absentByDate && typeof s.hunters[hIdx].absentByDate === 'object')
-                ? s.hunters[hIdx].absentByDate
-                : {};
-            const nextAbs = { ...prevAbs };
-            if (nextPresent) {
-                delete nextAbs[D];
-            } else {
-                nextAbs[D] = true;
-            }
-
-            s.hunters[hIdx] = {
-                ...s.hunters[hIdx],
-                present: nextPresent,
-                presentByDate: { ...prevDates, [D]: nextPresent },
-                presentBySession: { ...prevSess, [`${D}_${SESS}`]: nextPresent },
-                absentByDate: nextAbs
-            };
+            s.hunters[hIdx] = { ...s.hunters[hIdx], present: nextPresent, ...presenceDemi(s.hunters[hIdx], D, SESS, nextPresent) };
 
             const nowPresTs = Date.now();
             s.hunters[hIdx]._presenceUpdatedAt = nowPresTs;

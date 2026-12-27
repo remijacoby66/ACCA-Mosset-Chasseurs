@@ -165,13 +165,16 @@ setTimeout(V2.altRemplir, 6000); setInterval(V2.altRemplir, 8000);
 
 // ===== v473 : écran « Battue en cours » (espace chasseur) — gros boutons, l'essentiel du poste ; « Revenir à l'appli » ramène à l'écran normal =====
 V2.vibre = () => { try { if (navigator.vibrate) { navigator.vibrate(12); return; } let l = document.getElementById('cdo-haptic'); if (!l) { l = document.createElement('label'); l.id = 'cdo-haptic'; l.style.cssText = 'position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none'; l.innerHTML = '<input type="checkbox" switch>'; document.body.appendChild(l); } l.click(); } catch (e) {} }; /* iPhone (iOS 18) : petit retour au toucher par l'interrupteur système */
+/* v556 : qui appeler ? Le chef nommé dans la battue ; s'il n'a pas de numéro, un autre chef, avec son nom à lui */
+V2.chefAppel = sd => { const cle = x => stripAccents(String(x || '')).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').sort().join(' '), n = cle(sd && sd.chefBattue), moi = String((getCurrentHunter() || {}).id || ''), tel = h => String((h && h.telephone) || '').replace(/[^\d+]/g, ''), L = (s.hunters || []).filter(h => h && !h.deleted && String(h.id) !== moi && tel(h));
+  const h = (n && L.find(x => cle(hn(x)) === n)) || L.find(x => /chef/.test(stripAccents(x.role || '').toLowerCase()) && !/ligne/i.test(x.role || '')); return h ? { tel: tel(h), nom: hn(h) } : null; };
 V2.bcInfos = () => { const me = getCurrentHunter(); if (!me) return null; const sd = getSessionData(D, SESS) || {}, p = typeof getMyTodayPost === 'function' ? getMyTodayPost(me.id, sd) : null, z = (s.zones || []).find(x => String(x.id) === String(sd.zoneId || ''));
   const trq = (sd.trackers || []).some(t => String(t.hunterId) === String(me.id)), ack = typeof getSafetyAckState === 'function' ? getSafetyAckState(D, SESS, me.id) : null, place = V2.myPlace ? V2.myPlace() : null;
   const t = p && p.ligneId && V2.lgTrouve ? V2.lgTrouve(p.ligneId) : null, cl = t && V2.lgChefDe ? V2.lgChefDe(t.l.id) : null;
   const al = (s.hunterAlerts || []).filter(a => a && a.date === D && a.ts && Date.now() - a.ts < 6 * 3600e3).sort((a, b) => b.ts - a.ts)[0] || null;
-  const chefNom = sd.chefBattue || '', chefH = (s.hunters || []).find(h => h && (hn(h) === chefNom || /chef/i.test(h.role || '')) && h.telephone);
+  const chef = V2.chefAppel(sd);
   const w = V2.meteoDerniere ? V2.meteoDerniere() : null;
-  return { me, sd, p, z, trq, ack, place, ligne: t ? t.l.nom : '', chefLigne: cl ? hn(cl) : '', al, chefTel: chefH ? String(chefH.telephone).replace(/[^\d+]/g, '') : '', chefNom: chefNom || (chefH ? hn(chefH) : ''), w: w && w.current };
+  return { me, sd, p, z, trq, ack, place, ligne: t ? t.l.nom : '', chefLigne: cl ? hn(cl) : '', al, chefTel: chef ? chef.tel : '', chefNom: chef ? chef.nom : '', w: w && w.current };
 };
 V2.bcOuvrir = () => { V2.vibre(); let o = document.getElementById('bc'); if (!o) { o = document.createElement('div'); o.id = 'bc'; document.body.appendChild(o); } V2._bcOn = true; V2.bcDessin(); requestAnimationFrame(() => o.classList.add('on')); };
 V2.bcFermer = () => { V2._bcOn = false; V2._bcVu = D + SESS; const o = document.getElementById('bc'); if (o) { o.classList.remove('on'); setTimeout(() => o.remove(), 260); } };

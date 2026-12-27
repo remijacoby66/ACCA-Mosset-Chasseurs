@@ -12,7 +12,7 @@ V2.onbSlides = role => {
     { ic: '🎖', t: 'Pendant la battue', p: 'Le bouton <b>Poste de commandement</b> (« Commandement », sur l’accueil), envoie STOP TIR, début et fin de traque, et montre qui a reçu. À la fin : vérifie les prélèvements et <b>clôture la battue</b>.' }
   ];
   return [
-    { ic: '🦌', t: 'Bienvenue' + pre, p: 'Voici Carnet d’Or, l’application de battue de ton ACCA. Trois minutes pour la mise en route, le reste se découvre en l’utilisant.' },
+    { ic: '🦌', t: 'Bienvenue' + pre, p: 'Voici Carnet d’Or, l’application de battue de ton équipe. Trois minutes pour la mise en route, le reste se découvre en l’utilisant.' },
     ...inst, notif,
     { ic: '✋', t: 'Le jour de chasse', p: 'Sur l’accueil, deux gestes en arrivant :<br><b>1.</b> Touche <b>Présent</b>.<br><b>2.</b> Touche <b>Signer les consignes</b>, lis-les et signe.' },
     { ic: '🎯', t: 'Ton poste et tes tirs', p: 'Quand le chef publie la battue, ton poste apparaît sur l’accueil et sur la <b>Carte</b>. Si tu tires, touche <b>Déclarer un tir</b> : le chef le reçoit aussitôt.' },
@@ -302,12 +302,12 @@ V2.REGLES = [
   ['Comportement', [
     'Aucun alcool ni stupéfiant avant ou pendant la chasse.',
     'Le talkie-walkie sert à la sécurité et à l’organisation, pas à signaler le gibier.',
-    'Je respecte les consignes particulières de l’ACCA, de la fédération (SDGC ' + DEP.de + ') et celles du jour données par le chef de battue.'
+    'Je respecte les consignes particulières de l’équipe, de la fédération (SDGC ' + DEP.de + ') et celles du jour données par le chef de battue.'
   ]]
 ];
 /* v532 : ce que l'Aude demande en plus (annexe sécurité du SDGC de l'Aude, assemblée du 12 avril 2025), à faire relire par un chef de l'Aude */
 if (ACTIVE_DEP === '11') { V2.REGLES[0][1][0] = 'Je porte un gilet ou une veste fluo, rouge ou orange, visible en permanence. C’est pareil pour un accompagnant, même sans arme.';
   V2.REGLES.push(['Dans l’Aude', ['Le registre de battue fourni par la fédération est rempli avant la battue et signé par chacun. Cette application ne le remplace pas.', 'Les panneaux portent au moins « Chasse en cours, signalez votre présence », sur toutes les voies d’accès, chemins de randonnée compris.', 'Si mon poste n’est pas marqué sur le terrain, c’est le chef de battue ou un chef de ligne qui m’y place.', 'Aucun tir à moins de 150 mètres en direction d’un lieu public, d’une maison, d’une route ou d’une voie ferrée.', 'Chevrotine et grenaille : seulement si la fédération a donné son accord, et pour les chasseurs désignés sur le carnet.', 'Le texte complet et à jour est sur le site de la fédération de l’Aude : c’est lui qui compte.']]); }
-V2.reglesHtml = (compact) => `<div class="regles-secu">${V2.REGLES.map(([t, L0]) => `<div class="rs-sec"><div class="rs-t">${V2.esc(t)}</div><ul>${L0.map(x => `<li>${V2.esc(x)}</li>`).join('')}</ul></div>`).join('')}${compact ? '' : '<div class="rs-src">Règles nationales de sécurité en battue au grand gibier (Code de l’environnement, OFB). Les consignes du jour et de l’ACCA s’y ajoutent.</div>'}</div>`;
+V2.reglesHtml = (compact) => `<div class="regles-secu">${V2.REGLES.map(([t, L0]) => `<div class="rs-sec"><div class="rs-t">${V2.esc(t)}</div><ul>${L0.map(x => `<li>${V2.esc(x)}</li>`).join('')}</ul></div>`).join('')}${compact ? '' : '<div class="rs-src">Règles nationales de sécurité en battue au grand gibier (Code de l’environnement, OFB). Les consignes du jour et de l’équipe s’y ajoutent.</div>'}</div>`;
 V2.reglesPrint = () => V2.REGLES.map(([t, L0]) => `<div style="margin-top:4px"><b>${V2.esc(t)}</b><ul style="margin:2px 0 0 16px;padding:0">${L0.map(x => `<li>${V2.esc(x)}</li>`).join('')}</ul></div>`).join('');
 

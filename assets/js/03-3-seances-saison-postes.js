@@ -631,15 +631,33 @@
             return r;
         }
 
+        /* v556 : présent ou absent, par demi-journée. L'autre demi-journée n'est jamais effacée.
+           « absentByDate » (journée entière) n'est plus écrit, mais il est toujours lu pour les anciennes données. */
+        function presenceDemi(h, d, sn, on) {
+            const o = x => (x && typeof x === 'object' ? { ...x } : {}), au = String(sn) === '1' ? '2' : '1', kA = d + '_' + au;
+            const pS = o(h.presentBySession), pD = o(h.presentByDate), ab = o(h.absentByDate), ss = (((s.battues || {})[d] || {}).sessions || {})[au] || {}, id = String(h.id);
+            if (!(kA in pS)) {
+                if (ab[d] === true) pS[kA] = false; // ancienne absence notée pour la journée
+                else if (!on && ((pD[d] === true && !((d + '_' + sn) in pS)) /* ancienne présence notée pour la journée */ || (ss.consignesAck || {})[id] || Object.values(ss.as || {}).some(v => String(v) === id) || (ss.trackers || []).some(t => String(t && t.hunterId) === id))) pS[kA] = true;
+            }
+            pS[d + '_' + sn] = Boolean(on); pD[d] = Boolean(on) || pS[kA] === true; delete ab[d];
+            return { presentByDate: pD, presentBySession: pS, absentByDate: ab };
+        }
+        /* noté absent (et pas seulement « n'a rien dit ») pour cette demi-journée */
+        function absentDemi(h, d, sn) {
+            if (!h || presenceCalcul(h, d, sn)) return false;
+            const k = d + '_' + sn, p = h.presentBySession;
+            return (p && typeof p === 'object' && k in p) ? p[k] === false : Boolean((h.absentByDate || {})[d]);
+        }
         function presenceCalcul(h, targetDate, targetSess) {
             if (!h) return false;
             const hid = String(h.id);
             const sessKey = `${targetDate}_${targetSess}`;
-            if (h.absentByDate && typeof h.absentByDate === 'object' && h.absentByDate[targetDate] === true) {
-                return false;
-            }
             if (h.presentBySession && typeof h.presentBySession === 'object' && sessKey in h.presentBySession) {
                 return Boolean(h.presentBySession[sessKey]);
+            }
+            if (h.absentByDate && typeof h.absentByDate === 'object' && h.absentByDate[targetDate] === true) {
+                return false;
             }
             if (h.presentByDate && typeof h.presentByDate === 'object' && targetDate in h.presentByDate) {
                 return Boolean(h.presentByDate[targetDate]);

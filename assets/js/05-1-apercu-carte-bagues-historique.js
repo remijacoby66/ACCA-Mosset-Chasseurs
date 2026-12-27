@@ -38,7 +38,7 @@
             const _navHtml = chefBottomTabs.map(([k, ico, lbl, isHomeHighlight]) => {
                 const on = (mappedActive === k);
                 const cls = isHomeHighlight ? ('home ' + (on ? 'map-tab-center is-active-map' : 'map-tab-center')) : ((k === 'carnet' ? 'carnet ' : '') + (on ? 'on' : ''));
-                const actionExpr = k === 'accueil' ? "go('accueil')" : (k === 'chat' ? "go('chat')" : (k === 'carnet' ? "ChiefConsole.setTab('carnet');go('carnet')" : (k === 'territoire' ? "go('territoire')" : `ChiefConsole.setTab('${k}')`)));
+                const actionExpr = k === 'accueil' ? "go('accueil')" : (k === 'chat' ? "go('chat')" : (k === 'carnet' ? "go('carnet')" : (k === 'territoire' ? "go('territoire')" : `ChiefConsole.setTab('${k}')`)));
                 return `<button type="button" onclick="${actionExpr}" title="${E(lbl)}" class="nvb ${cls}">${isHomeHighlight && IS_MOSSET_ROOT ? '<img class="nav-blason" src="images/blason-mosset.webp" alt="">' : navSvg(ico)}<span class="nav-lbl">${E(lbl === 'Zones/Postes' ? 'Zones' : lbl)}</span></button>`;
             }).join('');
             if (navEl.__h !== _navHtml) { navEl.innerHTML = _navHtml; navEl.__h = _navHtml; }

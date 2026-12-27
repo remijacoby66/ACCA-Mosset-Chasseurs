@@ -18,12 +18,9 @@
             const todayIso = toIsoLocal(refDate);
             const nowMin = refDate.getHours() * 60 + refDate.getMinutes();
             const debMin = parseTimeToMinutes(hDeb);
-            const finMin = parseTimeToMinutes(hFin);
 
-            if (dateIso === todayIso && !hClot && debMin !== null) {
-                const withinWindow = (finMin !== null)
-                    ? (finMin >= debMin ? (nowMin >= debMin && nowMin <= finMin) : (nowMin >= debMin || nowMin <= finMin))
-                    : (nowMin >= debMin);
+            if (dateIso === todayIso && !V2.traqueFinie(sd, SESS, dateIso) && debMin !== null) {
+                const withinWindow = nowMin >= debMin; /* v556 : jusqu'à « fin de traque » ou la clôture */
                 if (withinWindow) {
                     const rangeTxt = hFin ? `${hDeb} → ${hFin}` : `depuis ${hDeb}`;
                     return {
@@ -81,8 +78,8 @@
         }
 
         function getChiefPhone() {
-            const chiefs = (s.hunters || []).filter(h => stripAccents(h.role || '').includes('chef') && h.telephone);
-            return chiefs[0]?.telephone || '';
+            const c = V2.chefAppel(getSessionData(D, SESS) || {}); // v556 : le chef nommé dans la battue, sinon un autre chef
+            return c ? c.tel : '';
         }
 
         function getPermitInfo(h) {

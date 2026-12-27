@@ -241,14 +241,13 @@ V2.liveStop = remove => {
 };
 V2.liveStart = () => {
   if (V2._lw != null || !V2.liveOn() || !navigator.geolocation) return;
-  let me = null; try { me = getCurrentHunter(); } catch (e) {}
-  if (!me) return;
+  try { if (!getCurrentHunter()) return; } catch (e) { return; }
   try { const r = V2.liveRef(); if (r && r.onDisconnect) r.onDisconnect().remove(); } catch (e) {}
   V2._lw = navigator.geolocation.watchPosition(p => {
     try {
       if (!V2.liveOn()) return;
-      const sd = getSessionData(D, SESS);
-      if (!isHunterPresentForDate(me, D, SESS)) return;
+      const me = getCurrentHunter(); /* v556 : relu à chaque position ; avant, « présent » noté après l'ouverture n'était jamais vu */
+      if (!me || !isHunterPresentForDate(me, D, SESS)) return;
       const now = Date.now(), la = p.coords.latitude, ln = p.coords.longitude, l = V2._ll;
       const moved = l ? Math.hypot((la - l.la) * 111000, (ln - l.ln) * 82000) : 999;
       if (l && now - l.t < 20000) return;

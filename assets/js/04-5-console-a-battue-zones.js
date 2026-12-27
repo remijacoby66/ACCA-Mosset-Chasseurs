@@ -295,18 +295,7 @@
                         signed: true
                     };
                     if (hIdx !== -1) {
-                        const prev = (s.hunters[hIdx].presentByDate && typeof s.hunters[hIdx].presentByDate === 'object') ? s.hunters[hIdx].presentByDate : {};
-                        const prevSess = (s.hunters[hIdx].presentBySession && typeof s.hunters[hIdx].presentBySession === 'object') ? s.hunters[hIdx].presentBySession : {};
-                        const prevAbs = (s.hunters[hIdx].absentByDate && typeof s.hunters[hIdx].absentByDate === 'object') ? s.hunters[hIdx].absentByDate : {};
-                        const nextAbs = { ...prevAbs };
-                        delete nextAbs[D];
-                        s.hunters[hIdx] = {
-                            ...s.hunters[hIdx],
-                            present: true,
-                            presentByDate: { ...prev, [D]: true },
-                            presentBySession: { ...prevSess, [`${D}_${SESS}`]: true },
-                            absentByDate: nextAbs
-                        };
+                        s.hunters[hIdx] = { ...s.hunters[hIdx], present: true, ...presenceDemi(s.hunters[hIdx], D, SESS, true) };
                     }
                 }
                 window._manualSessionOverride = true;
@@ -339,19 +328,7 @@
                     if (!h || !isHunterPresentForDate(h, D, SESS)) return;
                     const hidStr = String(h.id);
                     obj.consignesAck[hidStr] = { at, by: signerLabel, signed: true, updatedAt: nowAckAllTs };
-                    const prev = (h.presentByDate && typeof h.presentByDate === 'object') ? h.presentByDate : {};
-                    const prevSess = (h.presentBySession && typeof h.presentBySession === 'object') ? h.presentBySession : {};
-                    const prevAbs = (h.absentByDate && typeof h.absentByDate === 'object') ? h.absentByDate : {};
-                    const nextAbs = { ...prevAbs };
-                    delete nextAbs[D];
-                    s.hunters[idx] = {
-                        ...h,
-                        present: true,
-                        presentByDate: { ...prev, [D]: true },
-                        presentBySession: { ...prevSess, [`${D}_${SESS}`]: true },
-                        absentByDate: nextAbs,
-                        _presenceUpdatedAt: nowAckAllTs
-                    };
+                    s.hunters[idx] = { ...h, present: true, ...presenceDemi(h, D, SESS, true), _presenceUpdatedAt: nowAckAllTs };
                 });
                 obj._ackUpdatedAt = nowAckAllTs;
                 obj._zoneUpdatedAt = Math.max(Number(obj._zoneUpdatedAt) || 0, nowAckAllTs);

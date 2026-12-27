@@ -207,11 +207,7 @@
                 const nextPres = !isHunterPresentForDate(h || { id: key }, D, SESS);
                 const nowP = Date.now();
                 if (h) {
-                    if (nextPres && h.absentByDate && typeof h.absentByDate === 'object') delete h.absentByDate[D];
-                    if (!h.presentByDate || typeof h.presentByDate !== 'object') h.presentByDate = {};
-                    h.presentByDate[D] = nextPres;
-                    if (!h.presentBySession || typeof h.presentBySession !== 'object') h.presentBySession = {};
-                    h.presentBySession[`${D}_${SESS}`] = nextPres;
+                    Object.assign(h, presenceDemi(h, D, SESS, nextPres)); // v556 : sans toucher à l'autre demi-journée
                     if (D === toIsoLocal(new Date())) h.present = nextPres;
                     h._presenceUpdatedAt = nowP;
                 }
@@ -240,10 +236,7 @@
                 const h = (s.hunters || []).find(x => String(x.id) === key);
                 const nowA = Date.now();
                 if (h) {
-                    if (!h.presentByDate || typeof h.presentByDate !== 'object') h.presentByDate = {};
-                    h.presentByDate[D] = false;
-                    if (!h.presentBySession || typeof h.presentBySession !== 'object') h.presentBySession = {};
-                    h.presentBySession[`${D}_${SESS}`] = false;
+                    Object.assign(h, presenceDemi(h, D, SESS, false)); // v556 : sans toucher à l'autre demi-journée
                     if (D === toIsoLocal(new Date())) h.present = false;
                     h._presenceUpdatedAt = nowA;
                 }
@@ -268,10 +261,7 @@
                 (s.hunters || []).forEach(h => {
                     if (!h || !h.id) return;
                     const key = String(h.id);
-                    if (!h.presentByDate || typeof h.presentByDate !== 'object') h.presentByDate = {};
-                    h.presentByDate[D] = Boolean(val);
-                    if (!h.presentBySession || typeof h.presentBySession !== 'object') h.presentBySession = {};
-                    h.presentBySession[`${D}_${SESS}`] = Boolean(val);
+                    Object.assign(h, presenceDemi(h, D, SESS, Boolean(val))); // v556 : sans toucher à l'autre demi-journée
                     if (D === toIsoLocal(new Date())) h.present = Boolean(val);
                     h._presenceUpdatedAt = nowAll;
                     if (!val) {

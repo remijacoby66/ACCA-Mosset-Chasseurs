@@ -61,7 +61,7 @@ V2.doSign = async function () {
   o.consignesAck[me.id] = { at: V2.hhmm(), by: hn(me), signed: true, ts: now, d: D, updatedAt: now, c: V2.consCle((getSessionData(D, SESS) || {}).consignes) };
   o._ackUpdatedAt = now;
   const i = (s.hunters || []).findIndex(h => String(h.id) === String(me.id));
-  if (i > -1) { const h = s.hunters[i]; h.present = true; h.presentByDate = { ...(h.presentByDate || {}), [D]: true }; h.presentBySession = { ...(h.presentBySession || {}), [D + '_' + SESS]: true }; h._presenceUpdatedAt = now; if (h.absentByDate) delete h.absentByDate[D]; }
+  if (i > -1) { const h = s.hunters[i]; h.present = true; Object.assign(h, presenceDemi(h, D, SESS, true)); h._presenceUpdatedAt = now; }
   closeModal(); renderAll();
   const ok = await V2.flush();
   V2.toast(ok ? '✓ Émargement envoyé au chef de battue' : '✓ Signé sur ce téléphone — sera envoyé dès le réseau');
@@ -142,6 +142,7 @@ V2.sendAlert = async function (level, sur) {
 // ---------- 3. CHEF : appel des présents + bilan ----------
 V2.renderAppel = function () {
   const mc = document.getElementById('mc'); if (!mc || document.getElementById('modal').classList.contains('hidden') || mc.dataset.v2 !== 'appel') return;
+  if (mc._ap && mc.firstElementChild !== mc._ap) { delete mc.dataset.v2; return; } /* v556 : une autre fenêtre a pris la place (tir, bilan…) : ne plus l'écraser */
   if (mc.querySelector('input:focus,textarea:focus,[data-np-stop].va')) return;
   const sd = getSessionData(D, SESS); const ss = ((s.battues || {})[D] || {}).sessions; const so = (ss && ss[SESS]) || {};
   const hs = (s.hunters || []).filter(h => h && !h.deleted);
@@ -189,9 +190,9 @@ V2.renderAppel = function () {
   <button onclick="V2.shareBilan()" class="btn btn-accent w-full py-3 text-sm">📤 Partager le bilan de la battue</button>
   <button onclick="V2.pushBilan()" class="btn w-full py-3 text-sm">🔔 Envoyer le bilan aux chasseurs (notification)</button>
   <button onclick="V2.pushCustom()" class="btn btn-soft w-full py-3 text-sm">✉ Notification personnalisée…</button>
-  <button onclick="closeModal()" class="btn btn-soft w-full py-2 text-xs">Fermer</button>`;
+  <button onclick="closeModal()" class="btn btn-soft w-full py-2 text-xs">Fermer</button>`; mc._ap = mc.firstElementChild;
 };
-V2.openAppel = function () { const mc = document.getElementById('mc'); mc.dataset.v2 = 'appel'; document.getElementById('modal').classList.remove('hidden'); V2.renderAppel(); };
+V2.openAppel = function () { const mc = document.getElementById('mc'); mc.dataset.v2 = 'appel'; mc._ap = null; document.getElementById('modal').classList.remove('hidden'); V2.renderAppel(); };
 setInterval(() => { if (!document.getElementById('modal').classList.contains('hidden')) V2.renderAppel(); }, 3000);
 V2.bilanText = function () {
   const sd = getSessionData(D, SESS); const z = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));

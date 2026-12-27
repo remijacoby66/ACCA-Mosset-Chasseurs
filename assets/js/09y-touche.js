@@ -1,0 +1,5 @@
+/* ===== v556 : LA RÉACTION DES BOUTONS =====
+   Le bouton s'enfonce dès que le doigt le touche, sans attendre que la page suivante soit prête. Rien n'est déclenché ici : seulement l'apparence. */
+(() => { let b = null, t = 0; const fin = () => { const x = b; b = null; if (x) { clearTimeout(t); t = setTimeout(() => x.classList.remove('tch'), 130); } };
+  document.addEventListener('pointerdown', ev => { if (ev.button) return; const x = ev.target.closest && ev.target.closest('button,a[href],summary,[role=button],.btn'); if (!x || x.disabled || x.closest('.leaflet-container,.maplibregl-map,#v2-alert,canvas')) return; document.querySelectorAll('.tch').forEach(o => o.classList.remove('tch')); clearTimeout(t); b = x; x.classList.add('tch'); }, { capture: true, passive: true });
+  ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, fin, { capture: true, passive: true })); document.addEventListener('scroll', () => { if (b) { b.classList.remove('tch'); b = null; } }, { capture: true, passive: true }); })();

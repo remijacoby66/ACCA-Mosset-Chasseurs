@@ -647,3 +647,10 @@ body.np .sa-pod .p2 i{background:repeating-linear-gradient(90deg,rgba(255,255,25
 body.np .sa-pod .p3 i{background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,.05) 1px 3px),linear-gradient(100deg,#6d3c1c,#a5663b 26%,#87502a 50%,#a3653b 72%,#643617)}
 body.np #v-saison .sa-e button:not([aria-pressed=true]){background-image:radial-gradient(ellipse 36px 6px at 50% 63px,rgba(52,34,12,.30),rgba(52,34,12,0))}
 #main-hdr::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0c2019,#102a21);border-bottom:1px solid rgba(217,184,105,.5);box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;pointer-events:none}body.np.hd-n #main-hdr::before{opacity:1}
+/* ===== v556 : le bouton répond sous le doigt (09y-touche.js) ; aperçu du bilan pendant qu'il se refait ===== */
+.tch{filter:brightness(.88)!important;scale:.97;transition:none!important}#nav .nvb.tch{filter:none!important;scale:.9;background:rgba(201,162,74,.28)!important}[data-np-stop].tch,.cab-row .tch{scale:none}
+button,a,summary,label,select,[role=button]{touch-action:manipulation}
+@media(prefers-reduced-motion:reduce){.tch,#nav .nvb.tch{scale:none}}
+#bil-ap.att canvas{opacity:.45}
+.np-perso .np-csg{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border:1px solid #dcc58c;border-radius:20px;background:#fdf9ee;color:#13251e;font-size:15px;text-align:left}.np-perso .np-csg img{width:34px;height:34px}body.theme-dark .np-perso .np-csg{background:#17261f;border-color:#3a5547;color:#eef4f0}
+#v-accueil .np-perso:has(>.np-csg){display:grid;grid-template-columns:1fr 1fr;gap:8px}#v-accueil .np-perso:has(>.np-csg)>:not(.np-csg):not(.ia-home){grid-column:1/-1}#v-accueil .np-perso>.np-csg~.ia-home{min-height:56px!important;margin:0!important;padding:8px 10px!important;border-radius:20px!important}#v-accueil .np-perso>.np-csg~.ia-home small{display:none}#v-accueil .np-perso>.np-csg~.ia-home b{white-space:nowrap}
