@@ -246,6 +246,9 @@ V2.cptTete, V2.cptManque, V2.cptAcces, V2.cptHaut, V2.crRub
 == 09t-reglages.js (3 lignes)
 
 
+== 09u-chat.js (39 lignes)
+V2._nvTient, V2.nvPose, V2.nvMontre, V2.cabPetit, V2.cabTetes, V2.cabSondHtml, par, V2.goMaj, V2.basMaj
+
 == Styles (assets/css)
 01-base.css (513 lignes)
 02-couleurs-cartes.css (303 lignes)
@@ -255,4 +258,4 @@ V2.cptTete, V2.cptManque, V2.cptAcces, V2.cptHaut, V2.crRub
 06-personnages-local.css (139 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (535 lignes)
+09-carnet-dore-finitions.css (565 lignes)
