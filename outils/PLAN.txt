@@ -3,8 +3,8 @@ PLAN DU CODE (fabriqué par outils/plan.mjs, ne pas modifier à la main)
 Les fichiers sont mis bout à bout dans l'ordre de leur nom. Un fichier peut remplacer une fonction d'un fichier d'avant.
 Les « 04-5-console-a … f » forment un seul bloc (ChiefConsole, l'espace du chef) : ils ne se lisent pas séparément.
 
-== 01-1-depart-communes.js (81 lignes)
-firebaseConfig, COMMUNES_66, IGN_WMTS, IGN_PLAN_URL, IGN_ORTHO_URL, IGN_NOMS_URL, SRC_IGN, sourceCarte, ACTIVE_COMMUNE_KEY, MOSSET_INSEE, DEPS, depDe, _communeLabel, findCommuneByLabel, ACTIVE_INSEE, ACTIVE_DEP, ACTIVE_TEAM_KEY, ACTIVE_TEAM, IS_MOSSET_PLACE, IS_MOSSET_ROOT, communeDefaut, accaDefaut, ROOT_NAME, fbRef, APP_VERSION_KEY, STORAGE_KEY, SESSION_HUNTER_KEY, BIOMETRIC_CREDS_KEY, DISMISSED_ALERTS_KEY, READ_NOTIFS_KEY, DELETED_NOTIFS_KEY, stripAccents, MOS
+== 01-1-depart-communes.js (90 lignes)
+occupe, firebaseConfig, COMMUNES_66, IGN_WMTS, IGN_PLAN_URL, IGN_ORTHO_URL, IGN_NOMS_URL, SRC_IGN, sourceCarte, ACTIVE_COMMUNE_KEY, MOSSET_INSEE, DEPS, depDe, _communeLabel, findCommuneByLabel, ACTIVE_INSEE, ACTIVE_DEP, ACTIVE_TEAM_KEY, ACTIVE_TEAM, IS_MOSSET_PLACE, IS_MOSSET_ROOT, communeDefaut, accaDefaut, ROOT_NAME, fbRef, APP_VERSION_KEY, STORAGE_KEY, SESSION_HUNTER_KEY, BIOMETRIC_CREDS_KEY, DISMISSED_ALERTS_KEY, READ_NOTIFS_KEY, DELETED_NOTIFS_KEY, stripAccents, MOS
 
 == 01-2-etat-session.js (275 lignes)
 ANI, DAY_NAMES_FR, now, pad2, toIsoLocal, parseIsoLocal, getTimeBasedSession, SESS, tab, subTabs, homeOpenSection, homeInteractiveMode, hunterHistDate, hunterHistSess, hunterHistWho, hunterRegOpen, selectHomeRubrique, toggleHunterRegSection, hunterCompteOpen, toggleHunterCompteSection, selectedZoneFilter, eqFilter, eqScope, bilanFilter, bilanHunterId, photoData, permitPhotoDraft, assuranceDocDraft, validationDocDraft, loggedHunterId, loggedHunterLogin, loggedHunterName, activeRoleMode, chiefSubTab, chiefDraftZonePts, chiefDrawingZone, addHunterOpen, miniMap, _weatherCache, CARTE_MOSSET, _hadLoginLink, _isStandalonePwa, _forceLoginFromLink, readCookieSessionFallback, isActiveCommuneNonMosset, getHeaderCommuneName, getActiveChefHeaderLabel, SRC_DEF, SRC_PAL, gSources, gSrcDejaUtilises, gSrc, gSrcName, gSrcSous, gSrcPal, gSrcId, gKillSrc, gAttr, gSetAttr, gUsed, gKillsSaison, ANI_CLE, aniNomCle, aniCle, gTot, aniListe, aniDoubles, gSrcList, gSrcSave, gSrcRename, gSrcAdd, gSrcDel, gSrcManageHtml
@@ -45,7 +45,7 @@ renderKillFormHtml, kfSync, kfPick, kfSrc, kfW, pushHunterKillsSliceNow, reviveD
 == 04-4-outils-carte-chef.js (470 lignes)
 chiefMapPickMode, chiefEditingZoneId, chiefPendingPostCoords, chiefOpenRegSection, mapToolsOpen, activeMapToolMode, mapToolDraftPts, mapToolListener, toggleMapToolsBar, toggleMapToolsFold, cancelActiveMapTool, activateMapTool, finishMapZoneTool, chiefEnsureSessionObj, chiefSetZone, chiefChangeZoneColor, chiefEditPostModal, chiefSaveEditedPost, chiefDeletePost, chiefAssignPost
 
-== 04-5-console-a-battue-zones.js (735 lignes)
+== 04-5-console-a-battue-zones.js (737 lignes)
 ChiefConsole, sess, admins, setTabSilent, setTab, setTerrSub, setRegSec, setCarnetSection, startNewFreshBattueSession, setCarnetTimeNow, setSess, setZone, draftCarnetField, saveCarnet, toggleAck, ackAllPresent, sendAckRequest, addIncident, delIncident, exportCsv, addZone, renameZone, delZone, editZoneColor, recenterZoneOnMap, openZonePointsModal, addZonePointRow, saveZonePointsModal
 
 == 04-5-console-b-postes-chasseurs.js (519 lignes)
@@ -57,7 +57,7 @@ render, dessine
 == 04-5-console-d-ecran-territoire-equipe.js (305 lignes)
 
 
-== 04-5-console-e-ecran-gibier-histo-reglages.js (634 lignes)
+== 04-5-console-e-ecran-gibier-histo-reglages.js (635 lignes)
 
 
 == 04-5-console-f-traqueurs-cloture-comptes.js (646 lignes)
@@ -69,8 +69,8 @@ renderChiefConsole, toggleAddHunterPanel, updateChefBottomNav, hunterPreviewMap,
 == 05-2-reglages.js (174 lignes)
 buildReglShared
 
-== 05-3-dessin-des-ecrans.js (639 lignes)
-rPut, renderAll
+== 05-3-dessin-des-ecrans.js (643 lignes)
+rPut, plisCle, plisLire, plisRemettre, renderAll
 
 == 06-1-demarrage-synchro.js (428 lignes)
 startTab, obj, idOf, pack, unpack, same, PRES, merge, hasTs, SY_DB, SY_NB, SYN.OPS, SYN.garde, SYN.fini, SYN.etiq, SYN.deja, syNb, syFusion, boarListe, boarCalc, _bmT, boarMigre, _bmV, SY_DOCS, syHasDocs, syNoDoc1, syNoDocs, syPick, SY_BASE_KEY, syKeep, syKeepRefs, byId, out, syApply, keep, syDocsDepuis, moi, list, syDocsApres, chef, SY_ECOUTE, syEnsemble, syEcoute, dire, syLire, syDirty, _syDern, syRender, syRenderUn, syKeys, syEnc, syDec, syStatus, syHeal, dec, walk, syncNow, base, changed, SYN.vol, clamp, pause, envoiTotal, sendKey, res, fail, remote, loc, etat, parti, val, SYN.recu, state, key, recupererPrelevements, known, scan
@@ -81,8 +81,8 @@ V2.esc, V2.hhmm, V2.DEF, V2.sess, V2.flush, V2.storage, V2.storageBanner, V2.shr
 == 06-3-carte-3d.js (250 lignes)
 V2.DEM_URL, V2.ML_VER, V2.loadML, base, V2.m3, V2.close3d, V2.e3, V2.weak, V2.e3pref, V2.e3webgl, V2.e3visible, V2.e3circle, V2.e3collect, fills, ring, V2.e3dotCol, V2.e3draw, sig, V2.e3dom, want, nView, zMin, inView, have, inner, off, V2.declut, rank, box, hit, kept, V2.e3declut, V2.declut2d, V2.e3style, V2.e3on, host, V2.e3gps, V2.e3off, V2.e3layer, V2.e3btn, V2.e3toggle, V2.pv, V2.pvdraw, V2.pvfit, V2.pvscale, V2.pvbtn, V2.pvoff, V2.pvdestroy, V2.pvon, V2.pvtoggle, vis
 
-== 06-4-signature-alertes-appel-bilan.js (291 lignes)
-V2.fetchRemote, done, val, base, orig, err, V2.me, txt, V2.doSign, V2.toast, V2.setPlace, now, V2.myPlace, V2.seenKey, V2.sonPret, V2.sonDort, V2.beep, V2.showAlert, niv, signe, V2.ackAlert, V2.alVus, V2.alVu, V2.alAVoir, etat, V2.watchAlerts, V2.sendAlert, V2.renderAppel, rows, noAck, lastAl, ready, lastK, posts, taken, free, card, lab, names, chip, line, V2.openAppel, V2.bilanText, pres, lines, inc, V2.shareBilan, old, chief, busy, tryAuto, idEl, V2.monBilan, norm, mine, seen, add, lieu, cur, ring, hero, bar, esp, last, mois, carte, sec, leg, prev
+== 06-4-signature-alertes-appel-bilan.js (296 lignes)
+V2.fetchRemote, done, val, base, orig, err, V2.me, txt, V2.doSign, V2.toast, V2.setPlace, now, V2.myPlace, V2.seenKey, V2.sonPret, V2.sonDort, V2.beep, V2.showAlert, niv, signe, V2.ackAlert, V2.alVus, V2.alVu, V2.alAVoir, etat, V2.watchAlerts, V2.sendAlert, V2.renderAppel, rows, noAck, lastAl, ready, lastK, posts, taken, free, card, lab, names, chip, line, html, ouv, V2.openAppel, V2.bilanText, pres, lines, inc, V2.shareBilan, old, chief, busy, tryAuto, idEl, V2.monBilan, norm, mine, seen, add, lieu, cur, ring, hero, bar, esp, last, mois, carte, sec, leg, prev
 
 == 06-5-notifications.js (229 lignes)
 V2.WORKER_URL, V2.pushTplKey, V2.pushTplDefault, V2.pushTpls, V2.pushTplSet, V2.pushCustom, old, draw, tpls, val, audience, lab, V2.PUSH_PUB, V2.pushCfgKey, V2.pushCfg, V2.pushSupported, V2.pushReg, V2.pushSave, chief, V2.pushEnable, perm, reg, sub, V2.pushDisable, V2.pushIsOn, V2._pushHtml, V2.pushHtmlFor, ios, V2.pushPaint, html, box, V2.pushCard, chefPart, V2.pushSaveCfg, url, cfg, V2.pushTest, V2.club, V2.pushAuth, V2.pushReady, V2.pushStale, V2.pushGone, V2.pushClean, V2.pushDropHunter, V2.push, subs, groups, sent, lots, payload, V2.pushCarnet, posteDe, base, V2.pushBilan, pres, body, V2.killSeenKey, V2.pushKill, V2._cron, V2.cronAlive, V2.pushScanKills, first, add, V2.pushBoot

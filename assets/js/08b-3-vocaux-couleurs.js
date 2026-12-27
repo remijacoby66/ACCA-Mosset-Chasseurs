@@ -149,7 +149,7 @@
       : '🔔 Les notifications ne sont pas encore actives sur ce téléphone.';
     const btn = sup && perm !== 'denied' ? '<button type="button" onclick="event.stopPropagation();V2.pushEnable().then(()=>V2.notifBandeau())">Activer</button>' : '';
     if (!b) { b = document.createElement('div'); b.id = 'notif-bandeau'; acc.insertBefore(b, acc.firstChild); }
-    const h = `<span>${txt}</span>${btn}`; if (b.innerHTML !== h) b.innerHTML = h; };
+    const h = `<span>${txt}</span>${btn}`; if (b._h !== h) { b._h = h; b.innerHTML = h; } };
   setTimeout(() => V2.notifBandeau(), 4000); setInterval(() => V2.notifBandeau(), 20000);
   (() => { const r0 = window.renderAll; if (typeof r0 === 'function') window.renderAll = function () { const r = r0.apply(this, arguments); setTimeout(() => { if (!document.getElementById('notif-bandeau')) V2.notifBandeau(); }, 50); return r; }; })();
 })();

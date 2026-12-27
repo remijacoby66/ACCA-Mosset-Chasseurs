@@ -40,7 +40,7 @@
                                             })()}
                                             <div class="flex items-center gap-1">
                                                 <button type="button" onclick="startInteractiveZoneContourEdit('${E(z.id)}')" class="btn btn-soft text-[11px] py-1 px-2">✏ Contour</button>
-                                                <button type="button" onclick="ChiefConsole.recenterZoneOnMap('${E(z.id)}')" class="btn btn-soft text-[11px] py-1 px-2">🎯 Centrer</button>
+                                                <button type="button" onclick="ChiefConsole.recenterZoneOnMap('${E(z.id)}')" class="btn btn-soft text-[11px] py-1 px-2">Déplacer</button>
                                                 <button type="button" onclick="goToZoneOnMap('${E(z.id)}')" class="btn btn-soft text-[11px] py-1 px-2">Carte</button>
                                             </div>
                                         </div>

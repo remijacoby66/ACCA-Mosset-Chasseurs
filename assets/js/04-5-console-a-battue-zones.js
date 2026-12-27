@@ -480,6 +480,8 @@
                 if (!z) return;
                 const ctr = map ? map.getCenter() : { lat: Number(s.weatherLat) || 42.675, lng: Number(s.weatherLng) || 2.314 };
                 const prevPts = Array.isArray(z.pts) && z.pts.length >= 3 ? z.pts : [];
+                /* v557 : ce bouton déplaçait le contour de la zone sans rien demander, alors que son nom (« Centrer ») laissait croire qu'il montrait la zone */
+                if (prevPts.length && !confirm(`Déplacer le contour de « ${z.nom || 'cette zone'} » au milieu de la carte affichée ?\n\nSon tracé change de place pour toute l’équipe. Les postes ne bougent pas.\n\nPour seulement voir la zone, touche « Carte ».`)) return;
                 let cLat = ctr.lat, cLng = ctr.lng;
                 if (prevPts.length >= 3 && typeof getPolygonCenter === 'function') {
                     const pc = getPolygonCenter(prevPts);

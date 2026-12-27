@@ -125,7 +125,7 @@ V2.watchAlerts = () => {
     V2.showAlert(al);
   } catch (e) {}
 };
-setInterval(cdoBg(() => V2.watchAlerts()), 3000);
+setInterval(Object.assign(cdoBg(() => V2.watchAlerts()), { _presse: 1 }), 3000); /* v557 : une alerte n'attend jamais */
 V2.sendAlert = async function (level, sur) {
   const T = { stop: ['STOP TIR', 'Arrêtez tout tir immédiatement. Armes déchargées.'], traque: ['TRAQUE EN COURS', 'La traque commence. Restez à votre poste, tirs fichants uniquement.'], fin: ['FIN DE TRAQUE', 'La traque est terminée. Déchargez vos armes avant de quitter le poste.'] };
   let title, msg;
@@ -168,7 +168,7 @@ V2.renderAppel = function () {
   const names = arr => arr.map(r => V2.esc(hn(r.h))).join(', ');
   const chip = (ok, t) => `<span style="padding:2px 7px;border-radius:99px;font-size:13px;font-weight:800;background:${ok ? '#dcfce7' : '#f1f5f9'};color:${ok ? '#166534' : '#94a3b8'}">${ok ? '✓' : '○'} ${t}</span>`;
   const line = r => `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid #eee"><b style="flex:1;min-width:120px;font-size:13px">${V2.esc(hn(r.h))}</b>${chip(r.pres, 'Présent')}${chip(!!r.ack, 'Émargé')}${chip(!!r.on, 'En place')}</div>`;
-  mc.innerHTML = `<div class="font-display font-extrabold text-lg text-[#153b2e]">🎖 Poste de commandement</div>
+  const html = `<div class="font-display font-extrabold text-lg text-[#153b2e]">🎖 Poste de commandement</div>
   <div style="font-size:13px;font-weight:700;color:#4b5b54;margin-top:-4px">${V2.esc(fd(D))} · ${V2.esc(sessLabel(SESS))}${z ? ' · ' + V2.esc(z.nom) : ''}</div>
   ${lab('Alertes plein écran')}
   <div class="np-cmdg">
@@ -190,7 +190,12 @@ V2.renderAppel = function () {
   <button onclick="V2.shareBilan()" class="btn btn-accent w-full py-3 text-sm">📤 Partager le bilan de la battue</button>
   <button onclick="V2.pushBilan()" class="btn w-full py-3 text-sm">🔔 Envoyer le bilan aux chasseurs (notification)</button>
   <button onclick="V2.pushCustom()" class="btn btn-soft w-full py-3 text-sm">✉ Notification personnalisée…</button>
-  <button onclick="closeModal()" class="btn btn-soft w-full py-2 text-xs">Fermer</button>`; mc._ap = mc.firstElementChild;
+  <button onclick="closeModal()" class="btn btn-soft w-full py-2 text-xs">Fermer</button>`;
+  /* v557 : redessiné seulement si quelque chose a changé ; « Voir qui » et « Détail par chasseur » restent ouverts */
+  if (mc._ap && mc._apH === html) return;
+  const ouv = mc._ap ? [...mc.querySelectorAll('details[open]>summary')].map(x => x.textContent.replace(/[^a-zé ]/gi, '').trim()) : [];
+  mc.innerHTML = html; mc._apH = html; mc._ap = mc.firstElementChild;
+  if (ouv.length) mc.querySelectorAll('details>summary').forEach(x => { if (ouv.includes(x.textContent.replace(/[^a-zé ]/gi, '').trim())) x.parentNode.open = true; });
 };
 V2.openAppel = function () { const mc = document.getElementById('mc'); mc.dataset.v2 = 'appel'; mc._ap = null; document.getElementById('modal').classList.remove('hidden'); V2.renderAppel(); };
 setInterval(() => { if (!document.getElementById('modal').classList.contains('hidden')) V2.renderAppel(); }, 3000);

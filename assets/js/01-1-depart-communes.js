@@ -1,7 +1,16 @@
 // Carnet d’Or — partie 1/8 (01-base). Découpé de index.html sans changement de code.
 // v462 : économie de batterie — les minuteries répétées ne tournent pas quand l'appli est cachée (écran éteint, autre appli).
 // Elles reprennent d'elles-mêmes au retour ; les notifications, la base en direct et le GPS ne passent pas par elles.
-(() => { const si = window.setInterval.bind(window); window.setInterval = function (fn, ms, ...a) { if (typeof fn !== 'function') return si(fn, ms, ...a); return si(function () { if (document.hidden && !window._toujoursActif) return; return fn.apply(this, a); }, ms); };
+/* v557 : pendant qu'un doigt touche ou fait défiler l'écran, les vérifications régulières (2 secondes et plus) attendent qu'il ait fini, 1,5 seconde au plus.
+   Sans cela, un écran pouvait se redessiner entre l'appui et le relâchement : le bouton avait disparu et l'appui était perdu. Les alertes n'attendent pas (fn._presse). */
+(() => { const si = window.setInterval.bind(window), ci = window.clearInterval.bind(window), finis = new Set(); let pose = 0, leve = 0, defile = 0; const o = { capture: true, passive: true };
+  document.addEventListener('pointerdown', () => { pose = Date.now(); }, o); ['pointerup', 'pointercancel'].forEach(k => document.addEventListener(k, () => { pose = 0; leve = Date.now(); }, o)); document.addEventListener('scroll', () => { defile = Date.now(); }, o);
+  const occupe = () => { const n = Date.now(); return (pose && n - pose < 1500) || n - leve < 80 || n - defile < 160; };
+  window.clearInterval = id => { finis.add(id); return ci(id); };
+  window.setInterval = function (fn, ms, ...a) { if (typeof fn !== 'function') return si(fn, ms, ...a); let att = false;
+    const id = si(function () { if (document.hidden && !window._toujoursActif) return; if (att) return; if (!(ms >= 2000) || fn._presse || !occupe()) return fn.apply(this, a);
+      att = true; const t0 = Date.now(), voir = () => { if (finis.has(id)) return; if (occupe() && Date.now() - t0 < 1500) return setTimeout(voir, 90); att = false; fn.apply(window, a); }; setTimeout(voir, 90); }, ms);
+    finis.delete(id); return id; };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { window.dispatchEvent(new Event('acca-retour')); } catch (e) {} } }); })();
 
         const firebaseConfig = {

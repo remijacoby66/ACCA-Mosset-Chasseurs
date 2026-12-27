@@ -6,8 +6,12 @@
             if (el.__h !== undefined) {
                 for (let x = el; x && x !== document.body; x = x.parentElement) if (x.classList && x.classList.contains('hidden')) { el.__h = null; return; }
             }
-            el.innerHTML = html; el.__h = html;
+            const plis = plisLire(el); el.innerHTML = html; el.__h = html; plisRemettre(el, plis);
         }
+        // v557 : une liste dépliée à la main le reste quand l'écran se redessine tout seul, par exemple parce qu'un autre chasseur vient de signer
+        function plisCle(d, vus) { const x = d.querySelector('summary'), k = (x ? x.textContent : '').replace(/[^a-zà-ÿ]+/gi, ' ').trim(), n = vus[k] = (vus[k] || 0) + 1; return k + '|' + n; }
+        function plisLire(el) { const m = {}, vus = {}; el.querySelectorAll('details').forEach(d => { const k = plisCle(d, vus); if (d._def === false && d.open && !d.hasAttribute('ontoggle')) m[k] = 1; /* « ontoggle » : elle s'en souvient déjà */ }); return m; }
+        function plisRemettre(el, m) { const vus = {}; el.querySelectorAll('details').forEach(d => { const k = plisCle(d, vus); d._def = d.open; if (m[k]) d.open = true; }); }
         function renderAll() {
             applyVisualPreferences();
             updateLoginVisibility();

@@ -592,7 +592,8 @@
                 const _scr = el.scrollTop, _inner = [...el.querySelectorAll('.overflow-y-auto')].map(x => x.scrollTop), _tabKey = cTab + '|' + (typeof terrSub !== 'undefined' ? terrSub : '');
                 const _html = hdrHtml + (cTab === 'regl' && V2.cptSeg ? V2.cptSeg(true) : '') + body; // v445 : rien n'a changé → on ne reconstruit pas l'écran (plus de clignotement)
                 if (el._h === _html && el._hn && el._hn === el.firstElementChild && el._hk === _tabKey) return;
-                el.innerHTML = _html; el._h = _html; el._hn = el.firstElementChild; el._hk = _tabKey;
+                const _plis = render._lastKey === _tabKey ? plisLire(el) : {}; /* v557 : les listes ouvertes à la main le restent */
+                el.innerHTML = _html; plisRemettre(el, _plis); el._h = _html; el._hn = el.firstElementChild; el._hk = _tabKey;
                 /* v497 : on remet la position seulement s'il y en a une, et après les petites icônes : une seule mise en page au lieu de deux */
                 if (render._lastKey === _tabKey) {
                     if (_scr || _inner.some(Boolean)) { try { if (typeof V2 !== 'undefined' && V2.emDecor) V2.emDecor(el); } catch (e) {} }
