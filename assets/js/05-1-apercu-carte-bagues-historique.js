@@ -24,14 +24,14 @@
             const navEl = $('nav');
             if (!navEl || !isChiefAuthenticated()) return;
             const chefBottomTabs = [
-                ['chat', 'chat', 'Chat', false],
                 ['carnet', 'carnet', 'Carnet', false],
+                ['territoire', 'carte', 'Carte', false],
                 ['accueil', 'accueil', 'Accueil', true],
-                ['equipe', 'equipe', 'Équipe', false],
-                ['regl', 'reglages', 'Réglages', false]
+                ['chat', 'chat', 'Chat', false],
+                ['equipe', 'equipe', 'Équipe', false]
             ];
             const curCTab = (typeof ChiefConsole !== 'undefined' && ChiefConsole.getTab) ? ChiefConsole.getTab() : 'carnet';
-            const mappedActive = tab === 'accueil' ? 'accueil' : (tab === 'chat' ? 'chat' : (tab === 'territoire' ? 'territoire' : (tab === 'carnet' ? 'carnet' : ((curCTab === 'zones' || curCTab === 'postes' || curCTab === 'territoire') ? 'territoire' : curCTab))));
+            const mappedActive = tab === 'compte' ? '' : tab === 'accueil' ? 'accueil' : (tab === 'chat' ? 'chat' : (tab === 'territoire' ? 'territoire' : (tab === 'carnet' ? 'carnet' : ((curCTab === 'zones' || curCTab === 'postes' || curCTab === 'territoire') ? 'territoire' : curCTab))));
             navEl.className = 'grid grid-cols-5 gap-1 mx-1 sm:mx-2.5 mb-2.5 mt-1.5 p-2 rounded-[28px] bg-white shrink-0 border-2 border-[#d9d1c1]';
             navEl.style.minHeight = '66px';
             navEl.style.boxShadow = '0 8px 24px rgba(19, 37, 30, 0.14)';

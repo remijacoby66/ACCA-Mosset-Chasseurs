@@ -165,7 +165,7 @@
             ['territoire', '<path d="M9 3 3 5.5v15L9 18l6 3 6-2.5v-15L15 6zM9 3v15M15 6v15"/>', 'Carte'],
             ['accueil', '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>', 'Accueil'],
             ['chat', '', 'Chat'],
-            ['reglages', '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>', 'Réglages']
+['or', '', 'Carnet d’Or'] /* v552 : les Réglages s'ouvrent en touchant sa photo (V2.cptSeg) */
         ];
 
         const ALL_SECTIONS = ['accueil', 'territoire', 'action', 'saison', 'compte', 'reglages', 'chef', 'chat'];
@@ -223,7 +223,7 @@
                     const isCenterHome = k === 'accueil';
                     const cls = isCenterHome ? ('home ' + (on ? 'map-tab-center is-active-map' : 'map-tab-center')) : (on ? 'on' : '');
                     const ik = k === 'territoire' ? 'carte' : k;
-                    return `<button type="button" onclick="go('${k}')" title="${E(lbl || k)}" class="nvb ${cls}">${isCenterHome && IS_MOSSET_ROOT ? '<img class="nav-blason" src="images/blason-mosset.webp" alt="">' : navSvg(ik)}<span class="nav-lbl">${E(lbl || k)}</span></button>`;
+                    return `<button type="button" ${k === 'or' ? 'data-ouvre="1" onclick="V2.apOpen()"' : `onclick="go('${k}')"`} title="${E(lbl || k)}" class="nvb ${cls}">${isCenterHome && IS_MOSSET_ROOT ? '<img class="nav-blason" src="images/blason-mosset.webp" alt="">' : navSvg(ik)}<span class="nav-lbl">${E(lbl || k)}</span></button>`;
                 }).join('');
             }
             renderAll();

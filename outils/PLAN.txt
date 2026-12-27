@@ -192,7 +192,7 @@ V2.consCle, V2.ackVieux, V2.SAI, V2.saiMet, V2.saiRaz, V2.saiOuv, V2.saiData, cl
 == 09c-chefs.js (53 lignes)
 V2.chEst, V2.chPremier, V2.chCle, V2.chFile, V2.chDroit, V2.chEnvoyer, V2._chVus, V2.chCorriger, V2.chApres, V2.chAvant, V2.chEnveloppe, V2.chDernier, V2.chMoi, V2.chDemande, V2.regRole, V2.regRolePeint, V2.adminChefsHtml, V2.adminVoirDem, V2.adminDemOuvre
 
-== 09d-visite.js (90 lignes)
+== 09d-visite.js (91 lignes)
 V2.VIS, V2.visAccueil, V2.visBt, V2.visNav, V2.onbSlides, inst, notif, hors, carnetOr, chat, flair, fin, V2.visFin, V2.onbShow, finir, cible, placer, bas, dessiner, fig, V2.AIDE
 
 == 09e-carnet-or.js (200 lignes)
@@ -249,6 +249,9 @@ V2.cptTete, V2.cptManque, V2.cptAcces, V2.cptHaut, V2.crRub
 == 09u-chat.js (39 lignes)
 V2._nvTient, V2.nvPose, V2.nvMontre, V2.cabPetit, V2.cabTetes, V2.cabSondHtml, par, V2.goMaj, V2.basMaj
 
+== 09v-menu.js (15 lignes)
+V2.reglOuvrir, V2.cptSeg, V2.cptAide, libre, V2.cptAideVu
+
 == Styles (assets/css)
 01-base.css (513 lignes)
 02-couleurs-cartes.css (303 lignes)
@@ -258,4 +261,4 @@ V2._nvTient, V2.nvPose, V2.nvMontre, V2.cabPetit, V2.cabTetes, V2.cabSondHtml, p
 06-personnages-local.css (139 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (565 lignes)
+09-carnet-dore-finitions.css (578 lignes)

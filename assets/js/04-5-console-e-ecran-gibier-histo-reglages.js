@@ -590,7 +590,7 @@
 
                 // v327 : garder la position de l'écran (et des listes qui défilent) quand on choisit un poste dans un menu
                 const _scr = el.scrollTop, _inner = [...el.querySelectorAll('.overflow-y-auto')].map(x => x.scrollTop), _tabKey = cTab + '|' + (typeof terrSub !== 'undefined' ? terrSub : '');
-                const _html = hdrHtml + body; // v445 : rien n'a changé → on ne reconstruit pas l'écran (plus de clignotement)
+                const _html = hdrHtml + (cTab === 'regl' && V2.cptSeg ? V2.cptSeg(true) : '') + body; // v445 : rien n'a changé → on ne reconstruit pas l'écran (plus de clignotement)
                 if (el._h === _html && el._hn && el._hn === el.firstElementChild && el._hk === _tabKey) return;
                 el.innerHTML = _html; el._h = _html; el._hn = el.firstElementChild; el._hk = _tabKey;
                 /* v497 : on remet la position seulement s'il y en a une, et après les petites icônes : une seule mise en page au lieu de deux */
