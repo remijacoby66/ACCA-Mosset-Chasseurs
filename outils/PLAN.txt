@@ -270,4 +270,4 @@ V2.CF, V2.cfCle, V2.cfTous, V2.cfDe, V2.cfDb, V2._cfPh, V2.cfPhoto, V2.cfMaj, to
 06-personnages-local.css (139 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (657 lignes)
+09-carnet-dore-finitions.css (669 lignes)

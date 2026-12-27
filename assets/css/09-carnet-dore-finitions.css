@@ -654,3 +654,15 @@ button,a,summary,label,select,[role=button]{touch-action:manipulation}
 #bil-ap.att canvas{opacity:.45}
 .np-perso .np-csg{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border:1px solid #dcc58c;border-radius:20px;background:#fdf9ee;color:#13251e;font-size:15px;text-align:left}.np-perso .np-csg img{width:34px;height:34px}body.theme-dark .np-perso .np-csg{background:#17261f;border-color:#3a5547;color:#eef4f0}
 #v-accueil .np-perso:has(>.np-csg){display:grid;grid-template-columns:1fr 1fr;gap:8px}#v-accueil .np-perso:has(>.np-csg)>:not(.np-csg):not(.ia-home){grid-column:1/-1}#v-accueil .np-perso>.np-csg~.ia-home{min-height:56px!important;margin:0!important;padding:8px 10px!important;border-radius:20px!important}#v-accueil .np-perso>.np-csg~.ia-home small{display:none}#v-accueil .np-perso>.np-csg~.ia-home b{white-space:nowrap}
+/* ===== v558 : check-up ===== */
+/* Carnet d'Or ouvert depuis le chat ou la carte en grand : même écran que depuis l'accueil (en-tête présent, menu du carnet visible) */
+body.cdo-ouvert.chat-plein:not(#z) #main-hdr,body.cdo-ouvert.map-full:not(#z) #main-hdr{display:grid!important}
+body.cdo-ouvert:not(#z) #nav,body.cdo-ouvert:not(#z) #nav-poignee{display:none!important}
+/* Flair IA : l'étoile et le micro étaient foncés sur fond foncé */
+.ia-home:not(#z) .ia-ico,.ia-home:not(#z) .ia-ico *,.ia-home:not(#z) .ia-hmic,.ia-home:not(#z) .ia-hmic *{color:#f4e3b5!important}
+/* Thème Nuit : textes clairs restés sur des cartes claires, ou foncés sur fond foncé */
+body.theme-dark:not(#z) #mc [style*="background:#f4eeda"],body.theme-dark:not(#z) #mc [style*="background:#e4eddf"]{background:#22382e!important;color:#eef4f0!important}
+body.theme-dark:not(#z) .bil-n b,body.theme-dark:not(#z) .lg-sheet .ia-tt>b{color:#eef4f0!important}
+body.theme-dark:not(#z) .mic2-hint{color:#b9cbc2!important}
+body.theme-dark:not(#z) .ia-comp>button.ia-pjb,body.theme-dark:not(#z) .ia-comp>button.ia-pjb *{color:#153b2e!important}
+body.theme-dark:not(#z) #mc [style*="color:#7c4a03"]{color:#f0c98a!important}
