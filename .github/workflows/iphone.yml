@@ -1,0 +1,24 @@
+# Fabrique la version iPhone personnelle. Ne tourne que sur la branche iphone-perso : l'appli en ligne n'est pas touchée.
+name: Version iPhone
+on:
+  push: { branches: [iphone-perso] }
+permissions: { contents: read }
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+        working-directory: iphone
+      - name: Fabrique
+        working-directory: iphone
+        run: |
+          set -o pipefail
+          xcodebuild -project CarnetDor.xcodeproj -scheme CarnetDor -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build | tail -60
+          test -f dd/Build/Products/Release-iphoneos/CarnetDor.app/pont.js
+          mkdir -p Payload && cp -R dd/Build/Products/Release-iphoneos/CarnetDor.app Payload/
+          zip -qry CarnetDor.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: CarnetDor-iPhone, path: iphone/CarnetDor.ipa, if-no-files-found: error }

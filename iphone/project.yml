@@ -1,0 +1,39 @@
+name: CarnetDor
+options: { bundleIdPrefix: fr.remi, deploymentTarget: { iOS: "16.4" }, createIntermediateGroups: true }
+targets:
+  CarnetDor:
+    type: application
+    platform: iOS
+    scheme: {}
+    sources:
+      - { path: Sources, excludes: ["*.js"] }
+      - { path: Sources/pont.js, buildPhase: resources }
+      - Assets.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.remi.carnetdor.perso
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGNING_ALLOWED: "NO"
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Carnet d'Or GPS
+        CFBundleDevelopmentRegion: fr
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIBackgroundModes: [location]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        WKAppBoundDomains: [remijacoby66.github.io]
+        ITSAppUsesNonExemptEncryption: false
+        NSLocationWhenInUseUsageDescription: Pour te placer sur la carte et, pendant une battue, partager ta position même écran verrouillé.
+        NSCameraUsageDescription: Pour prendre en photo un gibier, une bague ou ton profil.
+        NSMicrophoneUsageDescription: Pour les messages vocaux et la dictée.
+        NSSpeechRecognitionUsageDescription: Pour la dictée.
+        NSPhotoLibraryAddUsageDescription: Pour enregistrer une photo du carnet.
+        NSMotionUsageDescription: Pour la boussole.
