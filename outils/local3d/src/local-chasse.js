@@ -80,7 +80,7 @@ function reprendreGarde(el, o) {
 }
 const DEFAUT = () => ({ base: new URL('./', import.meta.url).href, chasseurs: [], moi: null, basLibre: 0, disposition: 'rond', animer: true, enseigne: '', ambiance: 'auto', noms: 'auto', qualite: 'auto', rond: false, postes: null, saison: 'auto', retour: null, boutonSon: true, entree: false, tirage: null, sauvages: false, onChasseur() {}, onZone() {}, onVide() {}, onPioche() {}, onTirageFin() {} });
 
-const POELE = [3.75, 2.9];
+const POELE = [3.75, 2.9], COINFEU = [[3.30, 1.10, .42], [2.70, .93, .27], [3.44, 1.86, .27]];   // coin du feu : tonneau et ses deux tabourets
 class Local {
   constructor(el, o) {
     rangerGarde(); this.o = { ...DEFAUT(), ...o };
@@ -240,7 +240,7 @@ class Local {
     if (direct) for (const h of neufs) { h.frais = false; [h.x, h.z] = h.place; h.cap = h.place[2] ?? this._cap(h.x, h.z); if (h.p) h.p.groupe.visible = true; else h.montre = true; }
   }
   /** Libre de tout meuble et du décor de saison ? */
-  _libre(x, z) { return !(ENCOMBRE[this.d.dehors.n] || []).some(([a, b, r]) => Math.hypot(x - a, z - b) < r) && Math.hypot(x - 4.4, z - .02) > .62 && !(x > EMPRISE[0] - .2 && x < EMPRISE[2] + .2 && z > EMPRISE[1] - .12); }
+  _libre(x, z) { return !(ENCOMBRE[this.d.dehors.n] || []).some(([a, b, r]) => Math.hypot(x - a, z - b) < r) && Math.hypot(x - 4.4, z - .02) > .62 && !COINFEU.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + .26) && !(x > EMPRISE[0] - .2 && x < EMPRISE[2] + .2 && z > EMPRISE[1] - .12); }
   /** Retour de battue : tout le monde près du poêle, en quinconce, sans se cacher les uns les autres. */
   _placesFeu(n) {
     const co = Math.cos(.42), si = Math.sin(.42), bon = (x, z) => x > -SALLE.L / 2 + .55 && x < SALLE.L / 2 - (z > -2.4 && z < -.3 ? 1.35 : z > .5 && z < 1.9 ? 1.15 : z > 2.3 ? 2.6 : .75) && z > -SALLE.P / 2 + (x < -.8 || x > 3 ? 1.15 : .9) && z < SALLE.P / 2 - .35 && Math.hypot((x - CENTRE.x) / .98, (z - CENTRE.z) / .82) > 1 && !(x < -3.6 && (z < -.45 || z > 1.75)) && Math.hypot(x - 2.75, z - 2.95) > .72 && this._libre(x, z);
@@ -283,8 +283,9 @@ class Local {
   }
   _chemin(a, b) {
     const [x0, z0, x1, z1] = [EMPRISE[0] - .10, EMPRISE[1] - .05, EMPRISE[2] + .10, EMPRISE[3] + .12], R = .92, N = [[x0 - .1, z0 - .1], [x1 + .1, z0 - .1], [x1 + .1, z1 + .1], [x0 - .1, z1 + .1]]; for (let i = 0; i < 6; i++) N.push([CENTRE.x + Math.cos(i * TAU / 6 + .26) * 1.08, CENTRE.z - .06 + Math.sin(i * TAU / 6 + .26) * 1.0]);
-    const dans = (x, z) => x > x0 && x < x1 && z > z0 && z < z1, ok = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.ceil(l / .12); for (let i = 1; i < n; i++) { const x = p[0] + (q[0] - p[0]) * i / n, z = p[1] + (q[1] - p[1]) * i / n; if (dans(x, z) || Math.hypot(x - CENTRE.x, z - CENTRE.z) < R && Math.min(i, n - i) * .12 > .3) return false; } return true; };
-    if (ok(a, b)) return []; const T = [a, ...N.filter(p => !dans(...p) && p[1] < 3.9), b], D = T.map(() => 1e9), V = T.map(() => -1), F = T.map(() => false); D[0] = 0;
+    const C = COINFEU.filter(o => Math.hypot(a[0] - o[0], a[1] - o[1]) > o[2] && Math.hypot(b[0] - o[0], b[1] - o[1]) > o[2]), feu = (x, z) => C.some(o => Math.hypot(x - o[0], z - o[1]) < o[2]); N.push([2.25, .85], [2.42, .40], [3.30, .42], [2.55, 1.55], [2.82, 1.85], [3.05, 2.40], [3.90, 2.30], [3.95, 1.35], [3.85, .62]);
+    const dans = (x, z) => x > x0 && x < x1 && z > z0 && z < z1, ok = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.ceil(l / .12); for (let i = 1; i < n; i++) { const x = p[0] + (q[0] - p[0]) * i / n, z = p[1] + (q[1] - p[1]) * i / n; if (dans(x, z) || feu(x, z) || Math.hypot(x - CENTRE.x, z - CENTRE.z) < R && Math.min(i, n - i) * .12 > .3) return false; } return true; };
+    if (ok(a, b)) return []; const T = [a, ...N.filter(p => !dans(...p) && !feu(...p) && p[1] < 3.9), b], D = T.map(() => 1e9), V = T.map(() => -1), F = T.map(() => false); D[0] = 0;
     for (let k = 0; k < T.length; k++) { let i = -1; D.forEach((d, j) => { if (!F[j] && d < 1e8 && (i < 0 || d < D[i])) i = j; }); if (i < 0 || i === T.length - 1) break; F[i] = true; T.forEach((p, j) => { if (F[j]) return; const d = D[i] + Math.hypot(p[0] - T[i][0], p[1] - T[i][1]); if (d < D[j] && ok(T[i], p)) { D[j] = d; V[j] = i; } }); }
     const c = []; for (let j = V[T.length - 1]; j > 0; j = V[j]) c.unshift(T[j]); return c;
   }
@@ -302,11 +303,11 @@ class Local {
     if (occupes >= max) return;
     const S = SALLE, bx = S.L / 2 - .5, c = this.meute?.calme(h); let taches = [
       ['montre', 1.75, -3.35, 2.6], ['montre', 3.45, -3.0, 2.8], ['penche', bx - .82, -1.75, 1.5], ['chauffe', S.L / 2 - 1.35, 3.1, 1.5], ['montre', -.55, -3.25, 3.05],
-      ['assis', 3.42, -.69, -.62, { s: .53, d: 16 }], ['assis', -1.52, -3.40, -.30, { s: .40, d: 16 }], ['assis', 3.42, -.69, -.62, { s: .53, d: 16 }], ['assis', -1.52, -3.40, -.30, { s: .40, d: 16 }],
-      ['caresse', 2.06, 2.72, 1.25, { d: 5 }]];
-    if (h.cafe == null) taches.push(['sert', -2.42, -2.90, 3.05, { d: 3.4 }], ['sert', -2.42, -2.90, 3.05, { d: 3.4 }], ['sert', -3.62, -1.72, -1.5, { d: 3.4 }]);
+      ['assis', 3.42, -.69, -.62, { s: .53, d: 16 }], ['assis', -2.38, -3.38, -.30, { s: .40, d: 16 }], ['assis', 3.42, -.69, -.62, { s: .53, d: 16 }], ['assis', -2.38, -3.38, -.30, { s: .40, d: 16 }],
+      ['caresse', 2.06, 2.72, 1.25, { d: 5 }], ['assis', 2.70, .93, -.80, { s: .53, d: 18, feu: 1 }], ['assis', 3.44, 1.86, -.95, { s: .53, d: 18, feu: 1 }]];
+    if (h.cafe == null) taches.push(['sert', 2.98, .46, .45, { d: 3.4 }], ['sert', 2.62, 1.52, 2.10, { d: 3.4 }], ['sert', -3.58, -2.50, -1.5, { d: 3.4 }]);
     if (c) { const p = c, k = [[-.62, .10], [.62, .10], [-.45, -.45], [.45, -.45]].map(([x, z]) => [p.x + x, p.z + z]).filter(([x, z]) => x > -4 && x < 4 && z < 3.7 && this._libre(x, z) && !L.some(o => o !== h && Math.hypot(o.x - x, o.z - z) < .5) && Math.hypot(x - 2.75, z - 2.95) > .62 && Math.hypot(x - CENTRE.x, z - CENTRE.z) > .9).sort((a, b) => Math.hypot(a[0] - h.x, a[1] - h.z) - Math.hypot(b[0] - h.x, b[1] - h.z))[0]; if (k) { const t = ['caresse', k[0], k[1], Math.atan2(p.x - k[0], p.z - k[1]), { d: 5, chien: c }]; taches.push(t, t, t, t); } }
-    if (this.soir) taches = taches.filter(t => t[0] === 'chauffe' || t[0] === 'sert' || t[0] === 'caresse'); const lib = taches.filter(t => !L.some(h => h.occ && Math.hypot(h.occ[1] - t[1], h.occ[2] - t[2]) < .6)); if (!lib.length) return; const t = au(lib), o = t[4] || {}; h.occ = t; h.fin = 0; if (o.chien) o.chien.ami = h;
+    if (this.soir) taches = taches.filter(t => t[0] === 'chauffe' || t[0] === 'sert' || t[0] === 'caresse' || t[4]?.feu); const lib = taches.filter(t => !L.some(h => h.occ && Math.hypot(h.occ[1] - t[1], h.occ[2] - t[2]) < .6)); if (!lib.length) return; const t = au(lib), o = t[4] || {}; h.occ = t; h.fin = 0; if (o.chien) o.chien.ami = h;
     h.chemin = this._route(h, o.s ? [[t[1] + Math.sin(t[3]) * .55, t[2] + Math.cos(t[3]) * .55], [t[1], t[2]]] : [[t[1], t[2]]]);
   }
   /** La vie autour de la grande table : on trinque, on raconte, on joue aux cartes, on casse la croûte, et de temps en temps on laisse sa place. */
