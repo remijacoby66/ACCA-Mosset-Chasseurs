@@ -29,7 +29,7 @@ const TRAITS = { 1: { nez: 'fort', carrure: 1.06, sourcil: { ep: 1.25, inc: .1 }
   36: { rides: 2, bouche: 'rire', taille: .94, carrure: 1.05 }, 37: { bouche: 'dents', nez: 'fin', taille: 1.02, grain: [-.046, -.080] }, 38: { forme: 'poire', bouche: 'franc', nez: 'rond', carrure: 1.06, ventre: .4 }, 39: { nez: 'pointu', forme: 'long', bouche: 'malin', taille: 1.04, sourcil: { ep: 1.05, arc: .8 } }, 40: { rides: 2, forme: 'carre', bouche: 'ravi', nez: 'fort', ventre: .6, taille: .97, carrure: 1.08 } };
 
 /** Modèles qu'on ne propose plus, pour que le choix ressemble à l'équipe : 4 femmes sur 35 modèles. Ils restent valables pour ceux qui les ont déjà. */
-export const RETIRES = [13, 21, 22, 26, 37];
+export const RETIRES = [];
 /** Numéro → description complète. */
 export const MODELES = [null,
   H({ peau: 'beige', poil: 'noir', barbe: 'pleine', bouche: 'large', ...FLUO, ...haut('pull', laine(SAPIN)), ...VIF, ...cargo('#5a6048'), ...brod() }),

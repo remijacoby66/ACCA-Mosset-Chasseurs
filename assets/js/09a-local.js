@@ -4,8 +4,8 @@
    Si on modifie un fichier du dossier, renommer le dossier (local3d-32…) et V2.LOC_DIR : les téléphones gardent les fichiers en mémoire. */
 V2.LOC_DIR = 'assets/local3d-33/';
 V2.PERSO_F = [3, 13, 19, 21, 24, 26, 31, 37];
-V2.PERSO_RARES = [13, 22]; /* v535 : donnés d'office en dernier */
-V2.PERSO_RETIRES = [13, 21, 22, 26, 37]; /* v535 : plus proposés dans la grille, toujours valables pour ceux qui les ont */
+V2.PERSO_RARES = [];
+V2.PERSO_RETIRES = []; /* v563 : les 40 sont refaits, tous proposés */
 V2.PERSO_MUE = new Set([5, 9, 11, 15, 29, 35, 39, 40]); /* v502 : femmes devenues des hommes */
 V2.PERSO_H = Array.from({ length: 40 }, (_, i) => i + 1).filter(n => !V2.PERSO_F.includes(n));
 /* prénoms féminins courants : seulement pour proposer un premier personnage, chacun peut en changer */
