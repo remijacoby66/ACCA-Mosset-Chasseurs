@@ -50,6 +50,9 @@ export function lireReponse(rep, sexe) {
 const accorder = (mes, sure, k) => { const a = versLab(sure); return versHex(mes ? a.map((v, i) => v + borne(mes[i] - v, i ? -12 : -16, i ? 12 : 16) * k) : a); };
 const proche = (mes, cles, table) => { let b = 0, d = 1e9; cles.forEach((c, i) => { const l = versLab(table[c]), e = (l[0] - mes[0]) ** 2 + (l[1] - mes[1]) ** 2 + (l[2] - mes[2]) ** 2; if (e < d) { d = e; b = i; } }); return b; };
 
+/** Une chevelure se fait de l'ombre à elle-même : la photo la donne plus sombre et plus terne qu'on ne la voit. Plus elle a de couleur (blonde, rousse), plus on l'éclaircit. */
+const raviver = c => { if (!c) return c; const [L, a, b] = c, v = borne((Math.hypot(a, b) - 15) / 8, 0, 1), roux = v * borne((a / Math.max(b, 1) - .46) / .10, 0, 1); return [L + 13 * v - 5 * roux, a + 14 * roux, b + 8 * v]; };
+
 /** Personnage de départ quand celui du chasseur est de l'autre genre. */
 export const DEPART = { h: 20, f: 3 };
 /** Mesures du téléphone + réponse de l'IA → { n, r }. La tenue choisie par le chasseur est gardée ; seule la tête change. */
@@ -57,9 +60,9 @@ export function composer({ n, r }, sexe, mes, ia) {
   if (MODELES[n].sexe !== sexe) { n = DEPART[sexe]; r = Object.fromEntries(Object.entries(r).filter(([k]) => 'htgijWVDCRwuvZQXBLFGA'.includes(k))); }
   const vu = mes ? deviner(mes.signes, sexe, mes.poil, mes.peau) : {}, c = { ...vu, ...(ia?.choix || {}), ...(vu.y && mes.signes.sur ? { y: vu.y } : {}) }, x = { ...r }, f = mes ? doser(mes.brut) : {}; if (sexe === 'f') for (const k of ['vm', 'vc', 'vh']) if (f[k] > 0) f[k] *= .4; /* v545 : une mâchoire forte ressort trop sur un personnage de femme */ for (const k of ['c', 'k', 'q', 'b', 'P', 'l', 'O', 'f', 'g', 'H', 'r', 'y', 'M', 'o', 'I', 'U', 'm', 'N', 'S', 'E', 'p']) delete x[k];
   Object.assign(x, { a: 0, f: 0, l: 0, M: 0, r: 1, o: 0, y: 0 }, c); const cc = sexe === 'f' ? 'k' : 'c'; x[cc] ??= 0; if (sexe === 'h') x.b ??= 0; if (!x.l) delete x.O; if (!x.b || x.P === x.q) delete x.P;
-  x.p ??= mes?.peau ? proche(mes.peau, COUL_PEAU, teintes.peau) : 2; x.q ??= mes?.poil ? proche(mes.poil, COUL_POIL, teintes.poil) : 1;
+  const cheveu = raviver(mes?.poil); x.p ??= mes?.peau ? proche(mes.peau, COUL_PEAU, teintes.peau) : 2; x.q ??= cheveu ? proche(cheveu, COUL_POIL, teintes.poil) : 1;
   Object.assign(f, ia?.mesures); if (mes?.sourcil && f.sc == null && mes.poil) f.sc = borne((mes.poil[0] - mes.sourcil[0]) / 75, -1, 1);
-  f.peau = accorder(mes?.peau, teintes.peau[COUL_PEAU[x.p]], .55); f.poil = accorder(mes?.poil, teintes.poil[COUL_POIL[x.q]], x.f || x[cc] === 6 && sexe === 'h' ? 0 : .60); x.$ = f; return { n, r: x };
+  f.peau = accorder(mes?.peau, teintes.peau[COUL_PEAU[x.p]], .55); f.poil = accorder(cheveu, teintes.poil[COUL_POIL[x.q]], x.f || x[cc] === 6 && sexe === 'h' ? 0 : .60); x.$ = f; return { n, r: x };
 }
 /** Applique les corrections demandées par l'IA après comparaison. */
 export function corriger({ n, r }, sexe, rep) {

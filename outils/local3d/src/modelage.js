@@ -25,8 +25,14 @@ function ombreFront(m, v) {
   for (let i = 0; i < m.nb; i++) { if (m.Z[i] !== Z.peau) continue; const x = m.P[i * 3], y = m.P[i * 3 + 1], z = m.P[i * 3 + 2] - HT[2]; if (z < .03 || y < HT[1]) continue; const b = lis[Math.min(n - 1, Math.max(0, Math.floor(tour(x, z))))]; if (b < 8) m.O[i] *= 1 - f * Math.exp(-Math.max(0, b - y) / l); }
 }
 
+/** Les mèches prennent la lumière ensemble, comme une chevelure, et non une par une comme des boudins. */
+function adoucir(m, v, faire) {
+  const i0 = m.nb; faire(); if (['bouclettes', 'boucle', 'tresses', 'nattes'].includes(v.coupe)) return;
+  for (let i = i0; i < m.nb; i++) { if (m.Z[i] !== Z.cheveux) continue; const p = m.P.slice(i * 3, i * 3 + 3), d = [p[0] - HT[0], (p[1] - HT[1] + .02) * .9, p[2] - HT[2] + .012], k = p[1] > HT[1] - .06 ? .58 : .34, l = Math.hypot(...d) || 1, n = nrm([0, 1, 2].map(j => m.N[i * 3 + j] * (1 - k) + d[j] / l * k)); for (let j = 0; j < 3; j++) m.N[i * 3 + j] = n[j]; m.O[i] = 1 - (1 - m.O[i]) * .80; }
+}
+
 export function modeler(n, q) {
-  const v = modele(n), m = new Modele(q), V = volumes(v), c = !!v.coiffe; modelerTete(m, v, V); barbe(m, v, V); m.arceau = !!v.casque && !c; cheveux(m, v, V, c); coiffe(m, v, V); casque(m, v, V); lunettes(m, v, V); objets(m, v, V); ombreFront(m, v);
+  const v = modele(n), m = new Modele(q), V = volumes(v), c = !!v.coiffe; modelerTete(m, v, V); barbe(m, v, V); m.arceau = !!v.casque && !c; adoucir(m, v, () => cheveux(m, v, V, c)); coiffe(m, v, V); casque(m, v, V); lunettes(m, v, V); objets(m, v, V); ombreFront(m, v);
   let haut = 0; for (let i = 1; i < m.P.length; i += 3) if (m.P[i] > haut) haut = m.P[i];
   const i0 = m.nb; habiller(m, v); m.ombrer(i0, m.nb, [[0, HT[1] - .06, .02, .17, .30]]); occlure(m); return { haut, yeux: [0, HT[1] + V.oeil.y, HT[2] + V.oeil.z], d: m.donnees() };
 }

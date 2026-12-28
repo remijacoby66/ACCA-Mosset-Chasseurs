@@ -106,9 +106,9 @@ function cote({ balaye }, m, g, long = 0) {
 /** Fines mèches qui partent du front, montent un peu, puis se couchent vers le côté et l'arrière. */
 function peignes({ balaye }, m, g) {
   const fi = m.q > .85 ? 2.4 : m.q > .6 ? 1.5 : 1, h = hasard(g);
-  for (const [za, zb, n0, e, dx] of [[-.50, -1.75, 8, .016, -.10], [.20, -1.20, 9, .022, -.30], [.62, -.72, 10, .028, -.46], [.97, -.30, 11, .033, -.60]]) { const n = Math.round(n0 * fi), l = .034 / fi ** .72;
+  for (const [za, zb, n0, e, dx] of [[-.50, -1.75, 8, .018, -.10], [.20, -1.20, 9, .028, -.30], [.62, -.72, 10, .038, -.46], [.97, -.30, 12, .047, -.60]]) { const n = Math.round(n0 * fi), l = .034 / fi ** .72;
     for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) / ((n - 1) / 2) + (h() - .5) * .05, b = (1 - .50 * x * x) * (1 - .22 * x), xs = x * .60 + .03, x1 = xs * .72 + dx + (h() - .5) * .10;
-      balaye([xs, .84 - .22 * x * x, za - .24 * x * x], [x1, .78 - .30 * x1 * x1 + (h() - .5) * .05, zb + (h() - .5) * .20], -.004, e * b * (.85 + h() * .3), .004, l * (.75 + h() * .45), { g: h() * 9, h: fi > 2 ? .0066 + h() * .004 : .012, cote: [-.04, .10, .05], pt: 2.8, ns: 15, pic: .26 + h() * .06 }); } }
+      balaye([xs, .84 - .22 * x * x + (h() - .5) * .05, za - .24 * x * x + (h() - .5) * .07], [x1, .78 - .30 * x1 * x1 + (h() - .5) * .05, zb + (h() - .5) * .20], -.004, e * b * (.85 + h() * .3), .004, l * (.75 + h() * .45), { g: h() * 9, h: fi > 2 ? .0066 + h() * .004 : .012, cote: [-.04, .10, .05], pt: 2.8, ns: 15, pic: .26 + h() * .06 }); } }
 }
 /** Peignés vers l'arrière, du front à la nuque. */
 function enArriere({ balaye }, m, g) {
