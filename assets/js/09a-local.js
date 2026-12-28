@@ -1,8 +1,8 @@
 /* ===== v496 : personnages et local de chasse en 3D =====
-   Le dossier assets/local3d-32 (décor, 40 personnages, three.js) est un module à part, chargé seulement quand on ouvre le local. Ses sources lisibles sont dans outils/local3d/src ; outils/local3d/construire.sh les regroupe.
+   Le dossier assets/local3d-33 (décor, 40 personnages, three.js) est un module à part, chargé seulement quand on ouvre le local. Ses sources lisibles sont dans outils/local3d/src ; outils/local3d/construire.sh les regroupe.
    Il ne lit ni n'écrit aucune donnée : c'est ce fichier-ci qui lui donne la liste des présents et qui remplit le carnet avec les fonctions habituelles du chef.
    Si on modifie un fichier du dossier, renommer le dossier (local3d-32…) et V2.LOC_DIR : les téléphones gardent les fichiers en mémoire. */
-V2.LOC_DIR = 'assets/local3d-32/';
+V2.LOC_DIR = 'assets/local3d-33/';
 V2.PERSO_F = [3, 13, 19, 21, 24, 26, 31, 37];
 V2.PERSO_RARES = [13, 22]; /* v535 : donnés d'office en dernier */
 V2.PERSO_RETIRES = [13, 21, 22, 26, 37]; /* v535 : plus proposés dans la grille, toujours valables pour ceux qui les ont */

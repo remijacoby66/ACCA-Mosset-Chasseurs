@@ -1,6 +1,6 @@
 /* ===== v548 : LE PERSONNAGE RÉAGIT =====
    Bras levé quand le chasseur se dit en place, content quand un prélèvement est noté. Ce sont des images fixes, déjà faites pour les 40 personnages
-   (assets/local3d-32/gestes) ; un personnage personnalisé est dessiné une seule fois par son téléphone, puis gardé. Rien n'est envoyé, aucune donnée ne change. */
+   (assets/local3d-33/gestes) ; un personnage personnalisé est dessiné une seule fois par son téléphone, puis gardé. Rien n'est envoyé, aucune donnée ne change. */
 V2._pfg = {}; V2._pfgKo = 0;
 V2.persoGeste = (id, g) => { const k = V2.persoCle(id); if (typeof k !== 'string') return k ? V2.LOC_DIR + 'gestes/' + String(k).padStart(2, '0') + '-' + g + '.webp' : ''; const i = V2._pfg[k]; if (i) return i[g] || ''; const me = V2.moi(); if (me && String(me.id) === String(id)) V2.gesteFaire(k); return ''; };
 V2.gesteMoi = () => { try { const me = V2.moi(), k = me ? V2.persoCle(me.id) : 0; return typeof k === 'number' && k ? ['content', 'place'].map(g => V2.persoGeste(me.id, g)) : []; } catch (e) { return []; } };
