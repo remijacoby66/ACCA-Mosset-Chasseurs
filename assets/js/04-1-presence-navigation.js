@@ -26,10 +26,10 @@
             if (hIdx === -1) return;
 
             const curPresent = isHunterPresentForDate(s.hunters[hIdx], D, SESS);
-            const nextPresent = (typeof forcePresent === 'boolean') ? forcePresent : !curPresent;
+            const nextPresent = (typeof forcePresent === 'boolean') ? forcePresent : forcePresent === 1 || forcePresent === 0 ? Boolean(forcePresent) : !curPresent, note = forcePresent === 1 || forcePresent === 0 ? forcePresent : nextPresent; /* v560 : 1 ou 0 = réponse à un sondage */
             if (nextPresent) reviveDeletedDay(D, SESS);
 
-            s.hunters[hIdx] = { ...s.hunters[hIdx], present: nextPresent, ...presenceDemi(s.hunters[hIdx], D, SESS, nextPresent) };
+            s.hunters[hIdx] = { ...s.hunters[hIdx], present: nextPresent, ...presenceDemi(s.hunters[hIdx], D, SESS, note) };
 
             const nowPresTs = Date.now();
             s.hunters[hIdx]._presenceUpdatedAt = nowPresTs;
