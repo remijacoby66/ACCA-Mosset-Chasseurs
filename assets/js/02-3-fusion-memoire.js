@@ -267,6 +267,9 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
             return Array.from(map.values());
         }
 
+        /* v561 : hors de l'équipe historique de Mosset, les 3 comptes chef d'origine sont notés « supprimés » dès la création de l'équipe.
+           Une vraie fiche qui porte le même identifiant (prenom.nom) ne doit pas disparaître pour autant ; une fiche vraiment supprimée l'est par son numéro. */
+        const vraieFiche = h => !IS_MOSSET_ROOT && Boolean(h && h.id) && !/^preset_/.test(String(h.id)) && ['chef.mosset', 'remi.jacoby', 'damien.jacoby'].includes(stripAccents(getHunterLoginId(h) || ''));
         function mergeHuntersLists(localHunters, remoteHunters, delChiefs = {}, delHunterIds = {}) {
             const map = new Map();
             const order = [];
@@ -275,7 +278,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                 const hid = String(h.id);
                 const hKey = stripAccents(hid);
                 const lidKey = stripAccents(getHunterLoginId(h));
-                if (delHunterIds[hid] || delChiefs[hKey] || (lidKey && delChiefs[lidKey])) return;
+                if (delHunterIds[hid] || delChiefs[hKey] || (lidKey && delChiefs[lidKey] && !vraieFiche(h))) return;
                 if (!map.has(hid)) {
                     order.push(hid);
                     map.set(hid, { ...h });

@@ -68,7 +68,7 @@
                     { origId: 'damien.jacoby', label: 'Damien JACOBI', id: 'damien.jacoby' }
                 ].filter(p => !isDeletedChief(p.origId, p.id));
 
-                const createdChiefs = (s.hunters || []).filter(h => h && stripAccents(h.role || '').includes('chef') && !isDeletedChief(h.id, getHunterLoginId(h)));
+                const createdChiefs = (s.hunters || []).filter(h => h && stripAccents(h.role || '').includes('chef') && (vraieFiche(h) || !isDeletedChief(h.id, getHunterLoginId(h))));
                 const seenKeys = new Set();
                 const items = [];
 

@@ -142,6 +142,11 @@ SYN.etiq = snap => { if (!snap || typeof snap.getPriority !== 'function') return
 SYN.deja = l => { const m = (l || []).filter(x => x in SYN.ops); return m.length ? SYN.ops[m[m.length - 1]] : undefined; };
 const syNb = (base, local, remote) => [base, local, remote].every(x => typeof x === 'number' && Number.isFinite(x)) ? Math.max(0, remote + local - base) : undefined;
 // fusion complète avec le total ; rend aussi la nouvelle base
+// v561 : un téléphone qui avait caché ces fiches par erreur (voir vraieFiche) les reprend dans la base à l'ouverture, au lieu de demander leur suppression
+function fichesRemettre(l) {
+  if (IS_MOSSET_ROOT || !l) return; const ici = new Set([...(s.hunters || []), ...(s.huntersMasques || [])].filter(Boolean).map(h => String(h.id))), d = s.deletedHunterIds || {}, c = s.deletedChiefAccounts || {};
+  Object.values(l).forEach(h => { if (vraieFiche(h) && !ici.has(String(h.id)) && !d[h.id] && !c[stripAccents(h.id)]) { if (!Array.isArray(s.hunters)) s.hunters = []; s.hunters.push(JSON.parse(JSON.stringify(h))); } });
+}
 function syFusion(base, local, remote) {
   const m = SY.merge(base, local, remote) || {}, b = base || {}; let nb = remote[SY_NB], ref = b[SY_NB];
   if (SYN.vol) { SYN.vu = nb; SYN.vuE = SYN.recu; if (local[SY_NB] === undefined) delete m[SY_NB]; else m[SY_NB] = local[SY_NB]; const g = { ...remote }; if (ref === undefined) delete g[SY_NB]; else g[SY_NB] = ref; return { etat: m, base: g }; }
@@ -387,6 +392,7 @@ SY_DB.then(d => new Promise(res => { if (!d) return res(); const q = d.transacti
     try { const sg = JSON.stringify(remote); if (syReady && sg === window._sySig) { window._syRecv = Date.now(); return; } window._sySig = sg; } catch (e) {}
     SYN.recu = SYN.etiq(snap.child ? snap.child(SY_NB) : null);
     // premier lancement : le serveur fait foi ; s'il est vide, on l'alimente
+    if (!syReady) fichesRemettre(val && val.hunters);
     const base = syBase || (val ? syPick(s) : {});
     const fu = syFusion(base, syPick(s), remote); syApply(fu.etat);
     syReady = true; window._syRecv = Date.now(); syKeep(fu.base); persistLocalStateNow();

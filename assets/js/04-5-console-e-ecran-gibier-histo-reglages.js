@@ -441,7 +441,7 @@
                                             { id: 'preset_damien_jacoby', origLogin: 'damien.jacoby', prenom: 'Damien', nom: 'JACOBI', identifiant: 'damien.jacoby', role: 'Chef de battue', isPreset: true }
                                         ].filter(pc => !isDeletedChief(pc.id, pc.origLogin));
 
-                                        const registeredChiefs = (s.hunters || []).filter(h => h && stripAccents(h.role || '').includes('chef') && !isDeletedChief(h.id, getHunterLoginId(h)));
+                                        const registeredChiefs = (s.hunters || []).filter(h => h && stripAccents(h.role || '').includes('chef') && (vraieFiche(h) || !isDeletedChief(h.id, getHunterLoginId(h))));
                                         const byLogin = new Map();
                                         presetChiefs.forEach(pc => {
                                             const ov = (s.chiefPresetOverrides && s.chiefPresetOverrides[pc.origLogin]) || {};
@@ -466,7 +466,7 @@
                                                 isPreset: Boolean(prev.isPreset)
                                             });
                                         });
-                                        const allChiefAccounts = Array.from(byLogin.values()).filter(ca => !isDeletedChief(ca.id, ca.identifiant || ca.origLogin));
+                                        const allChiefAccounts = Array.from(byLogin.values()).filter(ca => vraieFiche(ca) || !isDeletedChief(ca.id, ca.identifiant || ca.origLogin));
                                         if (!allChiefAccounts.length) {
                                             return '<div class="text-xs text-slate-400">Aucun compte Chef de battue trouvé.</div>';
                                         }
