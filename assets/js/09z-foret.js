@@ -3,12 +3,12 @@ V2.FO = { CLE: 'acca_map3d_foret', MIN: 14, MAX: 15, EXAG: 1.25 };
 V2.foPref = () => { try { return localStorage.getItem(V2.FO.CLE) === '1'; } catch (e) { return false; } };
 /** Un carreau du dessus des arbres ; là où le laser manque, le sol de l'IGN */
 V2.demForet = async (z, x, y, signal) => {
-  if (z < V2.FO.MIN) return V2.demIgn(z, x, y, signal);
+  const vk = z + '/' + x + '/' + y, V = V2.FO.vides || (V2.FO.vides = new Set()); if (z < V2.FO.MIN || V.has(vk)) return V2.demIgn(z, x, y, signal);
   const n = 2 ** z, R = 6378137, sz = 2 * Math.PI * R / n, mnx = -Math.PI * R + x * sz, mxy = Math.PI * R - y * sz, cle = 'https://cdo.dem/foret/' + z + '/' + x + '/' + y + '.png'; let cache = null;
   try { cache = await caches.open('cdo-dem-v1'); const hit = await cache.match(cle); if (hit) return await hit.arrayBuffer(); } catch (e) {}
   const u = 'https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=IGNF_LIDAR-HD_MNS_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&STYLES=&CRS=EPSG:3857&BBOX=' + [mnx, mxy - sz, mnx + sz, mxy].join(',') + '&WIDTH=256&HEIGHT=256&FORMAT=image/x-bil;bits=32';
   const r = await fetch(u, { signal }); if (!r.ok) throw new Error('laser ' + r.status); const b = await r.arrayBuffer(); if (b.byteLength !== 262144) throw new Error('taille'); const f = new Float32Array(b);
-  const bon = h => h > 1 && h < 5000 || h > -20 && h < 0; let vide = 0, der = null; for (let i = 0; i < f.length; i++) { if (bon(f[i])) { if (der === null) for (let j = 0; j < i; j++) f[j] = f[i]; der = f[i]; } else { vide++; if (der !== null) f[i] = der; } } if (der === null || vide > f.length * .04) throw new Error('pas de laser ici');
+  const bon = h => h > 1 && h < 5000 || h > -20 && h < 0; let vide = 0, der = null; for (let i = 0; i < f.length; i++) { if (bon(f[i])) { if (der === null) for (let j = 0; j < i; j++) f[j] = f[i]; der = f[i]; } else { vide++; if (der !== null) f[i] = der; } } if (der === null || vide > f.length * .04) { V.add(vk); throw new Error('pas de laser ici'); }
   const c = (typeof OffscreenCanvas !== 'undefined') ? new OffscreenCanvas(256, 256) : Object.assign(document.createElement('canvas'), { width: 256, height: 256 }), g = c.getContext('2d'), im = g.createImageData(256, 256), d = im.data;
   for (let i = 0, p = 0; i < f.length; i++, p += 4) { const v = f[i] + 32768, e = Math.floor(v); d[p] = e >> 8; d[p + 1] = e & 255; d[p + 2] = Math.floor((v - e) * 256); d[p + 3] = 255; }
   g.putImageData(im, 0, 0); const blob = c.convertToBlob ? await c.convertToBlob({ type: 'image/png' }) : await new Promise(ok => c.toBlob(ok, 'image/png')), out = await blob.arrayBuffer();
