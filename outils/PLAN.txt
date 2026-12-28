@@ -261,6 +261,9 @@ V2.CF, V2.cfCle, V2.cfTous, V2.cfDe, V2.cfDb, V2._cfPh, V2.cfPhoto, V2.cfMaj, to
 == 09y-touche.js (6 lignes)
 
 
+== 09z-foret.js (32 lignes)
+V2.FO, V2.foPref, V2.demForet, bon, V2.foProto, V2.foMettre, V2.foBouton, V2.foBascule
+
 == Styles (assets/css)
 01-base.css (513 lignes)
 02-couleurs-cartes.css (303 lignes)
@@ -270,4 +273,4 @@ V2.CF, V2.cfCle, V2.cfTous, V2.cfDe, V2.cfDb, V2._cfPh, V2.cfPhoto, V2.cfMaj, to
 06-personnages-local.css (139 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (696 lignes)
+09-carnet-dore-finitions.css (700 lignes)
