@@ -18,7 +18,7 @@ export async function chargerChiens(lire, image) { const M = await chargerFormes
 /* poses : hauteur et inclinaison du bassin, pose des pattes (avant, puis en long depuis leur aplomb), tête, queue */
 const POSES = {
   debout: { y: 1, p: 0, av: 0, ar: 0, fa: 0, fr: 0, cou: 0, tet: 0, qu: -1.0 },
-  assis: { y: .46, p: -.78, av: .05, ar: -.10, fa: 0, fr: -.9, cou: -.10, tet: .34, qu: -.15 },
+  assis: { y: .46, p: -.78, av: .05, ar: -.10, fa: 0, fr: -.9, cou: -.10, tet: .34, qu: .1 },
   couche: { y: .42, p: 0, av: -.20, ar: -.10, fa: -.9, fr: -.9, cou: .10, tet: 0, qu: -1.15 },
   dort: { y: .40, p: 0, av: -.22, ar: -.10, fa: -.9, fr: -.9, cou: .95, tet: .15, qu: -1.15 },
   jeu: { y: 1.02, p: .46, av: -.20, ar: .02, fa: -.8, fr: 0, cou: -.34, tet: -.05, qu: .75 },
