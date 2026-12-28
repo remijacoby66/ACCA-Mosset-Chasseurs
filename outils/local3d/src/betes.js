@@ -26,7 +26,7 @@ export const ESPECES = {
   marcassin: { cou: .85, poil: 0.02, brins: 95, fin: 62, bas: .30, brille: .35, pas: .62, lent: .8, trot: 1.9, leve: .10, genou: -1, nez: [-.86, .31], queue: [.6, 11, .9], taille: .40, larg: [1.5, .66] },
   renard: { poil: 0.02, brins: 170, fin: 120, bas: .17, brille: .4, pas: .50, lent: .75, trot: 1.5, leve: .05, genou: 1, nez: [-.525, .44], queue: [-.05, 1.6, .22], taille: 1.05, larg: [1.0, .34] },
   blaireau: { poil: 0.022, brins: 150, fin: 110, bas: .10, brille: .35, pas: .34, lent: .5, trot: 1.1, leve: .03, genou: 1, nez: [-.55, .155], queue: [0, 3, .15], taille: 1.05, larg: [1.0, .42] },
-  chevreuil: { poil: 0.01, brins: 170, fin: 110, bas: .36, brille: .3, pas: .78, lent: .85, trot: 1.9, bond: 2.6, leve: .11, genou: -1, nez: [-.60, .885], queue: [0, 5, .1], taille: 1.0, larg: [1.05, .40] },
+  chevreuil: { cou: 1.55, tf: -.42, lv: .45, poil: 0.01, brins: 170, fin: 110, bas: .36, brille: .3, pas: .78, lent: .85, trot: 1.9, bond: 2.6, leve: .11, genou: -1, nez: [-.60, .885], queue: [0, 5, .1], taille: 1.0, larg: [1.05, .40] },
   ecureuil: { poil: 0.0075, brins: 420, fin: 260, bas: .02, brille: .4, pas: .20, lent: .3, trot: .5, bond: .15, leve: .02, genou: 1, nez: [-.158, .105], queue: [0, 2.2, .14], taille: 1.35, larg: [.34, .13] },
   lapin: { poil: 0.0085, brins: 300, fin: 190, bas: .03, brille: .25, pas: .30, lent: .3, trot: .5, bond: .1, leve: .03, genou: 1, nez: [-.23, .17], queue: [0, 3, .1], taille: 1.0, larg: [.44, .20] },
 };
@@ -48,11 +48,11 @@ export class Bete {
     this.poils = M.map ? () => {} : vetir(m, { ...E, long: E.poil, nez: E.nez }); this.H = O[RAC][1]; this.sol = this._angle(.012 / this.k); this.boire = this.sol; this.bas = this._angle(this.H * .55);
   }
   /** Rotation du cou qui amène le museau à la hauteur h */
-  _angle(h) { const O = this.M.os, C = O[COU], T = O[TET], N = this.nz, y = a => { const b = a * .30, tx = T[0] - C[0], ty = T[1] - C[1], nx = N[0] - T[0], ny = N[1] - T[1]; return C[1] + tx * sin(a) + ty * cos(a) + nx * sin(a + b) + ny * cos(a + b); }; let a = 0; const l = this.M.map && this.E.cou || 2.2; while (a < l && y(a) > h) a += .02; return a; }
+  _angle(h) { const O = this.M.os, C = O[COU], T = O[TET], N = this.nz, q = this.tf = this.M.map ? this.E.tf ?? .30 : .30, y = a => { const b = a * q, tx = T[0] - C[0], ty = T[1] - C[1], nx = N[0] - T[0], ny = N[1] - T[1]; return C[1] + tx * sin(a) + ty * cos(a) + nx * sin(a + b) + ny * cos(a + b); }; let a = 0; const l = this.M.map && this.E.cou || 2.2; while (a < l && y(a) > h) a += .02; return a; }
   /** 'debout', 'fouille', 'broute', 'renifle', ou une pose de l'espèce */
   prendre(n) { this.pose = n; }
   _but() {
-    const P = { ...P0 }, n = this.pose, t = this.t; if (n === 'fouille') { const u = sin(t * 5.1) * .5 + sin(t * 3.3 + 1) * .5; P.cou = this.sol + .03 * u; P.tet = this.sol * .30 - .10 * max(0, u); P.p = this.M.map ? .17 : .05; P.y = this.M.map ? .92 : .98; P.or = .2; } else if (n === 'broute' || n === 'boit') { P.cou = this.sol; P.tet = this.sol * .30 + (n === 'boit' ? 0 : .05 * sin(t * 9)); P.p = this.esp === 'chevreuil' ? .10 : this.M.map && this.E.cou ? .15 : .03; P.av = this.esp === 'chevreuil' ? -.08 : 0; } else if (n === 'renifle') { P.cou = this.bas + .10 * sin(t * 2.2); P.tet = .12 + .05 * sin(t * 13); P.or = .3; } else Object.assign(P, (POSES[this.esp] || {})[n]); return P;
+    const P = { ...P0 }, n = this.pose, t = this.t; if (n === 'fouille') { const u = sin(t * 5.1) * .5 + sin(t * 3.3 + 1) * .5; P.cou = this.sol + .03 * u; P.tet = this.sol * this.tf - .10 * max(0, u); P.p = this.M.map ? .17 : .05; P.y = this.M.map ? .92 : .98; P.or = .2; } else if (n === 'broute' || n === 'boit') { P.cou = this.sol; P.tet = this.sol * this.tf + (n === 'boit' ? 0 : .05 * sin(t * 9)); P.p = this.esp === 'chevreuil' ? .10 : this.M.map && this.E.cou ? .15 : .03; P.av = this.esp === 'chevreuil' ? -.08 : 0; } else if (n === 'renifle') { P.cou = this.bas + .10 * sin(t * 2.2); P.tet = .12 + .05 * sin(t * 13); P.or = .3; } else Object.assign(P, (POSES[this.esp] || {})[n]); return P;
   }
   /** v : vitesse en m/s. Rend la hauteur prise par le bond. */
   animer(dt, t, v = 0) {
@@ -67,7 +67,7 @@ export class Bete {
     // pattes
     let bx = 0, by = 0; if (P.main > .02) { const C = O[COU], T = O[TET], N = this.nz, a = pp, b = pp + cou, c = b + tet, r = (x, y, g) => [x * cos(g) - y * sin(g), x * sin(g) + y * cos(g)], A0 = r(C[0] - xr, C[1] - O[RAC][1], a), A1 = r(T[0] - C[0], T[1] - C[1], b), A2 = r((N[0] - T[0]) * .85, N[1] - T[1] - .012, c); bx = xr + A0[0] + A1[0] + A2[0]; by = y + A0[1] + A1[1] + A2[1]; }
     for (const L of L0) { const b = O[L.k], g = L.av ? pp : p, cg = cos(g), sg = sin(g); let hx, hy; { const dx = b[0] - xr, dy = b[1] - O[RAC][1]; hx = xr + dx * cp - dy * sp; hy = y + dx * sp + dy * cp; }
-      const ph = bo > .5 ? (L.av ? .42 + L.pd * .16 : L.pd * .06) : L.ph + (L.av && tr > .5 ? .25 : 0), c = (f1 + ph) % 1, A = S * duty * m; let ox, h = 0; if (c < duty) ox = -A / 2 + A * (c / duty); else { const w = (c - duty) / (1 - duty), e = w * w * (3 - 2 * w); ox = A / 2 - A * e; h = sin(w * PI) * E.leve * (1 + tr * .7 + bo) * m; }
+      const ph = bo > .5 ? (L.av ? .42 + L.pd * .16 : L.pd * .06) : L.ph + (L.av && tr > .5 ? .25 : 0), c = (f1 + ph) % 1, A = S * duty * m; let ox, h = 0; if (c < duty) ox = -A / 2 + A * (c / duty); else { const w = (c - duty) / (1 - duty), e = w * w * (3 - 2 * w); ox = A / 2 - A * e; h = sin(w * PI) * E.leve * (this.M.map && E.lv || 1) * (1 + tr * .7 + bo) * m; }
       let fx = L.fx + (L.av ? P.av : P.ar) + ox, fy = L.fy + h + saut * .9 * (c < duty ? .35 : 1); if (L.av && P.main > .02) { const g2 = P.main, z = sin(t * 11) * .004 * (this.pose === 'assis' ? 1 : 0); fx += (bx - fx) * g2; fy += (by + z - fy) * g2; }
       if (!L.av && this.grat > 0 && L.i === 2) { const g2 = min(1, this.grat * 4); fx += (O[OG][0] * .4 - fx) * g2 * .55; fy += (y * .95 + sin(t * 34) * .03 - fy) * g2; }
       const ex = fx - hx, ey = fy - hy, d = borne(hypot(ex, ey), abs(L.l1 - L.l2) + .002, L.l1 + L.l2 - .0004), di = atan2(ex, -ey), a = acos(borne((L.l1 * L.l1 + d * d - L.l2 * L.l2) / (2 * L.l1 * d), -1, 1)), j = acos(borne((L.l1 * L.l1 + L.l2 * L.l2 - d * d) / (2 * L.l1 * L.l2), -1, 1)), w1 = di + a * L.s, w2 = w1 - (PI - j) * L.s;

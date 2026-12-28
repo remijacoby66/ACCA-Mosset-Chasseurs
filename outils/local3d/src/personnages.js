@@ -11,7 +11,7 @@ import { chargerFini, matieresFini } from './fini.js';
 import { chargerGravure, forger, matiereArme, bretelle, poseDos, poseMains, serrer } from './carabines.js';
 
 /** Chasseurs sculptés sur ordinateur : numéro → [tenue, tête]. Les autres sont modelés par le téléphone. */
-export const FINIS = { 23: ['p23', '23'] };
+export const FINIS = { 13: ['p13'], 19: ['p19'], 23: ['p23'] };
 /** Un chasseur personnalisé garde sa propre forme */
 const sculpte = n => typeof n === 'number' || String(sansArme(n)) === String(numeroBase(n)) ? FINIS[numeroBase(n)] : null;
 const borne = (v, a, b) => Math.min(b, Math.max(a, v)), { sin, cos, abs, PI } = Math;
