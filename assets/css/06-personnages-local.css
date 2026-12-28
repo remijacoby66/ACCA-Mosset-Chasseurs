@@ -136,3 +136,13 @@ body.loc-carte #nav,body.loc-carte #btn-map-full,body.loc-carte #zp-fab{display:
 .pcr-r span:last-child{text-align:right}
 .pcr-r input{width:100%;height:32px;margin:0;accent-color:#153b2e;touch-action:pan-y}
 @media (orientation:landscape) and (max-height:520px){.pcr-s{inset:0 0 0 42%}}
+/* v563 : portrait d'après photo */
+.pcr-s.pcr-s2{inset:0}
+.pcr-sr{position:relative;width:min(100%,300px);aspect-ratio:1;margin:0 auto;border-radius:18px;overflow:hidden;touch-action:none}
+.pcr-sr canvas{width:100%;height:100%;display:block;cursor:grab}
+.pcr-sr i{position:absolute;inset:9% 16% 9%;border-radius:50%;box-shadow:0 0 0 400px rgba(15,46,36,.45);border:3px solid #fff;pointer-events:none}
+.pcr-sz{display:block;text-align:center;font:700 13.5px 'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;color:#13251e;text-transform:none;letter-spacing:normal}
+.pcr-sz input{width:100%;height:40px;accent-color:#9a470e}
+.pcr-sd{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:18px;background:radial-gradient(circle at 50% 42%,#fdf7e6,#e3e6cf 58%,#c3d0b4)}
+.pcr-sd .g{height:min(44vh,360px);width:auto;max-width:62%;object-fit:contain}
+.pcr-sd .p{width:96px;height:96px;border-radius:50%;background:linear-gradient(#f3f5ea,#dbe5d5);border:3px solid #fff}
