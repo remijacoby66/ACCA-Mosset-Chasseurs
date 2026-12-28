@@ -11,7 +11,7 @@ import { chargerFini, matieresFini } from './fini.js';
 import { chargerGravure, forger, matiereArme, bretelle, poseDos, poseMains, serrer } from './carabines.js';
 
 /** Chasseurs sculptés sur ordinateur : numéro → [tenue, tête]. Les autres sont modelés par le téléphone. */
-export const FINIS = { };
+export const FINIS = { 23: ['p23'] };
 const borne = (v, a, b) => Math.min(b, Math.max(a, v)), { sin, cos, abs, PI } = Math;
 const numero = n => clePerso(n) || 1;
 /** Rend la main au téléphone entre deux personnages, pour que l'image reste fluide. */
