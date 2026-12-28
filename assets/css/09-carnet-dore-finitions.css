@@ -683,3 +683,13 @@ body.np .ra .np-fini:not(#z){margin-top:4px!important;color:#ffb4a9!important}bo
 @media(max-width:345px){.ra-c button{font-size:13px}.ra-b{flex-basis:108px}}
 /* le nom d'un plan de chasse écrit par le chef se lit en entier, sur deux lignes s'il le faut */
 .ra-b small{align-items:center}.ra-b small span{white-space:normal;text-align:left;line-height:1.2;overflow-wrap:anywhere}
+
+/* v562 : grand écran (ordinateur, tablette couchée). La colonne reste lisible au milieu, le paysage se voit de chaque côté ; la carte garde toute la largeur. */
+@media (min-width:900px){
+html body main>section[id^="v-"]:not(#v-territoire):not(#hdr-x):not(#hdr-y){padding-left:max(16px,calc((100% - 980px)/2))!important;padding-right:max(16px,calc((100% - 980px)/2))!important}
+html body[class] #nav[id]:not(#hdr-x){width:min(760px,calc(100% - 24px));margin-left:auto;margin-right:auto;box-shadow:0 8px 24px rgba(10,20,15,.35)!important}
+html body #main-hdr{padding-left:max(16px,calc((100% - 980px)/2))!important;padding-right:max(16px,calc((100% - 980px)/2))!important}
+#inst-bar{left:auto;right:18px;top:auto;bottom:100px;width:min(400px,calc(100% - 36px))}
+}
+/* le bandeau « Installer » ne se pose jamais sur le local en 3D */
+body.loc-ouvert #inst-bar{display:none}

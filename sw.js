@@ -50,6 +50,7 @@ const pageQuelconque = async c => { try { for (const k of await c.keys()) { cons
 // S'il n'y a encore aucune copie sur le téléphone, on la garde quand même (mieux qu'un écran blanc).
 const garderPage = async (c, r, aucune) => {
   const html = await r.clone().text(), base = new URL(SCOPE, self.location.origin);
+  if (!html.includes('APP_BUILD_VERSION')) return false; // v562 : seule la vraie page de l'appli est gardée (pas version.txt, ni une page d'erreur)
   const parts = [...new Set([...html.matchAll(/(?:src|href)="(assets\/[^"]+\?v=[^"]+)"/g)].map(x => new URL(x[1], base).href))];
   const miss = []; for (const a of parts) { if (!(await c.match(a))) miss.push(a); }
   const got = await Promise.all(miss.map(a => fetch(a).then(x => (x && x.ok ? c.put(a, x) : Promise.reject())).then(() => true, () => false)));
