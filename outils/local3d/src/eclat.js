@@ -23,8 +23,8 @@ export class Eclat {
         // plancher ciré
         if (abs(W.y) < .035 && NW.y > .9 && abs(W.x) < 4.62 && abs(W.z) < 4.02) {
           vec3 I = normalize(W - cm[3].xyz), D = reflect(I, vec3(0., 1., 0.)); D = normalize(D + vec3(.010 * (bruit - .5), 0., .010 * (fract(bruit * 7.3) - .5))); vec2 t = abs(W.xz - vec2(-.10, .55)) - vec2(1.45, 1.02), e = (W.xz - vec2(3.0, 2.75)) / vec2(1.55, 1.15); float tapis = smoothstep(-.02, .05, max(t.x, t.y)) * smoothstep(.97, 1.03, length(e));
-          vec3 ref = vec3(0.); float w = 0.; for (int i = 1; i < 44; i++) { float s = .035 * float(i) + .0016 * float(i * i) + bruit * .02; vec3 q = W + D * s; vec4 h = pj * (vm * vec4(q, 1.)); vec2 g = h.xy / h.w * .5 + .5; if (g.x < 0. || g.x > 1. || g.y > 1.) break; float z = -vue(g).z, e2 = h.w - z; if (e2 > .02 && e2 < .30) { ref = texture2D(c, g).rgb; w = exp(-s * .42) * smoothstep(0., .04, min(g.x, 1. - g.x)); break; } }
-          float F = .24 + .76 * pow(1. - max(0., -I.y), 4.); vec3 bois = texture2D(c, u).rgb; col += tapis * w * F * ref * 1.25 * (.55 + .9 * dot(bois, vec3(.33))); col *= 1. - .10 * tapis * w; }
+          vec3 ref = vec3(0.); float w = 0.; for (int i = 1; i < 44; i++) { float s = .035 * float(i) + .0016 * float(i * i) + bruit * .02; vec3 q = W + D * s; vec4 h = pj * (vm * vec4(q, 1.)); vec2 g = h.xy / h.w * .5 + .5; if (g.x < 0. || g.x > 1. || g.y > 1.) break; float z = -vue(g).z, e2 = h.w - z; if (e2 > .02 && e2 < .30) { ref = mix(texture2D(c, g).rgb, texture2D(fl, g).rgb, .9); w = exp(-s * 1.1) * smoothstep(0., .04, min(g.x, 1. - g.x)); break; } }
+          float F = .24 + .76 * pow(1. - max(0., -I.y), 4.); vec3 bois = texture2D(c, u).rgb; col += tapis * w * F * ref * .85 * (.55 + .9 * dot(bois, vec3(.33))); col *= 1. - .10 * tapis * w; }
         // flou de maquette, devant et au loin
         float f = max(smoothstep(foyer + 9., foyer + 44., dist) * .78, smoothstep(foyer - 6.5, foyer - 12., dist) * .85); col = mix(col, texture2D(fl, u).rgb, f);
         col += texture2D(br, u).rgb * mix(.55, .95, nuit);
