@@ -4,7 +4,6 @@ import { LIT } from './tableau.js';
 import { ambiant } from './ambiance.js';
 import { Dehors, SAISONS, saisonActuelle } from './dehors.js';
 import { Foret } from './foret.js';
-import { dresser, TABLE } from './mobilier.js';
 
 export const SALLE = { L: 9.4, P: 8.2, H: 2.79 };           // largeur, profondeur, hauteur (m)
 export const PORTE = { x: .62, l: 1.12, h: 2.02 };
@@ -59,17 +58,15 @@ async function image(u, l = 0) {
 const enHiver = n => n === 'hiver';
 export async function construireLocal(base, enseigne, saison = 'auto', niveau = 0) {
   const scene = new THREE.Group(), img = (u, w = 0) => image(base + u, niveau > 1 ? w : 0).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = niveau > 1 ? 4 : 8; return t; }), vieille = u => new Promise((ok, ko) => new THREE.TextureLoader().load(base + u, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ok(t); }, undefined, ko));
-  const [tBois, tSol, tPres, tCarte, tObj, jObj, octets, tSoies, tPoil, tGazon] = await Promise.all([img('decor/bois.webp'), img('decor/sol.webp', 1024), img('decor/pres.webp'), img('decor/carte.webp'), vieille('decor/objets.webp'), fetch(base + 'decor/objets.json').then(r => r.json()), degonfler(base + 'decor/local.bin'), img('decor/soies.webp'), img('decor/poil.webp'), img('decor/gazon.webp')]); tGazon.wrapS = tGazon.wrapT = THREE.RepeatWrapping; tGazon.colorSpace = THREE.NoColorSpace; ambiant.uGazon.value = tGazon; for (const t of [tSoies, tPoil]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  const [tBois, tSol, tPres, tCarte, tObj, jObj, octets, tSoies, tPoil, tGazon, tCuits] = await Promise.all([img('decor/bois.webp'), img('decor/sol.webp', 1024), img('decor/pres.webp'), img('decor/carte.webp'), vieille('decor/objets.webp'), fetch(base + 'decor/objets.json').then(r => r.json()), degonfler(base + 'decor/local.bin'), img('decor/soies.webp'), img('decor/poil.webp'), img('decor/gazon.webp'), img('decor/cuits.webp', 1024)]); tGazon.wrapS = tGazon.wrapT = THREE.RepeatWrapping; tGazon.colorSpace = THREE.NoColorSpace; ambiant.uGazon.value = tGazon; for (const t of [tSoies, tPoil]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   if (enseigne && enseigne !== 'ACCA MOSSET') ecrireEnseigne(tObj, jObj.o.panneau.r, enseigne); tBois.wrapS = tBois.wrapT = THREE.RepeatWrapping; const G = lireLots(octets);
   let niv = Math.min(3, niveau), foret = null;
   const pose = (g, m) => { const o = new THREE.Mesh(g, m); o.matrixAutoUpdate = false; o.layers.set(FIXE); scene.add(o); return o; };
-  pose(G.bois, matiere({ map: tBois })); pose(G.uni, matiere({})); const cartes = pose(G.objets, matiere({ map: tObj, alphaTest: .5, side: THREE.DoubleSide, alphaToCoverage: true })); cartes.userData.sansOmbre = true;
+  pose(G.bois, matiere({ map: tBois, side: THREE.DoubleSide })); pose(G.uni, matiere({ side: THREE.DoubleSide })); const cartes = pose(G.objets, matiere({ map: tObj, alphaTest: .5, side: THREE.DoubleSide, alphaToCoverage: true })); cartes.userData.sansOmbre = true;
   { const g = new THREE.PlaneGeometry(SALLE.L, SALLE.P).rotateX(-Math.PI / 2); pose(g, peinte({ map: tSol }, 0, 1)); }
+  pose(G.cuits, Object.assign(peinte({ map: tCuits }, 1), { side: THREE.DoubleSide }));   // objets du local : matière et lumière déjà dans l'image
   const nu = o => { o.userData.sansOmbre = true; return o; }; nu(pose(G.pres, peinte({ map: tPres }, 1, 0, 3))); nu(pose(G.loin, matiere({}, 3))); pose(G.voitures, matiere({}, 1)); foret = new Foret(scene, matiere, FIXE, niv); const congeres = nu(pose(G.neige, matiere({}))), lisse = matiere({ side: THREE.DoubleSide }), soies = matiere({ map: tSoies, side: THREE.DoubleSide }), poil = matiere({ map: tPoil, side: THREE.DoubleSide }); pose(G.trophees, lisse); pose(G.soies, soies); pose(G.poil, poil); nu(pose(G.loinuni, matiere({ side: THREE.DoubleSide }))); 
   const tOmb = toile(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(38,18,8,.75)'); g.addColorStop(.55, 'rgba(38,18,8,.45)'); g.addColorStop(1, 'rgba(38,18,8,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
-  // la grande table, ses bancs et leurs ombres au sol
-  { const T = dresser(), ombre = (x, z, l, p, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(l, p).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tRect, transparent: true, opacity: o, depthWrite: false })); m.layers.set(FIXE); m.position.set(x, .004, z); scene.add(m); }, tRect = toile(128, 64, (c, w, h) => { c.filter = 'blur(7px)'; c.fillStyle = 'rgb(38,18,8)'; c.fillRect(14, 14, w - 28, h - 28); });
-    ombre(TABLE.x, TABLE.z + .04, TABLE.l * 1.18, TABLE.p * 1.55, .62); ombre(TABLE.x, TABLE.z - .78, 3.9, .52, .55); for (const s of [1, -1]) ombre(TABLE.x + s * 2.12, TABLE.z + .04, .62, .60, .6); pose(T.bois, matiere({ map: tBois })); pose(T.uni, matiere({})); }
   // lueurs, flammes et fumée
   const tLueur = toile(128, 128, c => { const g = c.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(255,205,120,.75)'); g.addColorStop(.35, 'rgba(255,170,80,.28)'); g.addColorStop(1, 'rgba(255,150,60,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
   const lutin = (t, x, y, z, s, o = {}) => { const p = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, transparent: true, ...o })); p.position.set(x, y, z); p.scale.setScalar(s); scene.add(p); return p; }, plus = { blending: THREE.AdditiveBlending, opacity: .6 };
