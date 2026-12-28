@@ -55,6 +55,8 @@ async function image(u, l = 0) {
   if (BITMAP) try { const r = await fetch(u); if (!r.ok) throw 0; const o = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; if (l) { o.resizeWidth = l; o.resizeQuality = 'medium'; } const i = await createImageBitmap(await r.blob(), o), t = new THREE.Texture(i); t.flipY = false; t.needsUpdate = true; t.addEventListener('dispose', () => i.close?.()); return t; } catch { /* on passe par la voie habituelle */ }
   return new Promise((ok, ko) => new THREE.TextureLoader().load(u, ok, undefined, ko));
 }
+/** Robe d'une bête : plus petite sur les téléphones modestes */
+export const robe = (base, niveau) => u => image(base + u, niveau > 1 ? 512 : 0).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = niveau > 1 ? 2 : 4; return t; });
 const enHiver = n => n === 'hiver';
 export async function construireLocal(base, enseigne, saison = 'auto', niveau = 0) {
   const scene = new THREE.Group(), img = (u, w = 0) => image(base + u, niveau > 1 ? w : 0).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = niveau > 1 ? 4 : 8; return t; }), vieille = u => new Promise((ok, ko) => new THREE.TextureLoader().load(base + u, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ok(t); }, undefined, ko));

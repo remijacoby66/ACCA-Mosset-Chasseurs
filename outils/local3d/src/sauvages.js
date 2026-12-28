@@ -168,6 +168,6 @@ export class Sauvages {
     const nuit = this.opt.nuit(); for (const p of this.Y) { const u = p.userData; if ((u.t -= dt) < 0) { u.on = !u.on && nuit && !this.part; u.t = u.on ? de(4, 9) : de(3, 10); } u.k += ((u.on ? 1 : 0) - u.k) * min(1, dt * 5); const c = sin(this.t * .9 + u.i * 2) > .985 ? 0 : 1; p.material.opacity = u.k * c * .95; p.visible = u.k > .02; }
     if (this.vide) { this.limite -= dt; for (const e of this.L.slice()) if (e.fini && !e.apres) { e.liberer(); this.L.splice(this.L.indexOf(e), 1); } if (!this.L.length || this.limite < 0) { const f = this.vide; this.vide = null; f(); } }
   }
-  liberer() { for (const e of this.L) e.liberer(); this.L = []; for (const p of this.Y) { this.s.remove(p); p.material.dispose(); } this.tY.dispose(); this.s.remove(this.traces); this.traces.geometry.dispose(); this.traces.material.dispose(); this.traces.dispose(); for (const k in this.M) this.M[k].g.dispose(); }
+  liberer() { for (const e of this.L) e.liberer(); this.L = []; for (const p of this.Y) { this.s.remove(p); p.material.dispose(); } this.tY.dispose(); this.s.remove(this.traces); this.traces.geometry.dispose(); this.traces.material.dispose(); this.traces.dispose(); for (const k in this.M) { this.M[k].g.dispose(); this.M[k].map?.dispose(); } }
 }
 export { chargerBetes };

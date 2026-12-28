@@ -1,7 +1,7 @@
 // Les chiens du local : cinq races inventées pour le décor. Une forme lisse par race (decor/chiens.bin), un squelette, et des poses calculées : debout, assis, couché, jeu.
 import * as THREE from './vendor/three.module.min.js';
 import { ambiant } from './ambiance.js';
-import { pelage, vetir } from './fourrure.js';
+import { chargerFormes, matiereRobe } from './robe.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, acos } = Math, borne = (v, a, b) => min(b, max(a, v)), mel = (a, b, k) => a + (b - a) * k, pal = (a, b, v) => { v = borne((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const [RAC, POI, COU, TET, QU1, QU2, AG, AD, PG, PD, OG, OD] = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 15], PARENT = [-1, 0, 1, 2, 0, 4, 1, 6, 1, 8, 0, 10, 0, 12, 3, 3, 7, 9, 11, 13];
@@ -12,49 +12,44 @@ export const MAT = fige => { const e = { value: 0 }, m = new THREE.MeshBasicMate
     vec3 lu = mix(vec3(.46,.40,.44), vec3(1.15,1.11,1.04), k) * mix(vec3(.92,.89,.87), vec3(1.03), n.y*.5+.5) * mix(vec3(.40,.34,.36), vec3(1.), vOm); vec3 v = normalize(cameraPosition - vMonde); float f = pow(1. - max(dot(n,v),0.), 3.); diffuseColor.rgb = (c * lu + (c*.7 + .04) * f * .35 * smoothstep(-.6,.5,n.y) + pow(max(dot(n, normalize(normalize(vec3(.38,.72,.72)) + v)), 0.), 30.) * .10 * vOm) * (1. + eclat * .14);`); };
   m.customProgramCacheKey = () => fige ? 'gibier' : 'chien'; return m; };
 
-export async function chargerChiens(lire) {
-  const b = await lire('decor/chiens.bin'), n = new DataView(b.buffer, b.byteOffset).getUint32(0, true), T = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), B = b.slice(4 + n);
-  return T.map(t => { const { nv, nf } = t; let o = t.o; const bloc = (nc, oct, f) => { const a = f(nv * nc); for (let c = 0; c < nc; c++) { let v = 0; for (let i = 0; i < nv; i++) { v = oct === 2 ? (v + B[o + i] + (B[o + nv + i] << 8)) & 65535 : (v + B[o + i]) & 255; a[i * nc + c] = v; } o += nv * oct; } return a; }, g = new THREE.BufferGeometry();
-    const q = bloc(3, 2, k => new Float32Array(k)); for (let i = 0; i < q.length; i++) q[i] = t.mn[i % 3] + q[i] / 65535 * (t.mx[i % 3] - t.mn[i % 3]); g.setAttribute('position', new THREE.BufferAttribute(q, 3)); g.setAttribute('normal', new THREE.BufferAttribute(bloc(3, 1, k => new Int8Array(k)), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(bloc(3, 1, k => new Uint8Array(k)), 3, true)); g.setAttribute('ombre', new THREE.BufferAttribute(bloc(1, 1, k => new Uint8Array(k)), 1, true));
-    const os = bloc(2, 1, k => new Uint8Array(k)), w = bloc(1, 1, k => new Uint8Array(k)), si = new Uint8Array(nv * 4), sw = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { si[i * 4] = os[i * 2]; si[i * 4 + 1] = os[i * 2 + 1]; sw[i * 4] = w[i]; sw[i * 4 + 1] = 255 - w[i]; } g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
-    const ix = new Uint16Array(nf * 3); let v = 0; for (let i = 0; i < nf * 3; i++) { v = (v + B[o + i] + (B[o + nf * 3 + i] << 8)) & 65535; ix[i] = v; } g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .35, 0), .9); return { n: t.n, r: t.r, os: t.os, g }; });
-}
+/** image : va chercher la robe d'un chien. Seuls les chiens présents la demandent. */
+export async function chargerChiens(lire, image) { const M = await chargerFormes(lire, 'decor/chiens.bin'); for (const m of M) m.robe = () => m.att || (m.att = image('decor/robe-' + m.n + '.webp').then(t => m.map = t)); return M; }
 
 /* poses : hauteur et inclinaison du bassin, pose des pattes (avant, puis en long depuis leur aplomb), tête, queue */
 const POSES = {
-  debout: { y: 1, p: 0, av: 0, ar: 0, cou: 0, tet: 0, qu: .15 },
-  assis: { y: .33, p: -.76, av: .07, ar: -.17, cou: -.10, tet: .34, qu: -.95 },
-  couche: { y: .36, p: 0, av: -.24, ar: -.16, cou: .10, tet: 0, qu: -.75 },
-  dort: { y: .34, p: 0, av: -.26, ar: -.16, cou: .95, tet: .15, qu: -.85 },
-  jeu: { y: 1.02, p: .46, av: -.20, ar: .02, cou: -.34, tet: -.05, qu: .75 },
+  debout: { y: 1, p: 0, av: 0, ar: 0, fa: 0, fr: 0, cou: 0, tet: 0, qu: -1.0 },
+  assis: { y: .46, p: -.78, av: .05, ar: -.10, fa: 0, fr: -.9, cou: -.10, tet: .34, qu: -.15 },
+  couche: { y: .42, p: 0, av: -.20, ar: -.10, fa: -.9, fr: -.9, cou: .10, tet: 0, qu: -1.15 },
+  dort: { y: .40, p: 0, av: -.22, ar: -.10, fa: -.9, fr: -.9, cou: .95, tet: .15, qu: -1.15 },
+  jeu: { y: 1.02, p: .46, av: -.20, ar: .02, fa: -.8, fr: 0, cou: -.34, tet: -.05, qu: .75 },
 };
-/** long : longueur du poil (m) ; brins : finesse ; boucle : poil en bataille ; mu : longueur du museau */
-const ROBES = {
-  epagneul: { long: .0135, brins: 190, fin: 120, bas: .25, brille: .35, mu: .255 }, bruno: { long: .0060, brins: 260, fin: 170, bas: .25, brille: .75, mu: .27 }, bleu: { long: .0060, brins: 260, fin: 170, bas: .29, brille: .45, mu: .28 },
-  griffon: { long: .0250, brins: 120, fin: 80, bas: .2, brille: .25, boucle: 1, mu: .24 }, teckel: { long: .0055, brins: 280, fin: 190, bas: .13, brille: .85, mu: .25 },
-};
+/** Brillant du poil */
+const BRILLE = { epagneul: .5, bruno: .9, bleu: .7, griffon: .3, teckel: 1 }, V0 = .48;
 export class Chien {
   constructor(M, taille = 1) {
-    const R = ROBES[M.n]; this.M = M; this.r = M.n; const O = M.os, os = O.map(() => new THREE.Bone()); O.forEach((p, i) => { const k = PARENT[i], q = k < 0 ? [0, 0, 0] : O[k]; os[i].position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (k >= 0) os[k].add(os[i]); }); this.os = os;
-    const m = this.mesh = new THREE.SkinnedMesh(M.g, pelage(R.fin, R.bas, R.brille)); m.add(os[0]); m.bind(new THREE.Skeleton(os)); m.boundingSphere = M.g.boundingSphere; this.o = new THREE.Group(); this.o.add(m); this.o.scale.setScalar(taille); this.taille = taille; this.poils = vetir(m, { ...R, nez: [O[TET][0] - R.mu, O[TET][1] + .02] });
-    this.P = { ...POSES.debout }; this.but = 'debout'; this.pas = 0; this.v = 0; this.ph = Math.random() * 9; this.h = O[RAC][1]; this.lp = [AG, AD, PG, PD].map(k => { const a = O[k], b = O[k + 1]; return { k, l1: hypot(b[0] - a[0], b[1] - a[1]), l2: b[1] - .030, a1: atan2(b[0] - a[0], -(b[1] - a[1])), x: b[0], av: k < PG }; }); this.regard = 0; this.regardV = 0; this.content = 0;
+    this.M = M; this.r = M.n; const O = M.os, os = PARENT.map(() => new THREE.Bone()); os.forEach((o, i) => { const p = O[i], k = PARENT[i], q = k < 0 ? [0, 0, 0] : O[k]; o.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (k >= 0) os[k].add(o); }); this.os = os;
+    const m = this.mesh = new THREE.SkinnedMesh(M.g, matiereRobe(M.map || null, BRILLE[M.n])); m.add(os[0]); m.bind(new THREE.Skeleton(os)); m.boundingSphere = M.g.boundingSphere; this.o = new THREE.Group(); this.o.add(m); this.o.scale.setScalar(taille); this.taille = taille;
+    this.P = { ...POSES.debout }; this.but = 'debout'; this.pas = 0; this.v = 0; this.ph = Math.random() * 9; this.h = O[RAC][1]; this.regard = 0; this.regardV = 0; this.content = 0; this.bas = M.bas || .4; this.assis = M.assis || .5;
+    // chaque patte : épaule ou hanche, coude ou genou, poignet ou jarret, bout du pied (points 20 à 23)
+    const an = (a, b) => atan2(b[0] - a[0], -(b[1] - a[1])), lo = (a, b) => hypot(b[0] - a[0], b[1] - a[1]); this.lp = [AG, AD, PG, PD].map((k, i) => { const a = O[k], b = O[k + 1], c = O[16 + i], d = O[20 + i], a1 = an(a, b), a2 = an(b, c); return { k, av: k < PG, l1: lo(a, b), l2: lo(b, c), l3: lo(c, d), a1, a2, a3: an(c, d), x: d[0], y: d[1], s: a2 < a1 ? 1 : -1 }; });
+    for (const av of [true, false]) { const L = this.lp.filter(l => l.av === av), x = (L[0].x + L[1].x) / 2; L.forEach((l, i) => l.x = x + (l.x - x) * .25 + (av ? .008 : -.012) * (i ? -1 : 1)); }
+    const q = (a, b) => atan2(O[b][1] - O[a][1], O[b][0] - O[a][0]); this.q1 = V0 - q(QU1, QU2); this.q2 = .1 - (q(QU2, 25) - q(QU1, QU2));
   }
   get position() { return this.o.position; }
   pose(n) { this.but = n; }
   /** v : vitesse en m/s */
   animer(dt, t, v) {
     const O = this.M.os, os = this.os, H = this.h, P = this.P, tt = t + this.ph, q = POSES[v > .08 ? 'debout' : this.but] || POSES.debout, k = 1 - Math.exp(-dt * 5.5); for (const c in P) P[c] += (q[c] - P[c]) * k; this.v += (v / this.taille - this.v) * min(1, dt * 7); const m = min(1, this.v / .5), C = this.content; this.pas += dt * (this.v * 8.5 / (H / .42));
-    const resp = sin(tt * 2.1) * .004 * (1 - m), y = max(H * P.y, this.M.r * .86) + abs(sin(this.pas)) * .012 * m + resp, p = (P.p < 0 ? -min(-P.p, Math.asin(borne((this.lp[0].l1 + this.lp[0].l2 + .062 - y) / (O[RAC][0] - O[AG][0]), .05, .95))) : P.p) + sin(this.pas * 2) * .012 * m, xr = O[RAC][0]; os[RAC].position.set(xr, y, 0); os[RAC].rotation.set(sin(this.pas) * .03 * m, 0, p); os[POI].rotation.set(0, sin(this.pas) * .03 * m, sin(tt * 2.1) * .012 * (1 - m));
-    // pattes : pied posé au sol, genou déduit
-    this.lp.forEach((L, i) => { const b = O[L.k], c = cos(p), s = sin(p), dx = b[0] - xr, dy = b[1] - O[RAC][1], hx = xr + dx * c - dy * s, hy = y + dx * s + dy * c, f = this.pas + (i === 0 || i === 3 ? 0 : PI), av = sin(f), l = max(0, cos(f)); let fx = L.x + (L.av ? P.av : P.ar) * (H / .42) + (-av * .115) * m * (H / .42), fy = .030 + l * .060 * m * (H / .42);
-      const ex = fx - hx, ey = fy - hy, d = borne(hypot(ex, ey), abs(L.l1 - L.l2) + .004, L.l1 + L.l2 - .0005), dir = atan2(ex, -ey), a = acos(borne((L.l1 * L.l1 + d * d - L.l2 * L.l2) / (2 * L.l1 * d), -1, 1)), g = acos(borne((L.l1 * L.l1 + L.l2 * L.l2 - d * d) / (2 * L.l1 * L.l2), -1, 1)), sens = 1;   // coude et jarret vers l'arrière
-      const w1 = dir + a * sens, w2 = w1 - (PI - g) * sens; os[L.k].rotation.set(0, 0, w1 - L.a1 - p); os[L.k + 1].rotation.set(0, 0, w2 - (w1 - L.a1)); os[16 + i].rotation.set(0, 0, -w2 + l * .5 * m); });
+    const resp = sin(tt * 2.1) * .004 * (1 - m), y = H * P.y + abs(sin(this.pas)) * .010 * m + resp, p = P.p + sin(this.pas * 2) * .012 * m, xr = O[RAC][0]; os[RAC].position.set(xr, y, 0); os[RAC].rotation.set(sin(this.pas) * .03 * m, 0, p); os[POI].rotation.set(0, sin(this.pas) * .03 * m, sin(tt * 2.1) * .012 * (1 - m));
+    // pattes : pied posé au sol, puis coude et genou déduits
+    this.lp.forEach((L, i) => { const b = O[L.k], c = cos(p), s = sin(p), dx = b[0] - xr, dy = b[1] - O[RAC][1], hx = xr + dx * c - dy * s, hy = y + dx * s + dy * c, f = this.pas + (i === 0 || i === 3 ? 0 : PI), av = sin(f), l = max(0, cos(f)), g = H / .42, w3 = L.a3 + (L.av ? P.fa : P.fr) + l * .85 * m * (L.av ? 1 : .8) - av * .12 * m, fx = L.x + (L.av ? P.av : P.ar) * g - av * .115 * m * g - sin(w3) * L.l3, fy = L.y + l * .050 * m * g + cos(w3) * L.l3;
+      const ex = fx - hx, ey = fy - hy, d = borne(hypot(ex, ey), abs(L.l1 - L.l2) + .004, L.l1 + L.l2 - .0005), dir = atan2(ex, -ey), a = acos(borne((L.l1 * L.l1 + d * d - L.l2 * L.l2) / (2 * L.l1 * d), -1, 1)), j = acos(borne((L.l1 * L.l1 + L.l2 * L.l2 - d * d) / (2 * L.l1 * L.l2), -1, 1)), w1 = dir + a * L.s, w2 = w1 - (PI - j) * L.s, r1 = w1 - L.a1, r2 = w2 - L.a2; os[L.k].rotation.set(0, 0, r1 - p); os[L.k + 1].rotation.set(0, 0, r2 - r1); os[16 + i].rotation.set(0, 0, w3 - L.a3 - r2); });
     this.regard += ((m > .4 ? 0 : this.regardV) - this.regard) * min(1, dt * 3.5); const dor = this.but === 'dort' && m < .1 ? 1 : 0, e = 1 - dor;
     os[COU].rotation.set(0, this.regard * .45 * e, P.cou - p * .6 + sin(tt * .9) * .03 * e + sin(this.pas * 2) * .04 * m + (this.tete || 0) * .5); os[TET].rotation.set((sin(tt * .37) > .8 ? .22 : 0) * e * (1 - m), this.regard * .6 * e, P.tet + (this.tete || 0) * .5 + sin(tt * 1.3) * .02);
-    const f = C ? 15 : m > .3 ? 11 : 6, amp = (C ? .75 : m > .3 ? .42 : sin(tt * .45) > .1 ? .38 : .06) * e; os[QU1].rotation.set(0, sin(tt * f) * amp, P.qu * .7); os[QU2].rotation.set(0, sin(tt * f - .7) * amp * .8, P.qu * .4);
+    const f = C ? 15 : m > .3 ? 11 : 6, amp = (C ? .75 : m > .3 ? .42 : sin(tt * .45) > .1 ? .38 : .06) * e; os[QU1].rotation.set(0, sin(tt * f) * amp, this.q1 + P.qu * .7); os[QU2].rotation.set(0, sin(tt * f - .7) * amp * .8, this.q2 + P.qu * .4);
     const o = sin(this.pas * 2 + .8) * .16 * m + sin(tt * 1.7) * .02; os[OG].rotation.set(-.05 - abs(o) * .8, 0, o); os[OD].rotation.set(.05 + abs(o) * .8, 0, o);
   }
-  liberer() { this.poils(); this.mesh.material.dispose(); this.mesh.skeleton.dispose(); }
+  liberer() { this.mesh.material.dispose(); this.mesh.skeleton.dispose(); }
 }
 
 /* ================= la vie de la meute ================= */
@@ -113,5 +108,5 @@ export class Meute {
     }
   }
   _arrive(d) { d.chemin = []; d.but = null; const e = d.etat; if (e === 'jeu') { d.t = .4; d.c.pose('debout'); d.pose = 'debout'; } else if (e === 'mendie') this._pose(d, 'assis', 7 + Math.random() * 6); else if (e === 'salue') this._pose(d, 'assis', 3.5); else { this._pose(d, d.apres || 'assis', d.apres === 'dort' ? 25 : 6 + Math.random() * 9); d.apres = null; } }
-  liberer() { for (const d of this.L) { this.s.remove(d.c.o); d.c.liberer(); } this.L = []; }
+  liberer() { for (const d of this.L) { this.s.remove(d.c.o); d.c.liberer(); } this.L = []; for (const m of this.M) { m.map?.dispose(); m.g.dispose(); } }
 }

@@ -7,8 +7,11 @@ import { ART } from './corps.js';
 import { LUMIERE } from './ambiance.js';
 import { matieres, reglagesVisage } from './modeles.js';
 import { modele, cle as clePerso, base as numeroBase, sansArme } from './recette.js';
+import { chargerFini, matieresFini } from './fini.js';
 import { chargerGravure, forger, matiereArme, bretelle, poseDos, poseMains, serrer } from './carabines.js';
 
+/** Chasseurs sculptés sur ordinateur : numéro → [tenue, tête]. Les autres sont modelés par le téléphone. */
+export const FINIS = { };
 const borne = (v, a, b) => Math.min(b, Math.max(a, v)), { sin, cos, abs, PI } = Math;
 const numero = n => clePerso(n) || 1;
 /** Rend la main au téléphone entre deux personnages, pour que l'image reste fluide. */
@@ -41,16 +44,17 @@ function forme(n, r) {
 
 export class Personnages {
   /** rendu : le WebGLRenderer, utile seulement pour portrait() */
-  constructor(base, rendu = null) { this.rendu = rendu; this.finesse = .62; this.fin = 1.2; this.tete = 1; this.leve = 0; this.formes = new Map(); this.ateliers = new Ateliers(base); }
+  constructor(base, rendu = null) { this.base = base; this.niveau = 0; this.rendu = rendu; this.finesse = .62; this.fin = 1.2; this.tete = 1; this.leve = 0; this.formes = new Map(); this.ateliers = new Ateliers(base); }
 
   modeler(n, q) { return forme(n, modeler(n, q)); }
   /** Une même forme ne se calcule qu'une fois ; elle est jetée quand plus personne ne la porte. */
   async creer(n, q = this.finesse) {
-    n = numero(n); const { f, cle } = this._forme(n, q); f.usages++; const F = await f.p;
+    n = numero(n); const S = FINIS[numeroBase(n)]; if (S) try { const F = await chargerFini(this.base, S[0], S[1], this.niveau); return new Perso({ ...F, fini: true, n }, () => { F.g.dispose(); F.lacher(); }, 1, this.leve * .5, n); } catch (e) { console.warn('chasseur sculpté', e); }
+    const { f, cle } = this._forme(n, q); f.usages++; const F = await f.p;
     return new Perso(F, () => { if (--f.usages <= 0) { F.g.dispose(); if (this.formes.get(cle) === f) this.formes.delete(cle); } }, this.tete, this.leve, n);
   }
   /** Commence à modeler avant qu'on en ait besoin, pendant que le décor se charge. */
-  preparer(n, q = this.finesse) { this._forme(numero(n), q).f.p.catch(() => {}); }
+  preparer(n, q = this.finesse) { if (FINIS[numeroBase(numero(n))]) return; this._forme(numero(n), q).f.p.catch(() => {}); }
   _forme(n, q) {
     const nu = sansArme(n), cle = nu + '/' + q; let f = this.formes.get(cle); if (!f) { f = { usages: 0, p: (RESERVE.has(cle) ? Promise.resolve(RESERVE.get(cle)) : this.ateliers.modeler(nu, q)).then(r => (f.f = forme(nu, garder(cle, r)))) }; this.formes.set(cle, f); } return { f, cle };
   }
@@ -67,7 +71,7 @@ export class Personnages {
   }
   /** Modelage plus fin pour le chasseur que l'on regarde de près. */
   async affiner(p) {
-    if (p.simple || p.affine) return; const t = p.affine = {}; const r = await this.ateliers.modeler(sansArme(p.n), this.fin).catch(() => null); if (p.affine !== t || !r || !p.jeter || this.ateliers.ferme) return; p.simple = p.mesh.geometry; p.mesh.geometry = forme(p.n, r).g;
+    if (p.fini || p.simple || p.affine) return; const t = p.affine = {}; const r = await this.ateliers.modeler(sansArme(p.n), this.fin).catch(() => null); if (p.affine !== t || !r || !p.jeter || this.ateliers.ferme) return; p.simple = p.mesh.geometry; p.mesh.geometry = forme(p.n, r).g;
   }
   vider() { this.ateliers.fermer(); for (const f of this.formes.values()) f.f?.g.dispose(); this.formes.clear(); }
 }
@@ -80,10 +84,10 @@ const mel = (a, b, k) => a + (b - a) * k, pal2 = (a, b, v) => { v = borne((v - a
 class Perso {
   /** tete : grosseur de la tête ; leve : menton et regard relevés, quand la caméra est en hauteur */
   constructor(f, jeter, tete = 1, leve = 0, n = f.n) {
-    const v = modele(n), { m: mat, u } = matiere(matieres(v), { axe: f.yeux, ...reglagesVisage(v) }), os = [], b = (p, A, P) => { const o = new THREE.Bone(); o.position.set(A[0] - P[0], A[1] - P[1], A[2] - P[2]); p?.add(o); os.push(o); return o; }, O = [0, 0, 0], T = [0, .66, 0], C = [0, HT[1] - .19, -.01], mi = A => [-A[0], A[1], A[2]];
+    const v = modele(n), { m: mat, u } = f.fini ? matieresFini(f.maps) : matiere(matieres(v), { axe: f.yeux, ...reglagesVisage(v) }), os = [], b = (p, A, P) => { const o = new THREE.Bone(); o.position.set(A[0] - P[0], A[1] - P[1], A[2] - P[2]); p?.add(o); os.push(o); return o; }, O = [0, 0, 0], T = [0, .66, 0], C = [0, HT[1] - .19, -.01], mi = A => [-A[0], A[1], A[2]];
     const { epaule: E, coude: K, poignet: W, hanche: H, genou: G, cheville: X } = ART, rac = b(null, O, O), tor = b(rac, T, O), tet = b(tor, C, T), bras = m => { const x = b(tor, m(E), T), y = b(x, m(K), m(E)); return [x, y, b(y, m(W), m(K))]; }, jambe = m => { const x = b(rac, m(H), O), y = b(x, m(G), m(H)); return [x, y, b(y, m(X), m(G))]; };
     const id = A => A, D = bras(id), Q = bras(mi), J = jambe(id), L = jambe(mi), chv = b(tet, [0, HT[1] - .12, -.03], C);
-    this.o = { rac, tor, tet, chv }; this.bras = [D, Q]; this.jambes = [J, L]; this.pose = POSES[v.pose] || POSES.libre; this.n = n; this.v = v; this.u = u; this.jeter = jeter;
+    this.o = { rac, tor, tet, chv }; this.bras = [D, Q]; this.jambes = [J, L]; this.pose = POSES[v.pose] || POSES.libre; this.n = n; this.v = v; this.u = u; this.jeter = jeter; this.fini = !!f.fini;
     const s = this.mesh = new THREE.SkinnedMesh(f.g, mat); s.boundingSphere = f.g.boundingSphere; s.add(rac); s.bind(new THREE.Skeleton(os)); this.groupe = new THREE.Group(); this.groupe.add(s);
     const ta = v.taille || 1, ca = v.carrure || 1; s.scale.set(ta * ca, ta, ta * ca); this.tq = tete; this.tl = tete / ca ** .8; this.leve = leve; this.hauteur = (C[1] + (f.haut - C[1]) * tete) * ta; this.hanche = (numeroBase(f.n) % 2 ? 1 : -1) * (.030 + .012 * (numeroBase(f.n) * 7 % 5) / 4); this.phase = Math.random() * 9; this.marche = 0; this.cligne = 1 + Math.random() * 4; this.regard = 0; this.regardVoulu = 0; this.prochainRegard = Math.random() * 5; this.ox = 0; this.oy = 0; this.oxv = 0; this.oyv = 0; this.prochainOeil = Math.random() * 2; this.repos = 1; this.geste = null; this.tg = 0; this.pas = 0; this.chx = 0;
   }
@@ -169,5 +173,5 @@ class Perso {
     this.cartes = new THREE.Mesh(CARTES, new THREE.MeshBasicMaterial({ vertexColors: true })); this.cartes.position.set(0, -.075, .02); this.cartes.rotation.set(1.9, 0, 0); this.cartes.scale.setScalar(1.35); this.bras[1][2].add(this.cartes);
   }
   simplifier() { this.affine = null; if (!this.simple) return; this.mesh.geometry.dispose(); this.mesh.geometry = this.simple; this.simple = null; }
-  liberer() { this._poserArme(); this.simplifier(); this.mesh.material.dispose(); this.mesh.skeleton.dispose(); this.jeter?.(); this.jeter = null; }
+  liberer() { this._poserArme(); this.simplifier(); [].concat(this.mesh.material).forEach(m => m.dispose()); this.mesh.skeleton.dispose(); this.jeter?.(); this.jeter = null; }
 }

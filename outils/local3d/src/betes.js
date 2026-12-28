@@ -1,11 +1,14 @@
 // Les animaux sauvages du local : formes (decor/betes.bin), pelage, squelette et gestes. Chaque animal a sa démarche ; les pieds sont posés au sol, sans glisser.
 import * as THREE from './vendor/three.module.min.js';
 import { pelage, vetir } from './fourrure.js';
+import { chargerFormes, matiereRobe } from './robe.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, acos, exp, random } = Math, borne = (v, a, b) => min(b, max(a, v)), pal = (a, b, v) => { v = borne((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const [RAC, POI, COU, TET, QU1, QU2, AG, AD, PG, PD, OG, OD, YEUX, QU3] = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 15, 20, 21], PARENT = [-1, 0, 1, 2, 0, 4, 1, 6, 1, 8, 0, 10, 0, 12, 3, 3, 7, 9, 11, 13, 3, 5];
 
-export async function chargerBetes(lire) {
+/** image : robes des bêtes sculptées, qui remplacent les anciennes quand elles existent */
+export async function chargerBetes(lire, image) { const [R, N] = await Promise.all([anciennes(lire), image ? chargerFormes(lire, 'decor/gibier3.bin').catch(() => []) : []]); await Promise.all(N.map(m => image('decor/robe-' + m.n + '.webp').then(t => { m.map = t; R[m.n]?.g.dispose(); R[m.n] = m; }).catch(() => {}))); return R; }
+async function anciennes(lire) {
   const b = await lire('decor/betes.bin'), n = new DataView(b.buffer, b.byteOffset).getUint32(0, true), T = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), B = b.subarray(4 + n), R = {};
   for (const t of T) { const { nv, nf } = t; let o = t.o; const g = new THREE.BufferGeometry(), un = (nc, A) => { const a = new A(nv * nc); for (let c = 0; c < nc; c++) { let v = 0; for (let i = 0; i < nv; i++) { v = (v + B[o + i]) & 255; a[i * nc + c] = v; } o += nv; } return a; };
     const q = new Float32Array(nv * 3); for (let c = 0; c < 3; c++) { let v = 0; for (let i = 0; i < nv; i++) { v = (v + B[o + i] + (B[o + nv + i] << 8)) & 65535; q[i * 3 + c] = t.mn[c] + v / 65535 * (t.mx[c] - t.mn[c]); } o += nv * 2; }
@@ -19,8 +22,8 @@ export async function chargerBetes(lire) {
    pas : longueur d'un pas complet (m) à l'allure « lent » ; bond : à partir de cette vitesse, l'animal bondit (0 : toujours) ; genou : -1 = genou vers l'avant (sabots) ; nez : bout du museau */
 const P0 = { y: 1, p: 0, av: 0, ar: 0, cou: 0, tet: 0, qu: 0, rond: 0, main: 0, or: 0 };
 export const ESPECES = {
-  laie: { poil: 0.03, brins: 95, fin: 62, bas: .30, brille: .55, clair: 2.1, pas: .62, lent: .75, trot: 1.7, leve: .07, genou: -1, nez: [-.86, .31], queue: [.5, 7, .5], taille: 1.02, larg: [1.5, .62] },
-  marcassin: { poil: 0.02, brins: 95, fin: 62, bas: .30, brille: .35, pas: .62, lent: .8, trot: 1.9, leve: .10, genou: -1, nez: [-.86, .31], queue: [.6, 11, .9], taille: .40, larg: [1.5, .66] },
+  laie: { cou: .80, poil: 0.03, brins: 95, fin: 62, bas: .30, brille: .55, clair: 2.1, pas: .62, lent: .75, trot: 1.7, leve: .07, genou: -1, nez: [-.86, .31], queue: [.5, 7, .5], taille: 1.02, larg: [1.5, .62] },
+  marcassin: { cou: .85, poil: 0.02, brins: 95, fin: 62, bas: .30, brille: .35, pas: .62, lent: .8, trot: 1.9, leve: .10, genou: -1, nez: [-.86, .31], queue: [.6, 11, .9], taille: .40, larg: [1.5, .66] },
   renard: { poil: 0.02, brins: 170, fin: 120, bas: .17, brille: .4, pas: .50, lent: .75, trot: 1.5, leve: .05, genou: 1, nez: [-.525, .44], queue: [-.05, 1.6, .22], taille: 1.05, larg: [1.0, .34] },
   blaireau: { poil: 0.022, brins: 150, fin: 110, bas: .10, brille: .35, pas: .34, lent: .5, trot: 1.1, leve: .03, genou: 1, nez: [-.55, .155], queue: [0, 3, .15], taille: 1.05, larg: [1.0, .42] },
   chevreuil: { poil: 0.01, brins: 170, fin: 110, bas: .36, brille: .3, pas: .78, lent: .85, trot: 1.9, bond: 2.6, leve: .11, genou: -1, nez: [-.60, .885], queue: [0, 5, .1], taille: 1.0, larg: [1.05, .40] },
@@ -38,18 +41,18 @@ const POSES = {
 
 export class Bete {
   constructor(M, esp, taille = 1) {
-    const E = this.E = ESPECES[esp], O = M.os, os = this.os = O.map(() => new THREE.Bone()); this.esp = esp; this.M = M; O.forEach((p, i) => { const k = PARENT[i], q = k < 0 ? [0, 0, 0] : O[k]; os[i].position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (k >= 0) os[k].add(os[i]); });
-    this.mat = pelage(E.fin, E.bas, E.brille, E.clair); const m = this.mesh = new THREE.SkinnedMesh(M.g, this.mat); m.add(os[0]); this.sq = new THREE.Skeleton(os); m.bind(this.sq); m.boundingSphere = M.g.boundingSphere; this.o = new THREE.Group(); this.o.add(m); this.k = E.taille * taille; this.o.scale.setScalar(this.k);
+    const E = this.E = ESPECES[esp], O = M.os.slice(0, PARENT.length), os = this.os = O.map(() => new THREE.Bone()); this.esp = esp; this.M = M; O.forEach((p, i) => { const k = PARENT[i], q = k < 0 ? [0, 0, 0] : O[k]; os[i].position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (k >= 0) os[k].add(os[i]); });
+    this.nz = M.nez || E.nez; this.mat = M.map ? matiereRobe(M.map, E.brille) : pelage(E.fin, E.bas, E.brille, E.clair); const m = this.mesh = new THREE.SkinnedMesh(M.g, this.mat); m.add(os[0]); this.sq = new THREE.Skeleton(os); m.bind(this.sq); m.boundingSphere = M.g.boundingSphere; this.o = new THREE.Group(); this.o.add(m); this.k = E.taille * taille; this.o.scale.setScalar(this.k);
     this.P = { ...P0 }; this.pose = 'debout'; this.ph = random() * 40; this.pas = random(); this.v = 0; this.regard = this.regardV = 0; this.haut = this.hautV = 0; this.vif = 1; this.oreille = [0, 0]; this.peur = 0; this.grat = 0; this.secoue = 0; this.air = 0; this.tour = 0;
-    const ph = { [AG]: .25, [AD]: .75, [PG]: 0, [PD]: .5 }; this.L = [AG, AD, PG, PD].map((k, i) => { const a = O[k], b = O[k + 1], f = O[16 + i], av = k < PG; return { k, i, av, l1: hypot(b[0] - a[0], b[1] - a[1]), l2: hypot(f[0] - b[0], f[1] - b[1]), a1: atan2(b[0] - a[0], -(b[1] - a[1])), a2: atan2(f[0] - b[0], -(f[1] - b[1])), fx: f[0], fy: f[1], ph: ph[k], pd: i % 2 ? .5 : 0, s: av ? E.genou : 1 }; });
-    this.poils = vetir(m, { ...E, long: E.poil, nez: E.nez }); this.H = O[RAC][1]; this.sol = this._angle(.012 / this.k); this.boire = this.sol; this.bas = this._angle(this.H * .55);
+    const ph = { [AG]: .25, [AD]: .75, [PG]: 0, [PD]: .5 }; this.L = [AG, AD, PG, PD].map((k, i) => { const a = O[k], b = O[k + 1], f = O[16 + i], av = k < PG; return { k, i, av, l1: hypot(b[0] - a[0], b[1] - a[1]), l2: hypot(f[0] - b[0], f[1] - b[1]), a1: atan2(b[0] - a[0], -(b[1] - a[1])), a2: atan2(f[0] - b[0], -(f[1] - b[1])), fx: f[0], fy: f[1], ph: ph[k], pd: i % 2 ? .5 : 0, s: M.map ? (atan2(f[0] - b[0], -(f[1] - b[1])) < atan2(b[0] - a[0], -(b[1] - a[1])) ? 1 : -1) : av ? E.genou : 1 }; });
+    this.poils = M.map ? () => {} : vetir(m, { ...E, long: E.poil, nez: E.nez }); this.H = O[RAC][1]; this.sol = this._angle(.012 / this.k); this.boire = this.sol; this.bas = this._angle(this.H * .55);
   }
   /** Rotation du cou qui amène le museau à la hauteur h */
-  _angle(h) { const O = this.M.os, C = O[COU], T = O[TET], N = this.E.nez, y = a => { const b = a * .30, tx = T[0] - C[0], ty = T[1] - C[1], nx = N[0] - T[0], ny = N[1] - T[1]; return C[1] + tx * sin(a) + ty * cos(a) + nx * sin(a + b) + ny * cos(a + b); }; let a = 0; while (a < 2.2 && y(a) > h) a += .02; return a; }
+  _angle(h) { const O = this.M.os, C = O[COU], T = O[TET], N = this.nz, y = a => { const b = a * .30, tx = T[0] - C[0], ty = T[1] - C[1], nx = N[0] - T[0], ny = N[1] - T[1]; return C[1] + tx * sin(a) + ty * cos(a) + nx * sin(a + b) + ny * cos(a + b); }; let a = 0; const l = this.M.map && this.E.cou || 2.2; while (a < l && y(a) > h) a += .02; return a; }
   /** 'debout', 'fouille', 'broute', 'renifle', ou une pose de l'espèce */
   prendre(n) { this.pose = n; }
   _but() {
-    const P = { ...P0 }, n = this.pose, t = this.t; if (n === 'fouille') { const u = sin(t * 5.1) * .5 + sin(t * 3.3 + 1) * .5; P.cou = this.sol + .03 * u; P.tet = this.sol * .30 - .10 * max(0, u); P.p = .05; P.y = .98; P.or = .2; } else if (n === 'broute' || n === 'boit') { P.cou = this.sol; P.tet = this.sol * .30 + (n === 'boit' ? 0 : .05 * sin(t * 9)); P.p = this.esp === 'chevreuil' ? .10 : .03; P.av = this.esp === 'chevreuil' ? -.08 : 0; } else if (n === 'renifle') { P.cou = this.bas + .10 * sin(t * 2.2); P.tet = .12 + .05 * sin(t * 13); P.or = .3; } else Object.assign(P, (POSES[this.esp] || {})[n]); return P;
+    const P = { ...P0 }, n = this.pose, t = this.t; if (n === 'fouille') { const u = sin(t * 5.1) * .5 + sin(t * 3.3 + 1) * .5; P.cou = this.sol + .03 * u; P.tet = this.sol * .30 - .10 * max(0, u); P.p = this.M.map ? .17 : .05; P.y = this.M.map ? .92 : .98; P.or = .2; } else if (n === 'broute' || n === 'boit') { P.cou = this.sol; P.tet = this.sol * .30 + (n === 'boit' ? 0 : .05 * sin(t * 9)); P.p = this.esp === 'chevreuil' ? .10 : this.M.map && this.E.cou ? .15 : .03; P.av = this.esp === 'chevreuil' ? -.08 : 0; } else if (n === 'renifle') { P.cou = this.bas + .10 * sin(t * 2.2); P.tet = .12 + .05 * sin(t * 13); P.or = .3; } else Object.assign(P, (POSES[this.esp] || {})[n]); return P;
   }
   /** v : vitesse en m/s. Rend la hauteur prise par le bond. */
   animer(dt, t, v = 0) {
@@ -62,7 +65,7 @@ export class Bete {
     // tête
     const cou = P.cou - p * (P.p < -.2 ? .75 : .55) + sin(t * .8) * .02 + sin(W * 2 + 1) * .035 * bal - this.haut * .6, tet = P.tet - this.haut * .45 + sin(t * 1.1 + 2) * .015; this.regard += ((m > .5 ? 0 : this.regardV) - this.regard) * min(1, dt * (this.esp === 'laie' ? 3 : 6)); this.haut += (this.hautV - this.haut) * min(1, dt * 5); os[COU].rotation.set(tr2 * .2, this.regard * .55 + P.rond * .85, cou); os[TET].rotation.set(sin(t * .31) > .86 ? .16 * (1 - m) : 0, this.regard * .45 + P.rond * .55, tet);
     // pattes
-    let bx = 0, by = 0; if (P.main > .02) { const C = O[COU], T = O[TET], N = E.nez, a = pp, b = pp + cou, c = b + tet, r = (x, y, g) => [x * cos(g) - y * sin(g), x * sin(g) + y * cos(g)], A0 = r(C[0] - xr, C[1] - O[RAC][1], a), A1 = r(T[0] - C[0], T[1] - C[1], b), A2 = r((N[0] - T[0]) * .85, N[1] - T[1] - .012, c); bx = xr + A0[0] + A1[0] + A2[0]; by = y + A0[1] + A1[1] + A2[1]; }
+    let bx = 0, by = 0; if (P.main > .02) { const C = O[COU], T = O[TET], N = this.nz, a = pp, b = pp + cou, c = b + tet, r = (x, y, g) => [x * cos(g) - y * sin(g), x * sin(g) + y * cos(g)], A0 = r(C[0] - xr, C[1] - O[RAC][1], a), A1 = r(T[0] - C[0], T[1] - C[1], b), A2 = r((N[0] - T[0]) * .85, N[1] - T[1] - .012, c); bx = xr + A0[0] + A1[0] + A2[0]; by = y + A0[1] + A1[1] + A2[1]; }
     for (const L of L0) { const b = O[L.k], g = L.av ? pp : p, cg = cos(g), sg = sin(g); let hx, hy; { const dx = b[0] - xr, dy = b[1] - O[RAC][1]; hx = xr + dx * cp - dy * sp; hy = y + dx * sp + dy * cp; }
       const ph = bo > .5 ? (L.av ? .42 + L.pd * .16 : L.pd * .06) : L.ph + (L.av && tr > .5 ? .25 : 0), c = (f1 + ph) % 1, A = S * duty * m; let ox, h = 0; if (c < duty) ox = -A / 2 + A * (c / duty); else { const w = (c - duty) / (1 - duty), e = w * w * (3 - 2 * w); ox = A / 2 - A * e; h = sin(w * PI) * E.leve * (1 + tr * .7 + bo) * m; }
       let fx = L.fx + (L.av ? P.av : P.ar) + ox, fy = L.fy + h + saut * .9 * (c < duty ? .35 : 1); if (L.av && P.main > .02) { const g2 = P.main, z = sin(t * 11) * .004 * (this.pose === 'assis' ? 1 : 0); fx += (bx - fx) * g2; fy += (by + z - fy) * g2; }
@@ -76,7 +79,7 @@ export class Bete {
     if (this.pose === 'dort' && !en) this.oeil = max(0, (this.oeil ?? 1) - dt * 1.5); else { if ((this.cligne = (this.cligne ?? 2) - dt) < 0) this.cligne = 1.6 + random() * 4; this.oeil = this.cligne < .16 ? .1 : 1; } os[YEUX].scale.set(1, max(.08, this.oeil), 1); this.air = saut * this.k;
   }
   /** Position du museau, dans le monde */
-  nez(v) { const N = this.E.nez, T = this.M.os[TET]; return this.os[TET].localToWorld(v.set(N[0] - T[0], N[1] - T[1], 0)); }
+  nez(v) { const N = this.nz, T = this.M.os[TET]; return this.os[TET].localToWorld(v.set(N[0] - T[0], N[1] - T[1], 0)); }
   coiffer(M) { const b = this.bois = new THREE.SkinnedMesh(M.g, this.mat); b.frustumCulled = false; b.bind(this.sq, this.mesh.bindMatrix); this.mesh.add(b); }
   liberer() { this.mat.dispose(); this.poils(); this.sq.dispose(); }
 }
