@@ -6,8 +6,8 @@ Les « 04-5-console-a … f » forment un seul bloc (ChiefConsole, l'espace du c
 == 01-1-depart-communes.js (90 lignes)
 occupe, firebaseConfig, COMMUNES_66, IGN_WMTS, IGN_PLAN_URL, IGN_ORTHO_URL, IGN_NOMS_URL, SRC_IGN, sourceCarte, ACTIVE_COMMUNE_KEY, MOSSET_INSEE, DEPS, depDe, _communeLabel, findCommuneByLabel, ACTIVE_INSEE, ACTIVE_DEP, ACTIVE_TEAM_KEY, ACTIVE_TEAM, IS_MOSSET_PLACE, IS_MOSSET_ROOT, communeDefaut, accaDefaut, ROOT_NAME, fbRef, APP_VERSION_KEY, STORAGE_KEY, SESSION_HUNTER_KEY, BIOMETRIC_CREDS_KEY, DISMISSED_ALERTS_KEY, READ_NOTIFS_KEY, DELETED_NOTIFS_KEY, stripAccents, MOS
 
-== 01-2-etat-session.js (275 lignes)
-ANI, DAY_NAMES_FR, now, pad2, toIsoLocal, parseIsoLocal, getTimeBasedSession, SESS, tab, subTabs, homeOpenSection, homeInteractiveMode, hunterHistDate, hunterHistSess, hunterHistWho, hunterRegOpen, selectHomeRubrique, toggleHunterRegSection, hunterCompteOpen, toggleHunterCompteSection, selectedZoneFilter, eqFilter, eqScope, bilanFilter, bilanHunterId, photoData, permitPhotoDraft, assuranceDocDraft, validationDocDraft, loggedHunterId, loggedHunterLogin, loggedHunterName, activeRoleMode, chiefSubTab, chiefDraftZonePts, chiefDrawingZone, addHunterOpen, miniMap, _weatherCache, CARTE_MOSSET, _hadLoginLink, _isStandalonePwa, _forceLoginFromLink, readCookieSessionFallback, isActiveCommuneNonMosset, getHeaderCommuneName, getActiveChefHeaderLabel, SRC_DEF, SRC_PAL, gSources, gSrcDejaUtilises, gSrc, gSrcName, gSrcSous, gSrcPal, gSrcId, gKillSrc, gAttr, gSetAttr, gUsed, gKillsSaison, ANI_CLE, aniNomCle, aniCle, gTot, aniListe, aniDoubles, gSrcList, gSrcSave, gSrcRename, gSrcAdd, gSrcDel, gSrcManageHtml
+== 01-2-etat-session.js (277 lignes)
+ANI, DAY_NAMES_FR, now, pad2, toIsoLocal, parseIsoLocal, getTimeBasedSession, SESS, tab, subTabs, homeOpenSection, homeInteractiveMode, hunterHistDate, hunterHistSess, hunterHistWho, hunterRegOpen, selectHomeRubrique, toggleHunterRegSection, hunterCompteOpen, toggleHunterCompteSection, selectedZoneFilter, eqFilter, eqScope, bilanFilter, bilanHunterId, photoData, permitPhotoDraft, assuranceDocDraft, validationDocDraft, loggedHunterId, loggedHunterLogin, loggedHunterName, activeRoleMode, chiefSubTab, chiefDraftZonePts, chiefDrawingZone, addHunterOpen, miniMap, _weatherCache, CARTE_MOSSET, _hadLoginLink, _isStandalonePwa, _forceLoginFromLink, readCookieSessionFallback, isActiveCommuneNonMosset, getHeaderCommuneName, getActiveChefHeaderLabel, SRC_DEF, SRC_PAL, gSources, gSrcDejaUtilises, gSrc, gSrcName, gSrcSous, gSrcPal, gSrcId, gKillSrc, gAttr, gSetAttr, gUsed, gKillsSaison, ANI_CLE, aniNomCle, aniCle, gTot, aniListe, aniLib, aniDoubles, gSrcList, gSrcSave, gSrcRename, gSrcAdd, gSrcDel, gSrcManageHtml
 
 == 01-3-carte-images-comptes-chef.js (451 lignes)
 IMG_V, MAP_IMG, hnCourt, posteCourt, pmxHtml, localMarkerHtml, hasLocal, pmxZoomSize, killImg, drawKillMarkers, goToGibierSource, goToHomeBoars, goToHomeTeam, _permitScanDraft, openTopAccount, setSubTab, HUNTER_PREFS_KEY, hunterPrefs, saveHunterPrefs, livePreviewChiefHeader, deleteChiefAccountById, addChiefAccountFromSettings, saveChiefAccountById, updateChiefIdentity, resetHunterPrefs
@@ -48,8 +48,8 @@ chiefMapPickMode, chiefEditingZoneId, chiefPendingPostCoords, chiefOpenRegSectio
 == 04-5-console-a-battue-zones.js (737 lignes)
 ChiefConsole, sess, admins, setTabSilent, setTab, setTerrSub, setRegSec, setCarnetSection, startNewFreshBattueSession, setCarnetTimeNow, setSess, setZone, draftCarnetField, saveCarnet, toggleAck, ackAllPresent, sendAckRequest, addIncident, delIncident, exportCsv, addZone, renameZone, delZone, editZoneColor, recenterZoneOnMap, openZonePointsModal, addZonePointRow, saveZonePointsModal
 
-== 04-5-console-b-postes-chasseurs.js (519 lignes)
-addPost, togglePostZone, autoZonesTous, setPostZone, toggleCarnetOnlyFreePosts, toggleCarnetEmargement, assignPost, delPost, openGuestModal, saveGuest, toggleAddHunterPanel, addHunter, togglePresence, setHunterAbsent, setAllPresence, deleteBattueHistory, delHunter, setBoarSeasonManual, adjustBoar, setQuota, especeChoix, especePick, especeReste, especeReunir, especeFormHtml, addSpeciesQuota, delSpeciesQuota, addAdmin, delAdmin
+== 04-5-console-b-postes-chasseurs.js (530 lignes)
+addPost, togglePostZone, autoZonesTous, setPostZone, toggleCarnetOnlyFreePosts, toggleCarnetEmargement, assignPost, delPost, openGuestModal, saveGuest, toggleAddHunterPanel, addHunter, togglePresence, setHunterAbsent, setAllPresence, deleteBattueHistory, delHunter, setBoarSeasonManual, adjustBoar, setQuota, especeChoix, especePick, especeReste, especeReunir, especeFormHtml, addSpeciesQuota, especeNom, delSpeciesQuota, addAdmin, delAdmin
 
 == 04-5-console-c-ecran-carnet.js (506 lignes)
 render, dessine
@@ -63,7 +63,7 @@ render, dessine
 == 04-5-console-f-traqueurs-cloture-comptes.js (646 lignes)
 renderChiefSessionKillsHtml, getSessionSummaryDetails, toggleExpandTeamHunter, toggleEditTeamHunter, saveTeamHunterEdit, syncCarnetDraftInputsToSession, addZoneTrackerFromPresent, removeTrackerFromSession, closeBattueSessionNow, duplicatePreviousBattue, toggleHistoSummary, deleteHistoSession, isOnActiveCommune, startEditChiefAccount, saveChiefAccountEdit, toggleChiefRoleOnCommune, createChiefAccountOnCommune
 
-== 05-1-apercu-carte-bagues-historique.js (810 lignes)
+== 05-1-apercu-carte-bagues-historique.js (811 lignes)
 renderChiefConsole, toggleAddHunterPanel, updateChefBottomNav, hunterPreviewMap, hunterPreviewLayer, hunterPreviewSig, renderHunterZonePreview, isHunterOnActiveCommune, getHunterBoarSeasonTotal, gResteTuile, gHistStatSet, gHistStatsHtml, gResteSet, gResteEdit, gResteAdj, gResteHtml, getHunterTagsBreakdown, deleteHunterBattueHistory, openEditHistoSessionModal, addKillFromHistoModal, deleteKillFromHistoModal, applyHistoFormFields, saveEditHistoSessionModal, killStripHtml, groupKillsBy, renderInteractiveBattueHistoryCard, getHunterBattueHistoryRows
 
 == 05-2-reglages.js (174 lignes)
@@ -201,8 +201,8 @@ V2.CO, V2.coSv, V2.CO_I, V2.coI, V2.coPropre, V2.coG, V2.coMet, V2.coCharger, V2
 == 09f-photos-battue.js (25 lignes)
 V2.PJ, V2.pjRef, V2.pjOk, V2.pjMoi, V2.pjCharger, V2.pjPeint, V2.pjHtml, V2.pjAjout, V2.pjVoir, V2.pjOte, V2.pjGarde, V2.pjMenage
 
-== 09g-presentation.js (214 lignes)
-V2.npSess, V2.npJ, V2.npH, V2.npMin, V2.npNow, V2.npDuree, V2.npI, V2.NPI, V2.npAl, V2.npTraque, V2.npPoste, V2.NP_ETAT, V2.npCls, V2.npPostes, V2.npNum, V2.npEt, V2.npPlis, V2.npPli, V2.npPliB, V2.npGros, V2.npLiens, V2.npFeuille, V2.npTel, V2.npPers, V2.npOu, V2.npSous, V2.npHero, V2.npRetour, V2.NP_PAGES, V2.npW, V2.npVent, V2.npDuo, V2.npGens, V2.BAG_NOMS, V2.bagNom, V2.bagImg, V2.bagLignes, V2.npBag, V2.npBagOu, V2.npBagues, vid, V2.npLigne, V2.npBattue, V2.npListe, V2.npSaison, V2.npRonds, V2.npBasH, V2.npBas, V2.npProch, V2.npViens, V2.npVoir, V2.npProchH, V2.npEtatH, V2.npMoment, V2.npAbsent, V2.npQuitter, V2.npAccH, tir, loc, V2.npLiensJour, V2.npGenre, V2.npEtatC, V2.npCases, V2.npCpt, V2.npRub, V2.npCarnet, V2.npStopBtn, V2.npPanneau, V2.npNbTirs, V2.npPublier, V2.npManqH, V2.npManque, V2.npLancer, V2.npFin, V2.npStop, V2.npEnvoie, V2.npClore, V2.npRecu, V2.npTraiter, V2.npJours, V2.npJour, V2.npAccC, act, V2.npAccueil, V2.np112, V2.npTete, V2.npFiche, V2.npLigneB, V2.npPlans, V2.npTab, V2.npParPlan, V2.npReste, V2.npAvis
+== 09g-presentation.js (222 lignes)
+V2.npSess, V2.npJ, V2.npH, V2.npMin, V2.npNow, V2.npDuree, V2.npI, V2.NPI, V2.npAl, V2.npTraque, V2.npPoste, V2.NP_ETAT, V2.npCls, V2.npPostes, V2.npNum, V2.npEt, V2.npPlis, V2.npPli, V2.npPliB, V2.npGros, V2.npLiens, V2.npFeuille, V2.npTel, V2.npPers, V2.npOu, V2.npSous, V2.npHero, V2.npRetour, V2.NP_PAGES, V2.npW, V2.npVent, V2.npDuo, V2.npGens, V2.BAG_NOMS, V2.bagNom, V2.bagImg, V2.bagLignes, V2.npBag, V2.npBagOu, V2.npBagues, vid, tag, corps, chefH, V2.raX, V2.raUtil, V2.npLigne, V2.npBattue, V2.npListe, V2.npSaison, V2.npRonds, V2.npBasH, V2.npBas, V2.npProch, V2.npViens, V2.npVoir, V2.npProchH, V2.npEtatH, V2.npMoment, V2.npAbsent, V2.npQuitter, V2.npAccH, tir, loc, V2.npLiensJour, V2.npGenre, V2.npEtatC, V2.npCases, V2.npCpt, V2.npRub, V2.npCarnet, V2.npStopBtn, V2.npPanneau, V2.npNbTirs, V2.npPublier, V2.npManqH, V2.npManque, V2.npLancer, V2.npFin, V2.npStop, V2.npEnvoie, V2.npClore, V2.npRecu, V2.npTraiter, V2.npJours, V2.npJour, V2.npAccC, act, V2.npAccueil, V2.np112, V2.npTete, V2.npFiche, V2.npLigneB, V2.npPlans, V2.npTab, V2.npParPlan, V2.npReste, V2.npAvis
 
 == 09h-direct.js (63 lignes)
 V2.npFinReb, V2.npRebTxt, V2.npReb, V2.npBat, V2.bcReb, V2.MH, V2.mhDeg, V2.mhA, V2.mhSoleil, V2.mhCiel, V2.mhH, V2.mhVers, V2.mhMaint, V2.mhRegle, V2.mhStop, V2.mhJoue, V2.mhHtml, V2.mhPose, V2.VT, V2.vtVent, V2.vtBascule, V2.vtPlace, V2.vtPeint, veut, V2.PN, V2.phNet, V2.phNets
@@ -270,4 +270,4 @@ V2.CF, V2.cfCle, V2.cfTous, V2.cfDe, V2.cfDb, V2._cfPh, V2.cfPhoto, V2.cfMaj, to
 06-personnages-local.css (139 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (669 lignes)
+09-carnet-dore-finitions.css (686 lignes)

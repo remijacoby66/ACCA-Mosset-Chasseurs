@@ -430,10 +430,10 @@
             }
 
             /* v539 : on touche l'animal (le bon code de bague se met tout seul), puis on écrit le nombre de bagues de chaque plan */
-            const ESP_BASE = [['Cerf', 'CEM'], ['Biche', 'CEF'], ['Jeune cervidé', 'CEJ'], ['Cerf indéterminé', 'CEI'], ['Chevreuil', 'CHI'], ['Isard', 'ISA'], ['Mouflon', 'MOI'], ['Daim', 'DAI']];
+            const ESP_BASE = [['Cerf', 'CEM'], ['Biche', 'CEF'], ['Daguet', 'CEJ'], ['Cerf indéterminé', 'CEI'], ['Chevreuil', 'CHI'], ['Isard', 'ISA'], ['Mouflon', 'MOI'], ['Daim', 'DAI']];
             function especeChoix() {
                 const T = (s.tags || []).filter(t => t && t.c), l = T.map(t => ({ c: String(t.c), l: V2.bagNom(t) + (T.some(q => q !== t && V2.bagNom(q) === V2.bagNom(t)) ? ' ' + t.c : ''), t }));
-                ESP_BASE.forEach(([n, c]) => { if (!l.some(x => x.c.toUpperCase() === c || aniCle(x.t || { c: x.c, l: x.l }) === aniCle({ c, l: n }))) l.push({ c, l: n, t: null }); });
+                ESP_BASE.forEach(([n, c]) => { if (!l.some(x => x.c.toUpperCase() === c || x.l === n || aniCle(x.t || { c: x.c, l: x.l }) === aniCle({ c, l: n }))) l.push({ c, l: n, t: null }); });
                 return l;
             }
             function especePick(c) { window._esOuv = true; window._esF = window._esF && window._esF.c === c ? null : { c, v: {} }; render(); const g = document.querySelector('#es-form .es-g'); if (g) g.scrollIntoView({ block: 'center' }); }
@@ -455,7 +455,7 @@
                     <div class="pt-2 space-y-2.5">
                         <div class="kf-lab">1 · Touche l’animal</div>
                         <div class="kf-sp">${L.map(y => { const im = V2.bagImg({ c: y.c, l: y.l }), n = y.t ? gTot(y.t) : 0, r = y.t ? src.reduce((z, q) => z + Math.max(0, gAttr(y.t, q.id) - gUsed(y.t, q.id, K)), 0) : 0; return `<button type="button" data-es="${E(y.c)}" class="${F && F.c === y.c ? 'on' : ''}" onclick="ChiefConsole.especePick('${E(y.c)}')">${im ? `<img class="ani" src="${im}" alt="">` : ''}${E(y.l)}<small>${y.t ? (n ? 'reste ' + r + ' / ' + n : 'pas de bague') : 'à ajouter'}</small></button>`; }).join('')}<button type="button" data-es="+" class="${F && F.c === '+' ? 'on' : ''}" onclick="ChiefConsole.especePick('+')">Autre<small>espèce</small></button></div>
-                        ${act ? `${F.c === '+' ? `<div class="grid grid-cols-2 gap-2"><div><label>Nom de l’espèce</label><input id="c-sp-label" class="in" value="${E(F.nom || '')}" oninput="window._esF.nom=this.value" placeholder="ex. Chamois"></div><div><label>Code de la bague</label><input id="c-sp-code" class="in uppercase" value="${E(F.code || '')}" oninput="window._esF.code=this.value" placeholder="facultatif"></div></div>` : !x.t ? `<div><label>Code écrit sur la bague</label><input id="c-sp-code" class="in uppercase" value="${E(F.code != null ? F.code : x.c)}" oninput="window._esF.code=this.value"></div>` : ''}
+                        ${act ? `${F.c === '+' ? `<div class="grid grid-cols-2 gap-2"><div><label>Nom de l’espèce</label><input id="c-sp-label" class="in" value="${E(F.nom || '')}" oninput="window._esF.nom=this.value" placeholder="ex. Chamois"></div><div><label>Code de la bague</label><input id="c-sp-code" class="in uppercase" value="${E(F.code || '')}" oninput="window._esF.code=this.value" placeholder="facultatif"></div></div>` : !x.t ? `<div><label>Nom affiché</label><input id="c-sp-label" class="in" maxlength="40" value="${E(F.nom != null ? F.nom : x.l)}" oninput="window._esF.nom=this.value"></div><div><label>Code écrit sur la bague</label><input id="c-sp-code" class="in uppercase" value="${E(F.code != null ? F.code : x.c)}" oninput="window._esF.code=this.value"></div>` : ''}
                         <div class="kf-lab">2 · Nombre de bagues attribuées</div>
                         ${src.length ? '' : `<div><label>Nom du plan de chasse</label><input id="c-sp-plan" class="in" maxlength="24" value="${E(F.plan != null ? F.plan : 'ACCA')}" oninput="window._esF.plan=this.value"></div>`}
                         <div class="es-g">${src.length ? src.map(q => nb(q.id, q.nom, x && x.t ? gAttr(x.t, q.id) : 0, gSrcPal(q.id))).join('') : nb('A', 'Bagues', 0, { fg: '#153b2e' })}</div>
@@ -465,7 +465,7 @@
             function addSpeciesQuota() {
                 const F = window._esF; if (!F) return;
                 const x = F.c === '+' ? null : especeChoix().find(y => y.c === F.c), val = id => $(id) ? String($(id).value || '').trim() : '';
-                const label = (x ? x.l : val('c-sp-label')).replace(/[<>]/g, '').slice(0, 40); if (!label) return alert('Écris le nom de l’espèce.');
+                const label = (x && x.t ? x.l : val('c-sp-label') || (x ? x.l : '')).replace(/[<>]/g, '').slice(0, 40); if (!label) return alert('Écris le nom de l’espèce.');
                 if (!Array.isArray(s.tags)) s.tags = [];
                 const net = c => stripAccents(c).toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 8);
                 let t = x && x.t; const code = t ? t.c : net(val('c-sp-code')) || (x ? x.c : net(label).slice(0, 4)) || 'ESP' + (s.tags.length + 1);
@@ -483,6 +483,17 @@
                 render();
                 V2.toast && V2.toast('✓ ' + label + ' : ' + (ids.filter(id => gAttr(t, id) > 0).map(id => gSrcName(id) + ' reste ' + Math.max(0, gAttr(t, id) - gUsed(t, id, gKillsSaison())) + ' sur ' + gAttr(t, id)).join(', ') || 'pas de bague'));
                 const h = document.getElementById('reste-chef'); if (h) h.scrollIntoView({ block: 'start' });
+            }
+
+            /* v559 : le chef choisit le nom affiché. Le code de la bague ne change pas : les bagues, les tirs et leur compte restent les mêmes */
+            function especeNom(code, v) {
+                const t = (s.tags || []).find(x => x && String(x.c) === String(code)); if (!t || !isChiefAuthenticated()) return;
+                const nom = String(v || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40), cle = n => stripAccents(n).toLowerCase(); if (!nom) return alert('Écris le nom de l’animal.');
+                const fin = () => { window._resteNom = null; window._resteEdit = null; }; if (nom === V2.bagNom(t)) { fin(); return render(); }
+                if (s.tags.some(x => x && x !== t && cle(V2.bagNom(x)) === cle(nom))) return alert('« ' + nom + ' » existe déjà dans le plan de chasse.');
+                const l0 = t.l, n0 = aniDoubles().length; t.l = nom; if (aniDoubles().length > n0) { t.l = l0; return alert('Ce nom désigne un animal qui est déjà dans le plan de chasse.'); }
+                fin(); if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
+                saveState({ immediate: true }); render(); V2.toast && V2.toast('✓ Nom changé : ' + nom);
             }
 
             function delSpeciesQuota(code) {

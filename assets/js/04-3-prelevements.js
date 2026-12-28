@@ -25,10 +25,10 @@
             return `<form onsubmit="submitKillForm(event,'${prefix}')" class="space-y-2">
                 <div class="kf-lab" style="margin-top:2px">1 · Espèce</div>
                 <select id="${prefix}sp" class="in hidden" onchange="kfSync('${prefix}')">
-                    ${aniListe().map(([n, c]) => `<option value="${E(n)}" data-code="${E(c)}">${E(n)}${c ? ' (' + E(c) + ')' : ' (sans bague · hors plan de chasse)'}</option>`).join('')}
+                    ${aniListe().map(([n, c]) => `<option value="${E(n)}" data-code="${E(c)}">${E(aniLib(n, c))}${c ? ' (' + E(c) + ')' : ' (sans bague · hors plan de chasse)'}</option>`).join('')}
                 </select>
                 <div class="kf-sp" id="${prefix}spb">
-                    ${aniListe().map(([n, c], i) => `<button type="button" data-v="${E(n)}" class="${i === 0 ? 'on' : ''}" onclick="kfPick('${prefix}',this)">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(n) : ''}${E(n)}<small>${c ? V2.npReste(c) : 'sans bague'}</small></button>`).join('')}
+                    ${aniListe().map(([n, c], i) => `<button type="button" data-v="${E(n)}" class="${i === 0 ? 'on' : ''}" onclick="kfPick('${prefix}',this)">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(n) : ''}${E(aniLib(n, c))}<small>${c ? V2.npReste(c) : 'sans bague'}</small></button>`).join('')}
                 </div>
                 <div id="${prefix}ring" class="hidden kf-ring">
                     <div class="kf-lab">Bague · plan de chasse</div>

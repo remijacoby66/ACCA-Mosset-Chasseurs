@@ -249,6 +249,8 @@
             if (garde && garde.sp && !l.some(x => x[0] === garde.sp)) l.push([String(garde.sp), String(garde.code || '')]);
             return l;
         }
+        /* le nom montré dans « déclarer un tir » : celui du chef quand le code ne désigne qu'un seul animal. Le tir garde le nom courant, pour les bilans */
+        function aniLib(n, c) { const t = /^(CEM|CEF|CEI)$/i.test(c || '') ? (s.tags || []).find(x => x && String(x.c) === String(c)) : null; return t && t.l && String(t.l) !== String(t.c) ? String(t.l) : n; }
         /* même animal écrit deux fois avec deux codes (ex. CEM et CERF) */
         function aniDoubles() { const m = new Map(); (s.tags || []).filter(t => t && t.c).forEach(t => { const k = aniCle(t); m.set(k, [...(m.get(k) || []), t]); }); return [...m.values()].filter(l => l.length > 1); }
         function gSrcList(sep) { return gSources().map(x => x.nom).join(sep || ' / '); }
