@@ -1,6 +1,7 @@
 // Les chiens du local : cinq races inventées pour le décor. Une forme lisse par race (decor/chiens.bin), un squelette, et des poses calculées : debout, assis, couché, jeu.
 import * as THREE from './vendor/three.module.min.js';
 import { ambiant } from './ambiance.js';
+import { pelage, vetir } from './fourrure.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, acos } = Math, borne = (v, a, b) => min(b, max(a, v)), mel = (a, b, k) => a + (b - a) * k, pal = (a, b, v) => { v = borne((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const [RAC, POI, COU, TET, QU1, QU2, AG, AD, PG, PD, OG, OD] = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 15], PARENT = [-1, 0, 1, 2, 0, 4, 1, 6, 1, 8, 0, 10, 0, 12, 3, 3, 7, 9, 11, 13];
@@ -27,10 +28,15 @@ const POSES = {
   dort: { y: .34, p: 0, av: -.26, ar: -.16, cou: .95, tet: .15, qu: -.85 },
   jeu: { y: 1.02, p: .46, av: -.20, ar: .02, cou: -.34, tet: -.05, qu: .75 },
 };
+/** long : longueur du poil (m) ; brins : finesse ; boucle : poil en bataille ; mu : longueur du museau */
+const ROBES = {
+  epagneul: { long: .0135, brins: 190, fin: 120, bas: .25, brille: .35, mu: .255 }, bruno: { long: .0060, brins: 260, fin: 170, bas: .25, brille: .75, mu: .27 }, bleu: { long: .0060, brins: 260, fin: 170, bas: .29, brille: .45, mu: .28 },
+  griffon: { long: .0250, brins: 120, fin: 80, bas: .2, brille: .25, boucle: 1, mu: .24 }, teckel: { long: .0055, brins: 280, fin: 190, bas: .13, brille: .85, mu: .25 },
+};
 export class Chien {
   constructor(M, taille = 1) {
-    this.M = M; this.r = M.n; const O = M.os, os = O.map(() => new THREE.Bone()); O.forEach((p, i) => { const k = PARENT[i], q = k < 0 ? [0, 0, 0] : O[k]; os[i].position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (k >= 0) os[k].add(os[i]); }); this.os = os;
-    const m = this.mesh = new THREE.SkinnedMesh(M.g, MAT()); m.add(os[0]); m.bind(new THREE.Skeleton(os)); m.boundingSphere = M.g.boundingSphere; this.o = new THREE.Group(); this.o.add(m); this.o.scale.setScalar(taille); this.taille = taille;
+    const R = ROBES[M.n]; this.M = M; this.r = M.n; const O = M.os, os = O.map(() => new THREE.Bone()); O.forEach((p, i) => { const k = PARENT[i], q = k < 0 ? [0, 0, 0] : O[k]; os[i].position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (k >= 0) os[k].add(os[i]); }); this.os = os;
+    const m = this.mesh = new THREE.SkinnedMesh(M.g, pelage(R.fin, R.bas, R.brille)); m.add(os[0]); m.bind(new THREE.Skeleton(os)); m.boundingSphere = M.g.boundingSphere; this.o = new THREE.Group(); this.o.add(m); this.o.scale.setScalar(taille); this.taille = taille; this.poils = vetir(m, { ...R, nez: [O[TET][0] - R.mu, O[TET][1] + .02] });
     this.P = { ...POSES.debout }; this.but = 'debout'; this.pas = 0; this.v = 0; this.ph = Math.random() * 9; this.h = O[RAC][1]; this.lp = [AG, AD, PG, PD].map(k => { const a = O[k], b = O[k + 1]; return { k, l1: hypot(b[0] - a[0], b[1] - a[1]), l2: b[1] - .030, a1: atan2(b[0] - a[0], -(b[1] - a[1])), x: b[0], av: k < PG }; }); this.regard = 0; this.regardV = 0; this.content = 0;
   }
   get position() { return this.o.position; }
@@ -48,7 +54,7 @@ export class Chien {
     const f = C ? 15 : m > .3 ? 11 : 6, amp = (C ? .75 : m > .3 ? .42 : sin(tt * .45) > .1 ? .38 : .06) * e; os[QU1].rotation.set(0, sin(tt * f) * amp, P.qu * .7); os[QU2].rotation.set(0, sin(tt * f - .7) * amp * .8, P.qu * .4);
     const o = sin(this.pas * 2 + .8) * .16 * m + sin(tt * 1.7) * .02; os[OG].rotation.set(-.05 - abs(o) * .8, 0, o); os[OD].rotation.set(.05 + abs(o) * .8, 0, o);
   }
-  liberer() { this.mesh.material.dispose(); this.mesh.skeleton.dispose(); }
+  liberer() { this.poils(); this.mesh.material.dispose(); this.mesh.skeleton.dispose(); }
 }
 
 /* ================= la vie de la meute ================= */

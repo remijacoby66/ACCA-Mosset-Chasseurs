@@ -1,29 +1,9 @@
 // Les animaux sauvages du local : formes (decor/betes.bin), pelage, squelette et gestes. Chaque animal a sa démarche ; les pieds sont posés au sol, sans glisser.
 import * as THREE from './vendor/three.module.min.js';
-import { ambiant } from './ambiance.js';
+import { pelage, vetir } from './fourrure.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, acos, exp, random } = Math, borne = (v, a, b) => min(b, max(a, v)), pal = (a, b, v) => { v = borne((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const [RAC, POI, COU, TET, QU1, QU2, AG, AD, PG, PD, OG, OD, YEUX, QU3] = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 15, 20, 21], PARENT = [-1, 0, 1, 2, 0, 4, 1, 6, 1, 8, 0, 10, 0, 12, 3, 3, 7, 9, 11, 13, 3, 5];
-
-/** Pelage : poils dessinés par le calcul, dans le sens du corps. fin : finesse des poils ; bas : hauteur où commencent les pattes */
-function pelage(fin, bas, brille, clair = 1) {
-  const m = new THREE.MeshBasicMaterial({ vertexColors: true }), U = m.userData = { fin: { value: fin }, bas: { value: bas }, brille: { value: brille }, eclat: { value: 0 }, clair: { value: clair } };
-  m.onBeforeCompile = s => {
-    ambiant.brancher(s, 0); Object.assign(s.uniforms, { uFin: U.fin, uBas: U.bas, uBrille: U.brille, eclat: U.eclat, uClair: U.clair });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float ombre; varying float vOm; varying float vPl; varying vec3 vNm; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat om = floor(ombre * 255. + .5); vPl = mod(om, 2.); vOm = om / 254.; vP = position; vNm = (modelMatrix * vec4(objectNormal, 0.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vOm; varying float vPl; varying vec3 vNm; varying vec3 vP; uniform float uFin, uBas, uBrille, eclat, uClair;
-      float ha(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-      float br(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(ha(i), ha(i + vec3(1,0,0)), f.x), mix(ha(i + vec3(0,1,0)), ha(i + vec3(1,1,0)), f.x), f.y), mix(mix(ha(i + vec3(0,0,1)), ha(i + vec3(1,0,1)), f.x), mix(ha(i + vec3(0,1,1)), ha(i + vec3(1,1,1)), f.x), f.y), f.z); }`).replace('#include <color_fragment>', `
-      vec3 c = vColor * vColor * mix(uClair, 1., vColor.r) * mix(vec3(1.), vec3(1.04, 1., .95), step(1.01, uClair)); vec3 n = normalize(vNm), S = normalize(vec3(.38,.72,.72));
-      float pt = smoothstep(uBas, uBas * .6, vP.y); vec3 q = vP * uFin; q.y += q.x * .22; float a = br(q * mix(vec3(.16,1.,1.), vec3(1.,.16,1.), pt)), b = br(q * 2.3 * mix(vec3(.14,1.,1.), vec3(1.,.14,1.), pt) + 7.);
-      float px = length(fwidth(q)); float poil = ((a - .5) * .85 + (b - .5) * .55) * vPl * smoothstep(1.7, .35, px); c *= 1. + poil * .95;
-      float l = dot(n, S) + poil * .22, k = smoothstep(-.45, .95, l);
-      vec3 lu = mix(vec3(.54,.47,.48), vec3(1.24,1.19,1.10), k) * mix(vec3(.92,.89,.87), vec3(1.03), n.y * .5 + .5) * mix(vec3(.40,.34,.36), vec3(1.), vOm);
-      vec3 v = normalize(cameraPosition - vMonde); float f = pow(1. - max(dot(n, v), 0.), 3.), sp = max(dot(n, normalize(S + v)), 0.);
-      diffuseColor.rgb = (c * lu + (c * .8 + .05) * f * (.45 + poil * .5) * smoothstep(-.6, .5, n.y) * vPl + pow(sp, 14.) * uBrille * (.6 + poil) * c * vOm * vPl + pow(sp, 60.) * .55 * (1. - vPl) * step(.03, uBrille)) * (1. + eclat * .18);`);
-  }; m.customProgramCacheKey = () => 'bete'; return m;
-}
 
 export async function chargerBetes(lire) {
   const b = await lire('decor/betes.bin'), n = new DataView(b.buffer, b.byteOffset).getUint32(0, true), T = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), B = b.subarray(4 + n), R = {};
@@ -39,13 +19,13 @@ export async function chargerBetes(lire) {
    pas : longueur d'un pas complet (m) à l'allure « lent » ; bond : à partir de cette vitesse, l'animal bondit (0 : toujours) ; genou : -1 = genou vers l'avant (sabots) ; nez : bout du museau */
 const P0 = { y: 1, p: 0, av: 0, ar: 0, cou: 0, tet: 0, qu: 0, rond: 0, main: 0, or: 0 };
 export const ESPECES = {
-  laie: { fin: 62, bas: .30, brille: .55, clair: 2.1, pas: .62, lent: .75, trot: 1.7, leve: .07, genou: -1, nez: [-.86, .31], queue: [.5, 7, .5], taille: 1.02, larg: [1.5, .62] },
-  marcassin: { fin: 62, bas: .30, brille: .35, pas: .62, lent: .8, trot: 1.9, leve: .10, genou: -1, nez: [-.86, .31], queue: [.6, 11, .9], taille: .40, larg: [1.5, .66] },
-  renard: { fin: 120, bas: .17, brille: .4, pas: .50, lent: .75, trot: 1.5, leve: .05, genou: 1, nez: [-.525, .44], queue: [-.05, 1.6, .22], taille: 1.05, larg: [1.0, .34] },
-  blaireau: { fin: 110, bas: .10, brille: .35, pas: .34, lent: .5, trot: 1.1, leve: .03, genou: 1, nez: [-.55, .155], queue: [0, 3, .15], taille: 1.05, larg: [1.0, .42] },
-  chevreuil: { fin: 110, bas: .36, brille: .3, pas: .78, lent: .85, trot: 1.9, bond: 2.6, leve: .11, genou: -1, nez: [-.60, .885], queue: [0, 5, .1], taille: 1.0, larg: [1.05, .40] },
-  ecureuil: { fin: 260, bas: .02, brille: .4, pas: .20, lent: .3, trot: .5, bond: .15, leve: .02, genou: 1, nez: [-.158, .105], queue: [0, 2.2, .14], taille: 1.35, larg: [.34, .13] },
-  lapin: { fin: 190, bas: .03, brille: .25, pas: .30, lent: .3, trot: .5, bond: .1, leve: .03, genou: 1, nez: [-.23, .17], queue: [0, 3, .1], taille: 1.0, larg: [.44, .20] },
+  laie: { poil: 0.03, brins: 95, fin: 62, bas: .30, brille: .55, clair: 2.1, pas: .62, lent: .75, trot: 1.7, leve: .07, genou: -1, nez: [-.86, .31], queue: [.5, 7, .5], taille: 1.02, larg: [1.5, .62] },
+  marcassin: { poil: 0.02, brins: 95, fin: 62, bas: .30, brille: .35, pas: .62, lent: .8, trot: 1.9, leve: .10, genou: -1, nez: [-.86, .31], queue: [.6, 11, .9], taille: .40, larg: [1.5, .66] },
+  renard: { poil: 0.02, brins: 170, fin: 120, bas: .17, brille: .4, pas: .50, lent: .75, trot: 1.5, leve: .05, genou: 1, nez: [-.525, .44], queue: [-.05, 1.6, .22], taille: 1.05, larg: [1.0, .34] },
+  blaireau: { poil: 0.022, brins: 150, fin: 110, bas: .10, brille: .35, pas: .34, lent: .5, trot: 1.1, leve: .03, genou: 1, nez: [-.55, .155], queue: [0, 3, .15], taille: 1.05, larg: [1.0, .42] },
+  chevreuil: { poil: 0.01, brins: 170, fin: 110, bas: .36, brille: .3, pas: .78, lent: .85, trot: 1.9, bond: 2.6, leve: .11, genou: -1, nez: [-.60, .885], queue: [0, 5, .1], taille: 1.0, larg: [1.05, .40] },
+  ecureuil: { poil: 0.0075, brins: 420, fin: 260, bas: .02, brille: .4, pas: .20, lent: .3, trot: .5, bond: .15, leve: .02, genou: 1, nez: [-.158, .105], queue: [0, 2.2, .14], taille: 1.35, larg: [.34, .13] },
+  lapin: { poil: 0.0085, brins: 300, fin: 190, bas: .03, brille: .25, pas: .30, lent: .3, trot: .5, bond: .1, leve: .03, genou: 1, nez: [-.23, .17], queue: [0, 3, .1], taille: 1.0, larg: [.44, .20] },
 };
 const POSES = {
   laie: { couche: { y: .47, av: -.10, ar: -.06, cou: .16, tet: .02, qu: .1 }, dort: { y: .46, av: -.12, ar: -.06, cou: .52, tet: -.10, qu: .1, or: -.5 }, assis: { y: .56, p: -.42, ar: -.10 } },
@@ -62,7 +42,7 @@ export class Bete {
     this.mat = pelage(E.fin, E.bas, E.brille, E.clair); const m = this.mesh = new THREE.SkinnedMesh(M.g, this.mat); m.add(os[0]); this.sq = new THREE.Skeleton(os); m.bind(this.sq); m.boundingSphere = M.g.boundingSphere; this.o = new THREE.Group(); this.o.add(m); this.k = E.taille * taille; this.o.scale.setScalar(this.k);
     this.P = { ...P0 }; this.pose = 'debout'; this.ph = random() * 40; this.pas = random(); this.v = 0; this.regard = this.regardV = 0; this.haut = this.hautV = 0; this.vif = 1; this.oreille = [0, 0]; this.peur = 0; this.grat = 0; this.secoue = 0; this.air = 0; this.tour = 0;
     const ph = { [AG]: .25, [AD]: .75, [PG]: 0, [PD]: .5 }; this.L = [AG, AD, PG, PD].map((k, i) => { const a = O[k], b = O[k + 1], f = O[16 + i], av = k < PG; return { k, i, av, l1: hypot(b[0] - a[0], b[1] - a[1]), l2: hypot(f[0] - b[0], f[1] - b[1]), a1: atan2(b[0] - a[0], -(b[1] - a[1])), a2: atan2(f[0] - b[0], -(f[1] - b[1])), fx: f[0], fy: f[1], ph: ph[k], pd: i % 2 ? .5 : 0, s: av ? E.genou : 1 }; });
-    this.H = O[RAC][1]; this.sol = this._angle(.012 / this.k); this.boire = this.sol; this.bas = this._angle(this.H * .55);
+    this.poils = vetir(m, { ...E, long: E.poil, nez: E.nez }); this.H = O[RAC][1]; this.sol = this._angle(.012 / this.k); this.boire = this.sol; this.bas = this._angle(this.H * .55);
   }
   /** Rotation du cou qui amène le museau à la hauteur h */
   _angle(h) { const O = this.M.os, C = O[COU], T = O[TET], N = this.E.nez, y = a => { const b = a * .30, tx = T[0] - C[0], ty = T[1] - C[1], nx = N[0] - T[0], ny = N[1] - T[1]; return C[1] + tx * sin(a) + ty * cos(a) + nx * sin(a + b) + ny * cos(a + b); }; let a = 0; while (a < 2.2 && y(a) > h) a += .02; return a; }
@@ -98,7 +78,7 @@ export class Bete {
   /** Position du museau, dans le monde */
   nez(v) { const N = this.E.nez, T = this.M.os[TET]; return this.os[TET].localToWorld(v.set(N[0] - T[0], N[1] - T[1], 0)); }
   coiffer(M) { const b = this.bois = new THREE.SkinnedMesh(M.g, this.mat); b.frustumCulled = false; b.bind(this.sq, this.mesh.bindMatrix); this.mesh.add(b); }
-  liberer() { this.mat.dispose(); this.sq.dispose(); }
+  liberer() { this.mat.dispose(); this.poils(); this.sq.dispose(); }
 }
 
 export const AILES = { chouette: { fin: 90, taille: 1.0, bat: 2.6, amp: .75, plane: .6, larg: [.34, .26] }, rougegorge: { fin: 170, taille: 1.45, bat: 11, amp: .95, plane: 0, larg: [.17, .11] } };
