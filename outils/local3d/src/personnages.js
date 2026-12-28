@@ -12,6 +12,8 @@ import { chargerGravure, forger, matiereArme, bretelle, poseDos, poseMains, serr
 
 /** Chasseurs sculptés sur ordinateur : numéro → [tenue, tête]. Les autres sont modelés par le téléphone. */
 export const FINIS = { 23: ['p23', '23'] };
+/** Un chasseur personnalisé garde sa propre forme */
+const sculpte = n => typeof n === 'number' || String(sansArme(n)) === String(numeroBase(n)) ? FINIS[numeroBase(n)] : null;
 const borne = (v, a, b) => Math.min(b, Math.max(a, v)), { sin, cos, abs, PI } = Math;
 const numero = n => clePerso(n) || 1;
 /** Rend la main au téléphone entre deux personnages, pour que l'image reste fluide. */
@@ -49,12 +51,12 @@ export class Personnages {
   modeler(n, q) { return forme(n, modeler(n, q)); }
   /** Une même forme ne se calcule qu'une fois ; elle est jetée quand plus personne ne la porte. */
   async creer(n, q = this.finesse) {
-    n = numero(n); const S = FINIS[numeroBase(n)]; if (S) try { const F = await chargerFini(this.base, S[0], S[1], this.niveau); return new Perso({ ...F, fini: true, n }, () => { F.g.dispose(); F.lacher(); }, 1, this.leve * .5, n); } catch (e) { console.warn('chasseur sculpté', e); }
+    n = numero(n); const S = sculpte(n); if (S) try { const F = await chargerFini(this.base, S[0], S[1], this.niveau); return new Perso({ ...F, fini: true, n }, () => { F.g.dispose(); F.lacher(); }, 1, this.leve * .5, n); } catch (e) { console.warn('chasseur sculpté', e); }
     const { f, cle } = this._forme(n, q); f.usages++; const F = await f.p;
     return new Perso(F, () => { if (--f.usages <= 0) { F.g.dispose(); if (this.formes.get(cle) === f) this.formes.delete(cle); } }, this.tete, this.leve, n);
   }
   /** Commence à modeler avant qu'on en ait besoin, pendant que le décor se charge. */
-  preparer(n, q = this.finesse) { if (FINIS[numeroBase(numero(n))]) return; this._forme(numero(n), q).f.p.catch(() => {}); }
+  preparer(n, q = this.finesse) { if (sculpte(numero(n))) return; this._forme(numero(n), q).f.p.catch(() => {}); }
   _forme(n, q) {
     const nu = sansArme(n), cle = nu + '/' + q; let f = this.formes.get(cle); if (!f) { f = { usages: 0, p: (RESERVE.has(cle) ? Promise.resolve(RESERVE.get(cle)) : this.ateliers.modeler(nu, q)).then(r => (f.f = forme(nu, garder(cle, r)))) }; this.formes.set(cle, f); } return { f, cle };
   }
@@ -62,8 +64,8 @@ export class Personnages {
   /** Image fixe, fond transparent : tête et épaules, « buste », « visage » ou en pied. finesse : 1 = le plus détaillé. */
   /** geste (v548) : « content » (deux bras levés, bouche ouverte) ou « place » (un bras levé), pour la figurine en pied. */
   async portrait(n, px = 256, pied = false, finesse = 1.8, geste = '') {
-    n = numero(n); const dos = pied === 'dos', pieds = pied === 'pieds', buste = pied === 'buste' || dos, visage = pied === 'visage', face = pied === 'face', f0 = await this.ateliers.modeler(sansArme(n), finesse); if (this.ateliers.ferme) return ''; if (buste || visage || pieds || face) pied = false;
-    const r = this.rendu, p = new Perso(forme(n, f0), () => p.mesh.geometry.dispose(), pied ? 1.2 : 1), q = px * (px > 200 ? 3 : 2), rt = new THREE.WebGLRenderTarget(q, q, { colorSpace: THREE.SRGBColorSpace }), s = new THREE.Scene(); if (pied && p.v.arme) await chargerGravure(), p.porterArme(forger(p.v.arme, .8), matiereArme()); p.figer(); if (geste) p.lever(geste); p.groupe.rotation.y = face ? 0 : pied ? -.25 : dos ? 2.55 : pieds ? -.55 : -.30; s.add(p.groupe);
+    n = numero(n); const dos = pied === 'dos', pieds = pied === 'pieds', buste = pied === 'buste' || dos, visage = pied === 'visage', face = pied === 'face', fini = sculpte(n) && await this.creer(n).catch(() => null), f0 = fini ? null : await this.ateliers.modeler(sansArme(n), finesse); if (this.ateliers.ferme) return ''; if (buste || visage || pieds || face) pied = false;
+    const r = this.rendu, p = fini || new Perso(forme(n, f0), () => p.mesh.geometry.dispose(), pied ? 1.2 : 1), q = px * (px > 200 ? 3 : 2), rt = new THREE.WebGLRenderTarget(q, q, { colorSpace: THREE.SRGBColorSpace }), s = new THREE.Scene(); if (pied && p.v.arme) await chargerGravure(), p.porterArme(forger(p.v.arme, .8), matiereArme()); p.figer(); if (geste) p.lever(geste); p.groupe.rotation.y = face ? 0 : pied ? -.25 : dos ? 2.55 : pieds ? -.55 : -.30; s.add(p.groupe);
     const h = pieds ? .46 : pied ? p.hauteur + (geste ? .30 : .10) : buste ? .98 : visage ? .42 : .62, y = pieds ? .19 : pied ? p.hauteur / 2 + (geste ? .10 : 0) : visage ? HT[1] * (p.v.taille || 1) - .035 : p.hauteur + .018 - h / 2, c = new THREE.PerspectiveCamera(12, 1, .5, 30), d = h / 2 / Math.tan(6 * PI / 180); const x0 = visage ? -.045 : 0; c.position.set(x0, y + d * .06, d); c.lookAt(x0, y, 0); s.updateMatrixWorld(true);
     const av = r.getRenderTarget(), coul = r.getClearColor(new THREE.Color()).clone(), al = r.getClearAlpha(); r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); const lu = LUMIERE.value.clone(); LUMIERE.value.set(1, 1, 1); r.render(s, c); LUMIERE.value.copy(lu); if (p.arme) { p.arme.geometry.dispose(); p.arme.material.dispose(); } const o = new Uint8Array(q * q * 4); r.readRenderTargetPixels(rt, 0, 0, q, q, o); r.setRenderTarget(av); r.setClearColor(coul, al); rt.dispose(); p.liberer();
     const g = document.createElement('canvas'), f = document.createElement('canvas'); g.width = g.height = q; f.width = f.height = px; g.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(o.buffer), q, q), 0, 0);
