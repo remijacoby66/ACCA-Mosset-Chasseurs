@@ -1,10 +1,11 @@
 // Le jardin devant le local et le décor de la saison. Tout est construit ici, en formes simples déjà éclairées : un seul dessin pour ce qui ne bouge pas.
+import { Rameaux } from './rameaux.js';
 import * as THREE from './vendor/three.module.min.js';
 import { ambiant } from './ambiance.js';
 import { Bati } from './bati.js';
-import { BUISSONS, herbes, fleurs, buisson, conifere, pierre } from './nature.js';
+import { BUISSONS, herbes, fleurs, buisson, conifere, solEn } from './nature.js';
 import { SOLEIL } from './soleil.js';
-import { foyer, FOYER } from './atmosphere.js';
+import { FOYER } from './atmosphere.js';
 
 const FIXE = 1, Z = 4.1, X = 4.7, V = (x, y, z) => new THREE.Vector3(x, y, z), T2 = Math.PI * 2;
 const hasard = g => () => (g = (g * 16807) % 2147483647) / 2147483647;
@@ -16,26 +17,9 @@ export function saisonActuelle(d = new Date()) {
   if (j >= 1201 || j <= 106) return 'noel'; if (m === 9 && d.getDate() >= dim - 3 && d.getDate() <= dim + 8) return 'ouverture'; return j < 320 ? 'hiver' : j < 621 ? 'printemps' : j < 910 ? 'ete' : 'automne';
 }
 
-function jardin(b) {
-  const r = hasard(97), bois = '#8a5a33';
-  // mare : berge, eau (à part), pierres, roseaux
-  for (let i = 0; i < 17; i++) { const a = i / 17 * T2 + r() * .15, k = 1 + r() * .07, s = .13 + r() * .13; b.boule([MARE.x + Math.cos(a) * MARE.a * k, -.08, MARE.z + Math.sin(a) * MARE.b * k, r() * 3, r() * 3, 0, 1.25, .75, 1], s, ['#8d8f8c', '#a3a29a', '#7d7f80'][i % 3], 0); }
-  for (const [a, n] of [[2.7, 9], [3.5, 7], [-.35, 6]]) for (let i = 0; i < n; i++) { const x = MARE.x + Math.cos(a) * MARE.a * .95 + (r() - .5) * .5, z = MARE.z + Math.sin(a) * MARE.b * .95 + (r() - .5) * .34, h = .5 + r() * .45, p = (r() - .5) * .3; b.cone([x, h / 2 - .1, z, p, 0, p], .022, h, i % 2 ? '#5f8a3a' : '#79a045', 3); if (i % 3 === 0) b.tube([x + .03, h * .92, z, p, 0, p], .035, .03, .16, '#6b3f22', 6); }
-  for (const [x, z, s] of [[-.45, .30, .15], [.55, -.22, .12], [.32, .32, .10]]) b.poser(new THREE.CircleGeometry(s, 9, .4, 5.5).rotateX(-Math.PI / 2), [MARE.x + x, -.082, MARE.z + z], '#5c9a45', { sol: 0 }); b.boule([MARE.x - .42, -.05, MARE.z + .30], .05, '#f6c9d8', 0, { sol: 0 });
-  // pas japonais, des marches jusqu'à la mare
-  for (const [x, z, s] of [[2.75, 5.25, .30], [2.25, 5.75, .26], [1.62, 6.0, .30], [.95, 5.95, .25], [.32, 5.75, .28], [-.35, 5.68, .25], [-.98, 5.85, .29], [-1.6, 6.15, .25]]) b.tube([x, -.105, z, 0, r() * 3, 0, 1.1, 1, .82], s, s * .94, .05, '#a9a499', 8, { sol: 0, v: .03 });
-  // banc de rondins face à la mare
-  b.boite([-1.15, .24, 8.15, 0, -.55, 0], [1.25, .09, .36], '#a87443'); for (const k of [-.45, .45]) b.tube([-1.15 + Math.cos(.55) * k, .04, 8.15 + Math.sin(.55) * k], .11, .11, .32, bois, 7);
-  // tas de bois et brouette contre la terrasse
-  for (let l = 0; l < 3; l++) for (let i = 0; i < 5 - l; i++) { const x = -2.15 + i * .25 + l * .125, y = .02 + l * .21; b.tube([x, y, 4.72, Math.PI / 2, 0, 0], .118, .118, .62, '#7c5231', 12, { v: .05 }); b.poser(new THREE.CircleGeometry(.10, 12), [x, y, 5.035], '#dcb27b', { v: .08 }); }
-  foyer(b);
-  // champignons
-  for (const [x, z] of [[-.95, 7.05], [-.78, 7.2], [-5.6, 6.6], [-5.42, 6.72]]) { b.tube([x, -.05, z], .025, .03, .12, '#f0e4cc', 6); b.poser(new THREE.SphereGeometry(.075, 8, 4, 0, T2, 0, 1.6), [x, 0, z], '#c0522d'); }
-}
 /** Buissons autour du local (les mêmes endroits que dans le décor) et premier plan, derrière la clôture. */
-function verdure(b, noel, niv) {
-   const L = [...BUISSONS, [5.9, 12.6, 1.05], [4.6, 13.3, .85], [-5.6, 12.9, .95], [-4.3, 13.5, .8]]; L.forEach(([x, z, r], i) => buisson(b, x, z, r, { n: Math.round((420 + 1250 * r * r) * [1.25, .9, .38, .3][niv]), baies: i % 4 === 1 ? 14 : 0, c: i % 3 === 2 ? ['#3d5a24', '#74933d', '#b4c868'] : undefined }));
-  for (const [x, z, s, g] of [[4.0, 12.35, .30, 1], [3.35, 12.0, .20, 2], [2.7, 12.55, .13, 3], [-.6, 9.2, .19, 4], [-3.1, 12.5, .16, 5]]) pierre(b, x, z, s, g);
+function verdure(b, noel, niv, f) {
+   const L = [...BUISSONS, [5.9, 12.6, 1.05], [4.6, 13.3, .85], [-5.6, 12.9, .95], [-4.3, 13.5, .8]]; L.forEach(([x, z, r], i) => { buisson(b, x, z, r * .74, { n: 1, baies: i % 4 === 1 ? 14 : 0 }); const Y = solEn(x, z), col = i % 3 === 2 ? [.40, .62, .09] : [.25, .50, .07], q = [1.25, 1, .7, .55][niv], h = hasard(31 + i * 17); f.masse([x, Y + r * .30, z], r * .80, .95, Math.round(15 * q), .16 + r * .40, 'feuilles', col, i, .0); for (let k = 0; k < 5; k++) { const a = k / 5 * T2 + h() * .9, e = r * (.46 + h() * .20); f.masse([x + Math.cos(a) * e, Y + r * (.10 + h() * .34), z + Math.sin(a) * e], r * (.42 + h() * .16), .92, Math.round(8 * q), .13 + r * .30, 'feuilles', col.map(v => v * (.86 + h() * .3)), i * 7 + k, -.1); } });
   if (noel) conifere(b, -7.4, -.35, 11.6, 3.3, { neige: .78, palmes: niv > 1 ? 11 : 15, etages: 10, large: .30, g: 9, c: ['#16382c', '#2b5d47', '#4f8a68'] });
 }
 const MARE = { x: -3.5, z: 7.15, a: 1.35, b: .86 };
@@ -76,7 +60,7 @@ const DECORS = {
     for (const [A, B] of MURS) { const cote = A[0] === B[0], P = fil(b, A, B, .14, 9, '#efe3c8'); P.forEach((p, i) => { if (i % 9) tri(p, cote ? -Math.PI / 2 : 0); }); }
     const P = fil(b, [-7.0, 1.3, 5.9], [-1.0, 1.3, 9.3], .35, 14, '#efe3c8'); P.forEach((p, i) => { if (i % 14) tri(p, -.66); }); for (const [x, z] of [[-7.0, 5.9], [-1.0, 9.3]]) b.tube([x, .6, z], .05, .04, 1.45, '#8a5a33', 6);
   },
-  printemps(b) { const r = hasard(61), C = ['#f7d94c', '#ffffff', '#e88bb2', '#b58be0', '#f0605a']; for (let i = 0; i < 230; i++) { const g = Math.floor(r() * 9), x = [-6, -4.8, -2.4, -1.9, 1.7, 2.6, -5.6, 3.6, .9][g] + (r() - .5) * 1.5, z = [5.2, 8.7, 5.4, 8.9, 7.2, 6.4, 7.9, 5.6, 8.2][g] + (r() - .5) * 1.0; if (Math.hypot((x - MARE.x) / (MARE.a + .2), (z - MARE.z) / (MARE.b + .2)) < 1) continue; const h = .10 + r() * .12; b.tube([x, h / 2 - .12, z], .009, .008, h, '#5d9440', 3, { sol: 0 }); b.boule([x, h - .11, z, 0, 0, 0, 1, .6, 1], .045, C[g % 5], 0, { sol: 0 }); } b.tube([-3.55, .13, 3.7], .13, .17, .26, '#b5633a', 9); for (let i = 0; i < 14; i++) b.boule([-3.55 + (r() - .5) * .34, .34 + r() * .16, 3.7 + (r() - .5) * .34], .06, C[i % 5], 0, { sol: 0 }); for (let i = 0; i < 10; i++) b.boule([-3.55 + (r() - .5) * .3, .3 + r() * .08, 3.7 + (r() - .5) * .3], .07, '#5d9440', 0, { sol: 0 }); },
+  printemps(b) { const r = hasard(61), C = ['#f7d94c', '#ffffff', '#e88bb2', '#b58be0', '#f0605a']; for (let i = 0; i < 230; i++) { const g = Math.floor(r() * 9), x = [-6, -4.8, -2.4, -1.9, 1.7, 2.6, -5.6, 3.6, .9][g] + (r() - .5) * 1.5, z = [5.2, 8.7, 5.4, 8.9, 7.2, 6.4, 7.9, 5.6, 8.2][g] + (r() - .5) * 1.0; if (Math.hypot((x - MARE.x) / (MARE.a + .2), (z - MARE.z) / (MARE.b + .2)) < 1 || Math.hypot(x - FOYER.x, z - FOYER.z) < .75) continue; const h = .10 + r() * .12; b.tube([x, h / 2 - .12, z], .009, .008, h, '#5d9440', 3, { sol: 0 }); b.boule([x, h - .11, z, 0, 0, 0, 1, .6, 1], .045, C[g % 5], 0, { sol: 0 }); } b.tube([-3.55, .13, 3.7], .13, .17, .26, '#b5633a', 9); for (let i = 0; i < 14; i++) b.boule([-3.55 + (r() - .5) * .34, .34 + r() * .16, 3.7 + (r() - .5) * .34], .06, C[i % 5], 0, { sol: 0 }); for (let i = 0; i < 10; i++) b.boule([-3.55 + (r() - .5) * .3, .3 + r() * .08, 3.7 + (r() - .5) * .3], .07, '#5d9440', 0, { sol: 0 }); },
   ete(b) { DECORS.printemps(b); }, hiver() {},
 };
 const PORTEX = .62, SANGLIER = [.565, 2.90, -3.70];
@@ -86,8 +70,8 @@ export const ENCOMBRE = { noel: [[-3.72, 3.45, .75], [-2.95, 3.75, .5]], automne
 const TEINTE = { automne: [.95, .55, .16, .30], noel: [.62, .95, .55, .06], hiver: [.86, .82, .56, .22], ouverture: [.9, .7, .2, .12], printemps: [.42, .85, .22, .12], ete: [.85, .85, .25, .14] };
 
 export class Dehors {
-  constructor(scene, matiere, tOmb) {
-    this.s = scene; this.t = 0; this.mat = matiere({ side: THREE.DoubleSide }); const b = new Bati(); jardin(b); this._fixe(b);
+  constructor(scene, matiere, tOmb, tRam) {
+    this.s = scene; this.t = 0; this.mat = matiere({ side: THREE.DoubleSide }); this.matF = matiere({ map: tRam, alphaTest: .40, alphaToCoverage: true, side: THREE.DoubleSide });
     // eau : reflets qui bougent doucement, sans rien recalculer
     const g = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2).scale(MARE.a * .99, 1, MARE.b * .99); this.eau = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, jour: ambiant.uDehors, gel: ambiant.uNeige, lampes: ambiant.uLampes, jet: ambiant.uJet, vers: { value: SOLEIL }, pluie: { value: 0 }, feu: { value: 0 } }, vertexShader: 'varying vec2 p; varying vec3 W; void main() { p = position.xz; vec4 q = modelMatrix * vec4(position, 1.); W = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }',
       fragmentShader: `uniform float t, gel, lampes, jet, pluie, feu; uniform vec3 jour, vers; varying vec2 p; varying vec3 W;
@@ -124,7 +108,7 @@ export class Dehors {
   _bete(b) { const o = new THREE.Mesh(b.fin(), this.mat); this.s.add(o); return o; }
   /** Pose le décor de la saison ; rend vrai si quelque chose a changé. */
   saison(n) {
-    if (!SAISONS.includes(n)) n = n === 'aucune' ? n : saisonActuelle(); if (n === this.n) return false; this.n = n; if (this.dec) { this.s.remove(this.dec); this.dec.geometry.dispose(); this.dec = null; } if (!this.pre && n !== 'aucune') { const h = new Bati(); herbes(h, [1500, 1100, 480, 320][this.niv || 0]); if (n !== 'hiver') fleurs(h, [34, 28, 18, 0][this.niv || 0]); this.pre = this._fixe(h); this._clairsemer(); } const b = new Bati(), pts = []; DECORS[n]?.(b, pts); if (n !== 'aucune') verdure(b, n === 'noel', this.niv || 0); if (b.n) this.dec = this._fixe(b); ambiant.uSaison.value.set(...(TEINTE[n] || [1, 1, 1, 0])); ambiant.uVert.value = n === 'ete' ? 1 : n === 'printemps' ? .9 : n === 'ouverture' ? .6 : 0; ambiant.uGivre.value = n === 'noel' ? 1 : 0;
+    if (!SAISONS.includes(n)) n = n === 'aucune' ? n : saisonActuelle(); if (n === this.n) return false; this.n = n; if (this.dec) { this.s.remove(this.dec); this.dec.geometry.dispose(); this.dec = null; } if (this.dec2) { this.s.remove(this.dec2); this.dec2.geometry.dispose(); this.dec2 = null; } if (!this.pre && n !== 'aucune') { const h = new Bati(); herbes(h, [1500, 1100, 480, 320][this.niv || 0]); if (n !== 'hiver') fleurs(h, [34, 28, 18, 0][this.niv || 0]); this.pre = this._fixe(h); this._clairsemer(); } const b = new Bati(), pts = []; DECORS[n]?.(b, pts); const f = new Rameaux(); if (n !== 'aucune') { verdure(b, n === 'noel', this.niv || 0, f); const o = this.dec2 = new THREE.Mesh(f.fin(), this.matF); o.matrixAutoUpdate = false; o.layers.set(FIXE); o.userData.sansOmbre = true; this.s.add(o); } if (b.n) this.dec = this._fixe(b); ambiant.uSaison.value.set(...(TEINTE[n] || [1, 1, 1, 0])); ambiant.uVert.value = n === 'ete' ? 1 : n === 'printemps' ? .9 : n === 'ouverture' ? .6 : 0; ambiant.uGivre.value = n === 'noel' ? 1 : 0;
     const g = this.lum.geometry; this.lum.visible = pts.length > 0; if (pts.length) { const c = new THREE.Color(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p.slice(0, 3)), 3)); g.setAttribute('feu', new THREE.Float32BufferAttribute(pts.flatMap(p => { c.set(p[3]); return [c.r, c.g, c.b, p[4]]; }), 4)); } return true;
   }
   /** Sous la neige, seules quelques touffes dépassent. */

@@ -58,14 +58,15 @@ async function image(u, l = 0) {
 const enHiver = n => n === 'hiver';
 export async function construireLocal(base, enseigne, saison = 'auto', niveau = 0) {
   const scene = new THREE.Group(), img = (u, w = 0) => image(base + u, niveau > 1 ? w : 0).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = niveau > 1 ? 4 : 8; return t; }), vieille = u => new Promise((ok, ko) => new THREE.TextureLoader().load(base + u, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ok(t); }, undefined, ko));
-  const [tBois, tSol, tPres, tCarte, tObj, jObj, octets, tSoies, tPoil, tGazon, tCuits] = await Promise.all([img('decor/bois.webp'), img('decor/sol.webp', 1024), img('decor/pres.webp'), img('decor/carte.webp'), vieille('decor/objets.webp'), fetch(base + 'decor/objets.json').then(r => r.json()), degonfler(base + 'decor/local.bin'), img('decor/soies.webp'), img('decor/poil.webp'), img('decor/gazon.webp'), img('decor/cuits.webp', 1024)]); tGazon.wrapS = tGazon.wrapT = THREE.RepeatWrapping; tGazon.colorSpace = THREE.NoColorSpace; ambiant.uGazon.value = tGazon; for (const t of [tSoies, tPoil]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  const [tBois, tSol, tPres, tCarte, tObj, jObj, octets, tSoies, tPoil, tGazon, tCuits, tExt, tRam] = await Promise.all([img('decor/bois.webp'), img('decor/sol.webp', 1024), img('decor/pres.webp'), img('decor/carte.webp'), vieille('decor/objets.webp'), fetch(base + 'decor/objets.json').then(r => r.json()), degonfler(base + 'decor/local.bin'), img('decor/soies.webp'), img('decor/poil.webp'), img('decor/gazon.webp'), img('decor/cuits.webp', 1024), img('decor/exterieur.webp', 1024), img('decor/rameaux.webp', 512)]); tGazon.wrapS = tGazon.wrapT = THREE.RepeatWrapping; tGazon.colorSpace = THREE.NoColorSpace; ambiant.uGazon.value = tGazon; for (const t of [tSoies, tPoil]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   if (enseigne && enseigne !== 'ACCA MOSSET') ecrireEnseigne(tObj, jObj.o.panneau.r, enseigne); tBois.wrapS = tBois.wrapT = THREE.RepeatWrapping; const G = lireLots(octets);
   let niv = Math.min(3, niveau), foret = null;
   const pose = (g, m) => { const o = new THREE.Mesh(g, m); o.matrixAutoUpdate = false; o.layers.set(FIXE); scene.add(o); return o; };
   pose(G.bois, matiere({ map: tBois, side: THREE.DoubleSide })); pose(G.uni, matiere({ side: THREE.DoubleSide })); const cartes = pose(G.objets, matiere({ map: tObj, alphaTest: .5, side: THREE.DoubleSide, alphaToCoverage: true })); cartes.userData.sansOmbre = true;
   { const g = new THREE.PlaneGeometry(SALLE.L, SALLE.P).rotateX(-Math.PI / 2); pose(g, peinte({ map: tSol }, 0, 1)); }
   pose(G.cuits, Object.assign(peinte({ map: tCuits }, 1), { side: THREE.DoubleSide }));   // objets du local : matière et lumière déjà dans l'image
-  const nu = o => { o.userData.sansOmbre = true; return o; }; nu(pose(G.pres, peinte({ map: tPres }, 1, 0, 3))); nu(pose(G.loin, matiere({}, 3))); pose(G.voitures, matiere({}, 1)); foret = new Foret(scene, matiere, FIXE, niv); const congeres = nu(pose(G.neige, matiere({}))), lisse = matiere({ side: THREE.DoubleSide }), soies = matiere({ map: tSoies, side: THREE.DoubleSide }), poil = matiere({ map: tPoil, side: THREE.DoubleSide }); pose(G.trophees, lisse); pose(G.soies, soies); pose(G.poil, poil); nu(pose(G.loinuni, matiere({ side: THREE.DoubleSide }))); 
+  if (G.ext) pose(G.ext, Object.assign(peinte({ map: tExt }, 1), { side: THREE.DoubleSide }));   // rochers, feu de camp, mare, clôture, niches…
+  const nu = o => { o.userData.sansOmbre = true; return o; }; nu(pose(G.pres, peinte({ map: tPres }, 1, 0, 3))); nu(pose(G.loin, matiere({}, 3))); pose(G.voitures, matiere({}, 1)); foret = new Foret(scene, matiere, FIXE, niv, tRam); const congeres = nu(pose(G.neige, matiere({}))), lisse = matiere({ side: THREE.DoubleSide }), soies = matiere({ map: tSoies, side: THREE.DoubleSide }), poil = matiere({ map: tPoil, side: THREE.DoubleSide }); pose(G.trophees, lisse); pose(G.soies, soies); pose(G.poil, poil); nu(pose(G.loinuni, matiere({ side: THREE.DoubleSide }))); 
   const tOmb = toile(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(38,18,8,.75)'); g.addColorStop(.55, 'rgba(38,18,8,.45)'); g.addColorStop(1, 'rgba(38,18,8,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
   // lueurs, flammes et fumée
   const tLueur = toile(128, 128, c => { const g = c.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(255,205,120,.75)'); g.addColorStop(.35, 'rgba(255,170,80,.28)'); g.addColorStop(1, 'rgba(255,150,60,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
@@ -75,9 +76,7 @@ export async function construireLocal(base, enseigne, saison = 'auto', niveau = 
   const gLamp = new THREE.BufferGeometry(); gLamp.setAttribute('position', new THREE.Float32BufferAttribute(LAMPIONS, 3)); const mLamp = new THREE.PointsMaterial({ map: tLueur, size: .55, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .3 }), guirlande = new THREE.Points(gLamp, mLamp); guirlande.frustumCulled = false; scene.add(guirlande);
   // lueur du poêle qui danse sur le plancher
   const braise = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3.8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tLueur, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, color: '#ff9a4a' })); braise.position.set(X - 1.75, .012, 2.75); braise.renderOrder = 2; scene.add(braise);
-  const tFlamme = toile(64, 96, c => { const f = (k, a) => { c.fillStyle = a; c.beginPath(); c.moveTo(32, 92 - 84 * k); c.bezierCurveTo(32 + 34 * k, 92 - 44 * k, 32 + 26 * k, 92, 32, 93); c.bezierCurveTo(32 - 26 * k, 92, 32 - 30 * k, 92 - 40 * k, 32, 92 - 84 * k); c.fill(); }; f(1, '#f2701c'); f(.72, '#ffa62e'); f(.42, '#ffe27a'); });
-  const flammes = [[0, 0, 1], [.16, .1, .72], [-.17, .06, .68], [.03, -.16, .6]].map(([x, z, s]) => { const p = lutin(tFlamme, FEU[0] + x, FEU[1] + .1, FEU[2] + z, 1); p.center.set(.5, 0); p.userData.s = s; return p; });
-  const tFum = toile(64, 64, c => { const g = c.createRadialGradient(32, 32, 3, 32, 32, 31); g.addColorStop(0, 'rgba(245,242,236,.8)'); g.addColorStop(1, 'rgba(245,242,236,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }), fumees = [[...POELE, .55], [FEU[0], .9, FEU[2], .8]].flatMap(([x, y, z, s]) => [0, 1, 2, 3].map(i => { const p = lutin(tFum, x, y, z, s); p.userData = { x, y, z, s, k: i / 4 }; return p; }));
+  const tFum = toile(64, 64, c => { const g = c.createRadialGradient(32, 32, 3, 32, 32, 31); g.addColorStop(0, 'rgba(245,242,236,.8)'); g.addColorStop(1, 'rgba(245,242,236,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }), fumees = [[...POELE, .55]].flatMap(([x, y, z, s]) => [0, 1, 2, 3].map(i => { const p = lutin(tFum, x, y, z, s); p.userData = { x, y, z, s, k: i / 4 }; return p; }));
 
   /* ---------- supports de texte : carte, tableau, registre ---------- */
   const plaque = (t, w, h, m) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), peinte({ map: t })); o.layers.set(FIXE); o.applyMatrix4(m); scene.add(o); return o; };
@@ -99,7 +98,7 @@ export async function construireLocal(base, enseigne, saison = 'auto', niveau = 
   }
   registre(0);
 
-  const dehors = new Dehors(scene, matiere, tOmb);
+  const dehors = new Dehors(scene, matiere, tOmb, tRam);
 
   return { pelages: { soies, poil, lisse },
     scene, carte: oCarte, dehors, peinte,
@@ -118,7 +117,6 @@ export async function construireLocal(base, enseigne, saison = 'auto', niveau = 
       congeres.visible = ambiant.uNeige.value > .5; foret.feuillage(!enHiver(dehors.n)); // l'hiver, les feuillus n'ont plus que leurs branches
       const f = .5 + .5 * Math.sin(t * 9) * Math.sin(t * 5.3 + 1); const l = 1 + ambiant.lampes * .75; lueurs[0].material.opacity = (.42 + .06 * f) * l; lueurs[1].material.opacity = .4 * l; mLamp.opacity = .20 + .55 * Math.min(1, ambiant.lampes); mLamp.size = .42 + .34 * Math.min(1, ambiant.lampes); lueurs[2].material.opacity = (.35 + .25 * f) * l * (1 + .15 * ambiant.uFeu.value); lueurs[2].scale.setScalar(1.3 + .9 * ambiant.uFeu.value); lueurs[3].material.opacity = (.45 + .25 * f) * l; lueurs[0].scale.setScalar(1.7 * (.6 + .4 * l)); lueurs[3].scale.setScalar(3 * (.6 + .4 * l));
       const dan = .72 + .16 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 2) + .12 * Math.sin(t * 13.7 + Math.sin(t * 2)); braise.material.opacity = dan * (.10 + .34 * Math.min(1, ambiant.lampes) + .22 * ambiant.uFeu.value);
-      flammes.forEach((p, i) => { const s = p.userData.s; p.scale.set(s * (.62 + .07 * Math.sin(t * 11 + i * 2)), s * (.95 + .16 * Math.sin(t * 8.3 + i * 1.7) + .08 * Math.sin(t * 17 + i)), 1); });
       for (const p of fumees) { const u = p.userData, k = (t * .16 + u.k) % 1; p.position.set(u.x + k * .45 + Math.sin(k * 6 + u.k * 9) * .1, u.y + k * 1.7, u.z - k * .2); p.scale.setScalar(u.s * (.35 + k * 1.2)); p.material.opacity = .55 * Math.min(1, k * 6) * (1 - k); }
     },
   };
