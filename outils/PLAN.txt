@@ -264,8 +264,8 @@ V2.CF, V2.cfCle, V2.cfTous, V2.cfDe, V2.cfDb, V2._cfPh, V2.cfPhoto, V2.cfMaj, to
 == 09z-foret.js (32 lignes)
 V2.FO, V2.foPref, V2.demForet, bon, V2.foProto, V2.foMettre, V2.foBouton, V2.foBascule
 
-== 09za-dessin.js (57 lignes)
-V2.DS_L, V2._dst, V2._dsImage, V2.dsDecoupe, med, V2.dsPlanche, V2.dsLire, V2.dsArme, V2.dsCle, V2._dsF, V2.dsPrendre, V2.PERSO_CACHE_DS, V2.dsOter, V2.persoSrv, V2.persoSelfie
+== 09za-dessin.js (63 lignes)
+V2.DS_L, V2._dst, V2._dsImage, V2.dsPersonne, V2._dsFlou, V2.dsDecoupe, morceaux, max, V2.dsPlanche, V2.dsLire, V2.dsArme, V2.dsCle, V2._dsF, V2.dsPrendre, V2.PERSO_CACHE_DS, V2.dsOter, V2.persoSrv, V2.persoSelfie
 
 == Styles (assets/css)
 01-base.css (513 lignes)
