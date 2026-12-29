@@ -1,4 +1,5 @@
 // Ce qui pousse autour du local : touffes d'herbe, buissons touffus, sapins branche par branche. Formes simples, couleur et lumière déjà mêlées, tout tient dans deux dessins.
+import { LIT } from './tableau.js';
 const T2 = Math.PI * 2, liss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mel = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const hasard = g => () => (g = (g * 16807) % 2147483647) / 2147483647, lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, coul = h => [1, 3, 5].map(i => lin(parseInt(h.slice(i, i + 2), 16) / 255));
 const bruit = (x, z) => Math.sin(x * .31 + 1.3) * Math.cos(z * .27 - .6) + .5 * Math.sin(x * .73 - z * .51) + .25 * Math.cos(x * 1.4 + z * 1.1);
@@ -20,7 +21,7 @@ const HERBES = [['#4c6a25', '#93b447', '#c4d576'], ['#557327', '#a2bb4e', '#d2dd
 export function herbes(b, n = 1500) {
   const r = hasard(4117); for (let i = 0; i < n; i++) { const t = i % 10, k0 = i % 40, bord = t === 9; let x = t < 7 ? -9.5 + r() * 19 : -14 + r() * 28, z = t < 7 ? 4.6 + r() * 9 : -13 + r() * 18;
     if (bord) [x, z] = k0 < 10 ? [5.1 + r() * .4, -4.4 + r() * 8.6] : k0 < 20 ? [-5.5 + r() * .4, -4.2 + r() * 8.5] : k0 < 30 ? [-6.2 + r() * 12.6, 9.55 + r() * .5] : [-4.8 + r() * 5, -5.1 + r() * .3]; // plus hautes au pied des murs et de la clôture
-    if (!libre(x, z)) continue; const y = solEn(x, z) - .02, sombre = r() < .13, c = HERBES[sombre ? 3 : Math.floor(r() * 3)], h = (.15 + r() * r() * .24) * (sombre ? 1.25 : 1), m = 5 + Math.floor(r() * 3), a0 = r() * T2;
+    if (!libre(x, z)) continue; const y = solEn(x, z) - .02, sombre = r() < .13, c = HERBES[sombre ? 3 : Math.floor(r() * 3)], h = (.15 + r() * r() * .24) * (sombre ? 1.25 : 1) * (Math.abs(x - LIT.x) < LIT.l / 2 + .1 && Math.abs(z - LIT.z) < LIT.p / 2 + .3 ? .3 : 1) /* herbe rase sous le tableau de chasse */, m = 5 + Math.floor(r() * 3), a0 = r() * T2;
     for (let k = 0; k < m; k++) { const a = a0 + k / m * T2 + r() * .5, q = h * (.65 + r() * .5), o = h * (.25 + r() * .55), w = .011 + r() * .010, dx = Math.cos(a), dz = Math.sin(a), ex = .9 * w, bx = x + dx * .025, bz = z + dz * .025, mx = bx + dx * o * .38, mz = bz + dz * o * .38, A = [bx - ex, y, bz], B = [bx + ex, y, bz], C = [mx - ex * .85, y + q * .62, mz], D = [mx + ex * .85, y + q * .62, mz], E = [bx + dx * o, y + q, bz + dz * o], f = .82 + r() * .3, k0 = c[0].map(v => v * f), k1 = c[1].map(v => v * f), k2 = c[2].map(v => v * f); tri(b, [A, B, D], [k0, k0, k1]); tri(b, [A, D, C], [k0, k1, k1]); tri(b, [C, D, E], [k1, k1, k2]); } }
 }
 /** Bouquets de fleurs des champs : une tige et cinq pétales. */
