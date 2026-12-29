@@ -12,7 +12,7 @@ import { ENCOMBRE } from './dehors.js';
 import { Sons } from './sons.js';
 import { ambiant, auSoleil } from './ambiance.js';
 import { Tableau, LIT } from './tableau.js';
-import { chargerFormes } from './robe.js';
+import { chargerFormes, matiereRobe } from './robe.js';
 import { Tirage } from './tirage.js';
 import { Traces, RATELIER } from './traces.js';
 import { chargerGravure, forger, matiereArme, cleArme, doffice } from './carabines.js';
@@ -118,7 +118,7 @@ class Local {
     document.addEventListener('visibilitychange', this.cache = () => this.son.pause(document.hidden || !this.actif));
     this.der = performance.now(); this._boucle = n => { this.raf = requestAnimationFrame(this._boucle); this._image(n); }; this.raf = requestAnimationFrame(this._boucle);
     this.aEntrer = !!(this.o.entree && this.o.animer); this._entrer();
-    this.chiens = this._chiens(); this.attente.style.opacity = 0; setTimeout(() => this.attente.remove(), 600);
+    this.chiens = this._chiens(); this.chiens.then(() => this._petits()); this.attente.style.opacity = 0; setTimeout(() => this.attente.remove(), 600);
   }
 
   /* ================= ce que l'application appelle ================= */
@@ -363,6 +363,12 @@ class Local {
   async _chiens() {
     try { const M = await chargerChiens(u => degonfler(this.o.base + u), robe(this.o.base, this.niveau)); await Promise.all(M.map(m => m.robe())); if (this.mort) return M.forEach(m => m.map.dispose()); const prep = new Chien(M[0]); await this._preparer(prep.o); /* préparé à part, pour ne pas faire de saccade */ if (this.mort) return; this.meute = new Meute(this.s, M, { L: SALLE.L, P: SALLE.P, centre: CENTRE, poele: POELE, chemin: (a, b) => this._chemin(a, b), libre: (x, z) => this._libre(x, z), chasseurs: () => [...this.h.values()].filter(h => h.p && !h.frais && !h.sort), soir: () => this.soir && !this.rd }); this._nbChiens(); this.vif = performance.now() + 600; setTimeout(() => prep.liberer(), 3000); } catch (e) { console.warn('chiens', e); }
   }
+  /** Canards et lapin de la mare, chien endormi dans son panier : ils arrivent en dernier. */
+  async _petits() {
+    try { const im = robe(this.o.base, this.niveau), M = Object.fromEntries((await chargerFormes(u => degonfler(this.o.base + u), 'decor/petits.bin')).map(t => [t.n, t.g])), R = {}; await Promise.all(['canard', 'cane', 'dodo', 'lapin'].map(async n => { R[n] = matiereRobe(await im('decor/robe-' + n + '.webp'), .3); })); this.petits = { M, R }; if (this.mort) return this._sansPetits();
+      this.d.dehors.sculpter(M, R); const c = this.dodo = new THREE.Mesh(M.dodo, R.dodo); c.position.set(2.75, .09, 2.95); c.rotation.y = 2.4; this.s.add(c); this.vif = performance.now() + 600; } catch (e) { console.warn('petits', e); }
+  }
+  _sansPetits() { if (!this.petits) return; const { M, R } = this.petits; for (const g of Object.values(M)) g.dispose(); for (const m of Object.values(R)) { m.map.dispose(); m.dispose(); } this.petits = null; }
   /** Moins de chiens quand la pièce est pleine ou que le téléphone est modeste */
   _nbChiens() { const n = this.nb || 0; this.meute?.combien(this.bande || this.venue ? 0 : (n > 32 ? 2 : n > 20 ? 3 : n > 12 ? 4 : 5) - (this.niveau > 1 ? 1 : 0)); }
   _chienVise(x, y) { let b = null, bd = 30; for (const d of this.meute?.L || []) { const [a, c] = this._ecran(new V3(d.x, .32, d.z)), q = Math.hypot(a - x, c - y); if (q < bd) { bd = q; b = d; } } return b; }

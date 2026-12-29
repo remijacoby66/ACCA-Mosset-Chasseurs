@@ -105,6 +105,12 @@ export class Dehors {
       fragmentShader: 'varying vec4 f; uniform float nuit; void main() { float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard; float n = smoothstep(.34, .22, d); gl_FragColor = vec4(mix(f.rgb * f.a, vec3(1.), .35 * smoothstep(.2, 0., d)) * n + f.rgb * pow(1. - d, 2.) * f.a * (.45 + .5 * nuit) * (1. - n), n);\n#include <colorspace_fragment>\n}' })); this.lum.frustumCulled = false; this.lum.visible = false; scene.add(this.lum);
   }
   _fixe(b) { const o = new THREE.Mesh(b.fin(), this.mat); o.matrixAutoUpdate = false; o.layers.set(FIXE); this.s.add(o); return o; }
+  /** Canards, lapin et chien endormi sculptés : ils remplacent les petites formes de départ. M : { canard, dodo, lapin3 }, R : { canard, cane, lapin, dodo } */
+  sculpter(M, R) {
+    this.canards.forEach((c, i) => { const o = new THREE.Mesh(M.canard, R[i ? 'cane' : 'canard']); o.rotation.y = Math.PI; const g = new THREE.Group(); g.add(o); o.position.y = -.075; o.scale.setScalar(i ? .92 : 1); this._remplace(c.o, g); c.o = g; });
+    const l = new THREE.Mesh(M.lapin3, R.lapin), g = new THREE.Group(); l.rotation.y = Math.PI; g.add(l); this._remplace(this.lapin, g); this.lapin = g;
+  }
+  _remplace(v, n) { this.s.remove(v); v.geometry.dispose(); this.s.add(n); }
   _bete(b) { const o = new THREE.Mesh(b.fin(), this.mat); this.s.add(o); return o; }
   /** Pose le décor de la saison ; rend vrai si quelque chose a changé. */
   saison(n) {

@@ -6,7 +6,7 @@ import { matiereRobe } from './robe.js';
 export const LIT = { x: -3.38, z: 5.34, l: 3.3, p: 1.72, y: -.19 };
 const FORMES = ['sanglier', 'cerf', 'biche', 'daguet', 'brocard', 'chevrette'], LARGE = { sanglier: .78, cerf: 1.24, biche: .86, daguet: .92, brocard: .72, chevrette: .70 }, MAXI = 14;
 /** Robe (image) de chaque animal ; les formes couchées sont dans tableau.bin */
-const ROBE = { sanglier: 'laie', cerf: 'cerf', biche: 'biche', daguet: 'biche', brocard: 'chevreuil', chevrette: 'chevreuil' };
+const ROBE = { sanglier: 'sanglier', cerf: 'cerf', biche: 'biche', daguet: 'biche', brocard: 'chevreuil', chevrette: 'chevreuil' };
 const nu = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** Espèce de l'appli → [forme, taille] ; null si on ne sait pas la dessiner. */
 export function forme(espece) {
