@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { matiereRobe } from './robe.js';
 
 /** Centre du lit, largeur, profondeur et hauteur du sol (m) */
-export const LIT = { x: -3.15, z: 5.36, l: 3.6, p: 1.95, y: -.19 };
+export const LIT = { x: -3.38, z: 5.34, l: 3.3, p: 1.72, y: -.19 };
 const FORMES = ['sanglier', 'cerf', 'biche', 'daguet', 'brocard', 'chevrette'], LARGE = { sanglier: .78, cerf: 1.24, biche: .86, daguet: .92, brocard: .72, chevrette: .70 }, MAXI = 14;
 /** Robe (image) de chaque animal ; les formes couchées sont dans tableau.bin */
 const ROBE = { sanglier: 'laie', cerf: 'cerf', biche: 'biche', daguet: 'biche', brocard: 'chevreuil', chevrette: 'chevreuil' };
