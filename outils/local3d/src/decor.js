@@ -44,8 +44,11 @@ const peinte = (o, neige = 0, verni = 0, genre = 0) => { const m = new THREE.Mes
 /** Redessine le nom sur la pancarte en bois, à sa place dans la planche d'images. */
 function ecrireEnseigne(t, [x, y, w, h], nom) {
   const i = t.image, c = document.createElement('canvas'); c.width = i.naturalWidth || i.width; c.height = i.naturalHeight || i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); g.clearRect(x, y, w, h);
-  let p = 74; const f = () => { g.font = `700 ${p}px Georgia,"DejaVu Serif","Noto Serif",serif`; }; f(); while (g.measureText(nom).width > w - 24 && p > 30) { p -= 2; f(); } while (g.measureText(nom).width > w - 24 && nom.length > 4) nom = nom.replace(/.…?$/, '…');
-  g.textAlign = 'center'; g.textBaseline = 'middle'; for (const [d, s] of [[2, '#ecc48c'], [0, '#2e1608']]) { g.fillStyle = s; g.fillText(nom, x + w / 2 + d, y + h / 2 + d); if (d) { g.lineWidth = 2; g.strokeStyle = s; g.strokeText(nom, x + w / 2 + d, y + h / 2 + d); } }
+  let p = 74, L = [nom]; const f = () => { g.font = `700 ${p}px Georgia,"DejaVu Serif","Noto Serif",serif`; }, large = () => Math.max(...L.map(l => g.measureText(l).width)) > w - 24, serre = m => { f(); while (large() && p > m) { p -= 2; f(); } };
+  serre(44); const M = nom.split(/\s+/);
+  if (large() && M.length > 1) { const k = M.map((_, i) => i).slice(1).sort((u, v) => Math.abs(M.slice(0, u).join(' ').length - M.slice(u).join(' ').length) - Math.abs(M.slice(0, v).join(' ').length - M.slice(v).join(' ').length))[0]; L = [M.slice(0, k).join(' '), M.slice(k).join(' ')]; p = Math.min(50, Math.floor(h * .4)); }   // nom long : deux lignes
+  serre(26); L = L.map(l => { while (g.measureText(l).width > w - 24 && l.length > 4) l = l.replace(/.…?$/, '…'); return l; });
+  g.textAlign = 'center'; g.textBaseline = 'middle'; for (const [d, s] of [[2, '#ecc48c'], [0, '#2e1608']]) L.forEach((l, i) => { const Y = y + h / 2 + (i - (L.length - 1) / 2) * p * 1.12 + d; g.fillStyle = s; g.fillText(l, x + w / 2 + d, Y); if (d) { g.lineWidth = 2; g.strokeStyle = s; g.strokeText(l, x + w / 2 + d, Y); } });
   t.image = c; t.needsUpdate = true;
 }
 
