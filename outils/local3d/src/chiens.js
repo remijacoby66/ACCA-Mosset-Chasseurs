@@ -2,6 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { ambiant } from './ambiance.js';
 import { chargerFormes, matiereRobe } from './robe.js';
+import { Allure } from './allure.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, acos } = Math, borne = (v, a, b) => min(b, max(a, v)), mel = (a, b, k) => a + (b - a) * k, pal = (a, b, v) => { v = borne((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const [RAC, POI, COU, TET, QU1, QU2, AG, AD, PG, PD, OG, OD] = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 15], PARENT = [-1, 0, 1, 2, 0, 4, 1, 6, 1, 8, 0, 10, 0, 12, 3, 3, 7, 9, 11, 13];
@@ -33,19 +34,20 @@ export class Chien {
     // chaque patte : épaule ou hanche, coude ou genou, poignet ou jarret, bout du pied (points 20 à 23)
     const an = (a, b) => atan2(b[0] - a[0], -(b[1] - a[1])), lo = (a, b) => hypot(b[0] - a[0], b[1] - a[1]); this.lp = [AG, AD, PG, PD].map((k, i) => { const a = O[k], b = O[k + 1], c = O[16 + i], d = O[20 + i], a1 = an(a, b), a2 = an(b, c); return { k, av: k < PG, l1: lo(a, b), l2: lo(b, c), l3: lo(c, d), a1, a2, a3: an(c, d), x: d[0], y: d[1], s: a2 < a1 ? 1 : -1 }; });
     for (const av of [true, false]) { const L = this.lp.filter(l => l.av === av), x = (L[0].x + L[1].x) / 2; L.forEach((l, i) => l.x = x + (l.x - x) * .25 + (av ? .008 : -.012) * (i ? -1 : 1)); }
+    this.al = new Allure(this.lp.map((L, i) => ({ h: O[L.k], c: O[16 + i] })), this.lp.map(L => [L.x, L.y]), { lent: .6, trot: 1.25, leve: .13, plie: .85 });
     const q = (a, b) => atan2(O[b][1] - O[a][1], O[b][0] - O[a][0]); this.q1 = V0 - q(QU1, QU2); this.q2 = .1 - (q(QU2, 25) - q(QU1, QU2));
   }
   get position() { return this.o.position; }
   pose(n) { this.but = n; }
   /** v : vitesse en m/s */
   animer(dt, t, v) {
-    const O = this.M.os, os = this.os, H = this.h, P = this.P, tt = t + this.ph, q = POSES[v > .08 ? 'debout' : this.but] || POSES.debout, k = 1 - Math.exp(-dt * 5.5); for (const c in P) P[c] += (q[c] - P[c]) * k; this.v += (v / this.taille - this.v) * min(1, dt * 7); const m = min(1, this.v / .5), C = this.content; this.pas += dt * (this.v * 8.5 / (H / .42));
-    const resp = sin(tt * 2.1) * .004 * (1 - m), y = H * P.y + abs(sin(this.pas)) * .010 * m + resp, p = P.p + sin(this.pas * 2) * .012 * m, xr = O[RAC][0]; os[RAC].position.set(xr, y, 0); os[RAC].rotation.set(sin(this.pas) * .03 * m, 0, p); os[POI].rotation.set(0, sin(this.pas) * .03 * m, sin(tt * 2.1) * .012 * (1 - m));
+    const O = this.M.os, os = this.os, H = this.h, P = this.P, tt = t + this.ph, q = POSES[v > .08 ? 'debout' : this.but] || POSES.debout, k = 1 - Math.exp(-dt * 5.5); for (const c in P) P[c] += (q[c] - P[c]) * k; this.v += (v / this.taille - this.v) * min(1, dt * 7); const m = min(1, this.v / .5), C = this.content; const G = this.al.avancer(dt, this.v); this.pas = G.f * 2 * PI;
+    const resp = sin(tt * 2.1) * .004 * (1 - m), y = H * P.y + G.dy + resp, p = P.p + G.tan, xr = O[RAC][0]; os[RAC].position.set(xr, y, 0); os[RAC].rotation.set(G.rou, G.lac, p); os[POI].rotation.set(-G.rou * 1.6, -G.lac * 1.9, sin(tt * 2.1) * .012 * (1 - m));
     // pattes : pied posé au sol, puis coude et genou déduits
-    this.lp.forEach((L, i) => { const b = O[L.k], c = cos(p), s = sin(p), dx = b[0] - xr, dy = b[1] - O[RAC][1], hx = xr + dx * c - dy * s, hy = y + dx * s + dy * c, f = this.pas + (i === 0 || i === 3 ? 0 : PI), av = sin(f), l = max(0, cos(f)), g = H / .42, w3 = L.a3 + (L.av ? P.fa : P.fr) + l * .85 * m * (L.av ? 1 : .8) - av * .12 * m, fx = L.x + (L.av ? P.av : P.ar) * g - av * .115 * m * g - sin(w3) * L.l3, fy = L.y + l * .050 * m * g + cos(w3) * L.l3;
+    this.lp.forEach((L, i) => { const b = O[L.k], c = cos(p), s = sin(p), dx = b[0] - xr, dy = b[1] - O[RAC][1], hx = xr + dx * c - dy * s, hy = y + dx * s + dy * c, g = H / .42, N = G.L[i], w3 = L.a3 + (L.av ? P.fa : P.fr) + N.a, fx = N.bx + (L.av ? P.av : P.ar) * g - sin(w3) * L.l3, fy = N.by + cos(w3) * L.l3;
       const ex = fx - hx, ey = fy - hy, d = borne(hypot(ex, ey), abs(L.l1 - L.l2) + .004, L.l1 + L.l2 - .0005), dir = atan2(ex, -ey), a = acos(borne((L.l1 * L.l1 + d * d - L.l2 * L.l2) / (2 * L.l1 * d), -1, 1)), j = acos(borne((L.l1 * L.l1 + L.l2 * L.l2 - d * d) / (2 * L.l1 * L.l2), -1, 1)), w1 = dir + a * L.s, w2 = w1 - (PI - j) * L.s, r1 = w1 - L.a1, r2 = w2 - L.a2; os[L.k].rotation.set(0, 0, r1 - p); os[L.k + 1].rotation.set(0, 0, r2 - r1); os[16 + i].rotation.set(0, 0, w3 - L.a3 - r2); });
     this.regard += ((m > .4 ? 0 : this.regardV) - this.regard) * min(1, dt * 3.5); const dor = this.but === 'dort' && m < .1 ? 1 : 0, e = 1 - dor;
-    os[COU].rotation.set(0, this.regard * .45 * e, P.cou - p * .6 + sin(tt * .9) * .03 * e + sin(this.pas * 2) * .04 * m + (this.tete || 0) * .5); os[TET].rotation.set((sin(tt * .37) > .8 ? .22 : 0) * e * (1 - m), this.regard * .6 * e, P.tet + (this.tete || 0) * .5 + sin(tt * 1.3) * .02);
+    os[COU].rotation.set(0, this.regard * .45 * e, P.cou - p * .6 + sin(tt * .9) * .03 * e + G.hoche - G.tan + (this.tete || 0) * .5); os[TET].rotation.set((sin(tt * .37) > .8 ? .22 : 0) * e * (1 - m), this.regard * .6 * e, P.tet + (this.tete || 0) * .5 + sin(tt * 1.3) * .02);
     const f = C ? 15 : m > .3 ? 11 : 6, amp = (C ? .75 : m > .3 ? .42 : sin(tt * .45) > .1 ? .38 : .06) * e; os[QU1].rotation.set(0, sin(tt * f) * amp, this.q1 + P.qu * .7); os[QU2].rotation.set(0, sin(tt * f - .7) * amp * .8, this.q2 + P.qu * .4);
     const o = sin(this.pas * 2 + .8) * .16 * m + sin(tt * 1.7) * .02; os[OG].rotation.set(-.05 - abs(o) * .8, 0, o); os[OD].rotation.set(.05 + abs(o) * .8, 0, o);
   }

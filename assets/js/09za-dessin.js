@@ -32,7 +32,8 @@ V2.dsLire = async u => { const i = await V2._dsImage(u), L = i.width, H = i.heig
   let y0 = 0, y1 = H - 1; while (y0 < H && la[y0] < 3) y0++; while (y1 > y0 && la[y1] < 3) y1--; const h = y1 - y0; if (h < H * .4) throw new Error('dessin illisible'); let cou = y0 + (h * .2 | 0); for (let y = cou; y < y0 + h * .42; y++) if (la[y] < la[cou]) cou = y;
   for (let y = y0; y < y0 + h * .3; y++) for (let k = 0; k < L; k++) if (d.data[(y * L + k) * 4 + 3] > 127) { if (k < T[0]) T[0] = k; if (k > T[1]) T[1] = k; }
   const [s0, sx] = V2._dst(L, H); sx.putImageData(d, 0, 0); const coupe = async (gx, gy, cote, t) => { const [o, ox] = V2._dst(t, t); ox.imageSmoothingQuality = 'high'; ox.drawImage(s0, gx, gy, cote, cote, 0, 0, t, t); return new Promise((ok, ko) => o.toBlob(b => b ? ok(b) : ko(new Error('image')), 'image/webp', .86)); };
-  const t = Math.max((cou - y0) * 1.13, (T[1] - T[0]) * 1.02); return { portraits: await coupe((T[0] + T[1] - t) / 2, y0 - t * .03, t, 256), figurines: await coupe((X[0] + X[1]) / 2 - h * .53, y0 - h * .035, h * 1.06, 400) }; };
+  /* v564 : toute la tête tient dans le rond, avec une marge, même avec beaucoup de cheveux ou un grand chapeau */
+  const cx = (T[0] + T[1]) / 2, cy = (y0 + cou) / 2; let R = 0; for (let y = y0; y <= cou; y++) for (let k = T[0]; k <= T[1]; k++) if (d.data[(y * L + k) * 4 + 3] > 127) R = Math.max(R, Math.hypot(k - cx, y - cy)); const t = R * 2 / .86; return { portraits: await coupe(cx - t / 2, cy - t / 2, t, 256), figurines: await coupe((X[0] + X[1]) / 2 - h * .53, y0 - h * .035, h * 1.06, 400) }; };
 
 /* ---------- affichage : chaque téléphone lit le dessin une seule fois, puis le garde ---------- */
 /* un personnage à qui on a seulement donné une carabine garde sa tête */
@@ -44,7 +45,7 @@ V2.dsPrendre = async () => { if (V2._dsZ) return; V2._dsZ = 1; try { const c = w
       else { if (typeof fbRef === 'undefined' || !fbRef) break; const u = (await fbRef.child('profilsPhotos').child(q.slice(0, q.lastIndexOf('~')) + '~d').once('value')).val(); if (typeof u !== 'string' || !/^data:image\/jpeg;base64,/.test(u) || u.length > 12e4) throw new Error('dessin absent'); const r = await V2.dsLire(u); P = r.portraits; F = r.figurines;
         if (c) { const vieux = q.slice(0, q.lastIndexOf('~') + 1); for (const x of await c.keys()) if (decodeURIComponent(decodeURIComponent(x.url)).includes('/' + vieux)) await c.delete(x); await c.put(adr('portraits'), new Response(P)); await c.put(adr('figurines'), new Response(F)); } }
       V2.persoPose(q, P, F); } catch (e) { V2._dsKo[q] = (V2._dsKo[q] || 0) + 1; console.warn('dessin', e); } V2._dsF.delete(q); } } catch (e) {} V2._dsZ = 0; if (V2._dsF.size) { clearTimeout(V2._dsT); V2._dsT = setTimeout(V2.dsPrendre, 15000); } };
-V2.PERSO_CACHE_DS = 'acca-dessins-1';
+V2.PERSO_CACHE_DS = 'acca-dessins-2';
 (() => { const v0 = V2.persoVue; V2.persoVue = (id, d) => { const q = V2.dsCle(id); if (!q) { const p = d === 'portraits' ? V2.pfInfo(id).pv : ''; return p && V2.dsArme(p) && V2.persoN(id) ? V2.persoUrl(V2.persoN(id), d) : v0(id, d); } const i = V2._pfb[q]; if (i) return i[d]; if ((V2._dsKo[q] || 0) < 3 && !V2._dsF.has(q)) { V2._dsF.add(q); clearTimeout(V2._dsT); V2._dsT = setTimeout(V2.dsPrendre, 500); } return v0(id, d); };
   const g0 = V2.persoGeste; V2.persoGeste = (id, g) => (V2.dsCle(id) ? '' : g0(id, g));
   const p0 = V2.persoPrendre; V2.persoPrendre = async (n, dessin) => { if (!dessin) { const me = V2.moi(), i = me ? V2.pfInfo(me.id) : {}; if (i.pd && V2.persoOk(i.av) !== parseInt(n, 10)) await V2.dsOter(true); return p0(n); }

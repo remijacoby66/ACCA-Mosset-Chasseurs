@@ -264,7 +264,7 @@ V2.CF, V2.cfCle, V2.cfTous, V2.cfDe, V2.cfDb, V2._cfPh, V2.cfPhoto, V2.cfMaj, to
 == 09z-foret.js (32 lignes)
 V2.FO, V2.foPref, V2.demForet, bon, V2.foProto, V2.foMettre, V2.foBouton, V2.foBascule
 
-== 09za-dessin.js (63 lignes)
+== 09za-dessin.js (64 lignes)
 V2.DS_L, V2._dst, V2._dsImage, V2.dsPersonne, V2._dsFlou, V2.dsDecoupe, morceaux, max, V2.dsPlanche, V2.dsLire, V2.dsArme, V2.dsCle, V2._dsF, V2.dsPrendre, V2.PERSO_CACHE_DS, V2.dsOter, V2.persoSrv, V2.persoSelfie
 
 == Styles (assets/css)
@@ -276,4 +276,4 @@ V2.DS_L, V2._dst, V2._dsImage, V2.dsPersonne, V2._dsFlou, V2.dsDecoupe, morceaux
 06-personnages-local.css (149 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (706 lignes)
+09-carnet-dore-finitions.css (710 lignes)
