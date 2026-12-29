@@ -711,3 +711,10 @@ body.loc-ouvert #inst-bar{display:none}
 .pcr-se2{background:#fff;color:#13251e;border:2px solid #153b2e}.pcr-se2 small{color:#4b5b54}
 .pcr-s h5{margin:8px 0 0;font-weight:800;font-size:15px}.pcr-ch{display:flex;flex-wrap:wrap;gap:8px}.pcr-ch button{min-height:44px;padding:0 14px;border:2px solid #e3dccb;border-radius:22px;background:#fff;color:#13251e;font:700 14px 'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;cursor:pointer}.pcr-ch button.on{border-color:#9a470e;background:#fdf0e3;box-shadow:0 0 0 1px #9a470e}
 .pcr-bas{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px)*-1 - 14px);display:flex;flex-direction:column;gap:2px;margin-top:6px;padding:10px 0 12px;background:#fbf6ea}.pcr-bas .pcr-g:disabled{opacity:.5}
+
+/* v565 : qui vient à la prochaine battue, chez le chasseur */
+.np-qui{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin-top:12px;padding:8px 12px;border:1px solid #e4d6b2;border-radius:14px;background:#fffdf6;color:#17442f;text-align:left;cursor:pointer}
+.np-qui.vide{display:block;min-height:0;padding:11px 12px;font-size:14px;color:#5b6a5e;cursor:default}
+.np-qn{flex:none;font:800 24px/1 'Plus Jakarta Sans',system-ui,sans-serif}.np-qt{flex:1;min-width:0;font:700 14.5px/1.3 'Plus Jakarta Sans',system-ui,sans-serif}
+.np-ql{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 10px}.np-ql li{display:flex;align-items:center;gap:8px;min-width:0;font-size:14.5px;line-height:1.25;color:#17442f}.np-ql span{min-width:0;overflow-wrap:anywhere}
+body.theme-dark .np-qui{background:#1f352b;border-color:#3a5547;color:#e6efe9}body.theme-dark .np-ql li{color:#e6efe9}
