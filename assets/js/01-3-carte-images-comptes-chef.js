@@ -347,8 +347,7 @@
                     identifiant: s.hunters[idx].identifiant,
                     telephone: s.hunters[idx].telephone,
                     email: s.hunters[idx].email,
-                    role: s.hunters[idx].role,
-                    ...(secretVal ? { password: secretVal, ...(/^\d{4,10}$/.test(secretVal) ? { pin: secretVal } : {}) } : {})
+                    role: s.hunters[idx].role
                 };
             }
 

@@ -2,7 +2,7 @@
 V2.estChef = () => { try { return typeof isChiefAuthenticated === 'function' && isChiefAuthenticated(); } catch (e) { return false; } };
 V2.moi = () => { try { return typeof getCurrentHunter === 'function' ? getCurrentHunter() : null; } catch (e) { return null; } };
 V2.jour = () => new Date().toISOString().slice(0, 10);
-V2.fichier = (nom, obj) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' })); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); };
+V2.fichier = (nom, obj) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, sansCodes, 2)], { type: 'application/json' })); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); };
 V2.cleFb = x => String(x || '').replace(/[.#$\[\]\/]/g, '_');
 V2.CONTACT = 'carnetdoradmin@gmail.com'; // contact affiché dans les mentions légales (à remplir)
 

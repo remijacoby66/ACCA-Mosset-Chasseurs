@@ -185,9 +185,11 @@
             r.readAsText(f);
         }
 
+        /* v567 : un fichier qui sort de l'appli ne contient jamais de code ni de mot de passe (les messages épinglés, rangés sous « pin », sont des objets : gardés) */
+        function sansCodes(k, v) { return /^(pin|password|codePin|pinCode|accessCode|mp)$/.test(k) && typeof v !== 'object' ? undefined : v; }
         function exportHunterJsonBackup() {
             const a = document.createElement('a');
-            a.href = URL.createObjectURL(new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' }));
+            a.href = URL.createObjectURL(new Blob([JSON.stringify(s, sansCodes, 2)], { type: 'application/json' }));
             a.download = `acca-${stripAccents(getHeaderCommuneName()).replace(/[^a-z0-9]+/g, '-')}-chasseur-${D}.json`;
             a.click();
         }
