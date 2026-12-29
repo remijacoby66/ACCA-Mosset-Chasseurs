@@ -26,7 +26,7 @@ V2.netProto = () => { if (V2._netProto || typeof maplibregl === 'undefined' || !
 V2.DEM_IGN_Z = 14; V2.E3_EXAG = V2.NET.EXAG;
 (() => { const st0 = V2.e3style; V2.e3style = (...a) => { const st = st0(...a); try { V2.netProto(); if (!V2._netProto || !V2.netW()) return st; const mo = V2.netModeste();
   st.sources.ortho = Object.assign({}, st.sources.ortho, { tiles: ['cdophoto://{z}/{x}/{y}'], tileSize: mo ? 256 : 128, maxzoom: mo ? 18 : 19 }); const o = st.layers.find(l => l.id === 'ortho'); if (o) o.paint = { 'raster-fade-duration': 0 };
-  st.sources.ombn = { type: 'raster', tiles: ['cdoombre://{z}/{x}/{y}'], tileSize: 256, minzoom: V2.NET.ZMIN, maxzoom: V2.NET.ZMAX, attribution: '© IGN (LiDAR HD)' }; const k = st.layers.findIndex(l => l.id === 'o-f'); st.layers.splice(k, 0, { id: 'ombn', type: 'raster', source: 'ombn', paint: { 'raster-opacity': .85, 'raster-fade-duration': 0 } });
+  st.sources.ombn = { type: 'raster', tiles: ['cdoombre://{z}/{x}/{y}'], tileSize: 256, minzoom: V2.NET.ZMIN, maxzoom: V2.NET.ZMAX }; const k = st.layers.findIndex(l => l.id === 'o-f'); st.layers.splice(k, 0, { id: 'ombn', type: 'raster', source: 'ombn', paint: { 'raster-opacity': .85, 'raster-fade-duration': 0 } });
   const r = st.layers.find(l => l.id === 'relief'); if (r) r.paint = Object.assign({}, r.paint, { 'hillshade-exaggeration': .2 }); const f = st.layers.find(l => l.id === 'o-f'); if (f) f.paint = Object.assign({}, f.paint, { 'fill-opacity': ['*', ['get', 'fo'], V2.NET.FO] });
   } catch (e) { console.warn('carte nette', e); } return st; }; })();
 /* Sur le plan IGN, ni ombrage au laser ni voile allégé */
