@@ -1,8 +1,8 @@
 /* ===== v496 : personnages et local de chasse en 3D =====
-   Le dossier assets/local3d-34 (décor, 40 personnages, three.js) est un module à part, chargé seulement quand on ouvre le local. Ses sources lisibles sont dans outils/local3d/src ; outils/local3d/construire.sh les regroupe.
+   Le dossier assets/local3d-35 (décor, 40 personnages, three.js) est un module à part, chargé seulement quand on ouvre le local. Ses sources lisibles sont dans outils/local3d/src ; outils/local3d/construire.sh les regroupe.
    Il ne lit ni n'écrit aucune donnée : c'est ce fichier-ci qui lui donne la liste des présents et qui remplit le carnet avec les fonctions habituelles du chef.
    Si on modifie un fichier du dossier, renommer le dossier (local3d-32…) et V2.LOC_DIR : les téléphones gardent les fichiers en mémoire. */
-V2.LOC_DIR = 'assets/local3d-34/';
+V2.LOC_DIR = 'assets/local3d-35/';
 V2.PERSO_F = [3, 13, 19, 21, 24, 26, 31, 37];
 V2.PERSO_RARES = [];
 V2.PERSO_RETIRES = []; /* v563 : les 40 sont refaits, tous proposés */
@@ -65,7 +65,7 @@ V2.persoChoisir = async () => { const me = V2.moi(); if (!me) return; V2.persoFe
   const fin = () => { if (V2._crea && V2._crea.change() && !confirm('Fermer sans enregistrer ton personnage ?')) return; V2.persoFermer(); }; f.querySelector('.loc-x').onclick = fin; f.onclick = ev => { if (ev.target === f) fin(); };
   ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(n => f.addEventListener(n, ev => ev.stopPropagation(), { passive: true })); /* sinon l'appli change d'onglet dessous */
   document.body.appendChild(f);
-  try { const [M] = await Promise.all([import(new URL(V2.LOC_DIR + 'createur.js', document.baseURI).href), V2.persoSrv()]); if (!f.isConnected) return; const C = await M.creerCreateur(f.querySelector('.pcx-z'), { avatar: V2.persoCle(me.id), pris, selfie: V2.persoSelfie(), dessin: V2.dsCle(me.id) ? V2.persoFig(me.id) : '', onGarder: (c, d, X) => V2.persoPrendre(c, d, X).catch(e => { console.warn('dessin', e); alert('Enregistrement impossible pour l’instant (réseau ?). Réessaie avec du réseau.'); }), onOter: () => { if (confirm('Retirer ton portrait dessiné ? Tu gardes le chasseur choisi dans la liste.')) V2.dsOter(); }, onPerdu: () => { V2.persoFermer(); V2.persoGrille(); } }); if (f.isConnected) V2._crea = C; else C.fermer();
+  try { const [M] = await Promise.all([import(new URL(V2.LOC_DIR + 'createur.js', document.baseURI).href), V2.persoSrv()]); if (!f.isConnected) return; const C = await M.creerCreateur(f.querySelector('.pcx-z'), { avatar: V2.persoCle(me.id), pris, selfie: V2.persoSelfie(), dessin: V2.dsCle(me.id) ? V2.persoFig(me.id) : '', onGarder: (c, d, X, t) => V2.persoPrendre(c, d, X, t).catch(e => { console.warn('dessin', e); alert('Enregistrement impossible pour l’instant (réseau ?). Réessaie avec du réseau.'); }), onOter: () => { if (confirm('Retirer ton portrait dessiné ? Tu gardes le chasseur choisi dans la liste.')) V2.dsOter(); }, onPerdu: () => { V2.persoFermer(); V2.persoGrille(); } }); if (f.isConnected) V2._crea = C; else C.fermer();
   } catch (e) { console.warn('personnage', e); if (f.isConnected) { f.remove(); V2.persoGrille(); } } };
 
 /* ---------- le local de chasse ---------- */
