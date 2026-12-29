@@ -279,4 +279,4 @@ V2.HB_DIR, V2.HB_P, V2.HB, V2.HB_BASE, V2.HB_T, V2._hbIm, V2.hbTete, carre, pts,
 06-personnages-local.css (149 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (738 lignes)
+09-carnet-dore-finitions.css (739 lignes)
