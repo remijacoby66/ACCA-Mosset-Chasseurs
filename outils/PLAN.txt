@@ -267,7 +267,7 @@ V2.FO, V2.foPref, V2.demForet, bon, V2.foProto, V2.foMettre, V2.foBouton, V2.foB
 == 09za-dessin.js (74 lignes)
 V2.DS_L, V2._dst, V2._dsImage, V2.dsPersonne, V2._dsFlou, V2.dsDecoupe, morceaux, max, V2.dsPlanche, V2.dsLire, V2.dsArme, V2.dsCle, V2._dsF, V2.dsPrendre, V2.PERSO_CACHE_DS, V2.dsOter, V2.dsChoix, V2.dsChoixPoser, V2.dsVues, V2.dsHabiller, V2.persoSrv, V2.persoSelfie
 
-== 09zb-habits.js (107 lignes)
+== 09zb-habits.js (108 lignes)
 V2.HB_DIR, V2.HB_P, V2.HB, V2.HB_BASE, V2.HB_T, V2._hbIm, V2.hbTete, carre, pts, mil, V2.hbLire, V2._hbPeau, V2._hbJambes, sep, V2.hbDessine, noms, bord, V2.hbPlanche, V2.hbEcran, vign, liste, allumer, refaire, V2._hbAdr, V2.hbReprendre, oter
 
 == Styles (assets/css)

@@ -723,7 +723,7 @@ body.theme-dark .np-qui{background:#1f352b;border-color:#3a5547;color:#e6efe9}bo
 .pcr-s.hab{display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden}
 .hab-c{flex:1;min-height:0;display:flex}
 .hab-v{flex:0 0 45%;min-width:0;position:relative;overflow:hidden;padding:0;border:0;background:radial-gradient(circle at 50% 42%,#fdf7e6,#e3e6cf 58%,#c3d0b4);cursor:zoom-in}
-.hab-v canvas{position:absolute;left:50%;top:50%;height:min(96%,137vw);aspect-ratio:684/1000;transform:translate(-50%,-50%);transform-origin:50% 0;transition:transform .35s ease}
+.hab-v canvas{position:absolute;left:50%;top:50%;height:min(96%,126vw);aspect-ratio:684/1000;transform:translate(-50%,-50%);transform-origin:50% 0;transition:transform .35s ease}
 .hab-v canvas.pres{transform:translate(-50%,-46%) scale(1.5)}
 .hab-l{flex:1;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 10px 18px;border-left:1px solid #e3dccb;background:#fbf6ea}
 .hab-l p{margin:0 0 6px;font-size:13px;line-height:1.35;color:#4b5b54}.hab-l h5{margin:14px 0 7px;font:800 15px 'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;color:#13251e}.hab-ll h5:first-child{margin-top:0}
