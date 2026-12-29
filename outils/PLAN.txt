@@ -267,8 +267,8 @@ V2.DS_L, V2._dst, V2._dsImage, V2.dsPersonne, V2._dsFlou, V2.dsDecoupe, morceaux
 == 09zb-habits.js (108 lignes)
 V2.HB_DIR, V2.HB_P, V2.HB, V2.HB_BASE, V2.HB_T, V2._hbIm, V2.hbTete, carre, pts, mil, V2.hbLire, V2._hbPeau, V2._hbJambes, sep, V2.hbDessine, noms, bord, V2.hbPlanche, V2.hbEcran, vign, liste, allumer, refaire, V2._hbAdr, V2.hbReprendre, oter
 
-== 09zc-carte-nette.js (39 lignes)
-V2.NET, V2.netModeste, V2.netOuvrier, blancs, photo, flou, ombre, V2.netW, V2.netLire, V2.netFaire, V2.netVide, V2.netProto, V2.DEM_IGN_Z, V2.netPoids
+== 09zc-carte-nette.js (42 lignes)
+V2.NET, V2.netModeste, V2.netOuvrier, LOIN, pres, blancs, photo, flou, ombre, V2.netW, V2.netLire, V2.netFaire, V2.netVide, V2.netProto, V2.DEM_IGN_Z, V2.netPoids
 
 == Styles (assets/css)
 01-base.css (513 lignes)
