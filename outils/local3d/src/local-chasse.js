@@ -1,7 +1,7 @@
 // Local de chasse 3D — module autonome. Voir LISEZMOI.md pour le branchement.
 import * as THREE from './vendor/three.module.min.js';
 import { chargerMotifs, lacherMotifs } from './matiere.js';
-import { construireLocal, robe, degonfler, lireLots, matiere, FIXE, SALLE, PORTE, CENTRE } from './decor.js';
+import { construireLocal, robe, degonfler, matiere, FIXE, SALLE, PORTE, CENTRE } from './decor.js';
 import { Personnages } from './personnages.js';
 import { Ambiance } from './ambiance.js';
 import { Atmosphere } from './atmosphere.js';
@@ -12,6 +12,7 @@ import { ENCOMBRE } from './dehors.js';
 import { Sons } from './sons.js';
 import { ambiant, auSoleil } from './ambiance.js';
 import { Tableau, LIT } from './tableau.js';
+import { chargerFormes } from './robe.js';
 import { Tirage } from './tirage.js';
 import { Traces, RATELIER } from './traces.js';
 import { chargerGravure, forger, matiereArme, cleArme, doffice } from './carabines.js';
@@ -105,7 +106,7 @@ class Local {
     const an = c => { const m = new THREE.Mesh(new THREE.RingGeometry(.34, .43, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .9, depthWrite: false })); m.renderOrder = 3; m.visible = false; s.add(m); return m; };
     this.son = new Sons(this.couche, this.o.boutonSon); this.anneau = an('#ffd166'); this.anneauMoi = an('#ffffff');
     this.halosCh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 1.15).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: d.tLueur, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .5 }), 64); this.halosCh.renderOrder = 2; this.halosCh.frustumCulled = false; this.halosCh.count = 0; s.add(this.halosCh);
-    this.traces = new Traces(s, FIXE, matiere, d.peinte); this.tableau = new Tableau(s, { couche: FIXE, peinte: d.peinte, lire: async u => lireLots(await degonfler(this.o.base + u)), ombre: d.tOmb, pelages: d.pelages }); this.tir = new Tirage(this); this.mArme = matiereArme(); this.gArmes = new Map();
+    this.traces = new Traces(s, FIXE, matiere, d.peinte); this.tableau = new Tableau(s, { couche: FIXE, peinte: d.peinte, formes: async () => Object.fromEntries((await chargerFormes(u => degonfler(this.o.base + u), 'decor/tableau.bin')).map(t => [t.n, t.g])), image: robe(this.o.base, this.niveau), ombre: d.tOmb }); this.tir = new Tirage(this); this.mArme = matiereArme(); this.gArmes = new Map();
     this.zones = Object.entries(d.zones).map(([id, z]) => {
       const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: d.tLueur, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false })); h.position.copy(z.p); h.scale.set(z.halo[0], z.halo[1], 1); h.renderOrder = 1; s.add(h);
       const b = document.createElement('button'); b.type = 'button'; b.className = 'lc-z'; b.textContent = z.n; b.onclick = e => { e.stopPropagation(); this._zone(id); }; this.couche.append(b);

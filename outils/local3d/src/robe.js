@@ -16,7 +16,7 @@ export async function chargerFormes(lire, fichier) {
 }
 /** Lumière douce, liseré clair et léger brillant du poil */
 export const matiereRobe = (map, brille = .5) => { const e = { value: 0 }, m = new THREE.MeshBasicMaterial({ map }); m.eclat = e; m.onBeforeCompile = s => {
-  ambiant.brancher(s, 0); s.uniforms.eclat = e; s.uniforms.uBrille = { value: brille }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvNm = (modelMatrix * vec4(objectNormal, 0.)).xyz;');
+  ambiant.brancher(s, 0); s.uniforms.eclat = e; s.uniforms.uBrille = { value: brille }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNm;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_SKINNING\nvNm = (modelMatrix * vec4(objectNormal, 0.)).xyz;\n#else\nvNm = (modelMatrix * vec4(normal, 0.)).xyz;\n#endif');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNm; uniform float eclat, uBrille;').replace('#include <color_fragment>', `vec3 c = diffuseColor.rgb, n = normalize(vNm), S = normalize(vec3(.38, .72, .72)), v = normalize(cameraPosition - vMonde); float l = dot(n, S), k = smoothstep(-.55, .95, l), f = pow(1. - max(dot(n, v), 0.), 3.);
     vec3 lu = mix(vec3(.44, .39, .42), vec3(1.16, 1.11, 1.04), k) * mix(vec3(.86, .82, .79), vec3(1.05), n.y * .5 + .5); float h = max(dot(n, normalize(S + v)), 0.);
     diffuseColor.rgb = (c * lu + (c * .8 + .03) * f * .40 * smoothstep(-.6, .5, n.y) + (c * .5 + .02) * (pow(h, 10.) * .22 + pow(h, 60.) * .5) * uBrille) * (1. + eclat * .14);`); };
