@@ -72,8 +72,8 @@ buildReglShared
 == 05-3-dessin-des-ecrans.js (643 lignes)
 rPut, plisCle, plisLire, plisRemettre, renderAll
 
-== 06-1-demarrage-synchro.js (434 lignes)
-startTab, obj, idOf, pack, unpack, same, PRES, merge, hasTs, SY_DB, SY_NB, SYN.OPS, SYN.garde, SYN.fini, SYN.etiq, SYN.deja, syNb, fichesRemettre, syFusion, boarListe, boarCalc, _bmT, boarMigre, _bmV, SY_DOCS, syHasDocs, syNoDoc1, syNoDocs, syPick, SY_BASE_KEY, syKeep, syKeepRefs, byId, out, syApply, keep, syDocsDepuis, moi, list, syDocsApres, chef, SY_ECOUTE, syEnsemble, syEcoute, dire, syLire, syDirty, _syDern, syRender, syRenderUn, syKeys, syEnc, syDec, syStatus, syHeal, dec, walk, syncNow, base, changed, SYN.vol, clamp, pause, envoiTotal, sendKey, res, fail, remote, loc, etat, parti, val, SYN.recu, state, key, recupererPrelevements, known, scan
+== 06-1-demarrage-synchro.js (439 lignes)
+startTab, obj, idOf, pack, unpack, same, PRES, ORIG, vide, merge, hasTs, SY_DB, SY_NB, SYN.OPS, SYN.garde, SYN.fini, SYN.etiq, SYN.deja, syNb, fichesRemettre, syFusion, boarListe, boarCalc, _bmT, boarMigre, _bmV, SY_DOCS, syHasDocs, syNoDoc1, syNoDocs, syPick, SY_BASE_KEY, syKeep, syKeepRefs, byId, out, syApply, keep, syDocsDepuis, moi, list, syDocsApres, chef, SY_ECOUTE, syEnsemble, syEcoute, dire, syLire, syDirty, _syDern, syRender, syRenderUn, syKeys, syEnc, syDec, syStatus, syHeal, dec, walk, syncNow, base, changed, SYN.vol, clamp, pause, envoiTotal, sendKey, res, fail, remote, loc, etat, parti, val, SYN.recu, state, key, recupererPrelevements, known, scan
 
 == 06-2-memoire-hors-reseau-position.js (300 lignes)
 V2.esc, V2.hhmm, V2.DEF, V2.sess, V2.flush, V2.storage, V2.storageBanner, V2.shrink, orig, sig, now, V2.lastSig, importFusion, addById, delK, boars, V2.IMG, V2.deepStrip, walk, V2.memHtml, pct, V2.stripAll, V2.purgeLocalCopies, keys, raw, V2.purgeFirebase, V2.autoPurgeOnce, V2.TILE_CACHE, V2.tileXY, V2.areaBox, pts, V2.tileUrls, V2._off, V2.offDownload, zmax, cache, worker, V2.offClear, V2.offHtml, V2.offPaint, V2.liveKey, V2.liveOn, V2.liveRef, V2.liveSet, V2.liveHtml, V2.liveCard, V2._lw, V2.liveStop, V2.liveStart, moved, V2._ll, V2._chiefLive, V2.liveChiefBtn, V2.liveChiefToggle, V2.liveChiefRefreshBtn, V2.liveChiefDraw, age, col, ini, html, txt, L_icon
@@ -276,4 +276,4 @@ V2.DS_L, V2._dst, V2._dsImage, V2.dsPersonne, V2._dsFlou, V2.dsDecoupe, morceaux
 06-personnages-local.css (149 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (700 lignes)
+09-carnet-dore-finitions.css (706 lignes)

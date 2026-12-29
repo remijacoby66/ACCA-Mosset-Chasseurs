@@ -108,8 +108,13 @@ const SY = (() => {
   // (avant, c'était toujours celui du téléphone local : un « absent » resté en attente sur le téléphone du chef
   //  écrasait le « présent » envoyé plus tard par le chasseur)
   const PRES = ['present', 'presentByDate', 'presentBySession', 'absentByDate', '_presenceUpdatedAt'];
-  const merge = (base, local, remote) => {
+  // v563 : un téléphone qui n'a pas encore reçu la battue la crée vide (zone vide, consignes d'origine) dès que le chasseur se dit présent.
+  // Ce vide n'est pas un choix : s'il n'était pas dans ce que le serveur nous avait donné, il n'efface jamais ce que le chef a publié.
+  const ORIG = 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
+  const vide = (k, v) => v === '' || (k === 'published' && v === false) || (k === 'consignes' && (v === ORIG || v === s.defaultConsigneText || (typeof V2 !== 'undefined' && v === V2.DEF)));
+  const merge = (base, local, remote, k0) => {
     if (same(base, local)) return remote;
+    if (base === undefined && remote !== undefined && vide(k0, local)) return remote;
     if (same(base, remote)) return local;
     if (obj(local) && obj(remote) && !Array.isArray(local) && !Array.isArray(remote)) {
       const o = {};
@@ -118,7 +123,7 @@ const SY = (() => {
       for (const k of new Set([...Object.keys(remote), ...Object.keys(local)])) {
         let m;
         if (hasTs && PRES.includes(k) && tl !== tr && !same(local[k], remote[k])) m = tl > tr ? local[k] : remote[k];
-        else m = merge(obj(base) ? base[k] : undefined, local[k], remote[k]);
+        else m = merge(obj(base) ? base[k] : undefined, local[k], remote[k], k);
         if (m !== undefined) o[k] = m;
       }
       return o;
