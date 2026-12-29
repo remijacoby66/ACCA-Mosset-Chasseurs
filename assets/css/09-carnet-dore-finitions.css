@@ -707,3 +707,7 @@ body.loc-ouvert #inst-bar{display:none}
 /* v564 : « Mon compte », le personnage tient en entier dans son cadre (il touchait le bouton « Mon compte ») */
 .cpt-fig{width:104px;height:188px;margin:-4px 0 0 -6px}.cpt-fig img{width:188px;height:188px;margin:0 -42px}
 @media(max-width:345px){.cpt-fig{width:86px;height:168px}.cpt-fig img{width:168px;height:168px;margin:0 -41px}}
+/* v564 : coiffe et tenue du portrait */
+.pcr-se2{background:#fff;color:#13251e;border:2px solid #153b2e}.pcr-se2 small{color:#4b5b54}
+.pcr-s h5{margin:8px 0 0;font-weight:800;font-size:15px}.pcr-ch{display:flex;flex-wrap:wrap;gap:8px}.pcr-ch button{min-height:44px;padding:0 14px;border:2px solid #e3dccb;border-radius:22px;background:#fff;color:#13251e;font:700 14px 'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;cursor:pointer}.pcr-ch button.on{border-color:#9a470e;background:#fdf0e3;box-shadow:0 0 0 1px #9a470e}
+.pcr-bas{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px)*-1 - 14px);display:flex;flex-direction:column;gap:2px;margin-top:6px;padding:10px 0 12px;background:#fbf6ea}.pcr-bas .pcr-g:disabled{opacity:.5}
