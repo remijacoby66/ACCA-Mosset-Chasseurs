@@ -234,6 +234,15 @@ V2.nomsCase = (i, j) => { V2._nc = V2._nc || {}; const k = i + '_' + j; if (V2._
     hab.forEach(f => add(f, 'hab')); ld.forEach(f => add(f, 'ld'));
     try { if (cache) await cache.put(cle, new Response(JSON.stringify({ t: Date.now(), l }), { headers: { 'content-type': 'application/json' } })); } catch (e) {}
     return l; })().catch(e => { delete V2._nc[k]; return []; }); };
+/* V 1.101 : l'altitude des sommets vient du calcul officiel de l'IGN (avant, lue sur un relief parfois pas encore chargé : Puig Neulós à 615 m au lieu de 1 256). Sans réponse, on n'affiche rien plutôt qu'un chiffre faux. */
+V2.ALT = { m: null, att: new Map(), t: 0 };
+V2.altSommet = (c, ok) => { const A = V2.ALT, k = c[0].toFixed(5) + ',' + c[1].toFixed(5); if (!A.m) { try { A.m = JSON.parse(localStorage.getItem('acca_alt_v1') || '{}') || {}; } catch (x) { A.m = {}; } } if (A.m[k]) return ok(A.m[k]);
+  if (A.att.has(k)) { A.att.get(k).ok = ok; return; } A.att.set(k, { c, ok, e: 0 }); if (!A.t) A.t = setTimeout(V2.altDemander, 400); };
+V2.altDemander = async () => { const A = V2.ALT, l = [...A.att].filter(x => !x[1].e).slice(0, 40); A.t = 0; if (!l.length) return; l.forEach(x => { x[1].e = 1; });
+  try { const r = await fetch('https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json?resource=ign_rge_alti_wld&zonly=true&delimiter=|&lon=' + l.map(x => x[1].c[0].toFixed(5)).join('|') + '&lat=' + l.map(x => x[1].c[1].toFixed(5)).join('|')), j = await r.json(), z = j.elevations || []; if (z.length !== l.length) throw new Error('alti');
+    l.forEach(([k, o], i) => { const v = typeof z[i] === 'object' ? z[i].z : z[i]; A.att.delete(k); if (v > 1 && v < 5000) { A.m[k] = Math.round(v / 5) * 5; try { o.ok(A.m[k]); } catch (x) {} } }); try { if (Object.keys(A.m).length < 1500) localStorage.setItem('acca_alt_v1', JSON.stringify(A.m)); } catch (x) {}
+  } catch (x) { setTimeout(() => l.forEach(([k]) => A.att.delete(k)), 20000); }
+  if ([...A.att.values()].some(o => !o.e) && !A.t) A.t = setTimeout(V2.altDemander, 400); };
 V2.nomsVoir = m => { try { if (!m || !m.getContainer || typeof maplibregl === 'undefined') return; const N = m._cdoNoms || (m._cdoNoms = { mk: new Map(), t: 0, sig: '' });
   const z = m.getZoom(), plan = (() => { try { return m.getLayoutProperty('plan', 'visibility') === 'visible'; } catch (e) { return false; } })();
   const cacher = () => N.mk.forEach(o => { if (o.vu) { o.el.style.display = 'none'; o.vu = false; } });
@@ -251,7 +260,7 @@ V2.nomsVoir = m => { try { if (!m || !m.getContainer || typeof maplibregl === 'u
       if (pris.some(q => r[0] < q[2] + 6 && r[2] + 6 > q[0] && r[1] < q[3] + 3 && r[3] + 3 > q[1])) continue; pris.push(r); n++;
       const id = o.t + o.c.join(','); garde.add(id); let e = N.mk.get(id);
       if (!e) { const el = document.createElement('div'); el.className = 'e3n e3n-' + o.t; el.innerHTML = '<b>' + V2.esc(o.n) + '</b>' + (o.t === 'som' ? '<small></small>' : ''); e = { el, o, vu: false, mk: new maplibregl.Marker({ element: el, anchor: 'bottom', opacityWhenCovered: '1' }) /* MapLibre les croyait cachés par la montagne tant que le relief du nouveau zoom n'était pas chargé : ils disparaissaient dès qu'on bougeait */.setLngLat(o.c).addTo(m) }; N.mk.set(id, e); }
-      if (o.t === 'som' && !e.alt) { try { const t = m.terrain; const a = t && t.getElevationForLngLatZoom ? t.getElevationForLngLatZoom(maplibregl.LngLat.convert(o.c), Math.min(13, Math.floor(z))) / ((t.exaggeration || (m.getTerrain() || {}).exaggeration) || 1) : 0; if (a > 50) { e.alt = Math.round(a / 5) * 5; e.el.querySelector('small').textContent = e.alt.toLocaleString('fr-FR') + ' m'; } } catch (x) {} }
+      if (o.t === 'som' && !e.alt) V2.altSommet(o.c, a => { e.alt = a; e.el.querySelector('small').textContent = a.toLocaleString('fr-FR') + ' m'; });
       if (!e.vu) { e.el.style.display = ''; e.vu = true; } }
     N.mk.forEach((e, id) => { if (!garde.has(id) && e.vu) { e.el.style.display = 'none'; e.vu = false; } });
     if (N.mk.size > 400) N.mk.forEach((e, id) => { if (!e.vu && N.mk.size > 300) { e.mk.remove(); N.mk.delete(id); } }); }); } catch (e) {} };

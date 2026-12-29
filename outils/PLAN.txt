@@ -174,8 +174,8 @@ V2._iaAdm, V2.admAvec, V2.ADM, V2.admNom, V2.admQuand, V2.admCharger, tout, V2.a
 == 08f-promeneur.js (282 lignes)
 V2.promEquipe, V2.promHtml, V2.modeKey, tete, V2.PROM, V2.promOuvrir, V2.promFermer, V2.promCarte, V2.promCharger, V2.promPts, V2.promDessin, etat, V2.promVoir, V2.promCommune, V2.promGps, ici, V2.promDans, V2.promSentier, zones, touche, V2.PSK, V2.promSess, V2.promD, V2.promAuth, V2.promValider, V2.promOubli, V2.promApresOuvrir, V2.promSauver, V2.promFavDessin, V2.promFav, V2.promGpx, pts, nom, V2.promD.parcours, V2.promTouche, V2.promParcoursDessin, V2.promVoirParcours, V2.promSupParcours, V2.promCompte, V2.promChanger, V2.promDeco, V2.promSupprimer, V2.promNorm, V2.promRech, V2.promChoisir, V2.promGrand, V2.promPrefK, V2.promPref, V2.promPrefMaj, V2.promKm, V2.promFond, V2.promExporter, ouv, ini, sec, opt, V2.promIco, soleil, V2.promCiel, V2.promCentre, V2.promHabiller, ref, V2.promExtras, V2.promHero, V2.promMeteo, V2._promMet, V2._promCalM, V2.promCal, met, dec, cases, V2.promBalades, step, V2._promBal, V2.promBalEtat, V2.promBalVoir, V2.promSigOuvrir, V2.promSigPos, V2.promSigPhoto, V2.promSigEnvoyer, V2.SIG, V2.sigEcoute, V2.sigVus, V2.sigBandeau, V2.sigListe, V2.sigSuppr
 
-== 09-1-mot-de-passe-promeneur-relief.js (275 lignes)
-V2.heroRemonter, seg, tir, V2.mdpCarte, V2.mdpEtat, V2.mdpEnregistrer, V2.mdpSupprimer, V2.loginAbc, V2.APR, V2.aprRecents, V2.aprHeure, V2.aprTxt, V2.aprEcoute, V2.aprPeindre, acc, V2.bcPromPeindre, V2.aprEnvoyer, pos, V2.AR, V2.arCleAlt, V2.arAltitudes, pts, trouve, aDemander, mine, V2.arOnO, V2.bs.onO, V2.arFov, V2.bsAr, V2.arBoucle, V2.arScene, V2.arImage, msg, now, beta, rin, dans, pied, V2.arCaler, V2.arBoutons, V2.ocrPhoto, V2.ocrResultat, especes, V2.iaSavoirTxt, V2.iaSavoirCarte, V2.iaSavoirEnr, V2.iaSavoirPhoto, V2.iaSavoirPlacer, V2.DEM_IGN_Z, V2.demIgn, cache, vide, V2.demProto, V2.E3_EXAG, V2.nomsCase, V2.nomsVoir, cacher, lim, tous, pris, V2.nomsBrancher, V2.accDuo, cdo
+== 09-1-mot-de-passe-promeneur-relief.js (284 lignes)
+V2.heroRemonter, seg, tir, V2.mdpCarte, V2.mdpEtat, V2.mdpEnregistrer, V2.mdpSupprimer, V2.loginAbc, V2.APR, V2.aprRecents, V2.aprHeure, V2.aprTxt, V2.aprEcoute, V2.aprPeindre, acc, V2.bcPromPeindre, V2.aprEnvoyer, pos, V2.AR, V2.arCleAlt, V2.arAltitudes, pts, trouve, aDemander, mine, V2.arOnO, V2.bs.onO, V2.arFov, V2.bsAr, V2.arBoucle, V2.arScene, V2.arImage, msg, now, beta, rin, dans, pied, V2.arCaler, V2.arBoutons, V2.ocrPhoto, V2.ocrResultat, especes, V2.iaSavoirTxt, V2.iaSavoirCarte, V2.iaSavoirEnr, V2.iaSavoirPhoto, V2.iaSavoirPlacer, V2.DEM_IGN_Z, V2.demIgn, cache, vide, V2.demProto, V2.E3_EXAG, V2.nomsCase, V2.ALT, V2.altSommet, V2.altDemander, V2.nomsVoir, cacher, lim, tous, pris, V2.nomsBrancher, V2.accDuo, cdo
 
 == 09-2-profil-jour-hors-reseau.js (131 lignes)
 V2.PF_COUL, V2.PF_FOND, V2.PF_ROLES, V2.pfInfo, V2.pfMaj, court, V2.pfRolesHtml, V2.pfFondAppliquer, V2.pfFiche, V2.pfPerso, ouv, sec, V2.pfRole, V2._crOuv, V2.crRub, V2.crBascule, V2.crPlacer, V2.pfFondHtml, V2._jour, V2.jourSuit, veille, V2.syncVite, V2.LOC_FICHIERS, V2.IMG_HORS, V2.LOC_MEMES, V2.locReprendre, V2.persoRanger, V2.rattrapeTirs, V2._rt, ref, V2.matinDure, V2.matinSuit, V2.bagueDeja, V2.PERSO_VIDE, V2._imKo, V2.persoRate, V2.persoRedemande
@@ -269,6 +269,9 @@ V2.DS_L, V2._dst, V2._dsImage, V2.dsPersonne, V2._dsFlou, V2.dsDecoupe, morceaux
 
 == 09zb-habits.js (108 lignes)
 V2.HB_DIR, V2.HB_P, V2.HB, V2.HB_BASE, V2.HB_T, V2._hbIm, V2.hbTete, carre, pts, mil, V2.hbLire, V2._hbPeau, V2._hbJambes, sep, V2.hbDessine, noms, bord, V2.hbPlanche, V2.hbEcran, vign, liste, allumer, refaire, V2._hbAdr, V2.hbReprendre, oter
+
+== 09zc-carte-nette.js (37 lignes)
+V2.NET, V2.netModeste, V2.netOuvrier, blancs, photo, flou, ombre, V2.netW, V2.netLire, V2.netFaire, V2.netVide, V2.netProto, V2.DEM_IGN_Z, V2.netPoids
 
 == Styles (assets/css)
 01-base.css (513 lignes)

@@ -114,7 +114,7 @@ V2.offList = () => {
   return [...new Set(out)];
 };
 V2.offInfo = () => { try { return JSON.parse(localStorage.getItem(V2.offKey) || 'null'); } catch (e) { return null; } };
-V2.offCard = () => { const i = V2.offInfo(), on = V2._offRun, n = V2.offList().length, mo = Math.round(n * 22 / 1024);
+V2.offCard = () => { const i = V2.offInfo(), on = V2._offRun, lst = V2.offList(), n = lst.length, mo = V2.netPoids ? V2.netPoids(lst) : Math.round(n * 22 / 1024);
   if (i && !on && !window._offOpen) return `<div class="sheet"><button type="button" onclick="window._offOpen=true;renderAll()" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer"><div><div class="text-[10px] font-extrabold uppercase tracking-widest text-[#15803d]">✓ Enregistrée le ${new Date(i.at).toLocaleDateString('fr-FR')}</div><div class="font-display font-extrabold text-base text-[#13251e]">🗺 Carte hors réseau</div></div><span class="px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">▼ Voir</span></button></div>`;
   return `<div class="sheet space-y-2" style="border-top:4px solid #153b2e">${i && !on ? `<button type="button" onclick="window._offOpen=false;renderAll()" class="float-right px-2.5 py-1 rounded-xl bg-[#f4f0e6] text-xs font-extrabold text-[#153b2e]">▲ Fermer</button>` : ''}
     <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#235946]">Montagne · sans réseau</div>

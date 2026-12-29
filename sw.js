@@ -76,8 +76,8 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       try { const v = await offGet(req.url); if (v && v.b) return new Response(v.b, { headers: { 'content-type': v.ty || 'image/png' } }); } catch (x) {}
       const r = await fetch(req.url, { mode: 'cors' }).catch(() => null);
-      // v553 : les photos les plus fines (zoom 19) ne sont pas gardées, pour ne pas remplir le téléphone
-      if (r && r.ok && !/TILEMATRIX=19(&|$)/.test(u.search)) { const cl = r.clone(); e.waitUntil(cl.blob().then(b => offPut(req.url, { b, ty: cl.headers.get('content-type') || 'image/png' })).catch(() => {})); }
+      // v553 : les photos les plus fines (zoom 19) et l'ombrage laser le plus fin (zoom 17) ne sont pas gardés, pour ne pas remplir le téléphone
+      if (r && r.ok && !/TILEMATRIX=19(&|$)/.test(u.search) && !/LIDAR-HD.*TILEMATRIX=17(&|$)/.test(u.search)) { const cl = r.clone(); e.waitUntil(cl.blob().then(b => offPut(req.url, { b, ty: cl.headers.get('content-type') || 'image/png' })).catch(() => {})); }
       return r || new Response('', { status: 504 });
     })());
     return;
