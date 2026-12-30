@@ -115,7 +115,7 @@ V2.alVu = (hid, ids) => { try { localStorage.setItem('acca_alert_vus_' + hid, JS
 V2.alAVoir = (me, chef) => { const id = String(me.id), now = Date.now(), vus = new Set(V2.alVus(id)); let anc = ''; try { anc = localStorage.getItem(V2.seenKey(id)) || ''; } catch (e) {}
   const T = (s.hunterAlerts || []).filter(a => a && a.urgent && a.id && now - (a.ts || 0) <= 3 * 3600e3).sort((x, y) => (x.ts || 0) - (y.ts || 0)), depuis = Number((T.find(a => String(a.id) === anc) || {}).ts) || 0; /* vues avec une ancienne version */
   const etat = a => ['stop', 'traque', 'fin'].includes(a.level), der = T.filter(etat).pop();
-  const l = T.filter(a => (a.ts || 0) > depuis && !vus.has(String(a.id)) && !(a.acks && a.acks[id]) && !(a.by && String(a.by) === id) && !(chef && !a.by) && (!etat(a) || a === der));
+  const l = T.filter(a => (a.ts || 0) > depuis && !vus.has(String(a.id)) && !(a.acks && a.acks[id]) && !(a.by && String(a.by) === id) && !(chef && !a.by) && (!etat(a) || a === der) && !(a.level !== 'stop' && !chef && a.date && a.sess && absentDemi(me, a.date, a.sess))); /* v574 : noté absent = seulement le STOP TIR */
   return l.find(a => a.level === 'stop') || l[0] || null; };
 V2.watchAlerts = () => {
   try {
@@ -129,13 +129,13 @@ setInterval(Object.assign(cdoBg(() => V2.watchAlerts()), { _presse: 1 }), 3000);
 V2.sendAlert = async function (level, sur) {
   const T = { stop: ['STOP TIR', 'Arrêtez tout tir immédiatement. Armes déchargées.'], traque: ['TRAQUE EN COURS', 'La traque commence. Restez à votre poste, tirs fichants uniquement.'], fin: ['FIN DE TRAQUE', 'La traque est terminée. Déchargez vos armes avant de quitter le poste.'] };
   let title, msg;
-  if (level === 'libre') { msg = prompt('Message à envoyer en plein écran à tous les chasseurs :', ''); if (!msg) return; title = 'MESSAGE DU CHEF'; } else { [title, msg] = T[level]; if (!sur && !confirm('Envoyer « ' + title + ' » en plein écran à tous les chasseurs ?')) return; }
+  if (level === 'libre') { msg = prompt('Message à envoyer en plein écran aux chasseurs présents :', ''); if (!msg) return; title = 'MESSAGE DU CHEF'; } else { [title, msg] = T[level]; if (!sur && !confirm('Envoyer « ' + title + ' » en plein écran ' + (level === 'stop' ? 'à tous les chasseurs' : 'aux chasseurs présents') + ' ?')) return; }
   const sd = getSessionData(D, SESS); const z = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));
   if (!Array.isArray(s.hunterAlerts)) s.hunterAlerts = [];
   const now = Date.now();
   s.hunterAlerts.unshift({ id: 'alert_' + now, ts: now, urgent: true, level, sess: String(SESS), by: String((V2.me() || {}).id || ''), title, date: D, dateFr: fd(D), zone: z ? z.nom : (sd.secteur || ''), message: msg, sentAt: V2.hhmm() });
   s.hunterAlerts = s.hunterAlerts.slice(0, 50);
-  try { V2.push({ title: (level === 'stop' ? '🛑 ' : level === 'fin' ? '✅ ' : '🚨 ') + title, body: msg, tag: 'alerte', urgent: level === 'stop' || level === 'traque' || level === 'libre' }); } catch (e) {}
+  try { V2.push({ title: (level === 'stop' ? '🛑 ' : level === 'fin' ? '✅ ' : '🚨 ') + title, body: msg, tag: 'alerte', urgent: level === 'stop' || level === 'traque' || level === 'libre', ...(level === 'stop' ? {} : { audience: 'jour', date: D, sess: SESS, secours: true }) }); /* v574 : traque, fin et message = les présents ; STOP TIR = tout le monde (sécurité) */ } catch (e) {}
   const ok = await V2.flush(); V2.toast(ok ? '🚨 Alerte envoyée' : 'Alerte gardée sur ce téléphone — envoi dès le réseau'); V2.renderAppel();
 };
 
@@ -188,7 +188,7 @@ V2.renderAppel = function () {
   ${wc ? lab('Météo') + card('#f4eeda', `<div style="font-size:13px;font-weight:800">🌡 ${Math.round(wc.temperature_2m)}° · 💨 ${Math.round(wc.wind_speed_10m)} km/h${wc.wind_gusts_10m != null ? ' (rafales ' + Math.round(wc.wind_gusts_10m) + ')' : ''}${wc.wind_direction_10m != null ? ' · ' + ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(wc.wind_direction_10m / 45) % 8] : ''}</div>`) : ''}
   <details style="font-size:13px"><summary style="font-weight:800;cursor:pointer;padding:8px 0">👥 Détail par chasseur (${nP} présents)</summary>${P.map(line).join('')}<div style="font-weight:800;padding-top:6px;color:#4b5b54">Non pointés (${rows.length - nP})</div>${rows.filter(r => !r.pres).map(line).join('')}</details>
   <button onclick="V2.shareBilan()" class="btn btn-accent w-full py-3 text-sm">📤 Partager le bilan de la battue</button>
-  <button onclick="V2.pushBilan()" class="btn w-full py-3 text-sm">🔔 Envoyer le bilan aux chasseurs (notification)</button>
+  <button onclick="V2.pushBilan()" class="btn w-full py-3 text-sm">🔔 Envoyer le bilan aux présents (notification)</button>
   <button onclick="V2.pushCustom()" class="btn btn-soft w-full py-3 text-sm">✉ Notification personnalisée…</button>
   <button onclick="closeModal()" class="btn btn-soft w-full py-2 text-xs">Fermer</button>`;
   /* v557 : redessiné seulement si quelque chose a changé ; « Voir qui » et « Détail par chasseur » restent ouverts */

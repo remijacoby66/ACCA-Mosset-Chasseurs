@@ -1,7 +1,7 @@
 /* ===== v531 : les petites nouvelles de l'équipe, en notification (serveur v314, route /nouvelle) =====
    Le téléphone qui agit signale la nouvelle ; le serveur la vérifie, puis l'envoie regroupée dans la minute.
    pres = présent ou absent → les chefs ; vote = réponse à un sondage → son auteur ; groupe = ajouté à un groupe → les membres ;
-   photo = photo de battue → toute l'équipe ; comm = commentaire de battue → les chefs et ceux qui ont écrit ce jour-là ; sign = signature → les chefs (éteint au départ). */
+   photo = photo de battue → les présents de ce jour-là et les chefs (serveur v322) ; comm = commentaire de battue → les chefs et ceux qui ont écrit ce jour-là ; sign = signature → les chefs (éteint au départ). */
 V2.NV = { cle: 'acca_nouvelles_v1', busy: false, T: [
   ['pres', 'Un chasseur est présent ou absent', 'chef', true], ['sign', 'Un chasseur a signé les consignes', 'chef', false],
   ['vote', 'Une réponse à mon sondage', '', true], ['groupe', 'On m’ajoute à un groupe du chat', '', true],

@@ -143,7 +143,7 @@ V2.push = async o => {
   if (o.audience === 'concerned') { const sd = getSessionData(D, SESS); const ids = new Set((s.hunters || []).filter(h => h && isHunterPresentForDate(h, D, SESS)).map(h => String(h.id)).concat(Object.values(sd.as || {}).filter(Boolean).map(String), (sd.trackers || []).map(x => String(x.hunterId)))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
   if (o.audience === 'posted') { const sd = getSessionData(D, SESS); const ids = new Set(Object.values(sd.as || {}).filter(Boolean).map(String).concat((sd.trackers || []).map(x => String(x.hunterId)))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
   // v399 : prélèvement → seulement les chasseurs présents ce jour-là (demi-journée du prélèvement), postés, traqueurs, signataires, le tireur et le chef
-  if (o.audience === 'jour') { const dd = o.date || D, ss = String(o.sess || SESS), sd = getSessionData(dd, ss) || {}; const ids = new Set((s.hunters || []).filter(h => h && isHunterPresentForDate(h, dd, ss)).map(h => String(h.id)).concat(Object.values(sd.as || {}).filter(Boolean).map(String), (sd.trackers || []).map(x => String(x && x.hunterId)), (o.plus || []).filter(Boolean).map(String))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
+  if (o.audience === 'jour') { const dd = o.date || D, ss = String(o.sess || SESS), sd = getSessionData(dd, ss) || {}; const ids = new Set((s.hunters || []).filter(h => h && isHunterPresentForDate(h, dd, ss)).map(h => String(h.id)).concat(Object.values(sd.as || {}).filter(Boolean).map(String), (sd.trackers || []).map(x => String(x && x.hunterId)), Object.keys(sd.consignesAck || {}), (o.plus || []).filter(Boolean).map(String))); /* v574 : o.secours = personne de noté présent (appel pas fait) : on prévient tout le monde plutôt que personne */ if (ids.size || !o.secours) subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
   if (o.audience === 'present') { const ids = new Set((s.hunters || []).filter(h => h && isHunterPresentForDate(h, D, SESS)).map(h => String(h.id))); subs = subs.filter(x => x.role === 'chief' || ids.has(String(x.hunterId))); }
   const groups = new Map();
   subs.forEach(x => { const body = typeof o.body === 'function' ? o.body(x) : o.body; if (!groups.has(body)) groups.set(body, []); groups.get(body).push(x); });
@@ -183,7 +183,7 @@ V2.pushBilan = async () => {
   const by = {}; ks.forEach(k => { by[k.sp] = (by[k.sp] || 0) + 1; });
   const pres = (s.hunters || []).filter(h => h && isHunterPresentForDate(h, D, SESS)).length;
   const body = 'Bilan ' + sessLabel(SESS) + ' ' + fd(D) + ' : ' + (ks.length ? ks.length + ' prélèvement(s) (' + Object.keys(by).map(sp => by[sp] + ' ' + sp).join(', ') + ')' : 'aucun prélèvement') + ' · ' + pres + ' présent(s). Merci à tous !';
-  const r = await V2.push({ title: '🦌 Bilan de la battue', body, tag: 'bilan-' + D + '-' + SESS });
+  const r = await V2.push({ title: '🦌 Bilan de la battue', body, tag: 'bilan-' + D + '-' + SESS, audience: 'jour', date: D, sess: SESS, plus: ks.map(k => k.hunterId) });
   V2.toast(r.skipped ? 'Serveur d’envoi non réglé' : r.err ? 'Échec : ' + r.err : '🔔 Bilan envoyé à ' + r.sent + ' téléphone(s)');
 };
 // prélèvement déclaré (par un chasseur ou par le chef, même non validé) → le téléphone du chef, s'il est ouvert, prévient tout le monde
