@@ -122,10 +122,13 @@
                 renderAll();
             }
 
+            function champsDeLaSeance() { const se = $('c-secteur') && $('c-secteur').dataset.seance; return !se || se === `${D}_${SESS}`; }
+
             function syncCarnetDraftInputsToSession(targetObj = null, stampTs = null) {
                 const obj = targetObj || (typeof sess === 'function' ? sess() : null);
                 if (!obj) return;
                 const ts = Number(stampTs) || Date.now();
+                if (!champsDeLaSeance()) return; /* V 1.105 : le carnet à l'écran est celui de l'autre demi-journée : ses champs (zone, heures, clôture) ne vont pas dans celle-ci */
                 if (!obj.zoneId && typeof selectedZoneFilter !== 'undefined' && selectedZoneFilter) {
                     obj.zoneId = String(selectedZoneFilter).trim();
                 }
@@ -367,18 +370,39 @@
             function closeBattueSessionNow() {
                 const obj = sess();
                 const nowTime = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-                if ($('c-hdeb')) obj.heureDebutTraque = ($('c-hdeb').value || '').trim() || obj.heureDebutTraque || '';
-                if ($('c-hfin')) obj.heureFinTraque = ($('c-hfin').value || '').trim() || obj.heureFinTraque || nowTime;
-                obj.heureCloture = ($('c-hclot')?.value || '').trim() || nowTime;
+                const lu = id => (champsDeLaSeance() && $(id) ? ($(id).value || '').trim() : '');
+                obj.heureDebutTraque = lu('c-hdeb') || obj.heureDebutTraque || '';
+                obj.heureFinTraque = lu('c-hfin') || obj.heureFinTraque || nowTime;
+                obj.heureCloture = lu('c-hclot') || nowTime;
+                obj._clotAt = Date.now();
+                obj._carnetDraftUpdatedAt = obj._clotAt;
                 obj.signalRetire = true;
-                if (!obj.chefBattue && $('c-chef')?.value) obj.chefBattue = $('c-chef').value.trim();
-                if (!obj.secretaireBattue && $('c-sec')?.value) obj.secretaireBattue = $('c-sec').value.trim();
-                if ($('c-cons')?.value) obj.consignes = $('c-cons').value.trim();
+                if (!obj.chefBattue && lu('c-chef')) obj.chefBattue = lu('c-chef');
+                if (!obj.secretaireBattue && lu('c-sec')) obj.secretaireBattue = lu('c-sec');
+                if (lu('c-cons')) obj.consignes = lu('c-cons');
                 obj.savedAt = `${fd(D)} à ${nowTime}`;
                 obj.published = true;
-                bannerMsg = `Battue clôturée et publiée à ${obj.heureCloture} (panneaux marqués retirés).`;
+                bannerMsg = `Battue ${SESS === '2' ? 'de l’après-midi' : 'du matin'} clôturée à ${obj.heureCloture} (panneaux marqués retirés).`;
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['battues', 'hunters', 'kills']);
+                saveState({ immediate: true });
+                syncMapLayers();
+                renderAll();
+                render();
+            }
+
+            /* V 1.105 : rouvrir une battue clôturée trop tôt ou par erreur ; rien d'autre ne change */
+            function reopenBattueSession(sn = SESS) {
+                const obj = s.battues && s.battues[D] && s.battues[D].sessions && s.battues[D].sessions[sn];
+                if (!obj) return;
+                obj.heureCloture = '';
+                obj.signalRetire = false;
+                obj._rouvertAt = Date.now();
+                obj._carnetDraftUpdatedAt = obj._rouvertAt;
+                if (champsDeLaSeance() && String(sn) === String(SESS)) { if ($('c-hclot')) $('c-hclot').value = ''; if ($('c-sret')) $('c-sret').checked = false; }
+                bannerMsg = `Battue ${String(sn) === '2' ? 'de l’après-midi' : 'du matin'} rouverte.`;
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                if (typeof pushSharedChiefSliceNow === 'function') pushSharedChiefSliceNow(['battues']);
                 saveState({ immediate: true });
                 syncMapLayers();
                 renderAll();
@@ -625,7 +649,7 @@ return {
                 startNewFreshBattueSession,
                 setCarnetTimeNow,
                 duplicatePreviousBattue,
-                closeBattueSessionNow,
+                closeBattueSessionNow, reopenBattueSession,
                 syncCarnetDraftInputsToSession, addZoneTrackerFromPresent, removeTrackerFromSession,
                 toggleEditTeamHunter, saveTeamHunterEdit,
                 toggleHistoSummary, deleteHistoSession, toggleCarnetOnlyFreePosts, toggleCarnetEmargement,

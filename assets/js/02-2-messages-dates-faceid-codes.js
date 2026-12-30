@@ -230,11 +230,12 @@
 
         function setActiveSessionChoice(sn) {
             window._manualSessionOverride = true;
-            SESS = (sn === '2') ? '2' : '1';
             if (isChiefAuthenticated() && typeof ChiefConsole !== 'undefined' && ChiefConsole.setSess) {
-                ChiefConsole.setSess(SESS);
+                ChiefConsole.setSess(sn); /* V 1.105 : c'est lui qui change de demi-journée, APRÈS avoir rangé ce qui était à l'écran */
+                renderAll();
                 return;
             }
+            SESS = (sn === '2') ? '2' : '1';
             if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
             if (typeof syncMapLayers === 'function') syncMapLayers();
             renderAll();

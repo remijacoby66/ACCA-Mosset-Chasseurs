@@ -1,0 +1,62 @@
+/* ===== V 1.105 : la carte s'ouvre sur la zone chassée, vue de face.
+   On cherche de quel côté la zone se voit le mieux (on se place en contrebas ou sur le versant d'en face, jamais derrière la crête), puis on règle le recul pour que la zone et ses postes tiennent dans l'écran. ===== */
+V2.VZ = { Z: 12, PITCH: 60, g: {}, jeton: 0, attend: null };
+/* Relief : quelques carreaux de l'IGN (déjà gardés dans le téléphone par la carte 3D), sinon le relief mondial */
+V2.vzCarreau = async (x, y) => { const z = V2.VZ.Z; let b; try { b = await V2.demIgn(z, x, y); } catch (e) { const r = await fetch(V2.DEM_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y)); if (!r.ok) throw new Error('relief'); b = await r.arrayBuffer(); }
+  const u = URL.createObjectURL(new Blob([b], { type: 'image/png' })), im = new Image(); try { await new Promise((ok, non) => { im.onload = ok; im.onerror = non; im.src = u; }); } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, 256, 256).data, h = new Float32Array(65536); for (let i = 0, p = 0; i < 65536; i++, p += 4) h[i] = d[p] * 256 + d[p + 1] + d[p + 2] / 256 - 32768; return h; };
+V2.vzPx = (la, ln) => { const n = 256 * 2 ** V2.VZ.Z, r = la * Math.PI / 180; return [(ln + 180) / 360 * n, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n]; };
+V2.vzRelief = async B => { const V = V2.VZ, m = .02, a = V2.vzPx(B.n + m, B.w - m * 1.35), b = V2.vzPx(B.s - m, B.e + m * 1.35), T = {}, l = []; for (let x = a[0] >> 8; x <= b[0] >> 8; x++) for (let y = a[1] >> 8; y <= b[1] >> 8; y++) l.push([x, y]); if (l.length > 9) return null;
+  await Promise.all(l.map(async ([x, y]) => { const k = x + '/' + y; if (!V.g[k]) V.g[k] = V2.vzCarreau(x, y).catch(e => { delete V.g[k]; throw e; }); T[k] = await V.g[k]; }));
+  return (la, ln) => { const p = V2.vzPx(la, ln), x = Math.floor(p[0]), y = Math.floor(p[1]), t = T[(x >> 8) + '/' + (y >> 8)]; return t ? t[(y & 255) * 256 + (x & 255)] : null; }; };
+V2.vzBornes = P => { const la = P.map(p => p[0]), ln = P.map(p => p[1]), s0 = Math.min(...la), n = Math.max(...la), w = Math.min(...ln), e = Math.max(...ln); return { s: s0, n, w, e, la: (s0 + n) / 2, ln: (w + e) / 2 }; };
+/* Contour extérieur des points : sert à choisir où regarder */
+V2.vzTour = P => { const l = P.slice().sort((a, b) => a[1] - b[1] || a[0] - b[0]), cr = (o, a, b) => (a[1] - o[1]) * (b[0] - o[0]) - (a[0] - o[0]) * (b[1] - o[1]), moitie = q => { const h = []; q.forEach(p => { while (h.length > 1 && cr(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); }); h.pop(); return h; }; return moitie(l).concat(moitie(l.reverse())); };
+V2.vzDedans = (la, ln, H) => { let d = false; for (let i = 0, j = H.length - 1; i < H.length; j = i++) if ((H[i][0] > la) !== (H[j][0] > la) && ln < (H[j][1] - H[i][1]) * (la - H[i][0]) / (H[j][0] - H[i][0]) + H[i][1]) d = !d; return d; };
+/* Le meilleur côté : pour 24 directions, quelle part de la zone est vue, et à quel point elle fait face */
+V2.vzCap = (P, haut) => { const B = V2.vzBornes(P), H = V2.vzTour(P), mla = 111320, mln = 111320 * Math.cos(B.la * Math.PI / 180), ex = V2.E3_EXAG || 1.4, p = V2.VZ.PITCH * Math.PI / 180, S = [];
+  for (let i = 0; i < 18; i++) for (let j = 0; j < 18; j++) { const la = B.s + (i + .5) / 18 * (B.n - B.s), ln = B.w + (j + .5) / 18 * (B.e - B.w); if (!V2.vzDedans(la, ln, H)) continue; const d = 45, h = haut(la, ln), hn = haut(la + d / mla, ln), hs = haut(la - d / mla, ln), he = haut(la, ln + d / mln), hw = haut(la, ln - d / mln); if ([h, hn, hs, he, hw].some(v => v == null)) continue; S.push([la, ln, h, (he - hw) / (2 * d) * ex, (hn - hs) / (2 * d) * ex]); }
+  if (S.length < 5) return 0; let best = null;
+  for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, sa = Math.sin(a), ca = Math.cos(a); let t = 0;
+    for (const [la, ln, h, gx, gy] of S) { const f = Math.cos(p) + (gx * sa + gy * ca) * Math.sin(p); if (f <= 0) continue; /* pente qui tourne le dos */
+      let vu = true; for (let r = 90; r < 3200; r *= 1.16) { const q = haut(la - r * ca / mla, ln - r * sa / mln); if (q == null) break; if ((q - h) * ex > r / Math.tan(p) + 12) { vu = false; break; } } if (vu) t += f; }
+    t *= 1 + .02 * ca; if (!best || t > best[0]) best = [t, k * 15]; }
+  return best[1]; };
+/* Recul et centre : même calcul que la carte 3D (hauteur de vue 1,5 fois l'écran) */
+V2.vzCadre = (P, haut, cap, W, H, pad, zmax) => { const B = V2.vzBornes(P), ex = haut ? V2.E3_EXAG || 1.4 : 0, a = cap * Math.PI / 180, p = V2.VZ.PITCH * Math.PI / 180, sa = Math.sin(a), ca = Math.cos(a), sp = Math.sin(p), cp = Math.cos(p), D = H * 1.5, mla = 111320, k0 = Math.cos(B.la * Math.PI / 180), mln = mla * k0;
+  const h = (la, ln) => { const v = haut ? haut(la, ln) : 0; return v == null ? 0 : v; }, Q = P.map(q => [q[0], q[1], h(q[0], q[1])]), L0 = pad.g, R0 = W - pad.d, T0 = pad.h, B0 = H - pad.b; let la = B.la, ln = B.ln, z = 13;
+  const boite = zz => { const m = 512 * 2 ** zz / (40075016.7 * k0), hc = h(la, ln); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of Q) { const dx = (q[1] - ln) * mln, dy = (q[0] - la) * mla, dz = (q[2] - hc) * ex, f = dx * sa + dy * ca, e = (D + (f * sp - dz * cp) * m); if (e < D * .15) return null; const s0 = D / e, x = W / 2 + (dx * ca - dy * sa) * m * s0, y = H / 2 - (f * cp + dz * sp) * m * s0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x0, x1, y0, y1, m }; };
+  for (let t = 0; t < 14; t++) { let b0 = 9, b1 = zmax || 15.2; for (let i = 0; i < 16; i++) { const q = (b0 + b1) / 2, r = boite(q); r && r.x1 - r.x0 <= R0 - L0 && r.y1 - r.y0 <= B0 - T0 ? b0 = q : b1 = q; } z = b0; const r = boite(z); if (!r) break;
+    const ox = (r.x0 + r.x1) / 2 - (L0 + R0) / 2, oy = (T0 + B0) / 2 - (r.y0 + r.y1) / 2; if (Math.abs(ox) + Math.abs(oy) < 2) break; const dr = ox / r.m * .8, df = oy / (r.m * cp) * .7; la += (df * ca - dr * sa) / mla; ln += (df * sa + dr * ca) / mln; }
+  return { center: [ln, la], zoom: z, bearing: cap > 180 ? cap - 360 : cap, pitch: V2.VZ.PITCH }; };
+V2.vzOk = q => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1]);
+/* La zone à montrer : celle qu'on dessine sur la carte (la battue du jour) ; ses postes et ses traqueurs avec */
+V2.vzZone = () => { try { const sd = getSessionData(D, SESS) || {}, id = isChiefAuthenticated() ? (selectedZoneFilter || sd.zoneId || '') : (V2.hzZone ? V2.hzZone(sd) : sd.zoneId || ''), z = id && (s.zones || []).find(x => x && String(x.id) === String(id)); return z && Array.isArray(z.pts) && z.pts.filter(V2.vzOk).length > 2 ? z : null; } catch (e) { return null; } };
+V2.vzPts = z => { const sd = getSessionData(D, SESS) || {}, P = z.pts.filter(V2.vzOk).map(q => [+q[0], +q[1]]); const B = V2.vzBornes(P), mx = Math.max(B.n - B.s, .01), pres = q => V2.vzOk(q) && +q[0] > B.s - mx && +q[0] < B.n + mx && +q[1] > B.w - mx * 1.4 && +q[1] < B.e + mx * 1.4; /* un poste mal placé, à des kilomètres, ne doit pas éloigner la vue */
+  try { if (canShowPostsOnMap(sd)) { (s.postes || []).forEach(p => { if (p && doesPostBelongToZone(p, z) && pres([p.lat, p.lng])) P.push([+p.lat, +p.lng]); }); (sd.trackers || []).forEach(t => { if (t && (!t.zoneId || String(t.zoneId) === String(z.id)) && pres([t.lat, t.lng])) P.push([+t.lat, +t.lng]); }); } } catch (e) {} return P; };
+/* Pose la vue. Si le relief n'est pas encore là, on montre déjà la zone, puis on tourne ; si le chasseur a bougé la carte entre-temps, on ne touche plus à rien. */
+V2.vzPoser = async (m, P, pad, zmax, avant) => { const c = m.getContainer(), W = c.clientWidth, H = c.clientHeight; if (W < 50 || H < 50) return false; const B = V2.vzBornes(P); if (B.n - B.s > .12 || B.e - B.w > .16) return false;
+  const va = (v, d) => { avant && avant(true); try { m.stop(); d ? m.easeTo({ ...v, duration: d }) : m.jumpTo(v); } finally { avant && avant(false); } };
+  let fini = false; const rel = V2.vzRelief(B).catch(() => null).then(h => { fini = true; return h; }); await Promise.race([rel, new Promise(r => setTimeout(r, 180))]);
+  if (!fini) { va(V2.vzCadre(P, null, m.getBearing(), W, H, pad, zmax)); } const j = [m.getCenter().lng, m.getCenter().lat, m.getZoom(), m.getBearing()].map(v => v.toFixed(5)).join(), etait = !fini;
+  const h = await rel; if (!h) return true; if (etait && j !== [m.getCenter().lng, m.getCenter().lat, m.getZoom(), m.getBearing()].map(v => v.toFixed(5)).join()) return true;
+  va(V2.vzCadre(P, h, V2.vzCap(P, h), W, H, pad, zmax), etait ? 700 : 0); return true; };
+V2.vzPlat = P => { const l = map._enforcingBounds; map._enforcingBounds = true; /* le rappel dans les limites du territoire glisse encore après coup et emportait la vue ailleurs */ try { map.stop(); map.invalidateSize({ pan: false }); map.fitBounds(L.latLngBounds(P), { padding: [36, 36], maxZoom: 16, animate: false }); } catch (e) {} map._enforcingBounds = l; };
+/* La carte plate est toujours là où on l'a mise : un simple changement de taille de l'écran ne doit pas défaire la vue de face */
+V2.vzMeme = () => { const c = V2.VZ.c, e = c && map.getCenter(); return Boolean(c) && map.getZoom() === c[2] && Math.abs(e.lat - c[0]) + Math.abs(e.lng - c[1]) < .0015; };
+V2.vzAller = z => { const V = V2.VZ, E3 = V2.e3; z = z || V2.vzZone(); if (!z || typeof map === 'undefined' || !map || activeMapToolMode || window._editingZoneContourId) return false; const P = V2.vzPts(z);
+  const o = E3.busy; E3.busy = true; V2.vzPlat(P); E3.busy = o; const ce = map.getCenter(); V.c = [ce.lat, ce.lng, map.getZoom()]; V.attend = { P };
+  if (E3.on && E3.m) { V.attend = null; E3.m.resize(); V2.vzPoser(E3.m, P, { h: 76, b: 70, g: 30, d: 30 }, 15.2, b => { E3.busy = b; }).catch(() => {}); } return true; };
+/* À chaque ouverture de la carte */
+(() => { const g0 = window.go; window.go = function (t) { const av = tab; if (av === 'territoire' && t !== 'territoire') try { const sd = getSessionData(D, SESS) || {}; if (sd.zoneId && selectedZoneFilter && String(selectedZoneFilter) !== String(sd.zoneId) && !activeMapToolMode && !window._editingZoneContourId) selectedZoneFilter = ''; } catch (e) {} /* une autre zone regardée un moment : la prochaine ouverture revient sur la battue */
+  const r = g0.apply(this, arguments); if (t === 'territoire' && av !== 'territoire') requestAnimationFrame(() => { try { if (tab === 'territoire') V2.vzAller(); } catch (e) {} }); return r; }; })();
+/* La 3D vient de s'allumer après une ouverture : on pose la vue, sauf si la carte a été déplacée depuis */
+(() => { const o0 = V2.e3on; V2.e3on = async function () { const r = await o0.apply(this, arguments); try { const V = V2.VZ, E3 = V2.e3, a = V.attend; if (a && E3.on && E3.m) { V.attend = null; if (V2.vzMeme()) V2.vzPoser(E3.m, a.P, { h: 76, b: 70, g: 30, d: 30 }, 15.2, b => { E3.busy = b; }).catch(() => {}); } } catch (e) {} return r; }; })();
+/* Avec une zone chassée, la limite permanente ne prend plus la vue ; sans zone, rien ne change */
+(() => { const c0 = V2.zlimCentre, k0 = V2.zlimCap; V2.zlimCentre = (...a) => V2.vzZone() ? true : c0(...a); V2.zlimCap = async (...a) => V2.vzZone() ? undefined : k0(...a); })();
+/* Les boutons qui mènent à une zone donnent la même vue de face */
+(() => { const apres = (f, ms, zf) => function () { const r = f.apply(this, arguments), a = arguments; setTimeout(() => { try { if (tab === 'territoire') V2.vzAller(zf ? zf(a) : null); } catch (e) {} }, ms); return r; };
+  window.focusActiveBattueOnMap = apres(window.focusActiveBattueOnMap, 160); window.goToZoneOnMap = apres(window.goToZoneOnMap, 160, a => (s.zones || []).find(z => z && String(z.id) === String(a[0]) && Array.isArray(z.pts) && z.pts.filter(V2.vzOk).length > 2)); V2.hzChoix = apres(V2.hzChoix, 30);
+  const l0 = V2.locCadre; V2.locCadre = (...a) => { const r = l0(...a); try { if (V2.LOC.carte && V2.LOC.niv !== 'mi') V2.vzAller(); } catch (e) {} return r; }; })();
+/* La petite carte de l'accueil du chasseur : même face */
+(() => { const f0 = V2.pvfit; V2.pvfit = (...a) => { const r = f0(...a); try { const p = V2.pv, b = (window._pvBounds || []).filter(V2.vzOk).map(q => [+q[0], +q[1]]); if (p.on && p.m && b.length > 2 && V2.vzZone()) V2.vzPoser(p.m, b, { h: 58, b: 18, g: 26, d: 26 }, 15, v => { p.busy = v; }).then(() => { setTimeout(() => { try { V2.pvscale(); V2.pvNoms(); } catch (e) {} }, 80); }).catch(() => {}); } catch (e) {} return r; }; })();

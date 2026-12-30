@@ -142,8 +142,9 @@ V2.e3on = async () => {
     E3.m.on('click', ev => { try { if (!(activeMapToolMode || window._editingZoneContourId)) return; map.fire('click', { latlng: L.latLng(+ev.lngLat.lat.toFixed(6), +ev.lngLat.lng.toFixed(6)), originalEvent: ev.originalEvent }); setTimeout(() => V2.e3draw(true), 80); } catch (e) {} });
     E3.m.on('moveend', () => { try { V2.e3dom(); } catch (e) {} });
     E3.m.on('moveend', ev => { if (E3.busy || !E3.on || !ev.originalEvent) return; E3.busy = true; try { const ce = E3.m.getCenter(); map.setView([ce.lat, ce.lng], Math.round((E3.m.getZoom() + 1) * 10) / 10, { animate: false }); } catch (e) {} setTimeout(() => { E3.busy = false; }, 50); });
-    map.on('moveend', () => { if (!E3.on || E3.busy || !E3.m) return; E3.busy = true; try { const ce = map.getCenter(); E3.m.jumpTo({ center: [ce.lng, ce.lat], zoom: Math.max(1, map.getZoom() - 1) }); } catch (e) {} setTimeout(() => { E3.busy = false; }, 50); });
+    map.on('moveend', () => { if (!E3.on || E3.busy || !E3.m || (V2.vzMeme && V2.vzMeme())) return; E3.busy = true; try { const ce = map.getCenter(); E3.m.jumpTo({ center: [ce.lng, ce.lat], zoom: Math.max(1, map.getZoom() - 1) }); } catch (e) {} setTimeout(() => { E3.busy = false; }, 50); });
     await new Promise(r => E3.m.once('load', r));
+    if (E3.on) { V2.e3layer(); V2.e3draw(true); V2.e3btn(); return; } /* déjà affichée par la minuterie pendant le chargement : on ne remet pas la vue à zéro */
   }
   E3.on = true; E3.sig = '';
   document.getElementById('map').style.visibility = 'hidden'; E3.el.style.display = ''; try { map.removeLayer(curBase); } catch (e) {}

@@ -86,7 +86,7 @@
 
                             <div>
                                 <label class="!mt-0">Secteur / lieu-dit</label>
-                                <input id="c-secteur" class="in font-bold" value="${E(obj.secteur || '')}" placeholder="Ex. Bois Noir / Versant Sud" oninput="ChiefConsole.draftCarnetField('secteur', this.value)" onchange="ChiefConsole.draftCarnetField('secteur', this.value)">
+                                <input id="c-secteur" data-seance="${D}_${SESS}" class="in font-bold" value="${E(obj.secteur || '')}" placeholder="Ex. Bois Noir / Versant Sud" oninput="ChiefConsole.draftCarnetField('secteur', this.value)" onchange="ChiefConsole.draftCarnetField('secteur', this.value)">
                             </div>
 
                             <div class="flex justify-between items-center gap-2 pt-1">
@@ -334,7 +334,7 @@
                                 <button type="button" onclick="openAllZonesModal()" class="btn btn-soft text-[11px] py-1 px-2.5">Voir toutes</button>
                             </div>
                             <div><label class="!mt-0">Lieu-dit / secteur</label>
-                                <input id="c-secteur" class="in font-bold" value="${E(obj.secteur || '')}" placeholder="Ex. Bois Noir / Versant Sud" oninput="ChiefConsole.draftCarnetField('secteur', this.value)" onchange="ChiefConsole.draftCarnetField('secteur', this.value)"></div>`, '#15803d');
+                                <input id="c-secteur" data-seance="${D}_${SESS}" class="in font-bold" value="${E(obj.secteur || '')}" placeholder="Ex. Bois Noir / Versant Sud" oninput="ChiefConsole.draftCarnetField('secteur', this.value)" onchange="ChiefConsole.draftCarnetField('secteur', this.value)"></div>`, '#15803d');
 
                         const qui = sectionCard('cv-qui', 2, 'Responsables', 'Chef de battue et secrétaire', `
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -467,7 +467,7 @@
                                 <button type="button" onclick="ChiefConsole.saveCarnet()" class="btn flex-1 text-sm py-2.5">💾 Enregistrer &amp; publier</button>
                             </div>
                             <div class="flex gap-1.5 justify-center pt-1">
-                                <button type="button" onclick="V2.npClore()" class="btn btn-soft text-xs py-2 px-3">🔒 Clôturer la battue</button>
+                                <button type="button" onclick="V2.npClore()" class="btn btn-soft text-xs py-2 px-3">🔒 Clôturer ${SESS === '2' ? 'l’après-midi' : 'le matin'}</button>
                                 <button type="button" onclick="ChiefConsole.startNewFreshBattueSession()" class="btn btn-soft text-xs py-2 px-3">🆕 Nouvelle chasse</button>
                             </div>`;
                         /* v525 : 8 rubriques ; on en ouvre une à la fois. Toutes restent dans la page : « Enregistrer » lit donc toujours tous les champs. */

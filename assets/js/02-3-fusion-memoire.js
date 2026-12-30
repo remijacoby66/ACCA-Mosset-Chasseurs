@@ -468,7 +468,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                     const chosenSec = pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.secretaireBattue);
                     const chosenHdeb = pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.heureDebutTraque);
                     const chosenHfin = pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.heureFinTraque);
-                    const chosenHclot = pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.heureCloture);
+                    const rouvert = Math.max(Number(rS && rS._rouvertAt) || 0, Number(lS && lS._rouvertAt) || 0); /* battue rouverte : une clôture notée avant ne revient pas */
+                    const chosenHclot = pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => rouvert && !((Number(o._clotAt) || 0) > rouvert) ? '' : o.heureCloture);
                     const chosenSignalNotes = pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.signalNotes);
                     const chosenConsignes = pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.consignes) || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
                     const chosenSignalPose = Boolean(pickByTs(lS, rS, lCarnetTs, rCarnetTs, o => o.signalPose));
@@ -492,6 +493,8 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         heureDebutTraque: chosenHdeb || '',
                         heureFinTraque: chosenHfin || '',
                         heureCloture: chosenHclot || '',
+                        ...(rouvert ? { _rouvertAt: rouvert } : {}),
+                        ...((Number(rS && rS._clotAt) || Number(lS && lS._clotAt)) ? { _clotAt: Math.max(Number(rS && rS._clotAt) || 0, Number(lS && lS._clotAt) || 0) } : {}),
                         signalPose: chosenSignalPose,
                         signalRetire: chosenSignalRetire,
                         signalNotes: chosenSignalNotes || '',

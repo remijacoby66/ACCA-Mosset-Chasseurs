@@ -18,10 +18,10 @@ normalizeImportedBackup, triggerDownloadFile, exportStatsByCategoryFile, exportS
 == 02-1-impressions-mises-a-jour-meteo.js (575 lignes)
 printCarnetFicheNow, openCarnetPrintExportModal, exportEssentialChiefDataFile, backupFromOtherCommune, importAdminJsonBackup, sansCodes, exportHunterJsonBackup, forceSyncFromServer, _remoteVersionCheckInFlight, _lastRemoteVersionCheckAt, checkRemoteHtmlBuildAndAutoReload, rangerVersionHtml, refreshAppCacheOnNewBuild, silentSyncAllFromServer, triggerManualAppUpdate, V2hdr, applyVisualPreferences, describeWeatherCode, windDegToDir, mixWeatherModels, loadMossetWeather
 
-== 02-2-messages-dates-faceid-codes.js (483 lignes)
+== 02-2-messages-dates-faceid-codes.js (484 lignes)
 readHunterScopedSet, writeHunterScopedSet, getMyPersonalNotifications, updateCollectiveAndNotifUi, dismissCollectiveBanner, deletePersonalNotif, openPersonalNotifModal, DEVICE_ID_KEY, getOrCreateDeviceId, persistHunterSession, setActiveSessionChoice, syncSessionForDate, getEasterSunday, isFrenchHoliday, getHuntDayInfo, getUpcomingHuntDays, getBiometricStore, saveBiometricEntry, hasBiometricForHunter, isWebAuthnAvailable, enrollBiometricForCurrentHunter, handleBiometricLogin, refreshBiometricButtonVisibility, getHunterPin, getHunterLoginId, getHunterCandidatesForId
 
-== 02-3-fusion-memoire.js (979 lignes)
+== 02-3-fusion-memoire.js (982 lignes)
 _fbSyncTimer, _suppressRemoteEchoUntil, _localSaveTimer, RECOVERY_SNAPSHOTS_KEY, isValidStateObject, recordSilentRecoverySnapshot, persistLocalStateNow, OFFLINE_QUEUE_KEY, persistOfflineQueue, enqueueOfflineAction, flushOfflineQueueNow, archiveCurrentSeasonSnapshot, startNewSeasonFromArchive, mergeKillsLists, vraieFiche, mergeHuntersLists, mergeBattuesObjects, mergeNotificationsMap, buildMergedStatePayload, ALL_SHARED_FB_KEYS, HUNTER_SAFE_FB_KEYS, pushAllSharedStateToFirebase, pushSharedChiefSliceNow, saveState, isUserEditingChiefForm
 
 == 03-1-chasseur-communes.js (313 lignes)
@@ -45,7 +45,7 @@ renderKillFormHtml, kfSync, kfPick, kfSrc, kfW, pushHunterKillsSliceNow, reviveD
 == 04-4-outils-carte-chef.js (470 lignes)
 chiefMapPickMode, chiefEditingZoneId, chiefPendingPostCoords, chiefOpenRegSection, mapToolsOpen, activeMapToolMode, mapToolDraftPts, mapToolListener, toggleMapToolsBar, toggleMapToolsFold, cancelActiveMapTool, activateMapTool, finishMapZoneTool, chiefEnsureSessionObj, chiefSetZone, chiefChangeZoneColor, chiefEditPostModal, chiefSaveEditedPost, chiefDeletePost, chiefAssignPost
 
-== 04-5-console-a-battue-zones.js (737 lignes)
+== 04-5-console-a-battue-zones.js (738 lignes)
 ChiefConsole, sess, admins, setTabSilent, setTab, setTerrSub, setRegSec, setCarnetSection, startNewFreshBattueSession, setCarnetTimeNow, setSess, setZone, draftCarnetField, saveCarnet, toggleAck, ackAllPresent, sendAckRequest, addIncident, delIncident, exportCsv, addZone, renameZone, delZone, editZoneColor, recenterZoneOnMap, openZonePointsModal, addZonePointRow, saveZonePointsModal
 
 == 04-5-console-b-postes-chasseurs.js (530 lignes)
@@ -60,8 +60,8 @@ render, dessine
 == 04-5-console-e-ecran-gibier-histo-reglages.js (635 lignes)
 
 
-== 04-5-console-f-traqueurs-cloture-comptes.js (646 lignes)
-renderChiefSessionKillsHtml, getSessionSummaryDetails, toggleExpandTeamHunter, toggleEditTeamHunter, saveTeamHunterEdit, syncCarnetDraftInputsToSession, addZoneTrackerFromPresent, removeTrackerFromSession, closeBattueSessionNow, duplicatePreviousBattue, toggleHistoSummary, deleteHistoSession, isOnActiveCommune, startEditChiefAccount, saveChiefAccountEdit, toggleChiefRoleOnCommune, createChiefAccountOnCommune
+== 04-5-console-f-traqueurs-cloture-comptes.js (670 lignes)
+renderChiefSessionKillsHtml, getSessionSummaryDetails, toggleExpandTeamHunter, toggleEditTeamHunter, saveTeamHunterEdit, champsDeLaSeance, syncCarnetDraftInputsToSession, addZoneTrackerFromPresent, removeTrackerFromSession, closeBattueSessionNow, reopenBattueSession, duplicatePreviousBattue, toggleHistoSummary, deleteHistoSession, isOnActiveCommune, startEditChiefAccount, saveChiefAccountEdit, toggleChiefRoleOnCommune, createChiefAccountOnCommune
 
 == 05-1-apercu-carte-bagues-historique.js (812 lignes)
 renderChiefConsole, toggleAddHunterPanel, updateChefBottomNav, hunterPreviewMap, hunterPreviewLayer, hunterPreviewSig, renderHunterZonePreview, isHunterOnActiveCommune, getHunterBoarSeasonTotal, gResteTuile, gHistStatSet, gHistStatsHtml, gResteSet, gResteEdit, gResteAdj, gResteHtml, getHunterTagsBreakdown, deleteHunterBattueHistory, openEditHistoSessionModal, addKillFromHistoModal, deleteKillFromHistoModal, applyHistoFormFields, saveEditHistoSessionModal, killStripHtml, groupKillsBy, renderInteractiveBattueHistoryCard, getHunterBattueHistoryRows
@@ -78,7 +78,7 @@ startTab, obj, idOf, pack, unpack, same, PRES, ORIG, vide, merge, hasTs, SY_DB, 
 == 06-2-memoire-hors-reseau-position.js (300 lignes)
 V2.esc, V2.hhmm, V2.DEF, V2.sess, V2.flush, V2.storage, V2.storageBanner, V2.shrink, orig, sig, now, V2.lastSig, importFusion, addById, delK, boars, V2.IMG, V2.deepStrip, walk, V2.memHtml, pct, V2.stripAll, V2.purgeLocalCopies, keys, raw, V2.purgeFirebase, V2.autoPurgeOnce, V2.TILE_CACHE, V2.tileXY, V2.areaBox, pts, V2.tileUrls, V2._off, V2.offDownload, zmax, cache, worker, V2.offClear, V2.offHtml, V2.offPaint, V2.liveKey, V2.liveOn, V2.liveRef, V2.liveSet, V2.liveHtml, V2.liveCard, V2._lw, V2.liveStop, V2.liveStart, moved, V2._ll, V2._chiefLive, V2.liveChiefBtn, V2.liveChiefToggle, V2.liveChiefRefreshBtn, V2.liveChiefDraw, age, col, ini, html, txt, L_icon
 
-== 06-3-carte-3d.js (250 lignes)
+== 06-3-carte-3d.js (251 lignes)
 V2.DEM_URL, V2.ML_VER, V2.loadML, base, V2.m3, V2.close3d, V2.e3, V2.weak, V2.e3pref, V2.e3webgl, V2.e3visible, V2.e3circle, V2.e3collect, fills, ring, V2.e3dotCol, V2.e3draw, sig, V2.e3dom, want, nView, zMin, inView, have, inner, off, V2.declut, rank, box, hit, kept, V2.e3declut, V2.declut2d, V2.e3style, V2.e3on, host, V2.e3gps, V2.e3off, V2.e3layer, V2.e3btn, V2.e3toggle, V2.pv, V2.pvdraw, V2.pvfit, V2.pvscale, V2.pvbtn, V2.pvoff, V2.pvdestroy, V2.pvon, V2.pvtoggle, vis
 
 == 06-4-signature-alertes-appel-bilan.js (296 lignes)
@@ -186,8 +186,8 @@ V2._codes, V2.codesQui, V2.codesLire, lire, V2.codesAbsents, V2.roleVu, V2.BIL, 
 == 09a-local.js (250 lignes)
 V2.LOC_DIR, V2.PERSO_F, V2.PERSO_RARES, V2.PERSO_RETIRES, V2.PERSO_MUE, V2.PERSO_H, V2.PERSO_PF, V2.persoOk, V2.persoHash, V2.persoTous, V2._persoM, V2.persoN, V2.persoUrl, V2.PERSO_TXT, V2.persoCle, V2.persoVue, V2.persoImg, V2.persoFig, V2._pfb, V2.persoFab, V2.PERSO_CACHE, V2.persoAdr, V2.persoPose, V2.persoFabriquer, V2.persoGarder, V2.persoGrille, V2.persoPrendre, V2.persoFermer, V2.persoChoisir, fin, V2.locTuile, V2.locBouton, V2.locAmb, V2.LOC_FOND, V2.locFond, V2.LOC, V2.locSess, V2.locListe, V2.locOu, V2.locDedans, V2.locAt, V2.locTel, V2.locRentre, V2.locAgir, V2.locFicheOu, V2.locRetours, V2.locInv, V2.locRang, V2.locPostes, V2.locMoment, deb, V2.tirageLu, V2.tirageGens, V2.tirageNom, V2.tirageMoi, V2.hasard, V2.tirageSans, V2.tirageLance, V2.LOC.pan, V2.tirage3d, V2.tirageScene, V2.tirageVu, V2.tirageFini, V2.tirageRevoir, V2.jeton, V2.tirageBouton, V2.tirageHtml, V2.locTirs, V2.locPrecharger, V2.locChauffer, V2.locOuvrir, V2.locFermer, V2.locCarte, V2.locCadre, V2.locCarteFin, V2.locRetour, V2.locSauv, V2.locMaj, V2.locPan, V2.locChoisir, V2.locFait, V2.locChamp, V2.locEnr, V2.locPoste, V2.locTraq, V2.locAbsent, V2.locPres, V2.locEtapes, V2.locSuite, V2.locMaint, V2.locGuide, V2.LOC_ONG, V2.locVolet, V2.locSeance, V2.locQui, V2.locDit, V2.locTirB, V2.locSesTirs, V2.LOC_OK, V2.locHtml, tous, V2.locHtmlCh, fiche, V2.locHaut, V2.locNiveau, V2.locPoignee
 
-== 09b-accueil-saison-photos.js (117 lignes)
-V2.consCle, V2.ackVieux, V2.SAI, V2.saiMet, V2.saiRaz, V2.saiOuv, V2.saiData, cle, V2.saiMois, V2.saiHtml, cid, img, ord, V2.saiDraw, V2.PH, V2.phDelK, V2.phDels, V2.phOk, V2.phCharger, V2.phDe, V2.phImg, V2.phNette, V2.phLeger, V2.phRange, V2.phAbs, V2.phBonne, met, V2.phOte, V2.phPlace, V2.phAjout, V2.phRetire, V2.phGrille, V2.phPeint, V2.phFermeGrand, V2.phGrand, V2.phFiche, V2.phBientot, V2.phSync, pris
+== 09b-accueil-saison-photos.js (118 lignes)
+V2.consCle, V2.ackVieux, V2.SAI, V2.saiMet, V2.saiRaz, V2.saiOuv, V2.saiData, cle, V2.saiMois, V2.saiHtml, cid, img, fam, ord, V2.saiDraw, V2.PH, V2.phDelK, V2.phDels, V2.phOk, V2.phCharger, V2.phDe, V2.phImg, V2.phNette, V2.phLeger, V2.phRange, V2.phAbs, V2.phBonne, met, V2.phOte, V2.phPlace, V2.phAjout, V2.phRetire, V2.phGrille, V2.phPeint, V2.phFermeGrand, V2.phGrand, V2.phFiche, V2.phBientot, V2.phSync, pris
 
 == 09c-chefs.js (53 lignes)
 V2.chEst, V2.chPremier, V2.chCle, V2.chFile, V2.chDroit, V2.chEnvoyer, V2._chVus, V2.chCorriger, V2.chApres, V2.chAvant, V2.chEnveloppe, V2.chDernier, V2.chMoi, V2.chDemande, V2.regRole, V2.regRolePeint, V2.adminChefsHtml, V2.adminVoirDem, V2.adminDemOuvre
@@ -201,8 +201,8 @@ V2.CO, V2.coSv, V2.CO_I, V2.coI, V2.coPropre, V2.coG, V2.coMet, V2.coCharger, V2
 == 09f-photos-battue.js (25 lignes)
 V2.PJ, V2.pjRef, V2.pjOk, V2.pjMoi, V2.pjCharger, V2.pjPeint, V2.pjHtml, V2.pjAjout, V2.pjVoir, V2.pjOte, V2.pjGarde, V2.pjMenage
 
-== 09g-presentation.js (226 lignes)
-V2.npSess, V2.npJ, V2.npH, V2.npMin, V2.npNow, V2.npDuree, V2.npI, V2.NPI, V2.npAl, V2.npTraque, V2.npPoste, V2.NP_ETAT, V2.npCls, V2.npPostes, V2.npNum, V2.npEt, V2.npPlis, V2.npPli, V2.npPliB, V2.npGros, V2.npLiens, V2.npFeuille, V2.npTel, V2.npPers, V2.npOu, V2.npSous, V2.npHero, V2.npRetour, V2.NP_PAGES, V2.npW, V2.npVent, V2.npDuo, V2.npGens, V2.BAG_NOMS, V2.bagNom, V2.bagImg, V2.bagLignes, V2.npBag, V2.npBagOu, V2.npBagues, vid, tag, corps, chefH, V2.raX, V2.raUtil, V2.npLigne, V2.npBattue, V2.npListe, V2.npSaison, V2.npRonds, V2.npBasH, V2.npBas, V2.npProch, V2.npViens, V2.npVoir, V2.npQui, V2.npProchH, V2.npEtatH, V2.npMoment, V2.npAbsent, V2.npQuitter, V2.npAccH, tir, loc, V2.npLiensJour, V2.npGenre, V2.npEtatC, V2.npCases, V2.npCpt, V2.npRub, V2.npCarnet, V2.npStopBtn, V2.npPanneau, V2.npNbTirs, V2.npPublier, V2.npManqH, V2.npManque, V2.npLancer, V2.npFin, V2.npStop, V2.npEnvoie, V2.npClore, V2.npRecu, V2.npTraiter, V2.npJours, V2.npJour, V2.npAccC, act, V2.npAccueil, V2.np112, V2.npTete, V2.npFiche, V2.npLigneB, V2.npPlans, V2.npTab, V2.npParPlan, V2.npReste, V2.npAvis
+== 09g-presentation.js (234 lignes)
+V2.npSess, V2.npJ, V2.npH, V2.npMin, V2.npNow, V2.npDuree, V2.npI, V2.NPI, V2.npAl, V2.npTraque, V2.npPoste, V2.NP_ETAT, V2.npCls, V2.npPostes, V2.npNum, V2.npEt, V2.npPlis, V2.npPli, V2.npPliB, V2.npGros, V2.npLiens, V2.npFeuille, V2.npTel, V2.npPers, V2.npOu, V2.npSous, V2.npHero, V2.npRetour, V2.NP_PAGES, V2.npW, V2.npVent, V2.npDuo, V2.npGens, V2.BAG_NOMS, V2.bagNom, V2.bagImg, V2.bagLignes, V2.npBag, V2.npBagOu, V2.npBagues, vid, tag, corps, chefH, V2.raX, V2.raUtil, V2.npLigne, V2.npBattue, V2.npListe, V2.npSaison, V2.npRonds, V2.npBasH, V2.npBas, V2.npProch, V2.npViens, V2.npVoir, V2.npQui, V2.npProchH, V2.npEtatH, V2.npMoment, V2.npAbsent, V2.npQuitter, V2.npAccH, tir, loc, V2.npLiensJour, V2.npGenre, V2.npEtatC, V2.npCases, V2.npCpt, V2.npRub, V2.npCarnet, V2.npStopBtn, V2.npPanneau, V2.npNbTirs, V2.npPublier, V2.npManqH, V2.npManque, V2.npLancer, V2.npFin, V2.npStop, V2.npEnvoie, V2.npDu, V2.npDemi, V2.npApres, V2.npRouvrir, V2.npRepare, V2.npClore, V2.npRecu, V2.npTraiter, V2.npJours, V2.npJour, V2.npAccC, act, V2.npAccueil, V2.np112, V2.npTete, V2.npFiche, V2.npLigneB, V2.npPlans, V2.npTab, V2.npParPlan, V2.npReste, V2.npAvis
 
 == 09h-direct.js (63 lignes)
 V2.npFinReb, V2.npRebTxt, V2.npReb, V2.npBat, V2.bcReb, V2.MH, V2.mhDeg, V2.mhA, V2.mhSoleil, V2.mhCiel, V2.mhH, V2.mhVers, V2.mhMaint, V2.mhRegle, V2.mhStop, V2.mhJoue, V2.mhHtml, V2.mhPose, V2.VT, V2.vtVent, V2.vtBascule, V2.vtPlace, V2.vtPeint, veut, V2.PN, V2.phNet, V2.phNets
@@ -269,6 +269,9 @@ V2.HB_DIR, V2.HB_P, V2.HB, V2.HB_BASE, V2.HB_T, V2._hbIm, V2.hbTete, carre, pts,
 
 == 09zc-carte-nette.js (42 lignes)
 V2.NET, V2.netModeste, V2.netOuvrier, LOIN, pres, blancs, photo, flou, ombre, V2.netW, V2.netLire, V2.netFaire, V2.netVide, V2.netProto, V2.DEM_IGN_Z, V2.netPoids
+
+== 09zd-vue-zone.js (63 lignes)
+V2.VZ, V2.vzCarreau, V2.vzPx, V2.vzRelief, V2.vzBornes, V2.vzTour, V2.vzDedans, V2.vzCap, V2.vzCadre, boite, V2.vzOk, V2.vzZone, V2.vzPts, V2.vzPoser, fini, V2.vzPlat, V2.vzMeme, V2.vzAller
 
 == Styles (assets/css)
 01-base.css (513 lignes)

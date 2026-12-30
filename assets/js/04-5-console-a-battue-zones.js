@@ -183,6 +183,7 @@
                         s.battues[D].sessions[SESS] = { zoneId: '', secteur: '', consignes: s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste', as: {}, trackers: [], incidents: [], consignesAck: {}, consignesSent: {}, published: false };
                     }
                 }
+                selectedZoneFilter = String(s.battues[D].sessions[SESS].zoneId || ''); /* sinon la zone de l'autre demi-journée était reprise */
                 hunterHistDate = D;
                 hunterHistSess = SESS;
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
