@@ -61,8 +61,8 @@
     <link rel="preconnect" href="https://carnetdor.remi-jacoby66.workers.dev" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
     <link rel="preload" as="font" type="font/woff2" href="assets/polices/jakarta.woff2" crossorigin>
-    <link rel="stylesheet" href="assets/app.css?v=2026.12.19.574">
-<link rel="stylesheet" href="assets/tw.css?v=2026.12.19.574">
+    <link rel="stylesheet" href="assets/app.css?v=2026.12.19.575">
+<link rel="stylesheet" href="assets/tw.css?v=2026.12.19.575">
 </head>
 <body class="flex flex-col text-sm" style="height:100dvh">
     <div id="sb-fond" aria-hidden="true"></div>
@@ -118,10 +118,10 @@
                 </div>
                 <form onsubmit="handleLogin(event)" class="space-y-1.5">
                     <div class="flex items-center justify-between gap-2 !mt-0.5 !mb-0.5">
-                        <label class="!m-0 !text-[10.5px]">Identifiant</label>
+                        <label class="!m-0 !text-[10.5px]">Téléphone, mail ou identifiant</label>
                         <span id="remembered-id-badge" class="hidden text-[10px] font-extrabold text-[#15803d] bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full truncate max-w-[190px]"></span>
                     </div>
-                    <input id="login-id" type="text" class="in" placeholder="Saisissez votre identifiant" autocomplete="username">
+                    <input id="login-id" type="text" class="in" placeholder="06 12 34 56 78" autocomplete="username">
 
                     <div class="flex items-center justify-between gap-2 pt-0.5">
                         <label class="!m-0 !text-[10.5px]">Mot de passe ou Code PIN</label>
@@ -185,7 +185,7 @@
                         <input id="reg-team-new" type="text" maxlength="40" class="in mt-1.5" placeholder="Nom de la nouvelle équipe (ex. Battue du Col)">
                         <div class="text-[11px] text-slate-600 mt-1">Vous en serez le chef de battue, une fois la demande validée par l’administrateur. L’équipe démarre vierge : vous ajouterez ensuite vos chasseurs.</div>
                     </div>
-                    <div class="text-[11px] text-slate-600 -mt-0.5">Déjà inscrit dans une autre équipe ? Utilisez la même adresse mail et le même code PIN.</div>
+                    <div class="text-[11px] text-slate-600 -mt-0.5">Déjà inscrit ou invité dans une autre équipe ? Mettez le même numéro de téléphone et le même code PIN : vos équipes seront reliées.</div>
 
                     <select id="reg-role" class="hidden" aria-hidden="true" tabindex="-1">
                         <option value="Chasseur">🎯 Chasseur</option>
@@ -209,7 +209,7 @@
                     <label>Créer un mot de passe</label>
                     <input data-pad="1" readonly id="reg-pass" type="password" required minlength="4" inputmode="numeric" pattern="[0-9]*" maxlength="8" class="in" placeholder="Code PIN (4 à 8 chiffres)" autocomplete="new-password">
 
-                    <label>Téléphone portable (pour SMS)</label>
+                    <label>Téléphone portable</label>
                     <input id="reg-tel" type="tel" class="in" placeholder="06 12 34 56 78" autocomplete="tel">
 
                     <div id="reg-err" class="text-xs font-extrabold text-[#b91c1c] min-h-[16px]"></div>
@@ -390,9 +390,9 @@
         };
     })();
     </script>
-    <script>const APP_BUILD_VERSION = '2026.12.19.574'; const APP_VERSION_NOM = 'V 1.107', APP_VERSION_DATE = '30/12/2026', APP_IMG_VERSION = '470';</script>
+    <script>const APP_BUILD_VERSION = '2026.12.19.575'; const APP_VERSION_NOM = 'V 1.108', APP_VERSION_DATE = '30/12/2026', APP_IMG_VERSION = '470';</script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-    <script src="assets/app.js?v=2026.12.19.574"></script>
+    <script src="assets/app.js?v=2026.12.19.575"></script>
 <script>
 // v286 : l'indicateur de synchro quitte l'en-tête (il gênait le logo) et passe dans Réglages › Mise à jour & Déconnexion
 (function(){try{

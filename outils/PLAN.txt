@@ -48,7 +48,7 @@ chiefMapPickMode, chiefEditingZoneId, chiefPendingPostCoords, chiefOpenRegSectio
 == 04-5-console-a-battue-zones.js (755 lignes)
 ChiefConsole, sess, admins, setTabSilent, setTab, setTerrSub, setRegSec, setCarnetSection, startNewFreshBattueSession, setCarnetTimeNow, setSess, setZone, setZonePlan, draftCarnetField, saveCarnet, toggleAck, ackAllPresent, sendAckRequest, addIncident, delIncident, exportCsv, addZone, renameZone, delZone, editZoneColor, recenterZoneOnMap, openZonePointsModal, addZonePointRow, saveZonePointsModal
 
-== 04-5-console-b-postes-chasseurs.js (530 lignes)
+== 04-5-console-b-postes-chasseurs.js (531 lignes)
 addPost, togglePostZone, autoZonesTous, setPostZone, toggleCarnetOnlyFreePosts, toggleCarnetEmargement, assignPost, delPost, openGuestModal, saveGuest, toggleAddHunterPanel, addHunter, togglePresence, setHunterAbsent, setAllPresence, deleteBattueHistory, delHunter, setBoarSeasonManual, adjustBoar, setQuota, especeChoix, especePick, especeReste, especeReunir, especeFormHtml, addSpeciesQuota, especeNom, delSpeciesQuota, addAdmin, delAdmin
 
 == 04-5-console-c-ecran-carnet.js (507 lignes)
@@ -108,8 +108,8 @@ V2.gpxDist, V2.gpxLire, doc, dp2, V2.gpxClean, iso, V2.gpxLocal, V2.gpxDuree, V2
 == 07-6-code-pin-equipes.js (145 lignes)
 V2.pad, V2.padOpen, V2.pad.inp, max, lbl, dots, V2.padClose, V2.MES_KEY, V2.curE, V2.rootTeam, V2.okRoot, V2.wcall, V2.mes, V2.mesSave, old, V2.eqCache, V2.communeName, V2.teamName, V2.teamsFetch, V2.teamSelPaint, opt, V2.teamPick, V2.teamSwitchTo, V2.teamEnter, sess, V2._switching, V2.teamsClose, V2.teamsOpen, row, V2.teamsRefresh
 
-== 08-1-equipes-acces-base.js (291 lignes)
-V2.teamChip, V2.teamCard, V2.secu, V2.secuLoad, V2.secuCard, wait, nOk, V2.teamRename, V2.codePartout, prev, err, local, ici, V2.silentLogin, sel, vierge, btn, V2.apKeyOf, load, V2.apLoad, old, ids, clean, V2.apClean, V2.apFiltreGet, V2.apMatch, V2.apVis, V2.apCur, V2.apAutres, V2.apAutresLoad, out, V2.apBattue, V2.apFiltreHtml, teamTxt, opts, V2.apFiltre, V2.encKey, V2.fbUser, V2.fbAuth, V2.authReady, V2.denied, V2.silentAuth, essais, V2.canRead, V2.authBoot, V2.accesSync, V2._accBusy, pin, del, V2.selfCode, ferme, V2.signupPaint, show, V2.adminInsee, V2.adminGoRoot, V2.lockHtml, V2.lockRun, code
+== 08-1-equipes-acces-base.js (294 lignes)
+V2.teamChip, V2.teamCard, V2.secu, V2.secuLoad, V2.secuCard, wait, nOk, V2.teamRename, V2.codePartout, V2.idTel, V2.idPartout, prev, err, local, ici, V2.silentLogin, sel, vierge, btn, V2.apKeyOf, load, V2.apLoad, old, ids, clean, V2.apClean, V2.apFiltreGet, V2.apMatch, V2.apVis, V2.apCur, V2.apAutres, V2.apAutresLoad, out, V2.apBattue, V2.apFiltreHtml, teamTxt, opts, V2.apFiltre, V2.encKey, V2.fbUser, V2.fbAuth, V2.authReady, V2.denied, V2.silentAuth, essais, V2.canRead, V2.authBoot, V2.accesSync, V2._accBusy, pin, del, V2.selfCode, ferme, V2.signupPaint, show, V2.adminInsee, V2.adminGoRoot, V2.lockHtml, V2.lockRun, code
 
 == 08-2-trophees-vent-gestes.js (111 lignes)
 V2.troN, V2.troMoy, V2.troF, V2.troF.chamois, V2.troKey, V2.troRes, pts, med, V2.troTxt, V2.troResHtml, V2.troBloc, V2.troClean, V2.troListe, V2.troBilan, V2.vent, V2.ventCard, V2.ventPt, V2.ventGet, V2.ventThermique, V2.ventDraw, info, amont, e2, V2.ventChoix, V2.ventFermer, V2.ventMaj, V2.ventOuvrir, first, V2.grosOn, V2.grosSet, V2.grosHtml, V2.swAnim, V2.swVisible, V2.swOverlay, V2.swBack, V2.swTab, bloque, V2.compte, V2.prelevCarteOn, V2.prelevCarteSet, V2.prelevCarteHtml
@@ -275,6 +275,9 @@ V2.VZ, V2.vzCarreau, V2.vzPx, V2.vzRelief, V2.vzBornes, V2.vzTour, V2.vzDedans, 
 
 == 09ze-plans-zone.js (18 lignes)
 V2.tpBoar, V2.tpChoix, V2.tpFiltre, V2.tpBloc
+
+== 09zf-invites.js (43 lignes)
+V2.invMoi, V2.grpId, V2.grpVieux, V2.grpNom, V2.grpGens, V2.grpSync, auj, parti
 
 == Styles (assets/css)
 01-base.css (513 lignes)

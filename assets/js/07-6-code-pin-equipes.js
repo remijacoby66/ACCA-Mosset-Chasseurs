@@ -121,10 +121,10 @@ V2.teamsOpen = choose => {
   d.innerHTML = `<div style="width:100%;max-width:460px;max-height:86dvh;overflow:auto;background:rgba(250,247,240,.98);border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.2)">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:24px;font-weight:600;color:#13251e">Mes équipes</div><button type="button" data-x="1" aria-label="Fermer" style="width:36px;height:36px;border-radius:50%;color:#5b6b63">✕</button></div>
     <div style="font-size:12.5px;color:#5b6b63;margin-bottom:12px">${choose ? 'Choisissez où vous chassez aujourd’hui.' : 'Touchez une équipe pour y aller. Le code n’est pas redemandé.'}</div>
-    ${l.length ? l.map(row).join('') : '<div style="font-size:13px;color:#5b6b63;padding:8px 0 14px">Connectez-vous une fois avec votre <b>adresse mail</b> et votre code PIN : toutes vos équipes apparaîtront ici.</div>'}
+    ${l.length ? l.map(row).join('') : '<div style="font-size:13px;color:#5b6b63;padding:8px 0 14px">Connectez-vous une fois avec votre <b>numéro de téléphone</b> et votre code PIN : toutes vos équipes apparaîtront ici.</div>'}
     <div id="teams-msg" style="font-size:12px;font-weight:700;color:#b85d19;min-height:16px;margin:4px 0"></div>
     ${m && m.s ? '<button type="button" data-r="1" style="width:100%;height:44px;border-radius:14px;background:#fff;border:1px solid rgba(19,37,30,.12);font-weight:800;font-size:13.5px;color:#153b2e;margin-bottom:8px">↻ Actualiser mes équipes</button>' : ''}
-    <div style="font-size:11.5px;color:#6b7a73;line-height:1.45">Pour rejoindre une autre équipe : créez un compte dans cette équipe avec la <b>même adresse mail</b> et le <b>même code PIN</b>. Dès que son chef vous accepte, elle s’ajoute ici.</div></div>`;
+    <div style="font-size:11.5px;color:#6b7a73;line-height:1.45">Pour rejoindre une autre équipe : créez un compte dans cette équipe avec le <b>même numéro de téléphone</b> et le <b>même code PIN</b>. Dès que son chef vous accepte, elle s’ajoute ici.</div></div>`;
   d.addEventListener('click', ev => {
     if (ev.target === d || ev.target.closest('[data-x]')) return V2.teamsClose();
     const b = ev.target.closest('[data-i]'); if (b) return V2.teamEnter(l[Number(b.dataset.i)]);

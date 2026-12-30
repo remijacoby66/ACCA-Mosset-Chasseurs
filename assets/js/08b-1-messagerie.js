@@ -27,7 +27,7 @@ V2.cabBadge = () => { try { const n = V2.cabPref().badge === false ? 0 : V2.cabN
 V2.cabEcoute = () => {
   if (V2.CAB.on || typeof fbRef === 'undefined' || !fbRef || !V2.moi()) return; V2.CAB.on = true; const me = V2.cabMoi();
   V2.cabEcouteConv(V2.CAB_EQ);
-  fbRef.child('cabane/c').on('value', x => { const v = x.val() || {}; V2.CAB.conv = {}; Object.entries(v).forEach(([cid, c]) => { if (c && c.membres && c.membres[me.k]) { V2.CAB.conv[cid] = c; V2.cabEcouteConv(cid); } }); V2.cabMaj(); V2.cabBadge(); }, () => { V2.CAB.on = false; });
+  fbRef.child('cabane/c').on('value', x => { const v = x.val() || {}; V2.CAB.tous = v; V2.CAB.conv = {}; Object.entries(v).forEach(([cid, c]) => { if (c && c.membres && c.membres[me.k] && !V2.grpVieux(c)) { V2.CAB.conv[cid] = c; V2.cabEcouteConv(cid); } }); V2.cabMaj(); V2.cabBadge(); }, () => { V2.CAB.on = false; });
   fbRef.child('cabane/enligne').on('value', x => { V2.CAB.enligne = x.val() || {}; V2.cabMaj(); }, () => {});
   V2.cabPresence();
 };

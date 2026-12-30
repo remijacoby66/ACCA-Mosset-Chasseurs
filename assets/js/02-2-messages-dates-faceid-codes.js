@@ -475,7 +475,7 @@
                 const full = stripAccents(`${h.prenom || ''} ${h.nom || ''}`);
                 const rev = stripAccents(`${h.nom || ''} ${h.prenom || ''}`);
                 const slug = full.replace(/\s+/g, '.');
-                return hid === q || lid === q || full === q || rev === q || slug === q || (h.email && stripAccents(h.email) === q);
+                return hid === q || lid === q || full === q || rev === q || slug === q || (h.email && stripAccents(h.email) === q) || Boolean(typeof V2 !== 'undefined' && V2.idTel && V2.idTel(rawId) && V2.idTel(h.telephone) === V2.idTel(rawId));
             });
         }
 

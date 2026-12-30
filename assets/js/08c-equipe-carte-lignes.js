@@ -31,11 +31,11 @@ setInterval(() => { const m = document.getElementById('c-hmail'); if (!m || docu
 V2.eqAttente = () => { try { return JSON.parse(localStorage.getItem('acca_eq_attente_v1') || 'null'); } catch (e) { return null; } };
 V2.eqAttentePaint = async force => { const d = V2.eqAttente(), b = document.getElementById('signup-state'); if (!d || !b) return;
   const show = (txt, bg, col) => { b.textContent = txt; b.style.background = bg; b.style.color = col; b.classList.remove('hidden'); };
-  if (!d.etat || d.etat === 'attente') show('⏳ Demande de création de l’équipe « ' + d.equipe + ' » envoyée. L’administrateur de Carnet d’Or doit la valider : vous pourrez ensuite vous connecter avec votre adresse mail et votre code PIN.', '#fef3c7', '#7c2d12');
+  if (!d.etat || d.etat === 'attente') show('⏳ Demande de création de l’équipe « ' + d.equipe + ' » envoyée. L’administrateur de Carnet d’Or doit la valider : vous pourrez ensuite vous connecter avec votre numéro de téléphone (ou votre adresse mail) et votre code PIN.', '#fef3c7', '#7c2d12');
   if (!force && Date.now() - (V2._eqaAt || 0) < 20000) return; V2._eqaAt = Date.now(); if (!navigator.onLine) return;
   let x = {}; try { x = await V2.wcall('/equipe-etat', { id: d.id, email: d.email }); } catch (e) { return; }
   if (x.etat && x.etat !== d.etat) { d.etat = x.etat; try { localStorage.setItem('acca_eq_attente_v1', JSON.stringify(d)); } catch (e) {} }
-  if (d.etat === 'acceptee') show('✅ L’équipe « ' + d.equipe + ' » est créée. Connectez-vous avec votre adresse mail et votre code PIN.', '#dcfce7', '#14532d');
+  if (d.etat === 'acceptee') show('✅ L’équipe « ' + d.equipe + ' » est créée. Connectez-vous avec votre numéro de téléphone (ou votre adresse mail) et votre code PIN.', '#dcfce7', '#14532d');
   else if (d.etat === 'refusee') show('La création de l’équipe « ' + d.equipe + ' » n’a pas été acceptée.', '#fee2e2', '#7f1d1d'); };
 setInterval(() => { const d = V2.eqAttente(); if (!d) return; let lg = false; try { lg = Boolean(getCurrentHunter() || isChiefAuthenticated()); } catch (e) {} if (lg && d.etat === 'acceptee') { try { localStorage.removeItem('acca_eq_attente_v1'); } catch (e) {} return; } if (!lg) V2.eqAttentePaint(false); }, 5000);
 // Administration : les équipes à valider en premier

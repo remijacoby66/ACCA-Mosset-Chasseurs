@@ -14,8 +14,8 @@ setTimeout(V2.codesLire, 2500); setInterval(V2.codesLire, 5000);
 (() => { const prev = handleLogin; handleLogin = function (e) {
   const id = String(($('login-id') && $('login-id').value) || '').trim(), pin = String(($('login-pin') && $('login-pin').value) || '').trim(), err = $('login-err');
   if (stripAccents(id) === 'admin') return prev.apply(this, arguments);
-  if (!id || !pin) { if (e && e.preventDefault) e.preventDefault(); if (err) err.textContent = id ? 'Tape ton code PIN.' : 'Tape ton identifiant ou ton adresse mail.'; return; }
-  if (/@/.test(id) || V2.denied || getHunterCandidatesForId(id).some(h => h.pin || h.password)) return prev.apply(this, arguments);
+  if (!id || !pin) { if (e && e.preventDefault) e.preventDefault(); if (err) err.textContent = id ? 'Tape ton code PIN.' : 'Tape ton numéro de téléphone, ton adresse mail ou ton identifiant.'; return; }
+  if (V2.idPartout(id) || V2.denied || getHunterCandidatesForId(id).some(h => h.pin || h.password)) return prev.apply(this, arguments);
   const d0 = V2.denied; V2.denied = true; try { return prev.apply(this, arguments); } finally { V2.denied = d0; } }; })();
 
 /* ===== v518 : « Chef de battue » ou « Chasseur » — l'espace ouvert est toujours celui du bouton allumé, et le téléphone retient le dernier choix ===== */

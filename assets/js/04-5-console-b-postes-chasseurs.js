@@ -107,6 +107,7 @@
                             <div><label>Téléphone</label><input id="g-tel" class="in" placeholder="Téléphone"></div>
                         </div>
                         <div><label>Rôle</label><select id="g-role" class="in">${ROLES.map(r => `<option ${r === 'Posté' ? 'selected' : ''}>${E(r)}</option>`).join('')}</select></div>
+                        <div class="text-[11px] text-slate-600">Mets son téléphone : s’il crée un jour son compte ou son équipe avec ce numéro et le même code PIN, l’appli relie ses deux équipes, même si le nom est mal écrit.</div>
                         <button type="submit" class="btn btn-accent w-full">Ajouter et marquer présent</button>
                     </form>
                 `;

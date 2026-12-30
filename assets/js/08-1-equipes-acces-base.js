@@ -48,12 +48,15 @@ V2.codePartout = async code => {
   const m = V2.mes(); if (!m || !m.s || !/^\d{4,8}$/.test(String(code || ''))) return;
   try { const x = await V2.wcall('/code-partout', { s: m.s, code: String(code) }); if (x.ok && x.equipes > 1) V2.toast('✓ Nouveau code PIN valable dans vos ' + x.equipes + ' équipes'); } catch (e) {}
 };
-// connexion : avec une adresse mail, le serveur trouve toutes les équipes ; sinon connexion habituelle
+/* v575 : numéro de téléphone ou adresse mail = connexion à toutes ses équipes */
+V2.idTel = x => { const d = String(x || '').replace(/\D/g, ''); return /^\+?[\d\s().-]+$/.test(String(x || '').trim()) && d.length >= 9 && d.length <= 13 ? d.slice(-9) : ''; };
+V2.idPartout = x => /@/.test(String(x || '')) || Boolean(V2.idTel(x));
+// connexion : avec un numéro ou une adresse mail, le serveur trouve toutes les équipes ; sinon connexion habituelle
 (() => {
   const prev = handleLogin;
   handleLogin = function (e) {
     const id = String(($('login-id') && $('login-id').value) || '').trim(), pin = String(($('login-pin') && $('login-pin').value) || '').trim(), self = this, args = arguments;
-    if (!/@/.test(id) || !pin) { const r = prev.apply(self, args); V2.silentLogin(id, pin); return r; }
+    if (!V2.idPartout(id) || !pin) { const r = prev.apply(self, args); V2.silentLogin(id, pin); return r; }
     if (e && e.preventDefault) e.preventDefault();
     const err = $('login-err'), chef = activeRoleMode === 'chief'; if (err) err.textContent = '⏳ Recherche de vos équipes…';
     const local = () => { if (err) err.textContent = ''; prev.apply(self, args); V2.silentLogin(id, pin); };
@@ -65,7 +68,7 @@ V2.codePartout = async code => {
         if ($('login-pin')) $('login-pin').value = '';
         return V2.teamsOpen(true);
       }
-      if (x.status === 403 || x.status === 429) { if (err) err.textContent = x.status === 429 ? 'Trop d’essais : attendez 15 minutes.' : 'Adresse mail ou code PIN incorrect.'; return; }
+      if (x.status === 403 || x.status === 429) { if (err) err.textContent = x.status === 429 ? 'Trop d’essais : attendez 15 minutes.' : (V2.idTel(id) ? 'Numéro ou code PIN incorrect. Le numéro doit être celui de votre fiche.' : 'Adresse mail ou code PIN incorrect.'); return; }
       local(); // serveur pas encore à jour ou injoignable : comme avant
     }, local);
   };
@@ -207,7 +210,7 @@ setTimeout(() => { V2.authBoot().then(() => { try { sessionStorage.removeItem('a
   const prev = handleLogin;
   handleLogin = function (e) {
     const id = String(($('login-id') && $('login-id').value) || '').trim(), pin = String(($('login-pin') && $('login-pin').value) || '').trim();
-    if (!V2.denied || /@/.test(id) || !id || !pin || stripAccents(id) === 'admin') return prev.apply(this, arguments);
+    if (!V2.denied || V2.idPartout(id) || !id || !pin || stripAccents(id) === 'admin') return prev.apply(this, arguments);
     if (e && e.preventDefault) e.preventDefault();
     const err = $('login-err'), chef = activeRoleMode === 'chief'; if (err) err.textContent = '⏳ Vérification…'; /* v518 : l'espace choisi au moment où l'on valide */
     V2.wcall('/login', { root: ROOT_NAME, login: id, code: pin, mode: chef ? 'chef' : '' }).then(async x => {
