@@ -180,8 +180,8 @@ V2.heroRemonter, seg, tir, V2.mdpCarte, V2.mdpEtat, V2.mdpEnregistrer, V2.mdpSup
 == 09-2-profil-jour-hors-reseau.js (131 lignes)
 V2.PF_COUL, V2.PF_FOND, V2.PF_ROLES, V2.pfInfo, V2.pfMaj, court, V2.pfRolesHtml, V2.pfFondAppliquer, V2.pfFiche, V2.pfPerso, ouv, sec, V2.pfRole, V2._crOuv, V2.crRub, V2.crBascule, V2.crPlacer, V2.pfFondHtml, V2._jour, V2.jourSuit, veille, V2.syncVite, V2.LOC_FICHIERS, V2.IMG_HORS, V2.LOC_MEMES, V2.locReprendre, V2.persoRanger, V2.rattrapeTirs, V2._rt, ref, V2.matinDure, V2.matinSuit, V2.bagueDeja, V2.PERSO_VIDE, V2._imKo, V2.persoRate, V2.persoRedemande
 
-== 09-3-codes-role-bilans.js (127 lignes)
-V2._codes, V2.codesQui, V2.codesLire, lire, V2.codesAbsents, V2.roleVu, V2.BIL, V2.bilIso, V2.bilJ, V2.bilSaisons, V2.bilBornes, V2.bilEsp, V2.bilCalc, vus, per, srcs, codes, avecSg, det, bat, V2.bilPages, box, page, titre, plus, col, ligne, pal, V2.bilNom, V2.bilPolice, V2.bilPdf, V2.bilImprime, V2.bilVa, V2.bilMet, V2.bilOuvrir, V2.bilDessine, seg, V2._bilT, V2.bilCarte, V2.oubli, vider
+== 09-3-codes-role-bilans.js (137 lignes)
+V2._codes, V2.codesQui, V2.codesLire, lire, V2.codesAbsents, V2.roleVu, V2.BIL, V2.bilIso, V2.bilJ, V2.bilSaisons, V2.bilBornes, V2.bilEsp, V2.bilCalc, vus, per, srcs, codes, avecSg, det, bat, V2.bilPages, box, page, titre, plus, quand, ligne, pal, V2.bilTireurs, V2.bilNom, V2.bilPolice, V2.bilPdf, V2.bilImprime, V2.bilVa, V2.bilMet, V2.bilOuvrir, V2.bilDessine, seg, V2._bilT, V2.bilCarte, V2.oubli, vider
 
 == 09a-local.js (250 lignes)
 V2.LOC_DIR, V2.PERSO_F, V2.PERSO_RARES, V2.PERSO_RETIRES, V2.PERSO_MUE, V2.PERSO_H, V2.PERSO_PF, V2.persoOk, V2.persoHash, V2.persoTous, V2._persoM, V2.persoN, V2.persoUrl, V2.PERSO_TXT, V2.persoCle, V2.persoVue, V2.persoImg, V2.persoFig, V2._pfb, V2.persoFab, V2.PERSO_CACHE, V2.persoAdr, V2.persoPose, V2.persoFabriquer, V2.persoGarder, V2.persoGrille, V2.persoPrendre, V2.persoFermer, V2.persoChoisir, fin, V2.locTuile, V2.locBouton, V2.locAmb, V2.LOC_FOND, V2.locFond, V2.LOC, V2.locSess, V2.locListe, V2.locOu, V2.locDedans, V2.locAt, V2.locTel, V2.locRentre, V2.locAgir, V2.locFicheOu, V2.locRetours, V2.locInv, V2.locRang, V2.locPostes, V2.locMoment, deb, V2.tirageLu, V2.tirageGens, V2.tirageNom, V2.tirageMoi, V2.hasard, V2.tirageSans, V2.tirageLance, V2.LOC.pan, V2.tirage3d, V2.tirageScene, V2.tirageVu, V2.tirageFini, V2.tirageRevoir, V2.jeton, V2.tirageBouton, V2.tirageHtml, V2.locTirs, V2.locPrecharger, V2.locChauffer, V2.locOuvrir, V2.locFermer, V2.locCarte, V2.locCadre, V2.locCarteFin, V2.locRetour, V2.locSauv, V2.locMaj, V2.locPan, V2.locChoisir, V2.locFait, V2.locChamp, V2.locEnr, V2.locPoste, V2.locTraq, V2.locAbsent, V2.locPres, V2.locEtapes, V2.locSuite, V2.locMaint, V2.locGuide, V2.LOC_ONG, V2.locVolet, V2.locSeance, V2.locQui, V2.locDit, V2.locTirB, V2.locSesTirs, V2.LOC_OK, V2.locHtml, tous, V2.locHtmlCh, fiche, V2.locHaut, V2.locNiveau, V2.locPoignee
@@ -288,4 +288,4 @@ V2.invMoi, V2.grpId, V2.grpVieux, V2.grpNom, V2.grpGens, V2.grpSync, auj, parti
 06-personnages-local.css (149 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (745 lignes)
+09-carnet-dore-finitions.css (748 lignes)

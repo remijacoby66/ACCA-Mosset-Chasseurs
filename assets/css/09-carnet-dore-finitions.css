@@ -742,3 +742,6 @@ body.theme-dark .np-qui{background:#1f352b;border-color:#3a5547;color:#e6efe9}bo
 .tp-bl{display:flex;gap:10px;align-items:center;margin:10px 12px 12px;padding:10px 12px;border-radius:14px;background:#ecf5ef;border:1px solid #b7decb;color:#13251e;text-align:left}.tp-bl img{flex:none;width:54px;height:40px;object-fit:contain}.tp-bl>div{min-width:0}.tp-bl>div>b{display:block;font-size:16px;font-weight:800}.tp-bl span{font-size:13.5px;color:#3f5049}.tp-bl p{margin:4px 0 0;font-size:14.5px;line-height:1.35}.tp-bl p em{font-style:normal;font-weight:800;color:#153b2e;margin-right:6px}.tp-bl p small{display:block;font-size:12.5px;color:#7a3a0c}.tp-bl.non{background:#fff4ea;border-color:#e7b98d}.tp-bl.non>div>b{color:#8a3f0c}
 .tp-av{padding:9px 12px;border-radius:12px;background:#ecf5ef;border:1px solid #b7decb;font-size:14px;line-height:1.35;color:#13251e}.tp-av.non{background:#fff4ea;border-color:#e7b98d}
 .tp-bc .tp-bl{margin:0 0 10px}
+
+/* v576 : aperçu du bilan, toutes les pages l'une sous l'autre */
+.bil-pg{display:grid;gap:10px}
