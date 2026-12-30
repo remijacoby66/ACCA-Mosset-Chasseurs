@@ -405,7 +405,7 @@
             );
 
             const killsRowsHtml = sessKills.map(k => `
-                <div class="p-2 rounded-xl bg-[#fffaf3] border border-[#e6cfb3] flex items-center justify-between gap-2 text-xs">
+                <div${tirTouche(k, [dateIso, sessCode])} class="p-2 rounded-xl bg-[#fffaf3] border border-[#e6cfb3] flex items-center justify-between gap-2 text-xs">
                     <div class="flex items-center gap-2 min-w-0">
                         ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-11 h-11 object-cover rounded-lg border border-[#d9d1c1] shrink-0 cursor-pointer" alt="Photo">` : ''}
                         <div class="min-w-0">
@@ -772,6 +772,7 @@
                         const poidsTxt = k.w ? ` · ${k.w} kg` : '';
                         const posteTxt = k.poste ? ` · ${k.poste}` : '';
                         return {
+                            k,
                             shooter,
                             spLabel,
                             codeTxt,

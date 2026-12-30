@@ -732,3 +732,5 @@ body.theme-dark .np-qui{background:#1f352b;border-color:#3a5547;color:#e6efe9}bo
 @media (orientation:landscape) and (max-height:520px){.hab-f{flex-direction:row;align-items:center;justify-content:center;gap:12px}}
 @media (prefers-reduced-motion:reduce){.hab-v canvas{transition:none}}
 @media (max-width:345px){.hab-g small{font-size:10.5px}.hab-l{padding-left:7px;padding-right:7px}}
+/* ===== V 1.104 : prélèvement que l'on touche pour le compléter ===== */
+[data-tir]{cursor:pointer;-webkit-tap-highlight-color:transparent}[data-tir]:active{opacity:.75}[data-tir]:focus-visible{outline:2px solid #9a470e;outline-offset:2px}

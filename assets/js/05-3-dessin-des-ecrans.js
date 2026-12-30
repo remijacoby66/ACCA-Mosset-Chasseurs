@@ -253,7 +253,7 @@
                                 <div class="font-display font-extrabold text-sm text-[#13251e]">🎯 Prélèvements du ${fd(D)} (${homeTodayKills.length})</div>
                                 <button type="button" onclick="openHunterKillDeclaration()" class="btn btn-accent !py-1 !px-2.5 !text-xs">+ Déclarer</button>
                             </div>
-                            ${homeTodayKills.length ? homeTodayKills.map(k => `<div class="sheet-alt flex items-center justify-between gap-2 text-xs">
+                            ${homeTodayKills.length ? homeTodayKills.map(k => `<div${tirTouche(k)} class="sheet-alt flex items-center justify-between gap-2 text-xs">
                                 <div class="flex items-center gap-2 min-w-0 flex-1">
                                     ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg shrink-0 cursor-pointer">` : ''}
                                     <div class="min-w-0">
@@ -330,7 +330,7 @@
                 </div>
                 <div class="sheet space-y-2">
                     <div class="font-extrabold text-sm text-[#153b2e]">Prélèvements du ${fd(D)} (${todayKills.length})</div>
-                    ${todayKills.length ? todayKills.map(k => `<div class="sheet-alt flex items-center justify-between gap-2 text-xs">
+                    ${todayKills.length ? todayKills.map(k => `<div${tirTouche(k)} class="sheet-alt flex items-center justify-between gap-2 text-xs">
                         <div class="flex items-center gap-2 min-w-0 flex-1">
                             ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-11 h-11 object-cover rounded-lg shrink-0 cursor-pointer">` : ''}
                             <div class="min-w-0 flex-1">

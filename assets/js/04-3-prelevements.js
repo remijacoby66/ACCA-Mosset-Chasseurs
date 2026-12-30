@@ -245,6 +245,20 @@
             renderAll();
         }
 
+        /* V 1.104 : toucher un prélèvement déjà noté ouvre sa fiche, pour ajouter le poids, la bague… Les boutons et la photo de la ligne gardent leur rôle. `retour` = [date, séance] : la fenêtre de la séance se rouvre ensuite. */
+        let tirRetour = null;
+        function tirTouche(k, retour) {
+            if (!k || !k.id || !canUserModifyKill(k)) return '';
+            return ` role="button" tabindex="0" data-tir="${E(k.id)}"${retour ? ` data-ret="${E(retour.join('|'))}"` : ''} aria-label="${E('Modifier : ' + (k.sp || 'prélèvement'))}" onclick="tirOuvre(event, this)" onkeydown="if(event.key==='Enter'&&event.target===this)tirOuvre(event, this)"`;
+        }
+        function tirOuvre(ev, el) {
+            if (ev && ev.target && ev.target !== el && ev.target.closest('button,a,input,select,img[onclick]')) return;
+            const ret = el.dataset.ret ? el.dataset.ret.split('|') : null, tape = {};
+            if (ret) document.querySelectorAll('#mc [id^="he-"]').forEach(c => { if ('value' in c && c.type !== 'checkbox' && c.type !== 'button') tape[c.id] = c.value; });
+            openEditKillModal(el.dataset.tir);
+            tirRetour = ret ? [ret[0], ret[1], tape] : null;
+        }
+
         function openEditKillModal(killId) {
             const k = (s.kills || []).find(x => x && String(x.id) === String(killId));
             if (!k) return;
@@ -252,6 +266,7 @@
                 alert('Vous ne pouvez modifier que vos propres prélèvements.');
                 return;
             }
+            tirRetour = null;
             photoData = k.photo || '';
             const isBoar = k.sp === 'Sanglier';
             const chiefMode = isChiefAuthenticated();
@@ -295,7 +310,7 @@
                     </div>
                     <div>
                         <label>Poids (kg, facultatif)</label>
-                        <input id="ek_w" type="number" min="0" step="0.5" class="in" value="${E(k.w || '')}" placeholder="Ex. 65">
+                        <input id="ek_w" type="number" inputmode="decimal" min="0" step="any" class="in" value="${E(k.w || '')}" placeholder="Ex. 65">
                     </div>
                     <div class="grid grid-cols-2 gap-2 pt-1">
                         <button type="submit" class="btn btn-accent text-xs py-2.5">Enregistrer</button>
@@ -316,6 +331,11 @@
                 closeModal();
                 return;
             }
+            const brNeuf = $('ek_sp')?.value !== 'Sanglier' ? ($('ek_br')?.value || '').trim() : '';
+            if (brNeuf && brNeuf !== String(prev.br || '').trim() && typeof V2 !== 'undefined' && V2.bagueDeja) {
+                const o = $('ek_sp').selectedOptions?.[0], dj = V2.bagueDeja(brNeuf, $('ek_sp').value !== prev.sp ? (o?.dataset?.code || '') : (prev.code || ''), $('ek_src')?.value || 'A');
+                if (dj && String(dj.id) !== String(killId) && !confirm(`La bague ${brNeuf} est déjà notée : ${dj.sp} du ${fd(dj.date)}${dj.tireur ? ', ' + dj.tireur : ''}.\n\nEnregistrer quand même ?`)) { V2._svAlert = true; return; } /* rien n'est enregistré : la fiche reste ouverte */
+            }
             const spEl = $('ek_sp');
             const sp = spEl ? spEl.value : prev.sp;
             const code = spEl && sp !== prev.sp ? (spEl.selectedOptions?.[0]?.dataset?.code || '') : (prev.code || spEl?.selectedOptions?.[0]?.dataset?.code || '');
@@ -334,6 +354,8 @@
             const h = (s.hunters || []).find(x => String(x.id) === String(hid));
             const p = (s.postes || []).find(x => String(x.id) === String(pid));
 
+            /* poste noté autrefois et retiré depuis : absent de la liste, on garde ce qui était écrit */
+            const vieuxPoste = !pid && prev.poste && !(s.postes || []).some(x => String(x.id) === String(prev.posteId || ''));
             s.kills[idx] = {
                 ...prev,
                 sp,
@@ -342,8 +364,8 @@
                 br,
                 hunterId: hid,
                 tireur: h ? hn(h) : (prev.tireur || ''),
-                posteId: pid,
-                poste: p ? `${p.numero} ${p.nom || ''}`.trim() : '',
+                posteId: vieuxPoste ? prev.posteId : pid,
+                poste: vieuxPoste ? prev.poste : p ? `${p.numero} ${p.nom || ''}`.trim() : '',
                 w,
                 photo: photoData || prev.photo || ''
             };
@@ -355,8 +377,19 @@
                 pushHunterKillsSliceNow();
             }
             saveState({ immediate: true });
-            closeModal();
+            const ret = tirRetour;
+            tirRetour = null;
+            if (!ret) closeModal();
             renderAll();
+            try { if (tab === 'chef' && isChiefAuthenticated()) ChiefConsole.render(); } catch (err) {}
+            try { if (V2.LOC && V2.LOC.on) V2.locMaj(true); } catch (err) {}
+            try { V2.calDraw(); } catch (err) {} /* le calendrier, s'il est ouvert */
+            if (ret) {
+                V2._svAlert = true; /* sinon la séance rouverte serait refermée avec la fiche */
+                openEditHistoSessionModal(ret[0], ret[1]);
+                Object.keys(ret[2]).forEach(id => { const c = $(id); if (c) c.value = ret[2][id]; }); /* ce qui était déjà tapé dans la séance */
+                V2.toast('✓ Enregistré');
+            }
         }
 
         function renderTableauDeChasseHtml(showBackBtn = true) {

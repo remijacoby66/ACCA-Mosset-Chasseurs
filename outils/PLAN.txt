@@ -39,8 +39,8 @@ getSafetyAckState, declarePresenceFromHunterApp, signSafetyFromHunterApp, NAV_IC
 == 04-2-carte.js (733 lignes)
 extractLatLngRings, resolveCommuneBoundaryGeoJson, loadOfficialMossetBoundary, initMap, setBaseLayer, focusActiveBattueOnMap, focusMyPost, userGpsMarker, userGpsAccuracyCircle, userGpsLatLng, userGpsWatchId, buildGpsPersonIcon, updateUserGpsMarker, startContinuousGpsTracking, locateMe, selectZoneFilter, getPolygonCenter, setAppThemeFast, previewCustomMapColor, setCustomMapColor, resetCustomMapColors, syncMapLayers
 
-== 04-3-prelevements.js (494 lignes)
-renderKillFormHtml, kfSync, kfPick, kfSrc, kfW, pushHunterKillsSliceNow, reviveDeletedDay, killId, submitKillForm, openHunterKillDeclaration, openKillModal, canUserModifyKill, deleteKill, openEditKillModal, submitEditKillForm, renderTableauDeChasseHtml, openHunterProfile, closeModal, openLb
+== 04-3-prelevements.js (527 lignes)
+renderKillFormHtml, kfSync, kfPick, kfSrc, kfW, pushHunterKillsSliceNow, reviveDeletedDay, killId, submitKillForm, openHunterKillDeclaration, openKillModal, canUserModifyKill, deleteKill, tirRetour, tirTouche, tirOuvre, openEditKillModal, submitEditKillForm, renderTableauDeChasseHtml, openHunterProfile, closeModal, openLb
 
 == 04-4-outils-carte-chef.js (470 lignes)
 chiefMapPickMode, chiefEditingZoneId, chiefPendingPostCoords, chiefOpenRegSection, mapToolsOpen, activeMapToolMode, mapToolDraftPts, mapToolListener, toggleMapToolsBar, toggleMapToolsFold, cancelActiveMapTool, activateMapTool, finishMapZoneTool, chiefEnsureSessionObj, chiefSetZone, chiefChangeZoneColor, chiefEditPostModal, chiefSaveEditedPost, chiefDeletePost, chiefAssignPost
@@ -63,7 +63,7 @@ render, dessine
 == 04-5-console-f-traqueurs-cloture-comptes.js (646 lignes)
 renderChiefSessionKillsHtml, getSessionSummaryDetails, toggleExpandTeamHunter, toggleEditTeamHunter, saveTeamHunterEdit, syncCarnetDraftInputsToSession, addZoneTrackerFromPresent, removeTrackerFromSession, closeBattueSessionNow, duplicatePreviousBattue, toggleHistoSummary, deleteHistoSession, isOnActiveCommune, startEditChiefAccount, saveChiefAccountEdit, toggleChiefRoleOnCommune, createChiefAccountOnCommune
 
-== 05-1-apercu-carte-bagues-historique.js (811 lignes)
+== 05-1-apercu-carte-bagues-historique.js (812 lignes)
 renderChiefConsole, toggleAddHunterPanel, updateChefBottomNav, hunterPreviewMap, hunterPreviewLayer, hunterPreviewSig, renderHunterZonePreview, isHunterOnActiveCommune, getHunterBoarSeasonTotal, gResteTuile, gHistStatSet, gHistStatsHtml, gResteSet, gResteEdit, gResteAdj, gResteHtml, getHunterTagsBreakdown, deleteHunterBattueHistory, openEditHistoSessionModal, addKillFromHistoModal, deleteKillFromHistoModal, applyHistoFormFields, saveEditHistoSessionModal, killStripHtml, groupKillsBy, renderInteractiveBattueHistoryCard, getHunterBattueHistoryRows
 
 == 05-2-reglages.js (174 lignes)
@@ -279,4 +279,4 @@ V2.NET, V2.netModeste, V2.netOuvrier, LOIN, pres, blancs, photo, flou, ombre, V2
 06-personnages-local.css (149 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (735 lignes)
+09-carnet-dore-finitions.css (737 lignes)

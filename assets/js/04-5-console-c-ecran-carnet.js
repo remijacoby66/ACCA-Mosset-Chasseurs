@@ -437,7 +437,7 @@
                                 <button type="button" onclick="V2.iaResume()" class="btn btn-soft text-xs py-2 col-span-2 ia-btn">✨ Rédiger le compte rendu de la battue</button>
                             </div>
                             ${dayKills.length ? `<div class="space-y-1.5">${dayKills.map(k => `
-                                <div class="p-2 rounded-xl bg-[#fffaf3] border border-[#e6cfb3] flex items-center gap-2 text-xs">
+                                <div${tirTouche(k)} class="p-2 rounded-xl bg-[#fffaf3] border border-[#e6cfb3] flex items-center gap-2 text-xs">
                                     ${k.photo ? `<img src="${E(k.photo)}" onclick="openLb(this.src)" class="w-10 h-10 object-cover rounded-lg border border-[#d9d1c1] shrink-0 cursor-pointer" alt="">` : ''}
                                     <div class="min-w-0 flex-1"><b>${E(k.sp || 'Sanglier')}</b>${k.code ? ` (${E(k.code)})` : ''}${k.w ? ` · ${E(k.w)} kg` : ''}${k.br ? ` · bague ${E(k.br)}` : ''}
                                     <div class="text-[11px] text-slate-600 truncate">${E(k.tireur || 'Tireur non précisé')}${k.poste ? ' · ' + E(k.poste) : ''}</div></div>
