@@ -279,6 +279,9 @@ V2.tpBoar, V2.tpChoix, V2.tpFiltre, V2.tpBloc
 == 09zf-invites.js (43 lignes)
 V2.invMoi, V2.grpId, V2.grpVieux, V2.grpNom, V2.grpGens, V2.grpSync, auj, parti
 
+== 09zg-bilan-chasseur.js (6 lignes)
+V2.bilChasseur
+
 == Styles (assets/css)
 01-base.css (513 lignes)
 02-couleurs-cartes.css (303 lignes)
