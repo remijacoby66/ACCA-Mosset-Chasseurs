@@ -200,8 +200,10 @@
                 const cleanZid = String(zid || '').trim();
                 const obj = sess();
                 const nowZ = Date.now();
+                const memeZone = String(obj.zoneId || '') === cleanZid;
                 obj.zoneId = cleanZid;
                 const z = (s.zones || []).find(x => String(x.id) === cleanZid);
+                if (!memeZone || !obj.tp) { obj.tp = String((z && z.tp) || ''); obj._tpAt = nowZ; } /* les plans choisis la dernière fois pour cette zone */
                 if (z) {
                     obj.secteur = z.nom;
                 } else if (!cleanZid) {
@@ -222,6 +224,21 @@
                 if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
                 if (typeof snapshotCurrentCommuneToVault === 'function') snapshotCurrentCommuneToVault(false);
                 if (typeof syncMapLayers === 'function') syncMapLayers();
+                render();
+            }
+
+            /* V 1.106 : plans de chasse de la zone. id = un plan à cocher ou décocher, '-' = pas de bague (sanglier seulement) */
+            function setZonePlan(id) {
+                syncCarnetDraftInputsToSession();
+                const obj = sess(), t = tpLire(obj), now = Date.now();
+                if (id === '-') obj.tp = t.sans ? '' : '-';
+                else { const l = t.l.map(x => String(x.id)), k = String(id); obj.tp = gSources().map(x => String(x.id)).filter(x => (x === k ? !l.includes(k) : l.includes(x))).join(','); }
+                obj._tpAt = now; obj._zoneUpdatedAt = Math.max(Number(obj._zoneUpdatedAt) || 0, now);
+                const z = (s.zones || []).find(x => x && String(x.id) === String(obj.zoneId || ''));
+                if (z) z.tp = obj.tp;
+                _hunterViewsDirty = true;
+                if (typeof persistLocalStateNow === 'function') persistLocalStateNow();
+                saveState();
                 render();
             }
 

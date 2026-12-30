@@ -25,7 +25,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) V2.ca
 V2.CIBLE = './__cible'; V2.cibleFaite = () => { try { caches.open('acca-cible').then(c => c.delete(V2.CIBLE)).catch(() => {}); } catch (e) {} };
 V2.cibleVoir = async () => { try { if (typeof caches === 'undefined') return; const c = await caches.open('acca-cible'), r = await c.match(V2.CIBLE); if (!r) return; await c.delete(V2.CIBLE); const o = await r.json(); if (!o || Date.now() - o.t > 60000) return; if (o.chat) V2.cabAller(o.chat); else if (o.jour) V2.nvJour(o.jour); } catch (e) {} };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(V2.cibleVoir, 250); });
-(() => { try { const u = new URL(location.href), c = u.searchParams.get('chat'), j = /[?&]jour=/.test(location.search); if (c) { u.searchParams.delete('chat'); history.replaceState(null, '', u.toString()); V2.cibleFaite(); V2.cabAller(c); } else if (!j) V2.cibleVoir(); } catch (e) {} })();
+(() => { try { const u = new URL(location.href), c = u.searchParams.get('chat'), j = /[?&]jour=/.test(location.search); if (c) { u.searchParams.delete('chat'); history.replaceState(null, '', u.toString()); V2.cibleFaite(); setTimeout(() => V2.cabAller(c), 0); /* une fois tous les fichiers lus */ } else if (!j) V2.cibleVoir(); } catch (e) {} })();
 // 4. L'écran de démarrage s'en va dès que l'appli est dessinée (avant : quand toutes les images étaient arrivées)
 requestAnimationFrame(() => setTimeout(() => { try { window.__hideSplash && window.__hideSplash(); } catch (e) {} }, 30));
 // 5. Retour dans l'appli après une pause : la liaison est souvent coupée sans que le téléphone le sache. On la teste ; sans réponse, on la refait tout de suite.

@@ -6,8 +6,8 @@ Les « 04-5-console-a … f » forment un seul bloc (ChiefConsole, l'espace du c
 == 01-1-depart-communes.js (90 lignes)
 occupe, firebaseConfig, COMMUNES_66, IGN_WMTS, IGN_PLAN_URL, IGN_ORTHO_URL, IGN_NOMS_URL, SRC_IGN, sourceCarte, ACTIVE_COMMUNE_KEY, MOSSET_INSEE, DEPS, depDe, _communeLabel, findCommuneByLabel, ACTIVE_INSEE, ACTIVE_DEP, ACTIVE_TEAM_KEY, ACTIVE_TEAM, IS_MOSSET_PLACE, IS_MOSSET_ROOT, communeDefaut, accaDefaut, ROOT_NAME, fbRef, APP_VERSION_KEY, STORAGE_KEY, SESSION_HUNTER_KEY, BIOMETRIC_CREDS_KEY, DISMISSED_ALERTS_KEY, READ_NOTIFS_KEY, DELETED_NOTIFS_KEY, stripAccents, MOS
 
-== 01-2-etat-session.js (277 lignes)
-ANI, DAY_NAMES_FR, now, pad2, toIsoLocal, parseIsoLocal, getTimeBasedSession, SESS, tab, subTabs, homeOpenSection, homeInteractiveMode, hunterHistDate, hunterHistSess, hunterHistWho, hunterRegOpen, selectHomeRubrique, toggleHunterRegSection, hunterCompteOpen, toggleHunterCompteSection, selectedZoneFilter, eqFilter, eqScope, bilanFilter, bilanHunterId, photoData, permitPhotoDraft, assuranceDocDraft, validationDocDraft, loggedHunterId, loggedHunterLogin, loggedHunterName, activeRoleMode, chiefSubTab, chiefDraftZonePts, chiefDrawingZone, addHunterOpen, miniMap, _weatherCache, CARTE_MOSSET, _hadLoginLink, _isStandalonePwa, _forceLoginFromLink, readCookieSessionFallback, isActiveCommuneNonMosset, getHeaderCommuneName, getActiveChefHeaderLabel, SRC_DEF, SRC_PAL, gSources, gSrcDejaUtilises, gSrc, gSrcName, gSrcSous, gSrcPal, gSrcId, gKillSrc, gAttr, gSetAttr, gUsed, gKillsSaison, ANI_CLE, aniNomCle, aniCle, gTot, aniListe, aniLib, aniDoubles, gSrcList, gSrcSave, gSrcRename, gSrcAdd, gSrcDel, gSrcManageHtml
+== 01-2-etat-session.js (280 lignes)
+ANI, DAY_NAMES_FR, now, pad2, toIsoLocal, parseIsoLocal, getTimeBasedSession, SESS, tab, subTabs, homeOpenSection, homeInteractiveMode, hunterHistDate, hunterHistSess, hunterHistWho, hunterRegOpen, selectHomeRubrique, toggleHunterRegSection, hunterCompteOpen, toggleHunterCompteSection, selectedZoneFilter, eqFilter, eqScope, bilanFilter, bilanHunterId, photoData, permitPhotoDraft, assuranceDocDraft, validationDocDraft, loggedHunterId, loggedHunterLogin, loggedHunterName, activeRoleMode, chiefSubTab, chiefDraftZonePts, chiefDrawingZone, addHunterOpen, miniMap, _weatherCache, CARTE_MOSSET, _hadLoginLink, _isStandalonePwa, _forceLoginFromLink, readCookieSessionFallback, isActiveCommuneNonMosset, getHeaderCommuneName, getActiveChefHeaderLabel, SRC_DEF, SRC_PAL, gSources, gSrcDejaUtilises, gSrc, gSrcName, gSrcSous, gSrcPal, gSrcId, gKillSrc, gAttr, gSetAttr, gUsed, gKillsSaison, ANI_CLE, aniNomCle, aniCle, gTot, aniListe, aniLib, aniDoubles, tpLire, tpVeut, gSrcList, gSrcSave, gSrcRename, gSrcAdd, gSrcDel, gSrcManageHtml
 
 == 01-3-carte-images-comptes-chef.js (450 lignes)
 IMG_V, MAP_IMG, hnCourt, posteCourt, pmxHtml, localMarkerHtml, hasLocal, pmxZoomSize, killImg, drawKillMarkers, goToGibierSource, goToHomeBoars, goToHomeTeam, _permitScanDraft, openTopAccount, setSubTab, HUNTER_PREFS_KEY, hunterPrefs, saveHunterPrefs, livePreviewChiefHeader, deleteChiefAccountById, addChiefAccountFromSettings, saveChiefAccountById, updateChiefIdentity, resetHunterPrefs
@@ -21,7 +21,7 @@ printCarnetFicheNow, openCarnetPrintExportModal, exportEssentialChiefDataFile, b
 == 02-2-messages-dates-faceid-codes.js (484 lignes)
 readHunterScopedSet, writeHunterScopedSet, getMyPersonalNotifications, updateCollectiveAndNotifUi, dismissCollectiveBanner, deletePersonalNotif, openPersonalNotifModal, DEVICE_ID_KEY, getOrCreateDeviceId, persistHunterSession, setActiveSessionChoice, syncSessionForDate, getEasterSunday, isFrenchHoliday, getHuntDayInfo, getUpcomingHuntDays, getBiometricStore, saveBiometricEntry, hasBiometricForHunter, isWebAuthnAvailable, enrollBiometricForCurrentHunter, handleBiometricLogin, refreshBiometricButtonVisibility, getHunterPin, getHunterLoginId, getHunterCandidatesForId
 
-== 02-3-fusion-memoire.js (982 lignes)
+== 02-3-fusion-memoire.js (983 lignes)
 _fbSyncTimer, _suppressRemoteEchoUntil, _localSaveTimer, RECOVERY_SNAPSHOTS_KEY, isValidStateObject, recordSilentRecoverySnapshot, persistLocalStateNow, OFFLINE_QUEUE_KEY, persistOfflineQueue, enqueueOfflineAction, flushOfflineQueueNow, archiveCurrentSeasonSnapshot, startNewSeasonFromArchive, mergeKillsLists, vraieFiche, mergeHuntersLists, mergeBattuesObjects, mergeNotificationsMap, buildMergedStatePayload, ALL_SHARED_FB_KEYS, HUNTER_SAFE_FB_KEYS, pushAllSharedStateToFirebase, pushSharedChiefSliceNow, saveState, isUserEditingChiefForm
 
 == 03-1-chasseur-communes.js (313 lignes)
@@ -30,7 +30,7 @@ sessLabel, parseTimeToMinutes, getTraqueLiveStatus, getCurrentHunter, getChiefPh
 == 03-2-connexion-inscription.js (826 lignes)
 renderLoginSelect, onSelectLoginHunter, appendPin, backspacePin, clearPin, setLoginRole, isChiefAuthenticated, setAuthScreenTab, onRegDeptChange, getEffectiveRegCommune, onRegCustomCommuneInput, onRegCommuneChange, handleUserSignup, getDefaultSmsInviteTemplate, getAppPublicUrl, buildHunterSmsMessage, sendHunterCodeBySms, openForgotPasswordModal, resolveStrictAccountForLoginId, submitForgotPasswordReset, handleLogin, deleteCurrentAccountWithConfirm, logoutHunter, forceWelcomeGate, _autoEnterAttempted, attemptAutoEnterFromRemembered, chosenRoleFallback, updateLoginVisibility
 
-== 03-3-seances-saison-postes.js (679 lignes)
+== 03-3-seances-saison-postes.js (680 lignes)
 getSessionData, getSeasonBattuesList, getSeasonHunterRanking, toggleBilanHunterFilter, openBattueDate, trDest, trHasDir, drawTrackerArrow, zonesChoix, zonesAuPoint, posteSetZones, posteAutoZones, posteZones, getHunterSeasonKills, getHunterBattuesHistory, getMyTodayPost, isPointInPolygon, doesPostBelongToZone, canShowPostsOnMap, toggleShowAllZonesOnMap, openAllZonesModal, goToZoneOnMap, openSeasonBoardModal, huntersDejaPostes, nbChasseursAPlacer, getPresentHuntersForAssign, openPostInfoModal, savePermitOnce, readAttachmentFile, openDocAttachment, saveAccountExtras, isHunterPresentForDate, presenceDemi, absentDemi, presenceCalcul
 
 == 04-1-presence-navigation.js (214 lignes)
@@ -45,13 +45,13 @@ renderKillFormHtml, kfSync, kfPick, kfSrc, kfW, pushHunterKillsSliceNow, reviveD
 == 04-4-outils-carte-chef.js (470 lignes)
 chiefMapPickMode, chiefEditingZoneId, chiefPendingPostCoords, chiefOpenRegSection, mapToolsOpen, activeMapToolMode, mapToolDraftPts, mapToolListener, toggleMapToolsBar, toggleMapToolsFold, cancelActiveMapTool, activateMapTool, finishMapZoneTool, chiefEnsureSessionObj, chiefSetZone, chiefChangeZoneColor, chiefEditPostModal, chiefSaveEditedPost, chiefDeletePost, chiefAssignPost
 
-== 04-5-console-a-battue-zones.js (738 lignes)
-ChiefConsole, sess, admins, setTabSilent, setTab, setTerrSub, setRegSec, setCarnetSection, startNewFreshBattueSession, setCarnetTimeNow, setSess, setZone, draftCarnetField, saveCarnet, toggleAck, ackAllPresent, sendAckRequest, addIncident, delIncident, exportCsv, addZone, renameZone, delZone, editZoneColor, recenterZoneOnMap, openZonePointsModal, addZonePointRow, saveZonePointsModal
+== 04-5-console-a-battue-zones.js (755 lignes)
+ChiefConsole, sess, admins, setTabSilent, setTab, setTerrSub, setRegSec, setCarnetSection, startNewFreshBattueSession, setCarnetTimeNow, setSess, setZone, setZonePlan, draftCarnetField, saveCarnet, toggleAck, ackAllPresent, sendAckRequest, addIncident, delIncident, exportCsv, addZone, renameZone, delZone, editZoneColor, recenterZoneOnMap, openZonePointsModal, addZonePointRow, saveZonePointsModal
 
 == 04-5-console-b-postes-chasseurs.js (530 lignes)
 addPost, togglePostZone, autoZonesTous, setPostZone, toggleCarnetOnlyFreePosts, toggleCarnetEmargement, assignPost, delPost, openGuestModal, saveGuest, toggleAddHunterPanel, addHunter, togglePresence, setHunterAbsent, setAllPresence, deleteBattueHistory, delHunter, setBoarSeasonManual, adjustBoar, setQuota, especeChoix, especePick, especeReste, especeReunir, especeFormHtml, addSpeciesQuota, especeNom, delSpeciesQuota, addAdmin, delAdmin
 
-== 04-5-console-c-ecran-carnet.js (506 lignes)
+== 04-5-console-c-ecran-carnet.js (507 lignes)
 render, dessine
 
 == 04-5-console-d-ecran-territoire-equipe.js (305 lignes)
@@ -60,7 +60,7 @@ render, dessine
 == 04-5-console-e-ecran-gibier-histo-reglages.js (635 lignes)
 
 
-== 04-5-console-f-traqueurs-cloture-comptes.js (670 lignes)
+== 04-5-console-f-traqueurs-cloture-comptes.js (671 lignes)
 renderChiefSessionKillsHtml, getSessionSummaryDetails, toggleExpandTeamHunter, toggleEditTeamHunter, saveTeamHunterEdit, champsDeLaSeance, syncCarnetDraftInputsToSession, addZoneTrackerFromPresent, removeTrackerFromSession, closeBattueSessionNow, reopenBattueSession, duplicatePreviousBattue, toggleHistoSummary, deleteHistoSession, isOnActiveCommune, startEditChiefAccount, saveChiefAccountEdit, toggleChiefRoleOnCommune, createChiefAccountOnCommune
 
 == 05-1-apercu-carte-bagues-historique.js (812 lignes)
@@ -147,8 +147,8 @@ V2.OCR_SEL, V2.ocrUrl, V2.ocrPret, V2.ocrScript, V2.ocrWorker, V2.ocrPrepare, V2
 == 08b-1-messagerie.js (245 lignes)
 V2.CAB, V2.CAB_REAC, V2.CAB_EQ, V2.cabMoi, V2.cabP, V2.cabH, V2.cabAppli, V2.cabEnLigne, V2.cabVuTxt, V2.cabPresence, V2.cabVuCle, V2.cabVu, V2.cabMarquer, V2.cabNonLusDe, V2.cabNonLus, V2.cabBadge, V2.cabEcoute, V2.cabMaj, V2.cabConvs, V2.cabAutre, V2.cabNom, V2.cabMembres, V2.cabAvConv, V2.cabOuvrir, V2.cabRetour, V2.cabUrls, V2.cabLien, carte, V2.cabLire, V2.cabTexte, V2.cabQuand, V2.cabJour, V2._cabPhOk, V2.cabPhotos, V2.cabChargerPh, V2.cabVoirPh, V2.cabPhChoisir, V2.cabReduire, V2.cabReacHtml, V2.cabReagir, V2.cabMenu, V2.cabCopier, V2.cabSuppr, V2.cabRepondre, V2.cabSondHtml, par, V2.cabVoter, V2.cabSondFin, V2.cabSondCreer, html, V2.cabSondModele, V2.cabSondAjout, V2.cabSondEnvoyer, V2.cabChoixChasseurs, V2._cabFin, V2.cabNouveau, V2.cabGroupeCreer, cid, V2.cabPriveId, V2.cabPrive, V2.cabInfos, ligne, V2.cabRenommer, V2.cabAjouter, V2.cabRetirer, V2.cabQuitter, V2.cabSupprConv, V2.cabCompo, V2.cabPlus, V2.cabBulle, liens, V2.CAB_GEAR, V2.cabAccueilHtml, lignes, enl, V2.cabConvHtml, sous, V2.cabRendu, box0, garde, sel, V2.cabPref, V2.cabSourd, V2.cabMuet, V2.cabMuetSet, V2.cabPrefSet, V2.cabReglages, opt, inter, V2.cabMenage
 
-== 08b-2-messagerie-suite.js (336 lignes)
-V2.CAB.lim, V2.cabP2, V2.cabPAu, V2.cabEcouteConv, lim, V2.cabPlusAnciens, V2.cabEcritOn, V2.cabEcritMaj, V2.cabTape, V2.cabTapeFin, V2.cabVuPar, V2.cabEnvoyer, txt, msg, men, ecrits, V2.cabModifier, V2.cabModifierOk, V2.cabPeutEpingler, V2.cabEpingler, V2.cabDesepingler, V2.cabMenSugg, V2.cabMenChoisir, V2.cabVocal, type, rec, V2.cabProchaineBattue, V2.sondRep, V2.sondDemi, V2.sondAilleurs, V2.sondOte, V2.sondLies, moi, dit, ote, V2.sondJour, V2.sondRattrape, auj, V2.sondAnciens, V2.cabPartage, etat, V2.cabAller, essai, V2.cabMedias, items, photos, qui, corps, tabs, html, V2.cabMediaVoir, V2.cabAllerMsg, V2.cabPlein, V2.cabOnglets, V2.cabCachees, V2.cabCacher, V2.cabActions, row, largeur, fermer, sourd, barre, ico, fin, maj, nom, go2, hdr, pose, V2.hdrMontre, mes, sur, majMode, demarre, ban
+== 08b-2-messagerie-suite.js (338 lignes)
+V2.CAB.lim, V2.cabP2, V2.cabPAu, V2.cabEcouteConv, lim, V2.cabPlusAnciens, V2.cabEcritOn, V2.cabEcritMaj, V2.cabTape, V2.cabTapeFin, V2.cabVuPar, V2.cabEnvoyer, txt, msg, men, ecrits, V2.cabModifier, V2.cabModifierOk, V2.cabPeutEpingler, V2.cabEpingler, V2.cabDesepingler, V2.cabMenSugg, V2.cabMenChoisir, V2.cabVocal, type, rec, V2.cabProchaineBattue, V2.sondRep, V2.sondDemi, V2.sondAilleurs, V2.sondOte, V2.sondLies, moi, dit, ote, V2.sondJour, V2.sondRattrape, auj, V2.sondAnciens, V2.cabPartage, etat, V2.cabDegage, V2.cabAller, essai, V2.cabMedias, items, photos, qui, corps, tabs, html, V2.cabMediaVoir, V2.cabAllerMsg, V2.cabPlein, V2.cabOnglets, V2.cabCachees, V2.cabCacher, V2.cabActions, row, largeur, fermer, sourd, barre, ico, fin, maj, nom, go2, hdr, pose, V2.hdrMontre, mes, sur, majMode, demarre, ban
 
 == 08b-3-vocaux-couleurs.js (214 lignes)
 MAXS, relache, micLibere, V2.micLibere, micPrend, garde, vib, mmss, V2.cabVocDown, btn, zone, fin, cancel, opts, nettoie, dessine, now, type, rec, blob, VIT, V2.cabAuHtml, barres, V2.cabVitesse, peint, V2.cabJouer, dur, total, V2.apOpen, V2.apClose, loggue, abonne, reg, V2.pushAuto, demande, auToucher, V2.notifBandeau, sup, txt, V2.adminAbonne, V2.CAB_COUL, V2.cabCoul, V2.cabCoulSet, V2.cabCoulApplique, V2.pfStatut, V2.pfStatutEdit, TIK, V2.cabDestinataires, vus, tik, sec, V2.CAB_NCOL, V2.cabNomCoul, suite
@@ -273,6 +273,9 @@ V2.NET, V2.netModeste, V2.netOuvrier, LOIN, pres, blancs, photo, flou, ombre, V2
 == 09zd-vue-zone.js (63 lignes)
 V2.VZ, V2.vzCarreau, V2.vzPx, V2.vzRelief, V2.vzBornes, V2.vzTour, V2.vzDedans, V2.vzCap, V2.vzCadre, boite, V2.vzOk, V2.vzZone, V2.vzPts, V2.vzPoser, fini, V2.vzPlat, V2.vzMeme, V2.vzAller
 
+== 09ze-plans-zone.js (18 lignes)
+V2.tpBoar, V2.tpChoix, V2.tpFiltre, V2.tpBloc
+
 == Styles (assets/css)
 01-base.css (513 lignes)
 02-couleurs-cartes.css (303 lignes)
@@ -282,4 +285,4 @@ V2.VZ, V2.vzCarreau, V2.vzPx, V2.vzRelief, V2.vzBornes, V2.vzTour, V2.vzDedans, 
 06-personnages-local.css (149 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (737 lignes)
+09-carnet-dore-finitions.css (745 lignes)

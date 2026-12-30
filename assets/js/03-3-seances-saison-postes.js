@@ -20,6 +20,7 @@
                 }
                 return {
                     zoneId: obj.zoneId || '',
+                    tp: obj.tp || '',
                     secteur: obj.secteur || '',
                     consignes: obj.consignes || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste',
                     avisAcca: obj.avisAcca || rec.avisAcca || '',

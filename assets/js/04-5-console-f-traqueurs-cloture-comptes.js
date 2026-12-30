@@ -434,6 +434,7 @@
                 const target = sess();
                 target.zoneId = sourceSess.zoneId || '';
                 target.secteur = sourceSess.secteur || '';
+                target.tp = sourceSess.tp || ''; target._tpAt = Date.now();
                 target.chefBattue = sourceSess.chefBattue || target.chefBattue || loggedHunterName || '';
                 target.secretaireBattue = sourceSess.secretaireBattue || '';
                 target.consignes = sourceSess.consignes || s.defaultConsigneText || 'Tir fichant 30° - gilet fluo - arme déchargée hors poste';
@@ -649,7 +650,7 @@ return {
                 startNewFreshBattueSession,
                 setCarnetTimeNow,
                 duplicatePreviousBattue,
-                closeBattueSessionNow, reopenBattueSession,
+                closeBattueSessionNow, reopenBattueSession, setZonePlan,
                 syncCarnetDraftInputsToSession, addZoneTrackerFromPresent, removeTrackerFromSession,
                 toggleEditTeamHunter, saveTeamHunterEdit,
                 toggleHistoSummary, deleteHistoSession, toggleCarnetOnlyFreePosts, toggleCarnetEmargement,

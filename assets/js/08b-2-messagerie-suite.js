@@ -163,10 +163,12 @@ setInterval(() => { try { const mp = document.getElementById('map'); if (!mp) re
   b.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.4 8.6 4.8L12 13 3.4 8.2z"/><path d="m3.4 12.2 8.6 4.8 8.6-4.8"/><path d="m3.4 16.2 8.6 4.8 8.6-4.8"/></svg><span>Zones &amp; postes</span>';
   b.onclick = () => { try { ChiefConsole.setTab('zones'); } catch (e) {} }; host.appendChild(b); } catch (e) {} }, 1500);
 
+// V 1.106 : ce qui était ouvert par-dessus (Carnet d'Or, Mode battue, local, Flair IA, recherche…) se ferme, sinon la discussion s'ouvrait derrière. Une fenêtre avec un formulaire en cours reste : rien de tapé n'est perdu.
+V2.cabDegage = () => { const f = (id, x) => { try { if (document.getElementById(id)) x(); } catch (e) {} }; document.body.classList.remove('nav-sortie'); f('v2-ap', () => V2.apClose()); f('bc', () => V2.bcFermer()); f('ia-feuille', () => V2.iaFerme()); f('cab-ch', () => V2.chFermer()); f('perso-ch', () => V2.persoFermer()); try { if (V2.LOC && V2.LOC.on) V2.locFermer(false, true); } catch (e) {} try { const m = $('modal'); if (m && !m.classList.contains('hidden') && !m.querySelector('form,textarea,input:not([type=checkbox]):not([type=radio])')) closeModal(); } catch (e) {} };
 // v407 : toucher une notification du chat ouvre la bonne discussion
 V2.cabAller = cid => { cid = String(cid || 'equipe').replace(/[^\w]/g, '') || 'equipe'; const t0 = Date.now(), n = V2._cabAll = (V2._cabAll || 0) + 1;
   const essai = () => { if (n !== V2._cabAll) return; const age = Date.now() - t0; if (!V2.moi()) return age < 20000 && setTimeout(essai, 150); V2.cabEcoute();
-    if (cid === V2.CAB_EQ || V2.CAB.conv[cid]) { V2.CAB._va = ''; V2.CAB.vue = cid; try { if (typeof tab === 'undefined' || tab !== 'chat') go('chat'); } catch (e) {} return V2.cabOuvrir(cid); }
+    if (cid === V2.CAB_EQ || V2.CAB.conv[cid]) { V2.CAB._va = ''; V2.cabDegage(); V2.CAB.vue = cid; try { if (typeof tab === 'undefined' || tab !== 'chat') go('chat'); } catch (e) {} return V2.cabOuvrir(cid); }
     if (V2.CAB._va !== cid) { V2.CAB._va = cid; V2.CAB.vue = 'accueil'; try { if (typeof tab === 'undefined' || tab !== 'chat') go('chat'); else V2.cabRendu(); } catch (e) {} }
     if (typeof tab !== 'undefined' && tab !== 'chat' || V2.CAB.vue !== 'accueil') { V2.CAB._va = ''; return; } /* le chasseur est parti ailleurs : on ne le ramène pas de force */
     if (age < 45000) setTimeout(essai, 120); else V2.CAB._va = ''; };

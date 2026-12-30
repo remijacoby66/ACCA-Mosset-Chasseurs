@@ -172,7 +172,7 @@ V2.pushCarnet = obj => {
     const z = (s.zones || []).find(x => String(x.id) === String(obj.zoneId));
     const as = obj.as || {}; const nb = Object.values(as).filter(Boolean).length;
     const posteDe = hid => { const pid = Object.keys(as).find(k => String(as[k]) === String(hid)); const p = pid && (s.postes || []).find(x => String(x.id) === String(pid)); return p ? String(p.numero || p.nom || '').trim() : ''; };
-    const base = '📋 Carnet de battue enregistré · ' + sessLabel(SESS) + ' ' + fd(D) + (z ? ' · ' + z.nom : '') + ' · ' + nb + ' poste(s).';
+    const base = '📋 Carnet de battue enregistré · ' + sessLabel(SESS) + ' ' + fd(D) + (z ? ' · ' + z.nom : '') + (tpLire(obj).sans ? ' · Sanglier seulement' : '') + ' · ' + nb + ' poste(s).';
     V2.push({ title: 'Carnet de battue · ' + sessLabel(SESS), tag: 'carnet-' + D + '-' + SESS, audience: 'concerned', self: true, body: x => { const p = x.role === 'hunter' ? posteDe(x.hunterId) : ''; return p ? base + ' Ton poste : ' + p + '.' : base; } })
       .then(r => { if (r && r.total) V2.toast('🔔 Carnet notifié à ' + r.sent + ' téléphone(s)'); });
   } catch (e) {}

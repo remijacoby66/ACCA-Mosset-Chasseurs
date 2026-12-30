@@ -493,6 +493,7 @@ La saison « ${curLabel} » sera d’abord sauvegardée dans l’historique mult
                         heureDebutTraque: chosenHdeb || '',
                         heureFinTraque: chosenHfin || '',
                         heureCloture: chosenHclot || '',
+                        ...(baseMerged._tpAt ? (x => ({ tp: String((x && x.tp) || ''), _tpAt: Number(x && x._tpAt) || 0 }))((Number(rS && rS._tpAt) || 0) > (Number(lS && lS._tpAt) || 0) ? rS : lS) : {}),
                         ...(rouvert ? { _rouvertAt: rouvert } : {}),
                         ...((Number(rS && rS._clotAt) || Number(lS && lS._clotAt)) ? { _clotAt: Math.max(Number(rS && rS._clotAt) || 0, Number(lS && lS._clotAt) || 0) } : {}),
                         signalPose: chosenSignalPose,

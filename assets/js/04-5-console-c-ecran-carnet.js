@@ -333,6 +333,7 @@
                                 <button type="button" onclick="ChiefConsole.setTab('zones')" class="btn btn-soft text-[11px] py-1 px-2.5">+ Nouvelle zone</button>
                                 <button type="button" onclick="openAllZonesModal()" class="btn btn-soft text-[11px] py-1 px-2.5">Voir toutes</button>
                             </div>
+                            ${obj.zoneId ? V2.tpChoix(obj) : ''}
                             <div><label class="!mt-0">Lieu-dit / secteur</label>
                                 <input id="c-secteur" data-seance="${D}_${SESS}" class="in font-bold" value="${E(obj.secteur || '')}" placeholder="Ex. Bois Noir / Versant Sud" oninput="ChiefConsole.draftCarnetField('secteur', this.value)" onchange="ChiefConsole.draftCarnetField('secteur', this.value)"></div>`, '#15803d');
 
