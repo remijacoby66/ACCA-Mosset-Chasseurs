@@ -201,7 +201,7 @@ V2.CO, V2.coSv, V2.CO_I, V2.coI, V2.coPropre, V2.coG, V2.coMet, V2.coCharger, V2
 == 09f-photos-battue.js (25 lignes)
 V2.PJ, V2.pjRef, V2.pjOk, V2.pjMoi, V2.pjCharger, V2.pjPeint, V2.pjHtml, V2.pjAjout, V2.pjVoir, V2.pjOte, V2.pjGarde, V2.pjMenage
 
-== 09g-presentation.js (234 lignes)
+== 09g-presentation.js (235 lignes)
 V2.npSess, V2.npJ, V2.npH, V2.npMin, V2.npNow, V2.npDuree, V2.npI, V2.NPI, V2.npAl, V2.npTraque, V2.npPoste, V2.NP_ETAT, V2.npCls, V2.npPostes, V2.npNum, V2.npEt, V2.npPlis, V2.npPli, V2.npPliB, V2.npGros, V2.npLiens, V2.npFeuille, V2.npTel, V2.npPers, V2.npOu, V2.npSous, V2.npHero, V2.npRetour, V2.NP_PAGES, V2.npW, V2.npVent, V2.npDuo, V2.npGens, V2.BAG_NOMS, V2.bagNom, V2.bagImg, V2.bagLignes, V2.npBag, V2.npBagOu, V2.npBagues, vid, tag, corps, chefH, V2.raX, V2.raUtil, V2.npLigne, V2.npBattue, V2.npListe, V2.npSaison, V2.npRonds, V2.npBasH, V2.npBas, V2.npProch, V2.npViens, V2.npVoir, V2.npQui, V2.npProchH, V2.npEtatH, V2.npMoment, V2.npAbsent, V2.npQuitter, V2.npAccH, tir, loc, V2.npLiensJour, V2.npGenre, V2.npEtatC, V2.npCases, V2.npCpt, V2.npRub, V2.npCarnet, V2.npStopBtn, V2.npPanneau, V2.npNbTirs, V2.npPublier, V2.npManqH, V2.npManque, V2.npLancer, V2.npFin, V2.npStop, V2.npEnvoie, V2.npDu, V2.npDemi, V2.npApres, V2.npRouvrir, V2.npRepare, V2.npClore, V2.npRecu, V2.npTraiter, V2.npJours, V2.npJour, V2.npAccC, act, V2.npAccueil, V2.np112, V2.npTete, V2.npFiche, V2.npLigneB, V2.npPlans, V2.npTab, V2.npParPlan, V2.npReste, V2.npAvis
 
 == 09h-direct.js (63 lignes)
@@ -282,8 +282,8 @@ V2.invMoi, V2.grpId, V2.grpVieux, V2.grpNom, V2.grpGens, V2.grpSync, auj, parti
 == 09zg-bilan-chasseur.js (6 lignes)
 V2.bilChasseur
 
-== 09zh-chef.js (131 lignes)
-V2.PL, V2.planD, V2.planLire, pris, V2.planTel, V2.planManque, V2.planCle, V2.planXY, V2.planCadre, V2._plF, V2.planPages, page, need, vides, V2.planH, V2.planLat, V2.planCentre, V2.planVent, V2.planFaire, V2.planOuvrir, V2.planPdf, V2.planImprime, V2.planZone, V2._plM, V2.planMini, V2.zmDir, V2.zmDe, V2.zmTout, lire, V2.zmJours, V2.zmIlya, V2.zmQuoi, V2.zmLigne, V2.ZV, V2.zvLieu, V2.zvDe, V2.zvLire, V2.zmBloc, V2.fdL, V2.fdDate, V2.fdBloc
+== 09zh-chef.js (132 lignes)
+V2.PL, V2.planD, V2.planLire, pris, V2.planTel, V2.planManque, V2.planCle, V2.planXY, V2.planCadre, V2._plF, V2.planPages, page, need, vides, V2.planH, V2.planLat, V2.planCentre, V2.planVent, V2.planFaire, V2.planOuvrir, V2.planPdf, V2.planImprime, V2.planZone, V2._plM, V2.planMini, V2.planLigne, V2.zmDir, V2.zmDe, V2.zmTout, lire, V2.zmJours, V2.zmIlya, V2.zmQuoi, V2.zmLigne, V2.ZV, V2.zvLieu, V2.zvDe, V2.zvLire, V2.zmBloc, V2.fdL, V2.fdDate, V2.fdBloc
 
 == Styles (assets/css)
 01-base.css (513 lignes)
@@ -294,4 +294,4 @@ V2.PL, V2.planD, V2.planLire, pris, V2.planTel, V2.planManque, V2.planCle, V2.pl
 06-personnages-local.css (149 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (775 lignes)
+09-carnet-dore-finitions.css (781 lignes)
