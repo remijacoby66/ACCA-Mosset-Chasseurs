@@ -232,9 +232,11 @@
                 const st = s.season || '1900-01-01', en = s.seasonEnd || '2999-12-31';
                 const K = (s.kills || []).filter(k => k && k.date && k.date >= st && k.date <= en);
                 const jours = new Set(); try { (typeof getHunterBattueHistoryRows === 'function' ? getHunterBattueHistoryRows() : []).forEach(r => { if (r && r.dateIso && r.dateIso >= st && r.dateIso <= en) jours.add(r.dateIso); }); } catch (e) {}
-                if (!K.length && !jours.size) return '';
+                /* v579 : les sangliers comptés à la main par le chef comptent aussi, comme au Tableau de chasse et dans Saison ; ils n'ont ni date, ni zone, ni tireur */
+                const main = Math.max(0, (Number(getHunterBoarSeasonTotal()) || 0) - K.filter(k => stripAccents(k.sp || '').toLowerCase().includes('sanglier')).length), tot = K.length + main;
+                if (!tot && !jours.size) return '';
                 const cnt = (arr, f) => { const m = new Map(); arr.forEach(k => { const v = f(k); if (v) m.set(v, (m.get(v) || 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
-                const esp = cnt(K, k => String(k.sp || 'Autre'));
+                const esp = cnt(K.concat(Array(main).fill({ sp: 'Sanglier' })), k => String(k.sp || 'Autre'));
                 const tab = ['mois', 'zones', 'postes', 'tireurs'].includes(window._hstTab) ? window._hstTab : 'mois';
                 const MO = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
                 let rows = [];
@@ -247,10 +249,11 @@
                 const tb = (id, l) => `<button type="button" onclick="gHistStatSet('${id}')" style="flex:1;min-width:0;padding:7px 4px;border-radius:12px;font-weight:800;font-size:12px;border:2px solid #153b2e;${tab === id ? 'background:#153b2e;color:#fff' : 'background:#fff;color:#153b2e'}">${l}</button>`;
                 return `<div class="np-c space-y-2.5">
                     <div style="display:flex;align-items:center;gap:8px;cursor:pointer" role="button" aria-expanded="${!!window._hstOuvert}" onclick="window._hstOuvert=!window._hstOuvert;renderAll()"><div style="flex:1;min-width:0"><h2 style="font-size:21px">Bilan</h2></div>
-                    <div style="text-align:right"><b style="font-size:24px;font-weight:800;color:#15803d;line-height:1">${K.length}</b><div style="font-size:10.5px;font-weight:800;color:#4B5B54">prélèvement${K.length > 1 ? 's' : ''} · ${jours.size} battue${jours.size > 1 ? 's' : ''}</div></div><span class="hst-chev" style="display:inline-flex;width:30px;height:30px;border-radius:99px;background:#FBF3DF;align-items:center;justify-content:center;color:#A8762A;font-weight:900;transition:transform .2s;${window._hstOuvert ? 'transform:rotate(180deg)' : ''}">⌄</span></div>
+                    <div style="text-align:right"><b style="font-size:24px;font-weight:800;color:#15803d;line-height:1">${tot}</b><div style="font-size:10.5px;font-weight:800;color:#4B5B54">prélèvement${tot > 1 ? 's' : ''} · ${jours.size} battue${jours.size > 1 ? 's' : ''}</div></div><span class="hst-chev" style="display:inline-flex;width:30px;height:30px;border-radius:99px;background:#FBF3DF;align-items:center;justify-content:center;color:#A8762A;font-weight:900;transition:transform .2s;${window._hstOuvert ? 'transform:rotate(180deg)' : ''}">⌄</span></div>
                     ${window._hstOuvert ? (() => `
                     ${me ? `<div style="font-size:12px;font-weight:800;color:#13251e;background:#FBF3DF;border-radius:12px;padding:6px 10px">Toi : ${mine} prélèvement${mine > 1 ? 's' : ''} cette saison</div>` : ''}
                     ${esp.length ? `<div style="display:flex;flex-wrap:wrap;gap:5px">${esp.map(([n, v]) => `<span style="font-size:12px;font-weight:800;padding:4px 9px;border-radius:99px;background:#f0fdf4;border:1px solid #86efac;color:#14532d">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(n) : ''}${E(n)} <b>${v}</b></span>`).join('')}</div>` : ''}
+                    ${main ? `<div class="hst-main">Dont ${main} sanglier${main > 1 ? 's' : ''} compté${main > 1 ? 's' : ''} à la main par le chef. Sans date ni tireur : ${main > 1 ? 'ils ne sont' : 'il n’est'} pas dans le détail ci-dessous.</div>` : ''}
                     <div style="display:flex;gap:5px">${tb('mois', 'Par mois')}${tb('zones', 'Zones')}${tb('postes', 'Postes')}${tb('tireurs', 'Tireurs')}</div>
                     ${rows.length ? `<div style="display:flex;flex-direction:column;gap:5px">${rows.map(([n, v]) => `<div style="display:flex;align-items:center;gap:7px"><span style="flex:0 0 38%;max-width:38%;font-size:12px;font-weight:700;color:#13251e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(n)}</span><div style="flex:1;height:14px;border-radius:8px;background:rgba(0,0,0,.06);overflow:hidden"><div style="height:100%;width:${Math.round(v / max * 100)}%;background:#15803d;border-radius:8px"></div></div><b style="min-width:22px;text-align:right;font-size:13px">${v}</b></div>`).join('')}</div>` : `<div class="text-xs text-slate-500">Aucun prélèvement pour l’instant.</div>`}
                     <button type="button" onclick="V2.livret()" class="btn btn-soft w-full text-sm py-2">📖 Livret de la saison (à imprimer / PDF)</button>
