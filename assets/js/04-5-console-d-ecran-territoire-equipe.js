@@ -212,6 +212,7 @@
                     body = `
                         <div data-pend-list>${(typeof V2 !== 'undefined' && V2 && V2.pendHtml) ? V2.pendHtml() : ''}</div>
                         ${V2.npHero('L’équipe', `${presNb} présent${presNb > 1 ? 's' : ''} sur ${regularMembersAll.length} · ${SESS === '2' ? 'après-midi' : 'matin'}`)}
+                        ${V2.ctCarte ? V2.ctCarte() : ''}
                         <div class="np-c eqc-aj">
                             <button type="button" onclick="toggleAddHunterPanel()" class="eqc-ajb">
                                 <i>${V2.npI('<path d="M12 5v14M5 12h14"/>')}</i><h2>Ajouter un chasseur</h2>

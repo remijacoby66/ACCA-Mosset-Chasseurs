@@ -54,7 +54,7 @@ addPost, togglePostZone, autoZonesTous, setPostZone, toggleCarnetOnlyFreePosts, 
 == 04-5-console-c-ecran-carnet.js (508 lignes)
 render, dessine
 
-== 04-5-console-d-ecran-territoire-equipe.js (305 lignes)
+== 04-5-console-d-ecran-territoire-equipe.js (306 lignes)
 
 
 == 04-5-console-e-ecran-gibier-histo-reglages.js (635 lignes)
@@ -285,6 +285,9 @@ V2.bilChasseur
 == 09zh-chef.js (140 lignes)
 V2.PL, V2.planD, V2.planLire, pris, V2.planTel, V2.planManque, V2.planCle, V2.planXY, V2.planCadre, V2._plF, V2.planPages, page, need, vides, V2.planH, V2.planLat, V2.planCentre, V2.planVent, V2.planFaire, V2.planOuvrir, V2.planPdf, V2.planImprime, V2.planZone, V2._plM, V2.planMini, V2.planLigne, V2.planHist, V2.zmDir, V2.zmDe, V2.zmTout, lire, V2.zmJours, V2.zmIlya, V2.zmQuoi, V2.zmLigne, V2.ZV, V2.zvLieu, V2.zvDe, V2.zvLire, V2.zmBloc, V2.fdL, V2.fdDate, V2.fdBloc
 
+== 09zi-cotisations.js (48 lignes)
+V2.CT, V2.ctAn, V2.ctNom, V2.ctLit, V2.ctMet, V2.ctCle, V2.ctFile, V2.ctQui, V2.ctK, V2.ctLigne, V2.ctInvite, V2.ctTous, V2.ctCompte, V2.ctEnvoi, V2.CT.va, V2.ctLire, V2.ctNote, V2.ctPrix, V2.ctOuvre, V2.ctSaison, V2.ctListe, V2.ctTete, V2.ctPeint, V2.ctOuvrir, V2.ctResume, V2.ctCarte, V2.ctMoiCle, V2.ctMoi, V2.ctMoiHtml
+
 == Styles (assets/css)
 01-base.css (513 lignes)
 02-couleurs-cartes.css (303 lignes)
@@ -294,4 +297,4 @@ V2.PL, V2.planD, V2.planLire, pris, V2.planTel, V2.planManque, V2.planCle, V2.pl
 06-personnages-local.css (149 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (797 lignes)
+09-carnet-dore-finitions.css (806 lignes)
