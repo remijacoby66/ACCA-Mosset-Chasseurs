@@ -786,3 +786,9 @@ body.theme-dark .np-qui{background:#1f352b;border-color:#3a5547;color:#e6efe9}bo
 .kf-hors{font-size:12.5px;line-height:1.4;color:#4B5B54;padding:2px}
 .kf-hors button{min-height:40px;font-weight:700;color:#9a470e;text-decoration:underline;text-underline-offset:3px}
 .theme-dark .kf-hors{color:#c9d3cd}.theme-dark .kf-hors button{color:#F3D58D}
+
+/* v582 : supprimer une équipe depuis l'administration */
+.adm-sup{display:block;margin:6px auto 0;color:#b91c1c;padding:8px 12px}
+.adm-supq{margin-top:10px;border:1.5px solid #e3a5a0;background:#fdf1ef;border-radius:12px;padding:12px}.adm-supq>div{margin-top:4px;color:#4b3b34}
+.adm-supb{display:flex;gap:8px;margin-top:10px!important}.adm-supb button{flex:1;min-height:44px;border-radius:12px;border:1px solid #cfc4ab;background:#fffdf8;color:#13251e;font:800 13px 'Plus Jakarta Sans',system-ui,sans-serif}.adm-supb .oui{background:#b91c1c;border-color:#b91c1c;color:#fff}
+.adm-corb{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #ece3cf}.adm-corb>div{flex:1;min-width:0}.adm-corb small{display:block;color:#4b5b54}

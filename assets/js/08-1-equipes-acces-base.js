@@ -201,7 +201,7 @@ V2.authBoot = async () => {
   if (await V2.canRead()) { V2.denied = false; return; }
   V2.denied = true;
   try { if (V2.oubli && await V2.oubli()) return; } catch (e) {}
-  if (V2.fbUser() && loggedHunterId && !sessionStorage.getItem('acca_auth_reload')) { try { sessionStorage.setItem('acca_auth_reload', '1'); } catch (e) {} location.reload(); return; }
+  if (V2.fbUser() && loggedHunterId && !sessionStorage.getItem('acca_auth_reload')) { try { sessionStorage.setItem('acca_auth_reload', '1'); } catch (e) {} location.reload(); return new Promise(() => {}); } // 583 : ne rend jamais la main, sinon le repère était effacé avant le redémarrage et l'appli se rechargeait sans fin
   if (loggedHunterId || !forceWelcomeGate) { forceWelcomeGate = true; try { updateLoginVisibility(); } catch (e) {} }
   const err = $('login-err'); if (err) err.textContent = 'Pour protéger vos données, reconnectez-vous une fois avec votre adresse mail (ou identifiant) et votre code PIN.';
 };
