@@ -745,3 +745,29 @@ body.theme-dark .np-qui{background:#1f352b;border-color:#3a5547;color:#e6efe9}bo
 
 /* v576 : aperçu du bilan, toutes les pages l'une sous l'autre */
 .bil-pg{display:grid;gap:10px}
+/* v578 : pour le chef : plan de la battue, mémoire de la zone, carnet de la saison */
+.pl-t img{object-fit:cover}
+.zm{background:#F6F2E8;border:1px solid #E3DCC8;border-radius:16px;padding:12px;color:#13251e;font-size:13px;line-height:1.4}
+.zm-t{display:block;font-size:14px;font-weight:800;color:#153b2e;margin-bottom:8px}
+.zm p{margin:8px 0 0}
+.zm-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.zm-3 div{background:#fff;border-radius:12px;padding:8px 6px;text-align:center;font-size:12px;line-height:1.25;color:#4B5B54}
+.zm-3 b{display:block;font-size:20px;font-weight:800;color:#153b2e}
+.zm-l{margin-top:6px}
+.zm-l>div,.zm-l>button{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;width:100%;text-align:left;padding:8px 0;border-top:1px solid #E3DCC8;min-height:44px;align-items:center}
+.zm-l>:first-child{border-top:0}
+.zm-l i{font-style:normal;font-weight:800;font-size:12.5px;color:#153b2e}
+.zm-l span b{display:block;font-weight:700}
+.zm-l small,.zm-n{display:block;font-weight:500;font-size:12px;color:#4B5B54}
+.zm-n{margin-top:8px}
+.zm-z{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;text-align:left;padding:8px 12px;border:2px solid #d9d1c1;border-radius:14px;background:#fff;color:#13251e;font-size:13px}
+.zm-z.o{background:#ecfdf5;border-color:#15803d}
+.zm-z>i{width:11px;height:11px;border-radius:99px;flex:none}
+.zm-z span{min-width:0}.zm-z b{display:block;font-weight:800}
+.zm-z small{display:block;font-size:12px;font-weight:500;color:#4B5B54}
+.fd-c{margin-bottom:12px}.fd-c p{margin:8px 0 0;font-size:13px}
+.fd-d summary{display:flex;justify-content:space-between;align-items:center;min-height:44px;cursor:pointer;font-weight:700;font-size:13.5px;list-style:none}
+.fd-d summary em{font-style:normal;background:#9a470e;color:#fff;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:800}
+.fd-ok{color:#15803d;font-weight:700}
+.zm-l>div,.zm-l>button{grid-template-columns:78px minmax(0,1fr)}
+.fd-c .np-tt,.fd-c .np-prep{padding-left:0;padding-right:0}

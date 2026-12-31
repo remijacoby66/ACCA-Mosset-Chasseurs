@@ -51,7 +51,7 @@ ChiefConsole, sess, admins, setTabSilent, setTab, setTerrSub, setRegSec, setCarn
 == 04-5-console-b-postes-chasseurs.js (531 lignes)
 addPost, togglePostZone, autoZonesTous, setPostZone, toggleCarnetOnlyFreePosts, toggleCarnetEmargement, assignPost, delPost, openGuestModal, saveGuest, toggleAddHunterPanel, addHunter, togglePresence, setHunterAbsent, setAllPresence, deleteBattueHistory, delHunter, setBoarSeasonManual, adjustBoar, setQuota, especeChoix, especePick, especeReste, especeReunir, especeFormHtml, addSpeciesQuota, especeNom, delSpeciesQuota, addAdmin, delAdmin
 
-== 04-5-console-c-ecran-carnet.js (507 lignes)
+== 04-5-console-c-ecran-carnet.js (508 lignes)
 render, dessine
 
 == 04-5-console-d-ecran-territoire-equipe.js (305 lignes)
@@ -282,6 +282,9 @@ V2.invMoi, V2.grpId, V2.grpVieux, V2.grpNom, V2.grpGens, V2.grpSync, auj, parti
 == 09zg-bilan-chasseur.js (6 lignes)
 V2.bilChasseur
 
+== 09zh-chef.js (122 lignes)
+V2.planD, pris, V2.planTel, V2.planManque, V2.planCle, V2.planXY, V2.planCadre, V2._plF, V2.planPages, page, need, vides, V2.planH, V2.planLat, V2.planCentre, V2.planVent, V2.planFaire, V2.planOuvrir, V2.planPdf, V2.planImprime, V2._plM, V2.planMini, V2.zmDir, V2.zmDe, V2.zmTout, lire, V2.zmJours, V2.zmIlya, V2.zmQuoi, V2.zmLigne, V2.ZV, V2.zvLieu, V2.zvDe, V2.zvLire, V2.zmBloc, V2.fdL, V2.fdDate, V2.fdBloc
+
 == Styles (assets/css)
 01-base.css (513 lignes)
 02-couleurs-cartes.css (303 lignes)
@@ -291,4 +294,4 @@ V2.bilChasseur
 06-personnages-local.css (149 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (748 lignes)
+09-carnet-dore-finitions.css (774 lignes)
