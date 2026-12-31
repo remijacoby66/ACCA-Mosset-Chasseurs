@@ -120,7 +120,7 @@ V2.cdoImg, V2.cdoSaisonOk, V2.cdoBt, V2.cdoEquipe, pid, cnt, mine, V2.cdoItems, 
 == 08-4-emojis-paysage.js (81 lignes)
 V2.EMI, V2.EMI_ANI, V2._emRe, V2.emSkip, V2.emDecor, V2.emObs, V2.sun, V2.phase, V2.PAYS, V2.wcode, V2.pays, neige, img, V2.TEINTE, V2.paint, V2._hw, V2.heroW, V2.alDe, V2.traqueFinie, V2.chasseEnCours, V2.liveTick, V2.heroPill, V2.heroMeteo, now, V2.hero, V2.bravo
 
-== 08-5-administration.js (79 lignes)
+== 08-5-administration.js (80 lignes)
 V2.adminKey, V2.adminSess, V2.adminCall, V2.adminLogin, V2.adminStart, V2.adminOn, V2.adminPill, V2.adminGo, V2.adminQuit, V2.adminRecode, V2.adminCompte, V2.adminOpen, head, name, rows, V2.adminCard, prev, out
 
 == 08-6-aide-zones-import-livret-regles.js (314 lignes)

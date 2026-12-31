@@ -39,7 +39,7 @@ V2.adminQuit = async () => {
 // 581 : le téléphone a perdu le droit d'administrateur : on redemande le code, en disant pourquoi
 V2.adminRecode = () => { V2.adminOn = false; V2.adminOpen(); const e = $('adm-err'); if (e) e.textContent = 'Retape ton code admin pour ouvrir cette équipe.'; };
 // 581 : l'administrateur n'a pas de fiche de chasseur dans l'équipe : « Mon compte » le dit et ramène au bon endroit
-V2.adminCompte = () => `<div class="sheet"><b class="text-sm">Tu es administrateur dans cette équipe</b><div class="text-xs mt-1">Tu peux tout voir et tout remplir comme son chef de battue, sauf le chat, qui reste entre eux.</div><button type="button" class="btn w-full py-2.5 mt-3" onclick="go('chef')">Ouvrir l’espace du chef</button><button type="button" class="btn btn-soft w-full text-xs py-2.5 mt-2" onclick="V2.adminOpen()">Voir toutes les équipes</button><button type="button" class="btn btn-soft w-full text-xs py-2.5 mt-2" onclick="V2.adminQuit()">Revenir à mon compte</button></div>`;
+V2.adminCompte = () => (V2.cptSeg ? V2.cptSeg(false) : '') + `<div class="sheet"><b class="text-sm">Tu es administrateur dans cette équipe</b><div class="text-xs mt-1">Tu peux tout voir et tout remplir comme son chef de battue, sauf le chat, qui reste entre eux.</div><button type="button" class="btn w-full py-2.5 mt-3" onclick="go('chef')">Ouvrir l’espace du chef</button><button type="button" class="btn w-full py-2.5 mt-2" onclick="V2.reglOuvrir()">Réglages de l’équipe</button><button type="button" class="btn btn-soft w-full text-xs py-2.5 mt-2" onclick="V2.adminOpen()">Voir toutes les équipes</button><button type="button" class="btn btn-soft w-full text-xs py-2.5 mt-2" onclick="V2.adminQuit()">Revenir à mon compte</button></div>`;
 // v324 : V2.adminInsee défini plus haut (gère aussi les équipes supplémentaires)
 V2.adminOpen = async () => {
   const head = '<div class="flex items-start justify-between gap-2"><h3 class="font-display font-extrabold text-lg text-[#13251e]">🛡️ Administration</h3><button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>';
@@ -76,3 +76,4 @@ if (V2.adminSess()) setTimeout(() => { // v533 : une fois TOUTE l'appli chargée
 }, 0);
 document.addEventListener('visibilitychange', V2.seenPing);
 V2.paint(); setTimeout(V2.heroMeteo, 1500); setInterval(() => { V2.heroMeteo(); V2.paint(); }, 5 * 60000); window.addEventListener('resize', () => setTimeout(V2.paint, 50)); document.addEventListener('visibilitychange', () => { if (!document.hidden) { V2.heroMeteo(); V2.paint(); } });
+(() => { const t0 = V2.teamsOpen; if (t0) V2.teamsOpen = function () { return V2.adminOn ? V2.admOuvrir() : t0.apply(this, arguments); }; })();

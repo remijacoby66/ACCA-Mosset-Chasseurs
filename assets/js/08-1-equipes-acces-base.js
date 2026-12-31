@@ -3,12 +3,12 @@
 V2.teamChip = () => { const b = document.getElementById('hdr-team'); if (!b) return; const m = V2.mes(), n = m ? m.equipes.length : 0, log = Boolean(loggedHunterId) && !forceWelcomeGate, com = V2.communeName(ACTIVE_INSEE) || s.commune || '', nom = V2.teamName(), h = `<span>${V2.esc(com)}${nom ? ' · <b>' + V2.esc(nom) + '</b>' : ''}</span>${n > 1 ? `<em>${n} équipes ▾</em>` : ''}`; if (b._h !== h) { b.innerHTML = h; b._h = h; } b.classList.toggle('hidden', !log); };
 V2.teamCard = () => {
   try {
-    const me = getCurrentHunter(); if (!me) return '';
-    const m = V2.mes(), n = m ? m.equipes.length : 0, chef = activeRoleMode === 'chief' && /chef/i.test(String(me.role || '')), nom = V2.teamName();
-    return `<div class="sheet"><div class="font-display font-extrabold text-base text-[#13251e] mb-1">Mon équipe</div>
+    const me = getCurrentHunter(), adm = V2.adminOn; if (!me && !adm) return ''; // 582 : l'administrateur règle l'équipe comme son chef (nom, communes, promeneurs)
+    const m = V2.mes(), n = m && !adm ? m.equipes.length : 0, chef = !adm && activeRoleMode === 'chief' && /chef/i.test(String(me.role || '')), nom = V2.teamName();
+    return `<div class="sheet"><div class="font-display font-extrabold text-base text-[#13251e] mb-1">${adm ? 'L’équipe' : 'Mon équipe'}</div>
       <div class="text-xs text-slate-600 mb-2">${V2.esc(V2.communeName(ACTIVE_INSEE))} · <b>${V2.esc(nom || (V2.curE === 'e1' ? 'Équipe principale' : 'Équipe ' + V2.curE.slice(1)))}</b></div>
       ${chef || V2.adminOn ? `<label class="!mt-0">Nom de l’équipe</label><div class="flex gap-1.5"><input id="team-nom-in" type="text" maxlength="40" class="in text-xs flex-1" value="${V2.esc(nom)}" placeholder="Ex. Battue du Col"><button type="button" onclick="V2.teamRename()" class="btn text-xs py-1.5 px-3 shrink-0">Enregistrer</button></div><div id="team-nom-msg" class="text-[11px] font-bold mt-1 min-h-[14px]"></div>` : ''}
-      <button type="button" onclick="V2.teamsOpen()" class="btn btn-soft w-full text-xs py-2 mt-1">${n > 1 ? 'Changer d’équipe (' + n + ')' : 'Mes équipes'}</button></div>` + V2.secuCard();
+      <button type="button" onclick="V2.teamsOpen()" class="btn btn-soft w-full text-xs py-2 mt-1">${adm ? 'Voir toutes les équipes' : n > 1 ? 'Changer d’équipe (' + n + ')' : 'Mes équipes'}</button></div>` + (adm ? '' : V2.secuCard());
   } catch (e) { return ''; }
 };
 // v292 : état réel de la protection, affiché dans Réglages (lu dans la base, jamais affirmé à l'avance)
