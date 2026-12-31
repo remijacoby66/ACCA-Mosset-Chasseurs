@@ -778,3 +778,7 @@ body.theme-dark .np-qui{background:#1f352b;border-color:#3a5547;color:#e6efe9}bo
 .pl-l i{flex:none;font-style:normal;font-weight:700;font-size:13.5px;color:#fff;background:#153b2e;border-radius:99px;padding:9px 14px}
 .theme-dark .pl-l b{color:#F6F2E8}.theme-dark .pl-l small{color:#c9d3cd}.theme-dark .pl-l i{background:#F3D58D;color:#13251e}
 .theme-dark .pl-l{border-color:#3a5547}
+/* v580 : les commentaires et photos de la journée dans la même carte que la battue */
+.pg-cj.dans{padding:14px 16px 16px;border-top:1px solid #dccfa9}
+.pg-cj.dans.seul [data-cj]>div:first-child .min-w-0>div+div{display:none}
+.theme-dark .pg-cj.dans{border-color:#3a5547}

@@ -207,7 +207,7 @@ V2.npSess, V2.npJ, V2.npH, V2.npMin, V2.npNow, V2.npDuree, V2.npI, V2.NPI, V2.np
 == 09h-direct.js (63 lignes)
 V2.npFinReb, V2.npRebTxt, V2.npReb, V2.npBat, V2.bcReb, V2.MH, V2.mhDeg, V2.mhA, V2.mhSoleil, V2.mhCiel, V2.mhH, V2.mhVers, V2.mhMaint, V2.mhRegle, V2.mhStop, V2.mhJoue, V2.mhHtml, V2.mhPose, V2.VT, V2.vtVent, V2.vtBascule, V2.vtPlace, V2.vtPeint, veut, V2.PN, V2.phNet, V2.phNets
 
-== 09i-pages.js (68 lignes)
+== 09i-pages.js (67 lignes)
 V2.pgImg, V2.pgS, V2.pgJour, V2.pgVa, lig, V2.pgSecu, V2.pvEcarte, colle, V2.pvEtat, V2.pvNoms, V2.pvNomsFaire, moi
 
 == 09j-prestige.js (115 lignes)
@@ -282,8 +282,8 @@ V2.invMoi, V2.grpId, V2.grpVieux, V2.grpNom, V2.grpGens, V2.grpSync, auj, parti
 == 09zg-bilan-chasseur.js (6 lignes)
 V2.bilChasseur
 
-== 09zh-chef.js (132 lignes)
-V2.PL, V2.planD, V2.planLire, pris, V2.planTel, V2.planManque, V2.planCle, V2.planXY, V2.planCadre, V2._plF, V2.planPages, page, need, vides, V2.planH, V2.planLat, V2.planCentre, V2.planVent, V2.planFaire, V2.planOuvrir, V2.planPdf, V2.planImprime, V2.planZone, V2._plM, V2.planMini, V2.planLigne, V2.zmDir, V2.zmDe, V2.zmTout, lire, V2.zmJours, V2.zmIlya, V2.zmQuoi, V2.zmLigne, V2.ZV, V2.zvLieu, V2.zvDe, V2.zvLire, V2.zmBloc, V2.fdL, V2.fdDate, V2.fdBloc
+== 09zh-chef.js (140 lignes)
+V2.PL, V2.planD, V2.planLire, pris, V2.planTel, V2.planManque, V2.planCle, V2.planXY, V2.planCadre, V2._plF, V2.planPages, page, need, vides, V2.planH, V2.planLat, V2.planCentre, V2.planVent, V2.planFaire, V2.planOuvrir, V2.planPdf, V2.planImprime, V2.planZone, V2._plM, V2.planMini, V2.planLigne, V2.planHist, V2.zmDir, V2.zmDe, V2.zmTout, lire, V2.zmJours, V2.zmIlya, V2.zmQuoi, V2.zmLigne, V2.ZV, V2.zvLieu, V2.zvDe, V2.zvLire, V2.zmBloc, V2.fdL, V2.fdDate, V2.fdBloc
 
 == Styles (assets/css)
 01-base.css (513 lignes)
@@ -294,4 +294,4 @@ V2.PL, V2.planD, V2.planLire, pris, V2.planTel, V2.planManque, V2.planCle, V2.pl
 06-personnages-local.css (149 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (781 lignes)
+09-carnet-dore-finitions.css (785 lignes)
