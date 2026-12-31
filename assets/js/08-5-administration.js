@@ -6,10 +6,12 @@ V2.adminLogin = async (code, say) => {
   if (!code) return say('Saisissez votre code admin.');
   say('⏳ Vérification…');
   let x; try { x = await V2.adminCall('/login', { login: 'admin', code }); } catch (e) { return say('Pas de réseau pour l’instant : vérifie ta connexion et réessaie.'); }
-  if (x.ok && x.token && V2.fbAuth) await V2.fbAuth(x.token);
+  const fb = x.ok && x.token && V2.fbAuth ? await V2.fbAuth(x.token) || await V2.fbAuth(x.token) : true;
   if (x.status === 401 || x.status === 503) return say('Accès admin pas encore installé sur le serveur Cloudflare.');
   if (!x.ok || !x.admin || !x.s) return say(x.status === 429 ? 'Trop d’essais : attendez 15 minutes.' : 'Code admin incorrect.');
-  try { sessionStorage.setItem(V2.adminKey, x.s); sessionStorage.setItem('acca_admin_from', ACTIVE_INSEE); localStorage.setItem(V2.adminFlag, '1'); } catch (e) {}
+  try { sessionStorage.setItem(V2.adminKey, x.s); if (!sessionStorage.getItem('acca_admin_from')) { sessionStorage.setItem('acca_admin_from', ACTIVE_INSEE); sessionStorage.setItem('acca_admin_from_e', ACTIVE_TEAM || ''); } localStorage.setItem(V2.adminFlag, '1'); } catch (e) {}
+  if (!fb) return say('Connexion trop faible : réessaie dans un instant.');
+  if (V2.denied) return location.reload(); // la base de cette équipe était fermée : on repart avec le droit d'admin
   say(''); if ($('login-pin')) $('login-pin').value = ''; V2.adminStart(); V2.adminOpen();
 };
 V2.adminStart = () => {
@@ -28,7 +30,16 @@ V2.adminGo = insee => { // ouvre une commune comme chef, sans y créer de compte
   try { persistLocalStateNow(); } catch (e) {}
   try { localStorage.setItem(ACTIVE_COMMUNE_KEY, insee); } catch (e) {} location.reload();
 };
-V2.adminQuit = () => { try { const f = sessionStorage.getItem('acca_admin_from'); sessionStorage.removeItem(V2.adminKey); sessionStorage.removeItem('acca_admin_from'); if (f) localStorage.setItem(ACTIVE_COMMUNE_KEY, f); } catch (e) {} location.reload(); };
+V2.adminQuit = async () => {
+  try { const f = sessionStorage.getItem('acca_admin_from'), e = sessionStorage.getItem('acca_admin_from_e'); [V2.adminKey, 'acca_admin_from', 'acca_admin_from_e'].forEach(k => sessionStorage.removeItem(k));
+    if (f) { localStorage.setItem(ACTIVE_COMMUNE_KEY, f); if (e !== null) { const m = JSON.parse(localStorage.getItem(ACTIVE_TEAM_KEY) || '{}') || {}; if (e) m[f] = e; else delete m[f]; localStorage.setItem(ACTIVE_TEAM_KEY, JSON.stringify(m)); } } } catch (e) {}
+  try { if (firebase.auth) await Promise.race([firebase.auth().signOut(), new Promise(ok => setTimeout(ok, 1500))]); } catch (e) {} // 581 : le compte personnel reprend sa place au redémarrage
+  location.reload();
+};
+// 581 : le téléphone a perdu le droit d'administrateur : on redemande le code, en disant pourquoi
+V2.adminRecode = () => { V2.adminOn = false; V2.adminOpen(); const e = $('adm-err'); if (e) e.textContent = 'Retape ton code admin pour ouvrir cette équipe.'; };
+// 581 : l'administrateur n'a pas de fiche de chasseur dans l'équipe : « Mon compte » le dit et ramène au bon endroit
+V2.adminCompte = () => `<div class="sheet"><b class="text-sm">Tu es administrateur dans cette équipe</b><div class="text-xs mt-1">Tu peux tout voir et tout remplir comme son chef de battue, sauf le chat, qui reste entre eux.</div><button type="button" class="btn w-full py-2.5 mt-3" onclick="go('chef')">Ouvrir l’espace du chef</button><button type="button" class="btn btn-soft w-full text-xs py-2.5 mt-2" onclick="V2.adminOpen()">Voir toutes les équipes</button><button type="button" class="btn btn-soft w-full text-xs py-2.5 mt-2" onclick="V2.adminQuit()">Revenir à mon compte</button></div>`;
 // v324 : V2.adminInsee défini plus haut (gère aussi les équipes supplémentaires)
 V2.adminOpen = async () => {
   const head = '<div class="flex items-start justify-between gap-2"><h3 class="font-display font-extrabold text-lg text-[#13251e]">🛡️ Administration</h3><button type="button" class="btn btn-soft text-xs py-1 px-2.5" onclick="closeModal()">Fermer</button></div>';

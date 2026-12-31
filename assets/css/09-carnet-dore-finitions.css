@@ -782,3 +782,7 @@ body.theme-dark .np-qui{background:#1f352b;border-color:#3a5547;color:#e6efe9}bo
 .pg-cj.dans{padding:14px 16px 16px;border-top:1px solid #dccfa9}
 .pg-cj.dans.seul [data-cj]>div:first-child .min-w-0>div+div{display:none}
 .theme-dark .pg-cj.dans{border-color:#3a5547}
+/* v581 : déclaration d'un tir, animal hors du plan */
+.kf-hors{font-size:12.5px;line-height:1.4;color:#4B5B54;padding:2px}
+.kf-hors button{min-height:40px;font-weight:700;color:#9a470e;text-decoration:underline;text-underline-offset:3px}
+.theme-dark .kf-hors{color:#c9d3cd}.theme-dark .kf-hors button{color:#F3D58D}

@@ -180,6 +180,7 @@ V2.authReady = new Promise(ok => { try { if (!firebase.auth) return ok(null); co
 V2.denied = false;
 // session ouverte avant la sécurisation : on récupère un jeton sans rien demander
 V2.silentAuth = async () => {
+  if (V2.adminSess && V2.adminSess()) return false;
   try {
     const m = V2.mes();
     if (m && m.s) { const x = await V2.wcall('/mes-equipes', { s: m.s }); if (x.ok) { V2.mesSave({ uid: x.uid, s: m.s, equipes: x.equipes }); if (await V2.fbAuth(x.token)) return true; } }
@@ -196,6 +197,7 @@ V2.authBoot = async () => {
   if (typeof firebase === 'undefined' || !firebase.auth) return;
   const u = await V2.authReady;
   if (!u && loggedHunterId && !V2.adminOn) await V2.silentAuth();
+  if (V2.adminSess && V2.adminSess() && (!V2.fbUser() || V2.fbUser().uid !== 'admin')) { V2.denied = true; V2.adminRecode(); return; } // 581 : droit d'admin perdu sur ce téléphone : on redemande le code, jamais une page vide
   if (await V2.canRead()) { V2.denied = false; return; }
   V2.denied = true;
   try { if (V2.oubli && await V2.oubli()) return; } catch (e) {}

@@ -238,8 +238,8 @@
         function aniCle(t) { const n = V2.bagNom(t), k = aniNomCle(n), c = ANI_CLE[String(t.c || '').toUpperCase()]; return c && !(c === 'Chevreuil' && /^(Brocard|Chevrette|Chevrillard)$/.test(k)) ? c : k; }
         function gTot(t) { return gSources().reduce((n, x) => n + gAttr(t, x.id), 0); }
         /* v539 : espèces proposées = la liste de base + celles que le chef a ajoutées à son plan de chasse, avec le code de bague de SON plan */
-        function aniListe(garde) {
-            const T = (s.tags || []).filter(t => t && t.c), pris = new Set();
+        function aniListe(garde, plan) {
+            const T = (plan || s.tags || []).filter(t => t && t.c), pris = new Set();
             const l = ANI.map(([n, c]) => {
                 if (!c) return [n, c];
                 const cles = [...new Set([aniNomCle(n), ANI_CLE[c]])], L = cles.flatMap(k => T.filter(t => aniCle(t) === k).sort((x, y) => (y.c === c) - (x.c === c)));
@@ -251,6 +251,16 @@
         }
         /* le nom montré dans « déclarer un tir » : celui du chef quand le code ne désigne qu'un seul animal. Le tir garde le nom courant, pour les bilans */
         function aniLib(n, c) { const t = /^(CEM|CEF|CEI)$/i.test(c || '') ? (s.tags || []).find(x => x && String(x.c) === String(c)) : null; return t && t.l && String(t.l) !== String(t.c) ? String(t.l) : n; }
+        /* v581 (demande de Rémi) : dans « déclarer un prélèvement », seulement ce qui correspond au plan de chasse : le sanglier, plus les animaux qui ont des bagues dans le ou les plans de la zone (ou de l'équipe si la zone n'est pas précisée). Équipe sans aucune bague saisie : toute la liste */
+        function aniPlan() {
+            if (window._kfTout) return aniListe();
+            const t = tpLire(getSessionData(D, SESS)), sang = aniListe().filter(x => !x[1]); if (t.sans) return sang;
+            const S = t.ok ? t.l : gSources(), T = (s.tags || []).filter(x => x && x.c), L = T.filter(x => S.some(y => gAttr(x, y.id) > 0)), codes = new Set(L.map(x => String(x.c)));
+            if (!L.length) return t.ok && T.some(x => gTot(x) > 0) ? sang : aniListe();
+            return aniListe(null, L).filter(x => !x[1] || codes.has(String(x[1])));
+        }
+        /* les plans proposés pour la bague : ceux de la zone */
+        function aniPlans() { const t = tpLire(getSessionData(D, SESS)); return !window._kfTout && t.ok && t.l.length ? t.l : gSources(); }
         /* même animal écrit deux fois avec deux codes (ex. CEM et CERF) */
         function aniDoubles() { const m = new Map(); (s.tags || []).filter(t => t && t.c).forEach(t => { const k = aniCle(t); m.set(k, [...(m.get(k) || []), t]); }); return [...m.values()].filter(l => l.length > 1); }
         /* V 1.106 : plans de chasse valables sur la zone de la battue. sd.tp = '' (pas précisé), 'A,O' (un ou plusieurs plans) ou '-' (pas de bague : sanglier seulement) */

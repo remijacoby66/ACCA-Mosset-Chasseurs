@@ -25,15 +25,16 @@
             return `<form onsubmit="submitKillForm(event,'${prefix}')" class="space-y-2">
                 <div class="kf-lab" style="margin-top:2px">1 · Espèce</div>
                 <select id="${prefix}sp" class="in hidden" onchange="kfSync('${prefix}')">
-                    ${aniListe().map(([n, c]) => `<option value="${E(n)}" data-code="${E(c)}">${E(aniLib(n, c))}${c ? ' (' + E(c) + ')' : ' (sans bague · hors plan de chasse)'}</option>`).join('')}
+                    ${aniPlan().map(([n, c]) => `<option value="${E(n)}" data-code="${E(c)}">${E(aniLib(n, c))}${c ? ' (' + E(c) + ')' : ' (sans bague · hors plan de chasse)'}</option>`).join('')}
                 </select>
                 <div class="kf-sp" id="${prefix}spb">
-                    ${aniListe().map(([n, c], i) => `<button type="button" data-v="${E(n)}" class="${i === 0 ? 'on' : ''}" onclick="kfPick('${prefix}',this)">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(n) : ''}${E(aniLib(n, c))}<small>${c ? V2.npReste(c) : 'sans bague'}</small></button>`).join('')}
+                    ${aniPlan().map(([n, c], i) => `<button type="button" data-v="${E(n)}" class="${i === 0 ? 'on' : ''}" onclick="kfPick('${prefix}',this)">${(typeof V2 !== 'undefined' && V2.spIco) ? V2.spIco(n) : ''}${E(aniLib(n, c))}<small>${c ? V2.npReste(c) : 'sans bague'}</small></button>`).join('')}
                 </div>
+                ${aniPlan().length < aniListe().length ? `<div class="kf-hors">${chiefMode ? `<button type="button" onclick="V2.kfTout('${prefix}')">Un animal hors du plan ?</button>` : 'Un autre animal a été tiré ? Préviens le chef, il peut le noter.'}</div>` : ''}
                 <div id="${prefix}ring" class="hidden kf-ring">
                     <div class="kf-lab">Bague · plan de chasse</div>
-                    <select id="${prefix}src" class="in hidden">${gSources().map(x => `<option value="${E(x.id)}">${E(x.nom)}</option>`).join('')}</select>
-                    <div class="kf-src${gSources().length < 2 ? ' hidden' : ''}" id="${prefix}srcb">${gSources().map((x, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-v="${E(x.id)}" onclick="kfSrc('${prefix}',this)">${E(x.nom)}</button>`).join('')}</div>
+                    <select id="${prefix}src" class="in hidden">${aniPlans().map(x => `<option value="${E(x.id)}">${E(x.nom)}</option>`).join('')}</select>
+                    <div class="kf-src${aniPlans().length < 2 ? ' hidden' : ''}" id="${prefix}srcb">${aniPlans().map((x, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-v="${E(x.id)}" onclick="kfSrc('${prefix}',this)">${E(x.nom)}</button>`).join('')}</div>
                     <input id="${prefix}br" class="kf-br" placeholder="N° de bague" autocomplete="off" autocapitalize="characters" enterkeyhint="done">
                 </div>
                 <div class="kf-lab">2 · Tireur et poste</div>

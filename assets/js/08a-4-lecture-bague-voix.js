@@ -106,9 +106,11 @@ V2.vxEcoute = () => {
 V2.vxRemplir = () => { const x = document.getElementById('vx-txt'); const a = V2.vxAnalyse(x ? x.value : '', V2._vx && V2._vx.especes); if (!V2.vxResume(a)) return alert('Je n’ai rien reconnu. Redis par exemple : « Sanglier mâle 80 kilos poste 12 ».'); V2.vxStop(); const f = document.getElementById('ocr-f'); if (f) f.remove(); try { V2._vx.appliquer(a); V2.toast && V2.toast('✓ Rempli : ' + V2.vxResume(a) + ' — vérifie puis enregistre'); } catch (e) {} };
 // --- déclaration de tir (battue)
 V2.vxBattue = prefix => {
-  const sel = document.getElementById(prefix + 'sp'); const sps = sel ? [...sel.options].map(o => o.value) : [];
-  V2.vxOuvrir(sps.concat(['Chevreuil']), a => {
-    let sp = a.sp; if (sp === 'Chevreuil') sp = a.sexe === 'femelle' ? 'Chevrette' : a.sexe === 'jeune' ? 'Chevrillard' : 'Brocard'; if (sp === 'Cerf' && a.sexe === 'femelle' && sps.includes('Biche')) sp = 'Biche'; if (sp === 'Cerf' && a.sexe === 'jeune' && sps.includes('Faon')) sp = 'Faon';
+  const sel = document.getElementById(prefix + 'sp'), tous = aniListe().map(x => x[0]); let sps = sel ? [...sel.options].map(o => o.value) : [];
+  V2.vxOuvrir([...new Set(sps.concat(tous))].concat(['Chevreuil']), a => {
+    let sp = a.sp; if (sp === 'Chevreuil') sp = a.sexe === 'femelle' ? 'Chevrette' : a.sexe === 'jeune' ? 'Chevrillard' : 'Brocard'; if (sp === 'Cerf' && a.sexe === 'femelle' && tous.includes('Biche')) sp = 'Biche'; if (sp === 'Cerf' && a.sexe === 'jeune' && tous.includes('Faon')) sp = 'Faon';
+    /* v581 : l'animal dit n'est pas au plan de la zone. Le chef peut le noter ; le chasseur est prévenu (jamais « Sanglier » laissé par défaut sans rien dire) */
+    if (sp && sel && !sps.includes(sp)) { if (isChiefAuthenticated() && V2.kfTout) { V2.kfTout(prefix); sps = [...sel.options].map(o => o.value); } else return alert(sp + ' : cet animal n’est pas au plan de chasse de cette zone. Préviens le chef, il peut le noter.'); }
     if (sp && sel && sps.includes(sp)) { sel.value = sp; try { kfSync(prefix); } catch (e) {} }
     const w = document.getElementById(prefix + 'w'); if (w && a.poids) w.value = a.poids;
     const br = document.getElementById(prefix + 'br'); if (br && a.bague) br.value = a.bague;

@@ -138,7 +138,7 @@ V2.teamsRefresh = async show => {
   let x; try { x = await V2.wcall('/mes-equipes', { s: m.s }); } catch (e) { return show && say('Pas de réseau : réessayez plus tard.'); }
   if (!x.ok) { if (x.status === 403) { V2.mesSave({ uid: m.uid, s: '', equipes: m.equipes }); } return show && say(x.status === 403 ? 'Session expirée : reconnectez-vous avec votre adresse mail.' : 'Serveur indisponible.'); }
   V2.mesSave({ uid: x.uid, s: m.s, equipes: x.equipes });
-  try { const u = V2.fbUser && V2.fbUser(); if (x.token && V2.fbAuth && (!u || u.uid !== x.uid)) await V2.fbAuth(x.token); } catch (e) {}
+  try { const u = V2.fbUser && V2.fbUser(); if (x.token && V2.fbAuth && !(V2.adminSess && V2.adminSess()) /* 581 : en administration, le compte personnel ne prend plus la place de l'admin */ && (!u || u.uid !== x.uid)) await V2.fbAuth(x.token); } catch (e) {}
   try { localStorage.setItem('acca_mes_equipes_maj', String(Date.now())); } catch (e) {}
   if (show) V2.teamsOpen();
 };

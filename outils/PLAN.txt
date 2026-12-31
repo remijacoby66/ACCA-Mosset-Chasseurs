@@ -6,8 +6,8 @@ Les « 04-5-console-a … f » forment un seul bloc (ChiefConsole, l'espace du c
 == 01-1-depart-communes.js (90 lignes)
 occupe, firebaseConfig, COMMUNES_66, IGN_WMTS, IGN_PLAN_URL, IGN_ORTHO_URL, IGN_NOMS_URL, SRC_IGN, sourceCarte, ACTIVE_COMMUNE_KEY, MOSSET_INSEE, DEPS, depDe, _communeLabel, findCommuneByLabel, ACTIVE_INSEE, ACTIVE_DEP, ACTIVE_TEAM_KEY, ACTIVE_TEAM, IS_MOSSET_PLACE, IS_MOSSET_ROOT, communeDefaut, accaDefaut, ROOT_NAME, fbRef, APP_VERSION_KEY, STORAGE_KEY, SESSION_HUNTER_KEY, BIOMETRIC_CREDS_KEY, DISMISSED_ALERTS_KEY, READ_NOTIFS_KEY, DELETED_NOTIFS_KEY, stripAccents, MOS
 
-== 01-2-etat-session.js (280 lignes)
-ANI, DAY_NAMES_FR, now, pad2, toIsoLocal, parseIsoLocal, getTimeBasedSession, SESS, tab, subTabs, homeOpenSection, homeInteractiveMode, hunterHistDate, hunterHistSess, hunterHistWho, hunterRegOpen, selectHomeRubrique, toggleHunterRegSection, hunterCompteOpen, toggleHunterCompteSection, selectedZoneFilter, eqFilter, eqScope, bilanFilter, bilanHunterId, photoData, permitPhotoDraft, assuranceDocDraft, validationDocDraft, loggedHunterId, loggedHunterLogin, loggedHunterName, activeRoleMode, chiefSubTab, chiefDraftZonePts, chiefDrawingZone, addHunterOpen, miniMap, _weatherCache, CARTE_MOSSET, _hadLoginLink, _isStandalonePwa, _forceLoginFromLink, readCookieSessionFallback, isActiveCommuneNonMosset, getHeaderCommuneName, getActiveChefHeaderLabel, SRC_DEF, SRC_PAL, gSources, gSrcDejaUtilises, gSrc, gSrcName, gSrcSous, gSrcPal, gSrcId, gKillSrc, gAttr, gSetAttr, gUsed, gKillsSaison, ANI_CLE, aniNomCle, aniCle, gTot, aniListe, aniLib, aniDoubles, tpLire, tpVeut, gSrcList, gSrcSave, gSrcRename, gSrcAdd, gSrcDel, gSrcManageHtml
+== 01-2-etat-session.js (290 lignes)
+ANI, DAY_NAMES_FR, now, pad2, toIsoLocal, parseIsoLocal, getTimeBasedSession, SESS, tab, subTabs, homeOpenSection, homeInteractiveMode, hunterHistDate, hunterHistSess, hunterHistWho, hunterRegOpen, selectHomeRubrique, toggleHunterRegSection, hunterCompteOpen, toggleHunterCompteSection, selectedZoneFilter, eqFilter, eqScope, bilanFilter, bilanHunterId, photoData, permitPhotoDraft, assuranceDocDraft, validationDocDraft, loggedHunterId, loggedHunterLogin, loggedHunterName, activeRoleMode, chiefSubTab, chiefDraftZonePts, chiefDrawingZone, addHunterOpen, miniMap, _weatherCache, CARTE_MOSSET, _hadLoginLink, _isStandalonePwa, _forceLoginFromLink, readCookieSessionFallback, isActiveCommuneNonMosset, getHeaderCommuneName, getActiveChefHeaderLabel, SRC_DEF, SRC_PAL, gSources, gSrcDejaUtilises, gSrc, gSrcName, gSrcSous, gSrcPal, gSrcId, gKillSrc, gAttr, gSetAttr, gUsed, gKillsSaison, ANI_CLE, aniNomCle, aniCle, gTot, aniListe, aniLib, aniPlan, aniPlans, aniDoubles, tpLire, tpVeut, gSrcList, gSrcSave, gSrcRename, gSrcAdd, gSrcDel, gSrcManageHtml
 
 == 01-3-carte-images-comptes-chef.js (450 lignes)
 IMG_V, MAP_IMG, hnCourt, posteCourt, pmxHtml, localMarkerHtml, hasLocal, pmxZoomSize, killImg, drawKillMarkers, goToGibierSource, goToHomeBoars, goToHomeTeam, _permitScanDraft, openTopAccount, setSubTab, HUNTER_PREFS_KEY, hunterPrefs, saveHunterPrefs, livePreviewChiefHeader, deleteChiefAccountById, addChiefAccountFromSettings, saveChiefAccountById, updateChiefIdentity, resetHunterPrefs
@@ -39,7 +39,7 @@ getSafetyAckState, declarePresenceFromHunterApp, signSafetyFromHunterApp, NAV_IC
 == 04-2-carte.js (733 lignes)
 extractLatLngRings, resolveCommuneBoundaryGeoJson, loadOfficialMossetBoundary, initMap, setBaseLayer, focusActiveBattueOnMap, focusMyPost, userGpsMarker, userGpsAccuracyCircle, userGpsLatLng, userGpsWatchId, buildGpsPersonIcon, updateUserGpsMarker, startContinuousGpsTracking, locateMe, selectZoneFilter, getPolygonCenter, setAppThemeFast, previewCustomMapColor, setCustomMapColor, resetCustomMapColors, syncMapLayers
 
-== 04-3-prelevements.js (527 lignes)
+== 04-3-prelevements.js (528 lignes)
 renderKillFormHtml, kfSync, kfPick, kfSrc, kfW, pushHunterKillsSliceNow, reviveDeletedDay, killId, submitKillForm, openHunterKillDeclaration, openKillModal, canUserModifyKill, deleteKill, tirRetour, tirTouche, tirOuvre, openEditKillModal, submitEditKillForm, renderTableauDeChasseHtml, openHunterProfile, closeModal, openLb
 
 == 04-4-outils-carte-chef.js (470 lignes)
@@ -108,7 +108,7 @@ V2.gpxDist, V2.gpxLire, doc, dp2, V2.gpxClean, iso, V2.gpxLocal, V2.gpxDuree, V2
 == 07-6-code-pin-equipes.js (145 lignes)
 V2.pad, V2.padOpen, V2.pad.inp, max, lbl, dots, V2.padClose, V2.MES_KEY, V2.curE, V2.rootTeam, V2.okRoot, V2.wcall, V2.mes, V2.mesSave, old, V2.eqCache, V2.communeName, V2.teamName, V2.teamsFetch, V2.teamSelPaint, opt, V2.teamPick, V2.teamSwitchTo, V2.teamEnter, sess, V2._switching, V2.teamsClose, V2.teamsOpen, row, V2.teamsRefresh
 
-== 08-1-equipes-acces-base.js (294 lignes)
+== 08-1-equipes-acces-base.js (296 lignes)
 V2.teamChip, V2.teamCard, V2.secu, V2.secuLoad, V2.secuCard, wait, nOk, V2.teamRename, V2.codePartout, V2.idTel, V2.idPartout, prev, err, local, ici, V2.silentLogin, sel, vierge, btn, V2.apKeyOf, load, V2.apLoad, old, ids, clean, V2.apClean, V2.apFiltreGet, V2.apMatch, V2.apVis, V2.apCur, V2.apAutres, V2.apAutresLoad, out, V2.apBattue, V2.apFiltreHtml, teamTxt, opts, V2.apFiltre, V2.encKey, V2.fbUser, V2.fbAuth, V2.authReady, V2.denied, V2.silentAuth, essais, V2.canRead, V2.authBoot, V2.accesSync, V2._accBusy, pin, del, V2.selfCode, ferme, V2.signupPaint, show, V2.adminInsee, V2.adminGoRoot, V2.lockHtml, V2.lockRun, code
 
 == 08-2-trophees-vent-gestes.js (111 lignes)
@@ -120,8 +120,8 @@ V2.cdoImg, V2.cdoSaisonOk, V2.cdoBt, V2.cdoEquipe, pid, cnt, mine, V2.cdoItems, 
 == 08-4-emojis-paysage.js (81 lignes)
 V2.EMI, V2.EMI_ANI, V2._emRe, V2.emSkip, V2.emDecor, V2.emObs, V2.sun, V2.phase, V2.PAYS, V2.wcode, V2.pays, neige, img, V2.TEINTE, V2.paint, V2._hw, V2.heroW, V2.alDe, V2.traqueFinie, V2.chasseEnCours, V2.liveTick, V2.heroPill, V2.heroMeteo, now, V2.hero, V2.bravo
 
-== 08-5-administration.js (68 lignes)
-V2.adminKey, V2.adminSess, V2.adminCall, V2.adminLogin, V2.adminStart, V2.adminOn, V2.adminPill, V2.adminGo, V2.adminQuit, V2.adminOpen, head, name, rows, V2.adminCard, prev, out
+== 08-5-administration.js (79 lignes)
+V2.adminKey, V2.adminSess, V2.adminCall, V2.adminLogin, V2.adminStart, V2.adminOn, V2.adminPill, V2.adminGo, V2.adminQuit, V2.adminRecode, V2.adminCompte, V2.adminOpen, head, name, rows, V2.adminCard, prev, out
 
 == 08-6-aide-zones-import-livret-regles.js (314 lignes)
 V2.onbWasLogin, V2.onbSlides, notif, inst, V2.onbShow, key, done, draw, V2.onbCheck, vis, chief, role, V2.zd, V2.zdCol, V2.zdHa, V2.zdStart, V2.zdStop, V2.zdBar, cols, V2.zdSetCol, V2.zdAdd, V2.zdUndo, V2.zdShape, V2.zdDraw, V2.zd.mk, V2.zdSave, V2._svAlert, inModal, box, host, V2.AIDE, V2.aideCard, V2.srch, rows, V2.POI, V2.poiOf, V2.poiAdd, V2.poiDel, V2.poiDraw, V2.poiOpen, V2.ZTYPE, V2.zoneSpecDraw, top, V2.zoneSetType, V2.impParse, out, ring, closed, polys, coords, seg, V2.impPick, V2.impShow, row, V2.impDo, V2._imp, V2.livretHtml, cnt, esp, src, plan, logo, photos, club, V2.livret, V2.poiList, V2.gpsDist, V2.gpsMenu, acc, accTxt, head, next, V2.gpsCreate, V2.gpsMove, V2.REGLES, V2.reglesHtml, V2.reglesPrint
@@ -141,7 +141,7 @@ V2.FAM, V2.famKey, V2.famCode, V2.famMoi, V2.famRef, V2.famEcoute, V2._famRef, V
 == 08a-3-profil.js (77 lignes)
 V2.PF, V2.pfCle, V2._pfRam, V2.pfMem, V2.pfGarde, V2.pfPhoto, V2.pfSurnom, V2.pfImg, V2.pfIni, V2.pfAv, V2.pfSnHtml, V2._pfAtt, V2.pfCharger, V2.pfRedessine, V2.pfEcoute, V2.pfReduire, dessine, fait, V2.pfChoisir, V2.pfEnregistrer, V2.pfSurnomEdit, V2.pfCarte
 
-== 08a-4-lecture-bague-voix.js (197 lignes)
+== 08a-4-lecture-bague-voix.js (199 lignes)
 V2.OCR_SEL, V2.ocrUrl, V2.ocrPret, V2.ocrScript, V2.ocrWorker, V2.ocrPrepare, V2.ocrCandidats, V2.ocrFeuille, V2.ocrRemplir, V2.ocrLire, txt, V2.OCR_ICO, V2.ocrBoutons, V2.vxNorm, V2.VX_NB, V2.vxChiffres, V2.vxAnalyse, sps, V2.vxResume, V2.vxDispo, V2.vxIco, V2.vxOuvrir, V2._vx, V2.vxMaj, V2.vxStop, V2.vxEcoute, rec, base, V2.vxRemplir, V2.vxBattue, sel, V2.vxCarnet, V2.vxBoutons, box, V2.bsIncl, V2.bsOpen, V2.bsClose, V2.BS_ICO, V2.bsDistTxt, V2.bsAr, FOV, beta, reg, vis, dans, V2.arOuvrir, V2.zoneDessiner
 
 == 08b-1-messagerie.js (245 lignes)
@@ -273,8 +273,8 @@ V2.NET, V2.netModeste, V2.netOuvrier, LOIN, pres, blancs, photo, flou, ombre, V2
 == 09zd-vue-zone.js (63 lignes)
 V2.VZ, V2.vzCarreau, V2.vzPx, V2.vzRelief, V2.vzBornes, V2.vzTour, V2.vzDedans, V2.vzCap, V2.vzCadre, boite, V2.vzOk, V2.vzZone, V2.vzPts, V2.vzPoser, fini, V2.vzPlat, V2.vzMeme, V2.vzAller
 
-== 09ze-plans-zone.js (18 lignes)
-V2.tpBoar, V2.tpChoix, V2.tpFiltre, V2.tpBloc
+== 09ze-plans-zone.js (22 lignes)
+V2.tpBoar, V2.tpChoix, V2.tpFiltre, V2.tpBloc, V2.kfTout
 
 == 09zf-invites.js (43 lignes)
 V2.invMoi, V2.grpId, V2.grpVieux, V2.grpNom, V2.grpGens, V2.grpSync, auj, parti
@@ -294,4 +294,4 @@ V2.PL, V2.planD, V2.planLire, pris, V2.planTel, V2.planManque, V2.planCle, V2.pl
 06-personnages-local.css (149 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (785 lignes)
+09-carnet-dore-finitions.css (789 lignes)

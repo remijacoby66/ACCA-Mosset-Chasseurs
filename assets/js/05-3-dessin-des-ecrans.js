@@ -459,7 +459,7 @@
 
             // 5. MON COMPTE
             if (!me) {
-                rPut($('v-compte'), `<div class="sheet text-xs text-slate-500">Connectez-vous pour accéder à votre compte chasseur.</div>`);
+                rPut($('v-compte'), V2.adminOn && V2.adminCompte ? V2.adminCompte() : `<div class="sheet text-xs text-slate-500">Connectez-vous pour accéder à votre compte chasseur.</div>`);
             } else {
                 const permit = getPermitInfo(me);
                 const locked = isPermitLocked(me);

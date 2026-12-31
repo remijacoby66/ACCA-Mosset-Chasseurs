@@ -190,7 +190,7 @@ V2.cabConvHtml = cid => {
 };
 V2.cabRendu = bas => {
   const v = document.getElementById('v-chat'); if (!v) return; V2.cabEcoute(); const me = V2.cabMoi();
-  if (!me) { v.innerHTML = '<div class="p-3"><div class="sheet text-sm">Connecte-toi pour rejoindre le chat de l’équipe.</div></div>'; return; }
+  if (!me) { v.innerHTML = '<div class="p-3"><div class="sheet text-sm">' + (V2.adminOn ? 'Le chat reste entre les membres de l’équipe. Pour parler au chef, appelle-le depuis Équipe.' : 'Connecte-toi pour rejoindre le chat de l’équipe.') + '</div></div>'; return; }
   const cid = V2.CAB.vue;
   if (cid !== 'accueil' && cid !== V2.CAB_EQ && !V2.CAB.conv[cid] && !(V2.CAB._brouillon && V2.CAB._brouillonId === cid)) V2.CAB.vue = 'accueil';
   if (V2.CAB.vue === 'accueil') { const sc = v.querySelector('.cab-liste'), y = sc ? sc.scrollTop : 0; v.innerHTML = `<div class="cab acc">${V2.cabAccueilHtml()}</div>`; const n = v.querySelector('.cab-liste'); if (n) n.scrollTop = y; V2.cabBadge(); return; }
