@@ -13,6 +13,7 @@
         function plisLire(el) { const m = {}, vus = {}; el.querySelectorAll('details').forEach(d => { const k = plisCle(d, vus); if (d._def === false && d.open && !d.hasAttribute('ontoggle')) m[k] = 1; /* « ontoggle » : elle s'en souvient déjà */ }); return m; }
         function plisRemettre(el, m) { const vus = {}; el.querySelectorAll('details').forEach(d => { const k = plisCle(d, vus); d._def = d.open; if (m[k]) d.open = true; }); }
         function renderAll() {
+            histoOublier(); // v584
             applyVisualPreferences();
             updateLoginVisibility();
             const me = getCurrentHunter();

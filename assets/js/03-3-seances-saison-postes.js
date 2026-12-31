@@ -238,29 +238,30 @@
             });
         }
 
-        function getHunterBattuesHistory(hid) {
-            const out = [];
-            const dates = Object.keys(s.battues || {}).sort().reverse();
-            dates.forEach(d => {
-                ['1', '2'].forEach(sn => {
-                    const sd = getSessionData(d, sn);
-                    const pid = Object.keys(sd.as || {}).find(k => String(sd.as[k]) === String(hid));
-                    const isTr = (sd.trackers || []).some(t => String(t.hunterId) === String(hid));
-                    if (pid || isTr) {
-                        const pObj = (s.postes || []).find(x => String(x.id) === String(pid));
-                        const zObj = (s.zones || []).find(x => String(x.id) === String(sd.zoneId));
-                        out.push({
-                            date: d,
-                            dateFr: fd(d),
-                            session: sessLabel(sn),
-                            zone: zObj ? zObj.nom : (sd.secteur || ''),
-                            post: pObj ? `${pObj.numero} ${pObj.nom || ''}`.trim() : (isTr ? 'Traqueur' : '')
-                        });
-                    }
+        /* v584 : l'historique des battues était relu en entier pour CHAQUE chasseur, à chaque dessin d'écran. Une seule lecture pour tous, jetée à la fin de l'action en cours et au début de chaque dessin : rien d'ancien ne peut rester affiché */
+        let _histo = null;
+        function histoOublier() { _histo = null; }
+        function histoTous() {
+            if (_histo) return _histo;
+            const M = new Map(), P = new Map(), Z = new Map();
+            (s.postes || []).forEach(x => { const k = String(x.id); if (!P.has(k)) P.set(k, x); });
+            (s.zones || []).forEach(x => { const k = String(x.id); if (!Z.has(k)) Z.set(k, x); });
+            Object.keys(s.battues || {}).sort().reverse().forEach(d => ['1', '2'].forEach(sn => {
+                const sd = getSessionData(d, sn), qui = new Map(), tr = new Set((sd.trackers || []).map(t => String(t.hunterId))); // chasseur → son poste, ou null s'il est seulement traqueur
+                Object.keys(sd.as || {}).forEach(k => { const h = String(sd.as[k]); if (!qui.has(h)) qui.set(h, k); });
+                tr.forEach(h => { if (!qui.has(h)) qui.set(h, null); });
+                if (!qui.size) return;
+                const zObj = Z.get(String(sd.zoneId)), dateFr = fd(d), session = sessLabel(sn), zone = zObj ? zObj.nom : (sd.secteur || '');
+                qui.forEach((pid, h) => {
+                    const pObj = pid === null ? null : P.get(String(pid));
+                    if (!M.has(h)) M.set(h, []);
+                    M.get(h).push({ date: d, dateFr, session, zone, post: pObj ? `${pObj.numero} ${pObj.nom || ''}`.trim() : (tr.has(h) ? 'Traqueur' : '') });
                 });
-            });
-            return out;
+            }));
+            _histo = M; Promise.resolve().then(histoOublier);
+            return M;
         }
+        function getHunterBattuesHistory(hid) { return (histoTous().get(String(hid)) || []).map(x => ({ ...x })); }
 
         function getMyTodayPost(hid, sd = getSessionData(D, SESS)) {
             if (!hid) return null;

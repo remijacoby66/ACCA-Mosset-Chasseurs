@@ -30,8 +30,8 @@ sessLabel, parseTimeToMinutes, getTraqueLiveStatus, getCurrentHunter, getChiefPh
 == 03-2-connexion-inscription.js (826 lignes)
 renderLoginSelect, onSelectLoginHunter, appendPin, backspacePin, clearPin, setLoginRole, isChiefAuthenticated, setAuthScreenTab, onRegDeptChange, getEffectiveRegCommune, onRegCustomCommuneInput, onRegCommuneChange, handleUserSignup, getDefaultSmsInviteTemplate, getAppPublicUrl, buildHunterSmsMessage, sendHunterCodeBySms, openForgotPasswordModal, resolveStrictAccountForLoginId, submitForgotPasswordReset, handleLogin, deleteCurrentAccountWithConfirm, logoutHunter, forceWelcomeGate, _autoEnterAttempted, attemptAutoEnterFromRemembered, chosenRoleFallback, updateLoginVisibility
 
-== 03-3-seances-saison-postes.js (680 lignes)
-getSessionData, getSeasonBattuesList, getSeasonHunterRanking, toggleBilanHunterFilter, openBattueDate, trDest, trHasDir, drawTrackerArrow, zonesChoix, zonesAuPoint, posteSetZones, posteAutoZones, posteZones, getHunterSeasonKills, getHunterBattuesHistory, getMyTodayPost, isPointInPolygon, doesPostBelongToZone, canShowPostsOnMap, toggleShowAllZonesOnMap, openAllZonesModal, goToZoneOnMap, openSeasonBoardModal, huntersDejaPostes, nbChasseursAPlacer, getPresentHuntersForAssign, openPostInfoModal, savePermitOnce, readAttachmentFile, openDocAttachment, saveAccountExtras, isHunterPresentForDate, presenceDemi, absentDemi, presenceCalcul
+== 03-3-seances-saison-postes.js (681 lignes)
+getSessionData, getSeasonBattuesList, getSeasonHunterRanking, toggleBilanHunterFilter, openBattueDate, trDest, trHasDir, drawTrackerArrow, zonesChoix, zonesAuPoint, posteSetZones, posteAutoZones, posteZones, getHunterSeasonKills, _histo, histoOublier, histoTous, getHunterBattuesHistory, getMyTodayPost, isPointInPolygon, doesPostBelongToZone, canShowPostsOnMap, toggleShowAllZonesOnMap, openAllZonesModal, goToZoneOnMap, openSeasonBoardModal, huntersDejaPostes, nbChasseursAPlacer, getPresentHuntersForAssign, openPostInfoModal, savePermitOnce, readAttachmentFile, openDocAttachment, saveAccountExtras, isHunterPresentForDate, presenceDemi, absentDemi, presenceCalcul
 
 == 04-1-presence-navigation.js (214 lignes)
 getSafetyAckState, declarePresenceFromHunterApp, signSafetyFromHunterApp, NAV_ICO, navSvg, TABS, ALL_SECTIONS, _hunterViewsDirty, _mapLayersDirty, go
@@ -69,7 +69,7 @@ renderChiefConsole, toggleAddHunterPanel, updateChefBottomNav, hunterPreviewMap,
 == 05-2-reglages.js (174 lignes)
 buildReglShared
 
-== 05-3-dessin-des-ecrans.js (643 lignes)
+== 05-3-dessin-des-ecrans.js (644 lignes)
 rPut, plisCle, plisLire, plisRemettre, renderAll
 
 == 06-1-demarrage-synchro.js (439 lignes)
