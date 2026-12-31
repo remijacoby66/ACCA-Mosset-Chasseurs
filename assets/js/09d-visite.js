@@ -17,7 +17,7 @@ V2.onbSlides = role => {
   if (chef) return [
     { ic: '🦌', perso: true, t: 'Bienvenue' + pre, p: 'Je te montre ton espace chef de battue. Deux minutes, et tu peux passer quand tu veux.' }, ...inst, notif,
     { ic: '👥', t: '1. Ton équipe', aller: () => ChiefConsole.setTab('equipe'), sel: () => V2.visBt(/Ajouter un chasseur/) || V2.visNav(/Équipe/), p: 'Ajoute tes chasseurs ici. Les demandes d’inscription arrivent en haut de cette page : accepte-les.<br><b>Nommer un chef :</b> touche le nom du chasseur, puis change son rôle.' },
-    { ic: '🗺', t: '2. Zones et postes', aller: A, sel: '#v-accueil [data-v="carte"]', p: 'Dans <b>Carte</b>, dessine tes zones de battue et place les postes. À faire une seule fois, avant la saison.' },
+    { ic: '🗺', t: '2. Zones et postes', aller: A, sel: '.nvb[title="Carte"]', p: 'Dans <b>Carte</b>, dessine tes zones de battue et place les postes. À faire une seule fois, avant la saison.' },
     { ic: '🏷️', t: '3. Plan de chasse', aller: A, sel: '#v-accueil .np-bagh, #v-accueil [data-v="plan"]', p: 'Entre tes bagues et tes attributions. L’appli compte toute seule ce qu’il reste.' },
     { ic: '📋', t: '4. Préparer la battue', aller: () => { V2.npCarnet(); }, sel: '.np-rubl>button', p: 'Dans le <b>Carnet</b>, touche une ligne pour la remplir. Une coche verte : c’est fait. Pointe aussi les présents et demande les signatures.' },
     { ic: '✅', t: '5. Publier', aller: () => { V2.npCarnet(); }, sel: () => V2.visBt(/Enregistrer/), p: 'Tant que tu n’as pas touché <b>Enregistrer et publier</b>, c’est un brouillon : personne ne le voit. Après, chacun voit son poste.' },
