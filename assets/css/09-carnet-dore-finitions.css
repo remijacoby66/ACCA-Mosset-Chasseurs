@@ -792,3 +792,5 @@ body.theme-dark .np-qui{background:#1f352b;border-color:#3a5547;color:#e6efe9}bo
 .adm-supq{margin-top:10px;border:1.5px solid #e3a5a0;background:#fdf1ef;border-radius:12px;padding:12px}.adm-supq>div{margin-top:4px;color:#4b3b34}
 .adm-supb{display:flex;gap:8px;margin-top:10px!important}.adm-supb button{flex:1;min-height:44px;border-radius:12px;border:1px solid #cfc4ab;background:#fffdf8;color:#13251e;font:800 13px 'Plus Jakarta Sans',system-ui,sans-serif}.adm-supb .oui{background:#b91c1c;border-color:#b91c1c;color:#fff}
 .adm-corb{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #ece3cf}.adm-corb>div{flex:1;min-width:0}.adm-corb small{display:block;color:#4b5b54}
+/* v585 : quatre papiers (formation sécurité), deux par deux */
+.pz-pps{grid-template-columns:1fr 1fr}

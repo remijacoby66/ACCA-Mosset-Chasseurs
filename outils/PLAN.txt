@@ -96,8 +96,8 @@ V2.pendList, V2.pendHtml, V2.pendPaint, V2.pendAccept, V2._pendBusy, base, V2.sl
 == 07-2-carnet-personnel.js (253 lignes)
 V2.apCat, V2.apSp, V2.apCats, V2.apFam, V2.apGrp, V2.apGroupes, ordre, V2.ap, V2.apDb, V2.apTx, V2.apRead, V2.apWrite, V2.apLoad, V2.ap.key, V2.ap.ready, V2.apSeason, V2.apToday, V2.apDebut, V2.apBagCur, V2.apPrises, V2.apBagUsed, V2.apBagRest, V2.apBagName, V2.apBagStore, V2.apBagClean, V2.apBagHtml, rows, form, V2.apBattue, V2.apLine, V2.apHome, V2.apHomePaint, V2.apClose, V2.apOpen, V2.apShell, V2.apAnTxt0, V2.apAnTxt, V2.apTitre, V2.apDraw, cur, tab, pct, hero, corps, ico, bloc, tete, V2.apRedraw, V2.apDraftKey, V2.apNew, V2.apFree, V2.apAnForm, V2.apForm, top, V2.apKeep, V2.apDropDraft, V2.apImg, V2.apAnimal, V2.apAnClean, V2.apClean, V2.apStore, V2.apSave, stop, V2.apShare, V2.apPdfFile, V2.apPdf, box, wrap, page, titre, col, V2.apExport, V2.apImport
 
-== 07-3-papiers-meteo-lune.js (58 lignes)
-V2.FDCS, V2.FDC, V2.PAP, V2.papClean, V2.papStore, V2.papSaisonTxt, V2.papOk, V2.papAssur, V2.papRappel, V2.papHtml, lien, V2.papVoir, V2.lune, V2.dirTxt, V2.ciel, V2.apMeteoClean, V2.apCond, V2.apMeteoGet, ago, url, V2.apMeteoFill, V2.apMeteoRattrape, V2.apCondStats, top
+== 07-3-papiers-meteo-lune.js (77 lignes)
+V2.FDCS, V2.FDC, V2.PAP, V2.papClean, V2.papStore, V2.papSaisonTxt, V2.papOk, V2.papAssur, V2.dixAns, V2.papPermisLe, V2.papForm, V2.papFormTxt, V2.papTitre, V2.papRappel, V2.papHtml, lien, V2.papFormHtml, V2.papVoir, V2.lune, V2.dirTxt, V2.ciel, V2.apMeteoClean, V2.apCond, V2.apMeteoGet, ago, url, V2.apMeteoFill, V2.apMeteoRattrape, V2.apCondStats, top
 
 == 07-4-icones.js (26 lignes)
 V2.spIco, V2.aniImg, V2.ANI, V2.ICO, V2.aniRe, V2.aniSplit, V2._icoT, V2.icoEl, V2.aniNode, parts, V2.aniFix, V2._aniQ
@@ -294,4 +294,4 @@ V2.PL, V2.planD, V2.planLire, pris, V2.planTel, V2.planManque, V2.planCle, V2.pl
 06-personnages-local.css (149 lignes)
 07-photos-carnet-dor.css (122 lignes)
 08-presentation.css (204 lignes)
-09-carnet-dore-finitions.css (795 lignes)
+09-carnet-dore-finitions.css (797 lignes)

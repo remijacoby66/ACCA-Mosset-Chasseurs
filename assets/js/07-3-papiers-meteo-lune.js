@@ -4,17 +4,28 @@ V2.FDCS = { 66: { nom: 'Fédération des Chasseurs des Pyrénées-Orientales', c
   11: { nom: 'Fédération des Chasseurs de l’Aude', court: 'FDC 11', adr: 'Route de Rustiques, CS 60059, 11890 Carcassonne Cedex', tel: '0468785434', telTxt: '04 68 78 54 34', horaires: '',
   enLigne: 'https://validationpermischasser.chasseurdefrance.com/?federation=FDC_11', papier: 'https://www.chasse-nature-occitanie.fr/aude/permis-de-chasser/validation.php', site: 'https://www.chasse-nature-occitanie.fr/aude/', faq: 'https://www.chasse-nature-occitanie.fr/aude/', arretes: 'https://www.chasse-nature-occitanie.fr/aude/documents/Annexe-sA-curitA-au-SDGC.pdf', valider: 'https://www.chasse-nature-occitanie.fr/aude/permis-de-chasser/validation.php' } };
 V2.FDC = V2.FDCS[ACTIVE_DEP];
-V2.PAP = [['permis', 'Permis de chasser'], ['validation', 'Validation de la saison'], ['assurance', 'Attestation d’assurance']];
+V2.PAP = [['permis', 'Permis de chasser'], ['validation', 'Validation de la saison'], ['assurance', 'Attestation d’assurance'], ['formation', 'Attestation de formation sécurité']];
 V2.papClean = o => { o = o && typeof o === 'object' ? o : {}; const d = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '', ph = {};
   V2.PAP.forEach(([k]) => { const v = o.ph && o.ph[k]; if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v || '')) ph[k] = v; });
-  return { saison: Math.floor(Number(o.saison)) || 0, valide: o.valide === true, valDate: d(o.valDate), assur: d(o.assur), ph, maj: Number(o.maj) || 0 }; };
+  return { saison: Math.floor(Number(o.saison)) || 0, valide: o.valide === true, valDate: d(o.valDate), assur: d(o.assur), form: d(o.form), permisLe: d(o.permisLe), ph, maj: Number(o.maj) || 0 }; };
 V2.papStore = async P => { const c = V2.papClean({ ...P, maj: Date.now() }); await V2.apWrite(V2.ap.key + '|papiers', [c]); V2.ap.pap = c; };
 V2.papSaisonTxt = () => { const y = V2.apSeason(V2.apToday()); return y + '-' + (y + 1); };
 V2.papOk = () => { const P = V2.ap.pap || {}; return P.valide && P.saison === V2.apSeason(V2.apToday()); };
 V2.papAssur = () => { const a = (V2.ap.pap || {}).assur; if (!a) return ''; const j = Math.round((new Date(a + 'T12:00') - new Date(V2.apToday() + 'T12:00')) / 864e5); return j < 0 ? 'expiree' : j <= 30 ? 'bientot' : 'ok'; };
+/* v585 : formation sécurité, à refaire tous les dix ans. Arrêté du 5 octobre 2020 : ceux qui avaient déjà leur permis ont dix ans à partir de cette date. Permis plus récent : dix ans après sa délivrance, à confirmer par la fédération. */
+V2.dixAns = j => { const y = Number(j.slice(0, 4)) + 10, md = j.slice(5); return y + '-' + (md === '02-29' && new Date(y, 1, 29).getMonth() !== 1 ? '02-28' : md); };
+V2.papPermisLe = () => { const P = V2.ap.pap || {}, h = getCurrentHunter(), v = P.permisLe || (h && getPermitInfo(h).date) || ''; return /^\d{4}-\d{2}-\d{2}$/.test(v) && v <= V2.apToday() ? v : ''; };
+V2.papForm = () => { const f = (V2.ap.pap || {}).form, auj = V2.apToday(), p = V2.papPermisLe(), faite = Boolean(f && f <= auj), limite = faite ? V2.dixAns(f) : !p ? '' : p <= '2020-10-05' ? '2030-10-05' : V2.dixAns(p);
+  if (!limite) return { faite, limite: '', jours: null, etat: '' };
+  const [a, b] = [limite, auj].map(x => { const [y, m, d] = x.split('-').map(Number); return Date.UTC(y, m - 1, d); }), jours = Math.round((a - b) / 864e5);
+  return { faite, limite, jours, etat: jours < 0 ? 'passee' : jours <= 31 ? 'mois' : jours <= 366 ? 'an' : 'loin' }; };
+V2.papFormTxt = () => { const F = V2.papForm(), d = F.limite && new Date(F.limite + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return F.etat === 'passee' ? 'Formation sécurité : date dépassée depuis le ' + d : F.etat === 'mois' || F.etat === 'an' ? 'Formation sécurité à ' + (F.faite ? 'refaire' : 'faire') + ' avant le ' + d : ''; };
+V2.papTitre = () => { const as = V2.papAssur(), P = V2.papOk(), n = V2.papForm().etat; return !P ? 'Permis à valider pour ' + V2.coSaisNom(V2.apSeason(V2.apToday())) : as === 'expiree' || as === 'bientot' ? 'Ton assurance chasse est à renouveler' : V2.papFormTxt(); };
 V2.papRappel = () => { if (V2.ap.err) return ''; const v = V2.papOk(), as = V2.papAssur(), m = [];
   if (!v) m.push('Valide ton permis pour la saison ' + V2.papSaisonTxt());
   if (as === 'expiree') m.push('Ton assurance chasse est expirée'); else if (as === 'bientot') m.push('Ton assurance chasse expire bientôt');
+  const ft = V2.papFormTxt(); if (ft) m.push(ft);
   return m.length ? `<button type="button" data-ap="papiers" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin-top:10px;background:#FFF7E6;border:1px solid #F0D29A;border-radius:14px;padding:10px 12px"><span style="font-size:20px">⚠️</span><span style="flex:1;font-size:13px;font-weight:800;color:#7a4a0c">${m.map(V2.esc).join('<br>')}</span><span style="color:#7a4a0c;font-weight:800">›</span></button>` : ''; };
 V2.papHtml = () => { const P = V2.ap.pap || V2.papClean(null), e = V2.esc, F = V2.FDC, ok = V2.papOk(), as = V2.papAssur();
   const lien = (u, t, plein) => `<a href="${e(u)}" target="_blank" rel="noopener" class="btn ${plein ? '' : 'btn-soft'} text-xs py-2.5 text-center" style="display:block;text-decoration:none${plein ? ';background:#153b2e;color:#fff' : ''}">${t}</a>`;
@@ -24,6 +35,7 @@ V2.papHtml = () => { const P = V2.ap.pap || V2.papClean(null), e = V2.esc, F = V
     <label style="display:flex;gap:10px;align-items:center;margin:0;text-transform:none;letter-spacing:0;font-size:13px;font-weight:700;color:#13251e"><input type="checkbox" data-pap="valide" ${ok ? 'checked' : ''} style="width:20px;height:20px"> C’est fait, j’ai validé mon permis</label>
     <div><label>Mon assurance chasse finit le</label><input type="date" class="in text-sm" data-pap="assur" value="${e(P.assur)}"></div>
     ${as === 'expiree' ? '<div style="font-size:12.5px;font-weight:800;color:#b91c1c">⚠️ Ton assurance est expirée.</div>' : as === 'bientot' ? '<div style="font-size:12.5px;font-weight:800;color:#9a470e">⚠️ Ton assurance expire dans moins d’un mois.</div>' : ''}</div>
+  ${V2.papFormHtml()}
   <div class="sheet space-y-2" style="margin-bottom:10px"><div class="font-display" style="font-size:16px;color:#13251e">Ma fédération · ${F.court}</div>
     <div style="font-size:12.5px;color:#4B5B54">${e(F.nom)}</div>
     ${lien(F.enLigne, 'Valider mon permis en ligne', true)}
@@ -31,6 +43,13 @@ V2.papHtml = () => { const P = V2.ap.pap || V2.papClean(null), e = V2.esc, F = V
   <div class="sheet space-y-2" style="margin-bottom:10px"><div class="font-display" style="font-size:16px;color:#13251e">Mes papiers</div>
     ${V2.PAP.map(ph).join('')}
     <div style="font-size:11.5px;color:#6b7a72">🔒 Visibles par toi seul, chiffrées, sur tous tes appareils.</div></div>`; };
+V2.papFormHtml = () => { const P = V2.ap.pap || {}, e = V2.esc, F = V2.papForm(), auj = V2.apToday(), lg = F.limite && new Date(F.limite + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }), rouge = F.etat === 'passee' || F.etat === 'mois', c = rouge ? '#b91c1c' : F.etat === 'an' ? '#9a470e' : '#166534';
+  const t = !F.limite ? 'Mets une date ci-dessous : le carnet te préviendra un an avant.' : F.etat === 'passee' ? 'Date dépassée depuis le ' + lg + '. Appelle ta fédération.' : (F.faite ? 'À refaire avant le ' : 'À faire avant le ') + lg;
+  return `<div class="sheet space-y-2" id="pap-form" style="margin-bottom:10px"><div class="font-display" style="font-size:16px;color:#13251e">Formation sécurité, tous les 10 ans</div>
+    <div style="font-size:13px;font-weight:800;color:${F.limite ? c : '#4B5B54'}">${t}</div>
+    <div><label>Je l’ai suivie le</label><input type="date" class="in text-sm" data-pap="form" max="${auj}" value="${e(P.form)}"></div>
+    ${F.faite ? '' : `<div><label>Sinon, mon permis m’a été délivré le</label><input type="date" class="in text-sm" data-pap="permisLe" max="${auj}" value="${e(V2.papPermisLe())}"></div>`}
+    <div style="font-size:11.5px;color:#4B5B54">Date calculée par l’appli : à vérifier auprès de ta fédération.</div></div>`; };
 V2.papVoir = k => { const u = (V2.ap.pap.ph || {})[k]; if (!u) return; const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:2600;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:12px'; o.innerHTML = `<img src="${V2.esc(u)}" alt="" style="max-width:100%;max-height:100%;border-radius:10px">`; o.onclick = () => o.remove(); document.body.appendChild(o); };
 // lune : calcul local, sans réseau
 V2.lune = (date, heure) => { const t = new Date((date || V2.apToday()) + 'T' + (/^\d{2}:\d{2}$/.test(heure || '') ? heure : '12:00') + ':00'); const j = ((t.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % 29.530588853, a = (j + 29.530588853) % 29.530588853;
